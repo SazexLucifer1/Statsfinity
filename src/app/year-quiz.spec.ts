@@ -21,9 +21,6 @@ function match(date: string, winner: string, players: [string, string][]): Match
   } as Match;
 }
 
-const t = (key: string, vars?: Record<string, string | number>) =>
-  key + (vars ? JSON.stringify(vars) : '');
-
 describe('year-quiz', () => {
   const matches = [
     match('2026-03-01T20:00:00Z', 'Anna', [
@@ -52,31 +49,54 @@ describe('year-quiz', () => {
       matches,
       2026,
       ['Anna', 'Ben', 'Cem', 'Dora'],
-      t,
-      'de',
       20,
       () => 0.3,
+      1,
     );
     const wins = qs.find((q) => q.kind === 'mostWins')!;
-    expect(wins.options[wins.correct]).toBe('Anna');
-    expect(new Set(wins.options).size).toBe(wins.options.length);
+    expect(wins.options[wins.correct].label).toBe('Anna');
+    expect(new Set(wins.options.map((o) => o.label)).size).toBe(wins.options.length);
     const total = qs.find((q) => q.kind === 'totalGames')!;
-    expect(total.options[total.correct]).toBe('3');
+    expect(total.options[total.correct].label).toBe('3');
     for (const q of qs) expect(q.correct).toBeGreaterThanOrEqual(0);
   });
 
   it('lässt Fragen mit Gleichstand an der Spitze weg', () => {
-    const qs = generateYearQuiz(matches, 2026, ['Anna', 'Ben', 'Cem', 'Dora'], t, 'de');
+    const qs = generateYearQuiz(matches, 2026, ['Anna', 'Ben', 'Cem', 'Dora'], 20, Math.random, 1);
     // Atraxa, Edgar: je 3 Partien - kein eindeutiger meistgespielter Commander
     expect(qs.some((q) => q.kind === 'topCommander')).toBe(false);
   });
 
   it('fragt nur unter den ausgewählten Spielern', () => {
-    const qs = generateYearQuiz(matches, 2026, ['Ben', 'Cem'], t, 'de', 20, () => 0.3);
+    const qs = generateYearQuiz(matches, 2026, ['Ben', 'Cem'], 20, () => 0.3, 1);
     const wins = qs.find((q) => q.kind === 'mostWins')!;
     // Anna hat mehr Siege, spielt aber nicht mit - unter Ben und Cem führt Ben
-    expect(wins.options[wins.correct]).toBe('Ben');
-    expect(wins.options).not.toContain('Anna');
+    expect(wins.options[wins.correct].label).toBe('Ben');
+    expect(wins.options.map((o) => o.label)).not.toContain('Anna');
+  });
+
+  it('lässt Spieler unter der Mindestzahl, Draft/Cube und Winrate-Fragen zu Personen weg', () => {
+    const draft = {
+      ...match('2026-05-01T20:00:00Z', 'Dora', [
+        ['Dora', 'X'],
+        ['Anna', 'Y'],
+      ]),
+      mode: 'Draft',
+    } as Match;
+    const qs = generateYearQuiz(
+      [...matches, draft, draft, draft],
+      2026,
+      ['Anna', 'Ben', 'Cem', 'Dora'],
+      20,
+      () => 0.3,
+      2,
+    );
+    // Dora hat nur eine (zählende) Partie und ist kein Thema
+    expect(qs.some((q) => q.player === 'Dora')).toBe(false);
+    for (const q of qs) expect(q.options.map((o) => o.label)).not.toContain('Dora');
+    expect(qs.some((q) => /WinRate/.test(q.kind) && !q.kind.includes('deck'))).toBe(false);
+    const total = qs.find((q) => q.kind === 'totalGames')!;
+    expect(total.options[total.correct].label).toBe('3');
   });
 
   it('zählt Excel-Importe nicht als live erfasst', () => {

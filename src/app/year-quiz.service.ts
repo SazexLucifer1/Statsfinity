@@ -4,7 +4,8 @@ import { supabase } from './supabase.client';
 import { AuthService } from './auth.service';
 import { GroupService } from './group.service';
 import { PageVisibilityService } from './page-visibility.service';
-import { QuizQuestion, QuizQuestionDraft } from './year-quiz';
+import { CardDataService } from './card-data.service';
+import { QuizOption, QuizQuestion, QuizQuestionDraft } from './year-quiz';
 
 export type QuizStatus = 'lobby' | 'question' | 'reveal' | 'review' | 'finished';
 
@@ -50,6 +51,7 @@ export class YearQuizService {
   private readonly auth = inject(AuthService);
   private readonly groups = inject(GroupService);
   private readonly visibility = inject(PageVisibilityService);
+  private readonly cardData = inject(CardDataService);
 
   readonly available = signal(true);
   readonly view = signal(false);
@@ -279,7 +281,9 @@ export class YearQuizService {
       .insert({
         group_id: groupId,
         title,
-        questions: drafts.map((d) => ({ text: d.text, options: d.options })),
+        questions: (await this.withImages(drafts)).map(
+          ({ kind: _kind, correct: _correct, player: _player, ...q }) => q,
+        ),
         revealed: drafts.map(() => null),
       })
       .select('id')
@@ -297,6 +301,60 @@ export class YearQuizService {
     }
     await this.reload();
     return true;
+  }
+
+  /**
+   * Bilder einmal beim Anlegen auflösen und mitspeichern, damit nicht jedes Handy sie nachschlägt:
+   * bei Decks das im Deck eingestellte Commander-Artwork (deck_cards.image_url), sonst das
+   * Kartenbild zum Namen (Nacht-Cache, Rest Scryfall).
+   */
+  private async withImages(drafts: readonly QuizQuestionDraft[]): Promise<QuizQuestionDraft[]> {
+    const targets: (QuizOption | QuizQuestionDraft)[] = [];
+    for (const d of drafts) {
+      if (d.card || d.deckId) targets.push(d);
+      for (const o of d.options) if (o.card || o.deckId) targets.push(o);
+    }
+    if (targets.length === 0) return [...drafts];
+    const deckImages = new Map<string, string>();
+    const deckIds = [...new Set(targets.map((x) => x.deckId).filter((id): id is string => !!id))];
+    if (deckIds.length > 0) {
+      const { data } = await supabase
+        .from('deck_cards')
+        .select('deck_id, card_name, image_url')
+        .in('deck_id', deckIds)
+        .eq('is_commander', true);
+      for (const row of (data ?? []) as {
+        deck_id: string;
+        card_name: string;
+        image_url: string | null;
+      }[]) {
+        if (!row.image_url) continue;
+        const target = targets.find((x) => x.deckId === row.deck_id);
+        // Bei zwei Commandern das Bild des genannten nehmen, sonst das erste
+        if (
+          !deckImages.has(row.deck_id) ||
+          target?.card?.toLowerCase() === row.card_name.toLowerCase()
+        ) {
+          deckImages.set(row.deck_id, row.image_url);
+        }
+      }
+    }
+    const names = [...new Set(targets.map((x) => x.card).filter((n): n is string => !!n))];
+    let cards = new Map<string, { imageUrl?: string | null }>();
+    try {
+      cards = await this.cardData.findCardsBulk(names);
+    } catch (error) {
+      console.error('Konnte Kartenbilder fürs Quiz nicht laden:', error);
+    }
+    const imageOf = (x: { card?: string; deckId?: string }): string | null =>
+      (x.deckId ? deckImages.get(x.deckId) : undefined) ??
+      (x.card ? cards.get(x.card.toLowerCase())?.imageUrl : undefined) ??
+      null;
+    return drafts.map((d) => ({
+      ...d,
+      image: d.card || d.deckId ? imageOf(d) : d.image,
+      options: d.options.map((o) => (o.card || o.deckId ? { ...o, image: imageOf(o) } : o)),
+    }));
   }
 
   private async update(patch: Record<string, unknown>): Promise<void> {

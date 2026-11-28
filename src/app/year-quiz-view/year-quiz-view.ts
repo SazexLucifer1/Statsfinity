@@ -12,7 +12,12 @@ import { Tournament } from '../tournament.models';
 import {
   QUIZ_DEFAULT_COUNT,
   QUIZ_OPTION_COUNT,
+  QuizOption,
+  QuizQuestion,
   QuizQuestionDraft,
+  optionImage,
+  optionText,
+  questionText,
   draftPods,
   generateYearQuiz,
   playersOfYear,
@@ -24,6 +29,7 @@ import {
 import { InfoToggle } from '../ui/info-toggle/info-toggle';
 import { Podium, PodiumEntry } from '../ui/podium/podium';
 import { Icon } from '../ui/icon/icon';
+import { CardThumb } from '../ui/card-thumb/card-thumb';
 
 interface DraftRow {
   question: QuizQuestionDraft;
@@ -39,7 +45,7 @@ interface DraftRow {
  */
 @Component({
   selector: 'app-year-quiz-view',
-  imports: [FormsModule, DecimalPipe, InfoToggle, Podium, Icon],
+  imports: [FormsModule, DecimalPipe, InfoToggle, Podium, Icon, CardThumb],
   templateUrl: './year-quiz-view.html',
   styleUrl: './year-quiz-view.scss',
 })
@@ -142,14 +148,7 @@ export class YearQuizView {
   regenerate(): void {
     const year = this.year();
     const players = this.groupPlayers().filter((n) => this.selectedPlayers().has(n));
-    const generated = generateYearQuiz(
-      this.mtg.history(),
-      year,
-      players,
-      (k, v) => this.i18n.t(k, v),
-      this.i18n.lang(),
-      this.questionCount(),
-    );
+    const generated = generateYearQuiz(this.mtg.history(), year, players, this.questionCount());
     const custom = this.rows().filter((r) => r.question.kind === 'custom');
     this.rows.set([...generated.map((question) => ({ question, include: true })), ...custom]);
     this.title.set(this.i18n.t('quiz.setup.defaultTitle', { year }));
@@ -187,7 +186,7 @@ export class YearQuizView {
         question: {
           kind: 'custom',
           text: this.customText().trim(),
-          options,
+          options: options.map((label) => ({ label })),
           correct: options.indexOf(correctText),
         },
       },
@@ -217,6 +216,27 @@ export class YearQuizView {
     } finally {
       this.busy.set(false);
     }
+  }
+
+  // --- Anzeige: Fragen sind Schlüssel, übersetzt wird erst hier (in der eingestellten Sprache) ---
+  private readonly tr = (key: string, vars?: Record<string, string | number>) =>
+    this.i18n.t(key, vars);
+
+  qText(q: QuizQuestion): string {
+    this.i18n.lang();
+    return questionText(q, this.tr);
+  }
+
+  oText(o: QuizOption | string | undefined): string {
+    return o === undefined ? '' : optionText(o, this.tr);
+  }
+
+  oImage(o: QuizOption | string): string | null {
+    return optionImage(o);
+  }
+
+  hasImages(q: QuizQuestion): boolean {
+    return q.options.some((o) => !!optionImage(o));
   }
 
   // --- Ablauf ---

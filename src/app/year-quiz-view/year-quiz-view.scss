@@ -438,3 +438,38 @@ section h4 {
     opacity: 0.6;
   }
 }
+
+.question-image {
+  display: block;
+  width: 160px;
+  border-radius: 8px;
+  margin: 0 auto var(--sp-3);
+}
+
+.options.with-images {
+  grid-template-columns: 1fr 1fr;
+
+  .option {
+    flex-direction: column;
+    align-items: stretch;
+    text-align: center;
+    position: relative;
+
+    .letter {
+      position: absolute;
+      bottom: 10px;
+      left: 10px;
+    }
+  }
+}
+
+.option-image {
+  width: 100%;
+  border-radius: 6px;
+}
+
+.draft-options li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}

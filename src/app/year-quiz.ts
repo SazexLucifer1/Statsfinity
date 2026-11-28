@@ -1,4 +1,4 @@
-import { LIVE_TRACKING_START_DATE, Match } from './models';
+import { LIVE_TRACKING_START_DATE, Match, MatchPlayer } from './models';
 import { countsForPlayers, isImportLossDuplicate } from './match-utils';
 import {
   OPPONENT_MIN_GAMES,
@@ -14,41 +14,98 @@ import {
  * Jahresquiz: reine Funktionen (Fragen aus den Partien eines Jahres, Punkte, Pod-Einteilung für den
  * anschließenden Draft, Jahresrangliste für die Siegerehrung). Zustand und Datenbank liegen in
  * year-quiz.service.ts.
+ *
+ * Fragen und Antworten werden als Übersetzungs-Schlüssel mit Platzhaltern gespeichert, nicht als
+ * fertiger Text - sonst stünde ein Quiz für immer in der Sprache, in der es angelegt wurde.
  */
 
+export type QuizVars = Record<string, string | number>;
+
+/** Eine Antwortmöglichkeit. */
+export interface QuizOption {
+  /** Fertiger Text (Namen, Zahlen) - gilt, wenn kein `key` gesetzt ist. */
+  label: string;
+  /** Übersetzungs-Schlüssel (Monat, Siegart, Startplatz …). */
+  key?: string;
+  vars?: QuizVars;
+  /** Kartenname, zu dem ein Bild gezeigt wird (Commander). */
+  card?: string;
+  /** Deck, dessen Commander-Bild gezeigt wird (das im Deck eingestellte Artwork). */
+  deckId?: string;
+  /** Aufgelöstes Bild, beim Anlegen eingetragen. */
+  image?: string | null;
+}
+
+/** Frage, wie die Teilnehmer sie sehen (ohne Lösung). Ältere Quizze haben nur `text` und Strings. */
+export interface QuizQuestion {
+  text?: string;
+  key?: string;
+  /** Platzhalter; einer mit Endung "Key" wird vorher selbst übersetzt (conditionKey → condition). */
+  vars?: QuizVars;
+  /** Bild zur Frage selbst (z. B. der Commander in "Wer spielt X?"). */
+  card?: string;
+  deckId?: string;
+  image?: string | null;
+  options: (QuizOption | string)[];
+}
+
 /** Eine Frage samt Lösung - so baut der Quizmaster sie, gespeichert wird die Lösung getrennt. */
-export interface QuizQuestionDraft {
+export interface QuizQuestionDraft extends QuizQuestion {
   /** 'custom' oder der Schlüssel des Generators, z. B. 'mostWins' bzw. 'player.bestDeck'. */
   kind: string;
-  text: string;
-  options: string[];
+  options: QuizOption[];
   correct: number;
   /** Bei Fragen zu einem Spieler: um wen es geht. */
   player?: string;
 }
 
-/** Frage, wie die Teilnehmer sie sehen (ohne Lösung). */
-export interface QuizQuestion {
-  text: string;
-  options: string[];
+/** Übersetzer mit Platzhaltern, wie I18nService.t(). */
+export type QuizTranslate = (key: string, vars?: QuizVars) => string;
+
+function resolveVars(vars: QuizVars | undefined, t: QuizTranslate): QuizVars | undefined {
+  if (!vars) return undefined;
+  const out: QuizVars = { ...vars };
+  for (const [k, v] of Object.entries(vars)) {
+    if (k.endsWith('Key') && typeof v === 'string') out[k.slice(0, -3)] = t(v);
+  }
+  return out;
 }
 
-/** Übersetzer mit Platzhaltern, wie I18nService.t(). */
-export type QuizTranslate = (key: string, vars?: Record<string, string | number>) => string;
+export function questionText(q: QuizQuestion, t: QuizTranslate): string {
+  return q.key ? t(q.key, resolveVars(q.vars, t)) : (q.text ?? '');
+}
+
+export function optionText(o: QuizOption | string, t: QuizTranslate): string {
+  if (typeof o === 'string') return o;
+  return o.key ? t(o.key, resolveVars(o.vars, t)) : o.label;
+}
+
+export function optionImage(o: QuizOption | string): string | null {
+  return typeof o === 'string' ? null : (o.image ?? null);
+}
 
 export const QUIZ_OPTION_COUNT = 4;
 export const QUIZ_DEFAULT_COUNT = 20;
 
-/** Mindestpartien für Winrate-Fragen - sonst gewinnt, wer einmal gespielt und gewonnen hat. */
+/** Erst ab so vielen Partien ist ein Spieler Thema einer Frage - darunter ist alles Zufall. */
+export const QUIZ_MIN_PLAYER_GAMES = 10;
+/** Mindestpartien für Winrate-Fragen zu Commandern. */
 const MIN_GAMES_FOR_RATE = 5;
-/** Mindestpartien eines Decks für "bestes Deck". */
+/** Mindestpartien eines Decks (Decks dürfen weniger haben als Spieler). */
 const MIN_GAMES_FOR_DECK = 3;
+/** Draft und Cube sind für die Fragen nicht relevant - da spielt niemand sein Deck. */
+const QUIZ_EXCLUDED_MODES = new Set(['Draft', 'Cube']);
 
 /** Partien eines Jahres, die in die Statistik zählen. */
 export function matchesOfYear(matches: readonly Match[], year: number): Match[] {
   return matches.filter(
     (m) => m.countsInGeneralStats !== false && new Date(m.date).getFullYear() === year,
   );
+}
+
+/** Partien eines Jahres, aus denen Fragen entstehen: ohne Draft und Cube. */
+export function quizMatchesOfYear(matches: readonly Match[], year: number): Match[] {
+  return matchesOfYear(matches, year).filter((m) => !QUIZ_EXCLUDED_MODES.has(m.mode));
 }
 
 /**
@@ -68,13 +125,18 @@ export function quizYears(matches: readonly Match[]): number[] {
     .sort((a, b) => b - a);
 }
 
-/** Spieler, die in diesem Jahr mindestens eine Partie haben, meiste Partien zuerst. */
-export function playersOfYear(matches: readonly Match[], year: number): string[] {
+/** Partien je Spieler im Jahr (ohne Draft/Cube), meiste zuerst. */
+export function quizPlayerGames(matches: readonly Match[], year: number): Map<string, number> {
   const games = new Map<string, number>();
-  for (const m of matchesOfYear(matches, year).filter(countsForPlayers)) {
+  for (const m of quizMatchesOfYear(matches, year).filter(countsForPlayers)) {
     for (const p of m.players) inc(games, p.name);
   }
-  return ranked(games).map(([n]) => n);
+  return new Map(ranked(games));
+}
+
+/** Spieler, die in diesem Jahr mindestens eine Partie haben, meiste Partien zuerst. */
+export function playersOfYear(matches: readonly Match[], year: number): string[] {
+  return [...quizPlayerGames(matches, year).keys()];
 }
 
 function shuffle<T>(items: readonly T[], random: () => number): T[] {
@@ -99,17 +161,30 @@ function only(map: Map<string, number>, keys: ReadonlySet<string>): Map<string, 
   return new Map([...map].filter(([k]) => keys.has(k)));
 }
 
+/** Wie aus einer Antwort-Bezeichnung eine Option wird (Bild, Übersetzung). */
+type OptionOf = (label: string) => QuizOption;
+const plain: OptionOf = (label) => ({ label });
+const asCard: OptionOf = (label) => ({ label, card: label });
+
+interface QuestionHead {
+  kind: string;
+  key: string;
+  vars?: QuizVars;
+  player?: string;
+  card?: string;
+  deckId?: string;
+}
+
 /**
  * Antwortmöglichkeiten: die richtige plus Ablenker (zuerst die knapp dahinter, dann der Rest),
  * gemischt. null, wenn es keinen eindeutigen Ersten oder keinen einzigen Ablenker gibt.
  */
 function choiceQuestion(
-  kind: string,
-  text: string,
+  head: QuestionHead,
   list: [string, number][],
   random: () => number,
   pool: readonly string[] = [],
-  player?: string,
+  optionOf: OptionOf = plain,
 ): QuizQuestionDraft | null {
   if (list.length === 0) return null;
   const [top, second] = list;
@@ -120,47 +195,56 @@ function choiceQuestion(
   if (others.length === 0) return null;
   const close = others.slice(0, 2);
   const rest = shuffle(others.slice(2), random);
-  const options = shuffle([top[0], ...[...close, ...rest].slice(0, QUIZ_OPTION_COUNT - 1)], random);
-  return { kind, text, options, correct: options.indexOf(top[0]), player };
+  const labels = shuffle([top[0], ...[...close, ...rest].slice(0, QUIZ_OPTION_COUNT - 1)], random);
+  return { ...head, options: labels.map(optionOf), correct: labels.indexOf(top[0]) };
 }
 
 /** Zahlenfrage: richtige Zahl plus drei plausible Nachbarn. */
 function numberQuestion(
-  kind: string,
-  text: string,
+  head: QuestionHead,
   value: number,
   random: () => number,
   unit = '',
-  player?: string,
 ): QuizQuestionDraft {
   const step = Math.max(1, Math.round(value * 0.15));
   const candidates = [-3, -2, -1, 1, 2, 3]
     .map((k) => value + k * step)
-    .filter((n) => n > 0 && n !== value);
+    .filter((n) => n > 0 && n !== value && (unit !== ' %' || n <= 100));
   const picks = shuffle(candidates, random).slice(0, QUIZ_OPTION_COUNT - 1);
   const numbers = shuffle([value, ...picks], random);
   return {
-    kind,
-    text,
-    options: numbers.map((n) => `${n}${unit}`),
+    ...head,
+    options: numbers.map((n) => ({ label: `${n}${unit}` })),
     correct: numbers.indexOf(value),
-    player,
   };
 }
 
 /** Eine Frage mit fester richtiger Antwort und vorgegebenen Ablenkern. */
 function fixedQuestion(
-  kind: string,
-  text: string,
-  answer: string,
-  distractors: readonly string[],
+  head: QuestionHead,
+  answer: QuizOption,
+  distractors: readonly QuizOption[],
   random: () => number,
-  player?: string,
 ): QuizQuestionDraft | null {
-  const others = [...new Set(distractors)].filter((d) => d !== answer);
+  const seen = new Set([answer.key ?? answer.label]);
+  const others = distractors.filter((d) => {
+    const id = d.key ?? d.label;
+    if (seen.has(id)) return false;
+    seen.add(id);
+    return true;
+  });
   if (others.length === 0) return null;
   const options = shuffle([answer, ...others.slice(0, QUIZ_OPTION_COUNT - 1)], random);
-  return { kind, text, options, correct: options.indexOf(answer), player };
+  return { ...head, options, correct: options.indexOf(answer) };
+}
+
+/** Ein Deck (oder ein Commander ohne verknüpftes Deck) eines Spielers. */
+interface DeckYear {
+  label: string;
+  commander: string | null;
+  deckId: string | null;
+  games: number;
+  wins: number;
 }
 
 /** Kennzahlen je Spieler über die Partien eines Jahres. */
@@ -168,31 +252,36 @@ interface PlayerYear {
   games: number;
   wins: number;
   commanderGames: Map<string, number>;
-  /** Deck-Bezeichnung → [Partien, Siege] */
-  decks: Map<string, [number, number]>;
+  /** Deck-Schlüssel (Deck-ID bzw. "cmd:Name") → Deck */
+  decks: Map<string, DeckYear>;
+}
+
+function deckKeyOf(p: MatchPlayer): string | null {
+  return p.deckId ?? (p.commander ? `cmd:${p.commander}` : null);
 }
 
 /**
  * Fragen zu den Partien eines Jahres für die ausgewählten Spieler: etwa die Hälfte über die ganze
  * Runde ("Wer von euch …"), der Rest je Spieler (bestes Deck, Lieblings-Commander, Nemesis …),
  * reihum verteilt. Jede Frage hat eine eindeutige Antwort - bei Gleichstand entfällt sie.
- * `lang` nur für die Monatsnamen.
+ *
+ * Bewusst NICHT gefragt wird nach der Winrate einer Person: die Jahresrangliste wird erst nach dem
+ * Turnier enthüllt. Spieler mit weniger als QUIZ_MIN_PLAYER_GAMES Partien sind kein Thema einer
+ * Frage (zu zufällig), Decks dürfen weniger haben. Draft und Cube zählen gar nicht.
  */
 export function generateYearQuiz(
   allMatches: readonly Match[],
   year: number,
   selected: readonly string[],
-  t: QuizTranslate,
-  lang: string,
   count = QUIZ_DEFAULT_COUNT,
   random: () => number = Math.random,
+  minPlayerGames = QUIZ_MIN_PLAYER_GAMES,
 ): QuizQuestionDraft[] {
-  const matches = matchesOfYear(allMatches, year);
+  const matches = quizMatchesOfYear(allMatches, year);
   const personal = matches.filter(countsForPlayers);
   const games = matches.filter((m) => !isImportLossDuplicate(m));
   const tracked = games.filter((m) => isLiveTracked(m));
   if (games.length === 0 || selected.length === 0) return [];
-  const sel = new Set(selected);
   const y = { year };
   const group: (QuizQuestionDraft | null)[] = [];
 
@@ -220,69 +309,82 @@ export function generateYearQuiz(
         inc(by, p.name);
         commanderPlayers.set(p.commander, by);
       }
+      const key = deckKeyOf(p);
       const label = deckLabel(p);
-      if (label) {
-        const d = s.decks.get(label) ?? [0, 0];
-        s.decks.set(label, [d[0] + 1, d[1] + (won ? 1 : 0)]);
+      if (key && label) {
+        const d = s.decks.get(key) ?? {
+          label,
+          commander: p.commander ?? null,
+          deckId: p.deckId ?? null,
+          games: 0,
+          wins: 0,
+        };
+        d.games++;
+        if (won) d.wins++;
+        s.decks.set(key, d);
       }
       stats.set(p.name, s);
     }
   }
+  // Nur Spieler mit genug Partien sind Thema einer Frage
+  const players = selected.filter((n) => (stats.get(n)?.games ?? 0) >= minPlayerGames);
+  const sel = new Set(players);
+  if (players.length === 0) return [];
   const metric = (f: (s: PlayerYear) => number) =>
     new Map([...stats].filter(([n]) => sel.has(n)).map(([n, s]) => [n, f(s)] as [string, number]));
-  const players = selected.filter((n) => stats.has(n));
   const commanders = ranked(commanderGames).map(([n]) => n);
 
   // --- Fragen an die ganze Runde ---
   group.push(
     choiceQuestion(
-      'mostWins',
-      t('quiz.q.mostWins', y),
+      { kind: 'mostWins', key: 'quiz.q.mostWins', vars: y },
       ranked(metric((s) => s.wins)),
       random,
       players,
     ),
   );
   group.push(
-    choiceQuestion('mostGames', t('quiz.q.mostGames', y), ranked(metric((s) => s.games)), random),
+    choiceQuestion(
+      { kind: 'mostGames', key: 'quiz.q.mostGames', vars: y },
+      ranked(metric((s) => s.games)),
+      random,
+    ),
   );
   group.push(
     choiceQuestion(
-      'mostLosses',
-      t('quiz.q.mostLosses', y),
+      { kind: 'mostLosses', key: 'quiz.q.mostLosses', vars: y },
       ranked(metric((s) => s.games - s.wins)),
       random,
     ),
   );
-  const rates = new Map(
-    [...metric((s) => (s.games >= MIN_GAMES_FOR_RATE ? s.wins / s.games : -1))].filter(
-      ([, v]) => v >= 0,
-    ),
-  );
   group.push(
-    choiceQuestion(
-      'bestWinRate',
-      t('quiz.q.bestWinRate', { year, min: MIN_GAMES_FOR_RATE }),
-      ranked(rates),
-      random,
-    ),
+    numberQuestion({ kind: 'totalGames', key: 'quiz.q.totalGames', vars: y }, games.length, random),
   );
-  group.push(numberQuestion('totalGames', t('quiz.q.totalGames', y), games.length, random));
   if (commanderGames.size >= 4) {
     group.push(
-      numberQuestion('commanderCount', t('quiz.q.commanderCount', y), commanderGames.size, random),
+      numberQuestion(
+        { kind: 'commanderCount', key: 'quiz.q.commanderCount', vars: y },
+        commanderGames.size,
+        random,
+      ),
     );
   }
   group.push(
-    choiceQuestion('topCommander', t('quiz.q.topCommander', y), ranked(commanderGames), random),
+    choiceQuestion(
+      { kind: 'topCommander', key: 'quiz.q.topCommander', vars: y },
+      ranked(commanderGames),
+      random,
+      [],
+      asCard,
+    ),
   );
   group.push(
     choiceQuestion(
-      'topCommanderWins',
-      t('quiz.q.topCommanderWins', y),
+      { kind: 'topCommanderWins', key: 'quiz.q.topCommanderWins', vars: y },
       ranked(commanderWins),
       random,
       commanders,
+      asCard,
     ),
   );
   const commanderRates = new Map(
@@ -292,40 +394,38 @@ export function generateYearQuiz(
   );
   group.push(
     choiceQuestion(
-      'bestCommanderRate',
-      t('quiz.q.bestCommanderRate', { year, min: MIN_GAMES_FOR_RATE }),
+      {
+        kind: 'bestCommanderRate',
+        key: 'quiz.q.bestCommanderRate',
+        vars: { year, min: MIN_GAMES_FOR_RATE },
+      },
       ranked(commanderRates),
       random,
+      [],
+      asCard,
     ),
   );
   group.push(
     choiceQuestion(
-      'mostCommanders',
-      t('quiz.q.mostCommanders', y),
+      { kind: 'mostCommanders', key: 'quiz.q.mostCommanders', vars: y },
       ranked(metric((s) => s.commanderGames.size)),
       random,
     ),
   );
 
   // Monat - nur live erfasste Partien, die Importe liegen alle auf einem Tag
-  const monthName = new Intl.DateTimeFormat(lang, { month: 'long' });
-  const months = new Map<string, number>();
-  for (const m of tracked) inc(months, monthName.format(new Date(m.date)));
-  // Ablenker nur aus Monaten, in denen live erfasst wurde (sonst rät man "vor dem Start" sofort weg)
-  const firstMonth = tracked.length
-    ? Math.min(...tracked.map((m) => new Date(m.date).getMonth()))
-    : 0;
-  const allMonths = Array.from({ length: 12 }, (_, i) => i)
-    .filter((i) => i >= firstMonth)
-    .map((i) => monthName.format(new Date(year, i, 15)));
   if (tracked.length >= 10) {
+    const months = new Map<string, number>();
+    for (const m of tracked) inc(months, String(new Date(m.date).getMonth() + 1));
+    const first = Math.min(...tracked.map((m) => new Date(m.date).getMonth() + 1));
+    const pool = Array.from({ length: 13 - first }, (_, i) => String(first + i));
     group.push(
       choiceQuestion(
-        'busiestMonth',
-        t('quiz.q.busiestMonth', y),
+        { kind: 'busiestMonth', key: 'quiz.q.busiestMonth', vars: y },
         ranked(months),
         random,
-        allMonths,
+        pool,
+        (n) => ({ label: n, key: `quiz.month.${n}` }),
       ),
     );
   }
@@ -340,19 +440,26 @@ export function generateYearQuiz(
     for (const p of m.players) if (didWin(m, p.name) && sel.has(p.name)) inc(by, p.name);
     conditionWinners.set(m.winCondition, by);
   }
-  const label = (k: string) => t(`stats.winCondition.${k}`);
+  const conditionOption: OptionOf = (k) => ({ label: k, key: `stats.winCondition.${k}` });
   if ([...conditions.values()].reduce((a, b) => a + b, 0) >= 5) {
-    const list = ranked(conditions).map(([k, n]) => [label(k), n] as [string, number]);
-    const pool = ['combat', 'commander_damage', 'combo', 'poison', 'mill'].map(label);
     group.push(
-      choiceQuestion('topWinCondition', t('quiz.q.topWinCondition', y), list, random, pool),
+      choiceQuestion(
+        { kind: 'topWinCondition', key: 'quiz.q.topWinCondition', vars: y },
+        ranked(conditions),
+        random,
+        ['combat', 'commander_damage', 'combo', 'poison', 'mill'],
+        conditionOption,
+      ),
     );
     for (const [cond, by] of conditionWinners) {
       if ([...by.values()].reduce((a, b) => a + b, 0) < 3) continue;
       group.push(
         choiceQuestion(
-          `winsBy.${cond}`,
-          t('quiz.q.winsByCondition', { year, condition: label(cond) }),
+          {
+            kind: `winsBy.${cond}`,
+            key: 'quiz.q.winsByCondition',
+            vars: { year, conditionKey: `stats.winCondition.${cond}` },
+          },
           ranked(by),
           random,
           players,
@@ -377,7 +484,12 @@ export function generateYearQuiz(
     if (best > 0) streaks.set(name, best);
   }
   group.push(
-    choiceQuestion('longestStreak', t('quiz.q.longestStreak', y), ranked(streaks), random, players),
+    choiceQuestion(
+      { kind: 'longestStreak', key: 'quiz.q.longestStreak', vars: y },
+      ranked(streaks),
+      random,
+      players,
+    ),
   );
 
   // Rauswürfe
@@ -385,11 +497,21 @@ export function generateYearQuiz(
   if (elim.some((s) => s.kills > 0)) {
     const kills = new Map(elim.map((s) => [s.name, s.kills] as [string, number]));
     group.push(
-      choiceQuestion('mostKills', t('quiz.q.mostKills', y), ranked(kills), random, players),
+      choiceQuestion(
+        { kind: 'mostKills', key: 'quiz.q.mostKills', vars: y },
+        ranked(kills),
+        random,
+        players,
+      ),
     );
     const deaths = new Map(elim.map((s) => [s.name, s.deaths] as [string, number]));
     group.push(
-      choiceQuestion('mostDeaths', t('quiz.q.mostDeaths', y), ranked(deaths), random, players),
+      choiceQuestion(
+        { kind: 'mostDeaths', key: 'quiz.q.mostDeaths', vars: y },
+        ranked(deaths),
+        random,
+        players,
+      ),
     );
   }
 
@@ -401,32 +523,34 @@ export function generateYearQuiz(
   if (timed.length >= 5 && timed[0].minutes !== timed[1].minutes) {
     const longest = timed[0];
     const winners = longest.m.players.filter((p) => didWin(longest.m, p.name)).map((p) => p.name);
-    if (winners.length === 1) {
-      const table = longest.m.players.map((p) => p.name);
+    if (winners.length === 1 && sel.has(winners[0])) {
+      const table = longest.m.players.map((p) => p.name).filter((n) => sel.has(n));
       group.push(
         fixedQuestion(
-          'longestGame',
-          t('quiz.q.longestGame', y),
-          winners[0],
-          shuffle(
-            [...table, ...players].filter((n) => n !== winners[0]),
-            random,
-          ),
+          { kind: 'longestGame', key: 'quiz.q.longestGame', vars: y },
+          plain(winners[0]),
+          shuffle([...table, ...players], random).map(plain),
           random,
         ),
       );
     }
     group.push(
       numberQuestion(
-        'longestGameMinutes',
-        t('quiz.q.longestGameMinutes', y),
+        { kind: 'longestGameMinutes', key: 'quiz.q.longestGameMinutes', vars: y },
         Math.round(longest.minutes),
         random,
         ' min',
       ),
     );
     const avg = Math.round(timed.reduce((a, x) => a + x.minutes, 0) / timed.length);
-    group.push(numberQuestion('avgDuration', t('quiz.q.avgDuration', y), avg, random, ' min'));
+    group.push(
+      numberQuestion(
+        { kind: 'avgDuration', key: 'quiz.q.avgDuration', vars: y },
+        avg,
+        random,
+        ' min',
+      ),
+    );
   }
 
   // Schnellster Sieg: wer und in welchem Zug - ebenfalls getrennt
@@ -436,38 +560,50 @@ export function generateYearQuiz(
   if (fastest.length >= 3 && fastest[1].winTurn !== fastest[0].winTurn) {
     const m = fastest[0];
     const winners = m.players.filter((p) => didWin(m, p.name)).map((p) => p.name);
-    if (winners.length === 1) {
-      const table = m.players.map((p) => p.name);
+    if (winners.length === 1 && sel.has(winners[0])) {
+      const table = m.players.map((p) => p.name).filter((n) => sel.has(n));
       group.push(
         fixedQuestion(
-          'fastestWin',
-          t('quiz.q.fastestWin', y),
-          winners[0],
-          shuffle(
-            [...table, ...players].filter((n) => n !== winners[0]),
-            random,
-          ),
+          { kind: 'fastestWin', key: 'quiz.q.fastestWin', vars: y },
+          plain(winners[0]),
+          shuffle([...table, ...players], random).map(plain),
           random,
         ),
       );
     }
-    group.push(numberQuestion('fastestWinTurn', t('quiz.q.fastestWinTurn', y), m.winTurn!, random));
+    group.push(
+      numberQuestion(
+        { kind: 'fastestWinTurn', key: 'quiz.q.fastestWinTurn', vars: y },
+        m.winTurn!,
+        random,
+      ),
+    );
   }
   const turns = games
     .map((m) => m.winTurn)
     .filter((n): n is number => typeof n === 'number' && n > 0);
   if (turns.length >= 5) {
     const avg = Math.round(turns.reduce((a, b) => a + b, 0) / turns.length);
-    group.push(numberQuestion('avgWinTurn', t('quiz.q.avgWinTurn', y), avg, random));
+    group.push(
+      numberQuestion({ kind: 'avgWinTurn', key: 'quiz.q.avgWinTurn', vars: y }, avg, random),
+    );
   }
 
   // Startplatz mit der besten Winrate
   const seats = turnOrderStats(games).filter((s) => s.seat <= 4 && s.games >= 5);
   if (seats.length >= 3) {
     const list = seats
-      .map((s) => [t('quiz.seat', { n: s.seat }), s.winRate] as [string, number])
+      .map((s) => [String(s.seat), s.winRate] as [string, number])
       .sort((a, b) => b[1] - a[1]);
-    group.push(choiceQuestion('bestSeat', t('quiz.q.bestSeat', y), list, random));
+    group.push(
+      choiceQuestion(
+        { kind: 'bestSeat', key: 'quiz.q.bestSeat', vars: y },
+        list,
+        random,
+        [],
+        (n) => ({ label: n, key: 'quiz.seat', vars: { n } }),
+      ),
+    );
   }
 
   // Rivalen: das Paar aus der Runde, das am häufigsten zusammen am Tisch saß
@@ -492,65 +628,98 @@ export function generateYearQuiz(
   if (rival && rival[1].games >= 5) {
     const [a, b] = rival[0].split('\u0000');
     const e = rival[1];
-    const even = t('quiz.even');
-    const answer = e.a === e.b ? even : e.a > e.b ? a : b;
+    const even: QuizOption = { label: '=', key: 'quiz.even' };
+    const answer = e.a === e.b ? even : plain(e.a > e.b ? a : b);
     group.push(
       fixedQuestion(
-        'rivals',
-        t('quiz.q.rivals', { a, b, n: e.games }),
+        { kind: 'rivals', key: 'quiz.q.rivals', vars: { a, b, n: e.games } },
         answer,
-        [a, b, even],
+        [plain(a), plain(b), even],
         random,
       ),
     );
   }
 
-  // --- Fragen zu einzelnen Spielern ---
+  // --- Fragen zu einzelnen Spielern (nie nach ihrer Winrate - die kommt erst nach dem Turnier) ---
+  const deckOption =
+    (decks: readonly DeckYear[]): OptionOf =>
+    (label) => {
+      const d = decks.find((x) => x.label === label);
+      return { label, card: d?.commander ?? undefined, deckId: d?.deckId ?? undefined };
+    };
   const perPlayer = new Map<string, QuizQuestionDraft[]>();
   for (const name of players) {
     const s = stats.get(name)!;
     const list: (QuizQuestionDraft | null)[] = [];
     const v = { year, name };
+    const others = players.filter((n) => n !== name);
     if (s.commanderGames.size >= 2) {
       list.push(
         choiceQuestion(
-          'player.topCommander',
-          t('quiz.q.playerTopCommander', v),
+          { kind: 'player.topCommander', key: 'quiz.q.playerTopCommander', vars: v, player: name },
           ranked(s.commanderGames),
           random,
           commanders,
-          name,
+          asCard,
         ),
       );
     }
-    const decks = new Map(
-      [...s.decks]
-        .filter(([, [n]]) => n >= MIN_GAMES_FOR_DECK)
-        .map(([d, [n, w]]) => [d, w / n] as [string, number]),
-    );
-    if (decks.size >= 2) {
+    const decks = [...s.decks.values()];
+    const playable = decks.filter((d) => d.games >= MIN_GAMES_FOR_DECK);
+    if (playable.length >= 2) {
       list.push(
         choiceQuestion(
-          'player.bestDeck',
-          t('quiz.q.playerBestDeck', { ...v, min: MIN_GAMES_FOR_DECK }),
-          ranked(decks),
+          {
+            kind: 'player.bestDeck',
+            key: 'quiz.q.playerBestDeck',
+            vars: { ...v, min: MIN_GAMES_FOR_DECK },
+            player: name,
+          },
+          ranked(new Map(playable.map((d) => [d.label, d.wins / d.games] as [string, number]))),
           random,
-          [...s.decks.keys()],
-          name,
+          decks.map((d) => d.label),
+          deckOption(decks),
+        ),
+      );
+      list.push(
+        choiceQuestion(
+          { kind: 'player.deckWins', key: 'quiz.q.playerDeckWins', vars: v, player: name },
+          ranked(new Map(decks.map((d) => [d.label, d.wins] as [string, number]))),
+          random,
+          [],
+          deckOption(decks),
         ),
       );
     }
-    const opponents = opponentStats(personal, name).filter((o) => o.games >= OPPONENT_MIN_GAMES);
+    // Winrate eines Decks (nicht der Person) - das meistgespielte mit genug Partien
+    const main = [...playable].sort((a, b) => b.games - a.games)[0];
+    if (main && main.games >= 5) {
+      list.push(
+        numberQuestion(
+          {
+            kind: 'player.deckWinRate',
+            key: 'quiz.q.playerDeckWinRate',
+            vars: { ...v, deck: main.label },
+            player: name,
+            card: main.commander ?? undefined,
+            deckId: main.deckId ?? undefined,
+          },
+          Math.round((main.wins / main.games) * 100),
+          random,
+          ' %',
+        ),
+      );
+    }
+    const opponents = opponentStats(personal, name).filter(
+      (o) => o.games >= OPPONENT_MIN_GAMES && sel.has(o.name),
+    );
     const lostTo = new Map(opponents.map((o) => [o.name, o.lostTo / o.games] as [string, number]));
-    const others = players.filter((n) => n !== name);
     list.push(
       choiceQuestion(
-        'player.nemesis',
-        t('quiz.q.playerNemesis', v),
+        { kind: 'player.nemesis', key: 'quiz.q.playerNemesis', vars: v, player: name },
         ranked(lostTo),
         random,
         others,
-        name,
       ),
     );
     const beat = new Map(
@@ -560,29 +729,19 @@ export function generateYearQuiz(
     );
     list.push(
       choiceQuestion(
-        'player.victim',
-        t('quiz.q.playerVictim', v),
+        { kind: 'player.victim', key: 'quiz.q.playerVictim', vars: v, player: name },
         ranked(beat),
         random,
         others,
-        name,
       ),
     );
-    if (s.games >= 5) {
-      list.push(
-        numberQuestion('player.games', t('quiz.q.playerGames', v), s.games, random, '', name),
-      );
-      list.push(
-        numberQuestion(
-          'player.winRate',
-          t('quiz.q.playerWinRate', v),
-          Math.round((s.wins / s.games) * 100),
-          random,
-          ' %',
-          name,
-        ),
-      );
-    }
+    list.push(
+      numberQuestion(
+        { kind: 'player.games', key: 'quiz.q.playerGames', vars: v, player: name },
+        s.games,
+        random,
+      ),
+    );
     perPlayer.set(
       name,
       shuffle(
@@ -599,12 +758,16 @@ export function generateYearQuiz(
   for (const { cmd, list } of signature.slice(0, 3)) {
     const owner = list[0][0];
     const q = choiceQuestion(
-      'player.whoPlays',
-      t('quiz.q.whoPlays', { year, commander: cmd }),
+      {
+        kind: 'player.whoPlays',
+        key: 'quiz.q.whoPlays',
+        vars: { year, commander: cmd },
+        player: owner,
+        card: cmd,
+      },
       list,
       random,
       players,
-      owner,
     );
     if (q) perPlayer.get(owner)?.push(q);
   }

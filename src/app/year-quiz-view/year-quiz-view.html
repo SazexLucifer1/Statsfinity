@@ -125,11 +125,16 @@
             <li [class.off]="!row.include">
               <label class="draft-head">
                 <input type="checkbox" [checked]="row.include" (change)="toggleRow(i)" />
-                <span class="q-text">{{ row.question.text }}</span>
+                <span class="q-text">{{ qText(row.question) }}</span>
               </label>
               <ul class="draft-options">
                 @for (o of row.question.options; track $index; let oi = $index) {
-                  <li [class.correct]="oi === row.question.correct">{{ letters[oi] }}: {{ o }}</li>
+                  <li [class.correct]="oi === row.question.correct">
+                    @if (o.card) {
+                      <app-card-thumb [name]="o.card" />
+                    }
+                    {{ letters[oi] }}: {{ oText(o) }}
+                  </li>
                 }
               </ul>
               @if (row.question.kind === 'custom') {
@@ -247,7 +252,9 @@
                   <tr>
                     <th></th>
                     @for (q of quiz.questions; track $index; let qi = $index) {
-                      <th [title]="q.text">{{ i18n.t('quiz.review.question', { n: qi + 1 }) }}</th>
+                      <th [title]="qText(q)">
+                        {{ i18n.t('quiz.review.question', { n: qi + 1 }) }}
+                      </th>
                     }
                     <th>{{ i18n.t('quiz.review.points') }}</th>
                   </tr>
@@ -288,10 +295,10 @@
               @for (q of quiz.questions; track $index; let qi = $index) {
                 <li>
                   <strong>{{ i18n.t('quiz.review.question', { n: qi + 1 }) }}</strong>
-                  {{ q.text }} -
+                  {{ qText(q) }} -
                   <span class="correct-text"
                     >{{ letters[quizService.solutions()[qi]] }}:
-                    {{ q.options[quizService.solutions()[qi]] }}</span
+                    {{ oText(q.options[quizService.solutions()[qi]]) }}</span
                   >
                 </li>
               }
@@ -354,9 +361,9 @@
           <ol class="legend">
             @for (q of quiz.questions; track $index; let qi = $index) {
               <li>
-                {{ q.text }} -
+                {{ qText(q) }} -
                 @if (quiz.revealed[qi] !== null && quiz.revealed[qi] !== undefined) {
-                  <span class="correct-text">{{ q.options[quiz.revealed[qi]!] }}</span>
+                  <span class="correct-text">{{ oText(q.options[quiz.revealed[qi]!]) }}</span>
                 }
               </li>
             }
@@ -480,8 +487,11 @@
             })
           }}
         </p>
-        <p class="question-text">{{ q.text }}</p>
-        <div class="options">
+        <p class="question-text">{{ qText(q) }}</p>
+        @if (q.image) {
+          <img class="question-image" [src]="q.image" alt="" />
+        }
+        <div class="options" [class.with-images]="hasImages(q)">
           @for (o of q.options; track $index; let oi = $index) {
             <button
               type="button"
@@ -495,7 +505,10 @@
               (click)="answer(oi)"
             >
               <span class="letter">{{ letters[oi] }}</span>
-              <span class="option-text">{{ o }}</span>
+              @if (oImage(o); as img) {
+                <img class="option-image" [src]="img" alt="" />
+              }
+              <span class="option-text">{{ oText(o) }}</span>
               @if (quiz.status === 'reveal') {
                 <span class="votes">{{ i18n.t('quiz.question.votes', { n: votes(oi) }) }}</span>
               }
