@@ -378,3 +378,63 @@ section h4 {
     gap: 2px;
   }
 }
+
+.chip-actions,
+.player-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: var(--sp-2) 0;
+}
+
+.ranking li.unqualified {
+  opacity: 0.55;
+}
+
+.ceremony {
+  text-align: center;
+
+  .big {
+    font-size: 1.1rem;
+    padding: 12px 20px;
+    margin: var(--sp-2) auto;
+  }
+
+  .ranking {
+    text-align: left;
+  }
+
+  h4 {
+    margin-top: var(--sp-3);
+  }
+}
+
+.winner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin: var(--sp-2) 0 var(--sp-3);
+
+  .winner-label {
+    font-size: 0.85rem;
+    opacity: 0.75;
+  }
+
+  .winner-name {
+    font-size: 2rem;
+    font-weight: 800;
+    color: #ffd36e;
+  }
+}
+
+.participants .pname {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+
+  small {
+    font-size: 0.7rem;
+    opacity: 0.6;
+  }
+}

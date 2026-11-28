@@ -265,7 +265,12 @@ export class YearQuizService {
 
   // --- Quizmaster ---
 
-  async create(title: string, drafts: readonly QuizQuestionDraft[]): Promise<boolean> {
+  /** Quiz anlegen, die ausgewählten Spieler stehen gleich als Teilnehmer drin. */
+  async create(
+    title: string,
+    drafts: readonly QuizQuestionDraft[],
+    players: readonly string[],
+  ): Promise<boolean> {
     const groupId = this.groups.groupId();
     if (!groupId || drafts.length === 0) return false;
     this.error.set(null);
@@ -284,6 +289,12 @@ export class YearQuizService {
       .from('year_quiz_solutions')
       .insert({ quiz_id: data.id, solutions: drafts.map((d) => d.correct) });
     if (this.fail(sol.error)) return false;
+    if (players.length > 0) {
+      const parts = await supabase
+        .from('year_quiz_participants')
+        .insert(players.map((name) => ({ quiz_id: data.id, name })));
+      this.fail(parts.error);
+    }
     await this.reload();
     return true;
   }
@@ -418,9 +429,33 @@ export class YearQuizService {
     await this.reload();
   }
 
+  /** "Das bin ich": einen vom Quizmaster angelegten Namen für das eigene Handy übernehmen. */
+  async claim(name: string): Promise<void> {
+    const quiz = this.quiz();
+    if (!quiz) return;
+    this.error.set(null);
+    const { data, error } = await supabase.rpc('year_quiz_claim', {
+      p_quiz: quiz.id,
+      p_name: name,
+    });
+    // Funktion fehlt = Ergänzung des Skripts nicht ausgeführt; das Quiz selbst läuft trotzdem.
+    if (error)
+      this.error.set(
+        error.code === 'PGRST202' || error.code === '42883' ? 'claimMissing' : error.message,
+      );
+    else if (data === false) this.error.set('duplicate');
+    await this.reload();
+  }
+
   async leave(): Promise<void> {
-    const me = this.me();
-    if (me) await this.removeParticipant(me.name);
+    const quiz = this.quiz();
+    if (!quiz || !this.me()) return;
+    const { error } = await supabase.rpc('year_quiz_unclaim', { p_quiz: quiz.id });
+    if (error)
+      this.error.set(
+        error.code === 'PGRST202' || error.code === '42883' ? 'claimMissing' : error.message,
+      );
+    await this.reload();
   }
 
   answer(choice: number): Promise<void> {

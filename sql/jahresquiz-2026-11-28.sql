@@ -186,3 +186,35 @@ begin
     end if;
   end loop;
 end $$;
+
+-- Ergänzung 28.11.2026: Der Quizmaster wählt die Spieler vorher aus, sie stehen gleich als
+-- Teilnehmer (ohne Konto) im Quiz. Wer am eigenen Handy mitmacht, beansprucht seinen Namen
+-- ("Das bin ich") - Teilnehmer-Zeilen ändern darf sonst nur der Quizmaster, deshalb über
+-- SECURITY-DEFINER-Funktionen, die nur user_id setzen bzw. freigeben.
+create or replace function public.year_quiz_claim(p_quiz uuid, p_name text)
+returns boolean language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null or not year_quiz_member(p_quiz) then
+    return false;
+  end if;
+  if not exists (
+    select 1 from year_quiz_participants
+    where quiz_id = p_quiz and name = p_name and user_id is null
+  ) then
+    return false;
+  end if;
+  update year_quiz_participants set user_id = null
+    where quiz_id = p_quiz and user_id = auth.uid();
+  update year_quiz_participants set user_id = auth.uid()
+    where quiz_id = p_quiz and name = p_name and user_id is null;
+  return true;
+end $$;
+
+create or replace function public.year_quiz_unclaim(p_quiz uuid)
+returns void language sql security definer set search_path = public as $$
+  update year_quiz_participants set user_id = null
+  where quiz_id = p_quiz and user_id = auth.uid();
+$$;
+
+grant execute on function public.year_quiz_claim(uuid, text) to authenticated;
+grant execute on function public.year_quiz_unclaim(uuid) to authenticated;

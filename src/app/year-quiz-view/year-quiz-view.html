@@ -7,7 +7,15 @@
   </div>
 
   @if (quizService.error(); as err) {
-    <p class="glass-card hint error">{{ err === 'duplicate' ? i18n.t('quiz.duplicate') : err }}</p>
+    <p class="glass-card hint error">
+      {{
+        err === 'duplicate'
+          ? i18n.t('quiz.duplicate')
+          : err === 'claimMissing'
+            ? i18n.t('quiz.claimMissing')
+            : err
+      }}
+    </p>
   }
 
   @if (!quizService.available()) {
@@ -17,7 +25,7 @@
   } @else if (quizService.loading()) {
     <p class="hint">{{ i18n.t('quiz.loading') }}</p>
   } @else if (showSetup()) {
-    <!-- ===== Erstellen ===== -->
+    <!-- ===== Erstellen, Schritt 1: Spieler ===== -->
     <section class="glass-card">
       <app-info-toggle [label]="i18n.t('quiz.setup.infoAria')">
         <h3 info-title>{{ i18n.t('quiz.setup.title') }}</h3>
@@ -32,98 +40,160 @@
             }
           </select>
         </label>
+        <label>
+          <span>{{ i18n.t('quiz.setup.count') }}</span>
+          <select
+            class="glass-input"
+            [ngModel]="questionCount()"
+            (ngModelChange)="questionCount.set(+$event)"
+          >
+            @for (n of countOptions; track n) {
+              <option [value]="n">{{ n }}</option>
+            }
+          </select>
+        </label>
         <label class="grow">
           <span>{{ i18n.t('quiz.setup.quizTitle') }}</span>
           <input
             class="glass-input"
             [ngModel]="title()"
             (ngModelChange)="title.set($event)"
+            [placeholder]="i18n.t('quiz.setup.defaultTitle', { year: year() })"
             maxlength="60"
           />
         </label>
       </div>
-      <button type="button" class="glass-button small" (click)="regenerate()">
-        <app-icon name="shuffle" /> {{ i18n.t('quiz.setup.regenerate') }}
-      </button>
     </section>
 
-    <section class="glass-card">
-      @if (rows().length === 0) {
-        <p class="hint">{{ i18n.t('quiz.setup.noQuestions') }}</p>
-      }
-      <ol class="draft-list">
-        @for (row of rows(); track $index; let i = $index) {
-          <li [class.off]="!row.include">
-            <label class="draft-head">
-              <input type="checkbox" [checked]="row.include" (change)="toggleRow(i)" />
-              <span class="q-text">{{ row.question.text }}</span>
-            </label>
-            <ul class="draft-options">
-              @for (o of row.question.options; track $index; let oi = $index) {
-                <li [class.correct]="oi === row.question.correct">{{ letters[oi] }}: {{ o }}</li>
-              }
-            </ul>
-            @if (row.question.kind === 'custom') {
-              <button type="button" class="glass-button small danger" (click)="removeRow(i)">
-                <app-icon name="trash" /> {{ i18n.t('quiz.custom.remove') }}
-              </button>
-            }
-          </li>
-        }
-      </ol>
-    </section>
-
-    <section class="glass-card">
-      <h3>{{ i18n.t('quiz.custom.title') }}</h3>
-      <input
-        class="glass-input"
-        [placeholder]="i18n.t('quiz.custom.question')"
-        [ngModel]="customText()"
-        (ngModelChange)="customText.set($event)"
-        maxlength="200"
-      />
-      @for (o of customOptions(); track $index; let oi = $index) {
-        <div class="custom-option">
-          <input
-            class="glass-input"
-            [placeholder]="i18n.t('quiz.custom.option', { n: oi + 1 })"
-            [ngModel]="o"
-            (ngModelChange)="setCustomOption(oi, $event)"
-            maxlength="80"
-          />
-          <label class="correct-pick">
-            <input
-              type="radio"
-              name="custom-correct"
-              [checked]="customCorrect() === oi"
-              (change)="customCorrect.set(oi)"
-            />
-            {{ i18n.t('quiz.custom.correct') }}
-          </label>
+    @if (setupStep() === 'players') {
+      <section class="glass-card">
+        <h3>{{ i18n.t('quiz.setup.players', { n: selectedPlayers().size }) }}</h3>
+        <p class="hint">{{ i18n.t('quiz.setup.playersHint') }}</p>
+        <div class="chip-actions">
+          <button type="button" class="glass-button small" (click)="selectYearPlayers()">
+            {{ i18n.t('quiz.setup.allOfYear', { year: year() }) }}
+          </button>
+          <button type="button" class="glass-button small" (click)="selectNone()">
+            {{ i18n.t('quiz.setup.none') }}
+          </button>
         </div>
-      }
-      <p class="hint">{{ i18n.t('quiz.custom.hint') }}</p>
-      <button type="button" class="glass-button" [disabled]="!customValid()" (click)="addCustom()">
-        <app-icon name="plus" /> {{ i18n.t('quiz.custom.add') }}
-      </button>
-    </section>
-
-    <div class="actions">
-      <span class="hint">{{ i18n.t('quiz.setup.selected', { n: selectedCount() }) }}</span>
-      @if (creating()) {
-        <button type="button" class="glass-button" (click)="creating.set(false)">
-          {{ i18n.t('quiz.back') }}
+        <div class="player-chips">
+          @for (name of groupPlayers(); track name) {
+            <button
+              type="button"
+              class="glass-chip"
+              [class.active]="selectedPlayers().has(name)"
+              (click)="togglePlayer(name)"
+            >
+              {{ name }}
+            </button>
+          }
+        </div>
+      </section>
+      <div class="actions">
+        @if (creating()) {
+          <button type="button" class="glass-button" (click)="creating.set(false)">
+            {{ i18n.t('quiz.back') }}
+          </button>
+        }
+        <button
+          type="button"
+          class="glass-button primary"
+          [disabled]="selectedPlayers().size === 0"
+          (click)="toQuestions()"
+        >
+          {{ i18n.t('quiz.setup.toQuestions') }}
         </button>
-      }
-      <button
-        type="button"
-        class="glass-button primary"
-        [disabled]="selectedCount() === 0 || busy()"
-        (click)="create()"
-      >
-        {{ i18n.t('quiz.setup.create') }}
-      </button>
-    </div>
+      </div>
+    } @else {
+      <!-- ===== Erstellen, Schritt 2: Fragen ===== -->
+      <div class="actions">
+        <button type="button" class="glass-button small" (click)="setupStep.set('players')">
+          ‹ {{ i18n.t('quiz.setup.changePlayers') }}
+        </button>
+        <button type="button" class="glass-button small" (click)="regenerate()">
+          <app-icon name="shuffle" /> {{ i18n.t('quiz.setup.regenerate') }}
+        </button>
+      </div>
+
+      <section class="glass-card">
+        @if (rows().length === 0) {
+          <p class="hint">{{ i18n.t('quiz.setup.noQuestions') }}</p>
+        }
+        <ol class="draft-list">
+          @for (row of rows(); track $index; let i = $index) {
+            <li [class.off]="!row.include">
+              <label class="draft-head">
+                <input type="checkbox" [checked]="row.include" (change)="toggleRow(i)" />
+                <span class="q-text">{{ row.question.text }}</span>
+              </label>
+              <ul class="draft-options">
+                @for (o of row.question.options; track $index; let oi = $index) {
+                  <li [class.correct]="oi === row.question.correct">{{ letters[oi] }}: {{ o }}</li>
+                }
+              </ul>
+              @if (row.question.kind === 'custom') {
+                <button type="button" class="glass-button small danger" (click)="removeRow(i)">
+                  <app-icon name="trash" /> {{ i18n.t('quiz.custom.remove') }}
+                </button>
+              }
+            </li>
+          }
+        </ol>
+      </section>
+
+      <section class="glass-card">
+        <h3>{{ i18n.t('quiz.custom.title') }}</h3>
+        <input
+          class="glass-input"
+          [placeholder]="i18n.t('quiz.custom.question')"
+          [ngModel]="customText()"
+          (ngModelChange)="customText.set($event)"
+          maxlength="200"
+        />
+        @for (o of customOptions(); track $index; let oi = $index) {
+          <div class="custom-option">
+            <input
+              class="glass-input"
+              [placeholder]="i18n.t('quiz.custom.option', { n: oi + 1 })"
+              [ngModel]="o"
+              (ngModelChange)="setCustomOption(oi, $event)"
+              maxlength="80"
+            />
+            <label class="correct-pick">
+              <input
+                type="radio"
+                name="custom-correct"
+                [checked]="customCorrect() === oi"
+                (change)="customCorrect.set(oi)"
+              />
+              {{ i18n.t('quiz.custom.correct') }}
+            </label>
+          </div>
+        }
+        <p class="hint">{{ i18n.t('quiz.custom.hint') }}</p>
+        <button
+          type="button"
+          class="glass-button"
+          [disabled]="!customValid()"
+          (click)="addCustom()"
+        >
+          <app-icon name="plus" /> {{ i18n.t('quiz.custom.add') }}
+        </button>
+      </section>
+
+      <div class="actions">
+        <span class="hint">{{ i18n.t('quiz.setup.selected', { n: selectedCount() }) }}</span>
+        <button
+          type="button"
+          class="glass-button primary"
+          [disabled]="selectedCount() === 0 || busy()"
+          (click)="create()"
+        >
+          {{ i18n.t('quiz.setup.create') }}
+        </button>
+      </div>
+    }
   } @else if (quizService.quiz(); as quiz) {
     @switch (quiz.status) {
       <!-- ===== Lobby ===== -->
@@ -137,10 +207,12 @@
           <ul class="participants">
             @for (p of quizService.participants(); track p.name) {
               <li>
-                <span>{{ p.name }}</span>
-                @if (!p.userId) {
-                  <small class="tag">{{ i18n.t('quiz.lobby.noPhone') }}</small>
-                }
+                <span class="pname">
+                  {{ p.name }}
+                  @if (!p.userId) {
+                    <small>{{ i18n.t('quiz.lobby.noPhone') }}</small>
+                  }
+                </span>
                 @if (quizService.isHost()) {
                   <button
                     type="button"
@@ -291,6 +363,92 @@
           </ol>
         </section>
 
+        <!-- ===== Draft-Turnier und Siegerehrung ===== -->
+        <section class="glass-card">
+          <app-info-toggle [label]="i18n.t('quiz.tournament.infoAria')">
+            <h3 info-title>{{ i18n.t('quiz.tournament.title') }}</h3>
+            <p class="hint">{{ i18n.t('quiz.tournament.info') }}</p>
+          </app-info-toggle>
+          @if (tournament(); as t) {
+            @if (t.status !== 'completed') {
+              <p class="hint">{{ i18n.t('quiz.tournament.running', { name: t.name }) }}</p>
+              <div class="actions">
+                <button type="button" class="glass-button" (click)="loadTournament()">
+                  <app-icon name="refresh" /> {{ i18n.t('quiz.tournament.refresh') }}
+                </button>
+                <button type="button" class="glass-button primary" (click)="openTournament()">
+                  {{ i18n.t('quiz.tournament.open') }}
+                </button>
+              </div>
+            } @else {
+              <p class="hint">{{ i18n.t('quiz.tournament.done', { name: t.name }) }}</p>
+            }
+          } @else if (quizService.isHost()) {
+            <p class="hint">
+              {{ i18n.t('quiz.tournament.createHint', { n: tournamentPlayers().length }) }}
+            </p>
+            <div class="actions">
+              <button
+                type="button"
+                class="glass-button primary"
+                [disabled]="busy() || tournamentPlayers().length < 2"
+                (click)="createTournament()"
+              >
+                <app-icon name="trophy" /> {{ i18n.t('quiz.tournament.create') }}
+              </button>
+            </div>
+          } @else {
+            <p class="hint">{{ i18n.t('quiz.tournament.waiting') }}</p>
+          }
+        </section>
+
+        @if (tournament()?.status === 'completed') {
+          <section class="glass-card ceremony">
+            <h3>{{ i18n.t('quiz.ceremony.title') }}</h3>
+            @if (ceremonyStep() === 0) {
+              <button type="button" class="glass-button primary big" (click)="ceremonyStep.set(1)">
+                <app-icon name="trophy" /> {{ i18n.t('quiz.ceremony.revealWinner') }}
+              </button>
+            } @else {
+              @if (tournamentWinner(); as w) {
+                <div class="winner">
+                  <span class="winner-label">{{ i18n.t('quiz.ceremony.winnerLabel') }}</span>
+                  <span class="winner-name">{{ w.name }}</span>
+                  <span class="hint">{{
+                    i18n.t('quiz.ceremony.winnerDetail', { points: w.points, wins: w.wins })
+                  }}</span>
+                </div>
+              }
+              @if (ceremonyStep() === 1) {
+                <button
+                  type="button"
+                  class="glass-button primary big"
+                  (click)="ceremonyStep.set(2)"
+                >
+                  <app-icon name="chart" />
+                  {{ i18n.t('quiz.ceremony.revealYear', { year: quizYear() }) }}
+                </button>
+              } @else {
+                <h4>{{ i18n.t('quiz.ceremony.yearTitle', { year: quizYear() }) }}</h4>
+                <app-podium [entries]="standingsPodium()" shape="avatar" [interactive]="false" />
+                <ol class="ranking">
+                  @for (s of standings(); track s.name; let i = $index) {
+                    <li [class.unqualified]="!s.qualified">
+                      <span class="place">{{ s.qualified ? i + 1 + '.' : '–' }}</span>
+                      <span class="name">{{ s.name }}</span>
+                      <span class="pts"
+                        >{{ s.winRate | number: '1.0-0' }} % ·
+                        {{ i18n.t('quiz.ceremony.record', { wins: s.wins, games: s.games }) }}</span
+                      >
+                    </li>
+                  }
+                </ol>
+                <p class="hint">{{ i18n.t('quiz.ceremony.rule') }}</p>
+              }
+            }
+          </section>
+        }
+
         @if (quizService.isHost()) {
           <div class="actions">
             <button
@@ -390,6 +548,17 @@
             </button>
           }
         } @else {
+          @if (openNames().length > 0) {
+            <h4>{{ i18n.t('quiz.lobby.whoAreYou') }}</h4>
+            <div class="player-chips">
+              @for (name of openNames(); track name) {
+                <button type="button" class="glass-chip" [disabled]="busy()" (click)="claim(name)">
+                  {{ name }}
+                </button>
+              }
+            </div>
+            <p class="hint">{{ i18n.t('quiz.lobby.notListed') }}</p>
+          }
           <div class="inline-form">
             <input
               class="glass-input"

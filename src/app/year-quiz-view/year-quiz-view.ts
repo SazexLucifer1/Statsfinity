@@ -1,19 +1,25 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { DecimalPipe } from '@angular/common';
 import { I18nService } from '../i18n.service';
 import { MtgService } from '../mtg.service';
 import { ProfileService } from '../profile.service';
 import { DialogService } from '../dialog.service';
 import { GroupService } from '../group.service';
 import { YearQuizService } from '../year-quiz.service';
+import { TournamentService } from '../tournament.service';
+import { Tournament } from '../tournament.models';
 import {
+  QUIZ_DEFAULT_COUNT,
   QUIZ_OPTION_COUNT,
   QuizQuestionDraft,
   draftPods,
   generateYearQuiz,
+  playersOfYear,
   quizRanking,
   quizScores,
   quizYears,
+  yearStandings,
 } from '../year-quiz';
 import { InfoToggle } from '../ui/info-toggle/info-toggle';
 import { Podium, PodiumEntry } from '../ui/podium/podium';
@@ -27,11 +33,13 @@ interface DraftRow {
 /**
  * Jahresquiz als eigene Seite (Wunsch des Users, 28.11.2026). Ein Bildschirm für alle Rollen,
  * entschieden über den Ablauf (`status`) und ob man Quizmaster ist:
- * Erstellen → Lobby → Frage/Auflösung je Frage → Prüfen (nur Quizmaster) → Ergebnis + Draft-Pods.
+ * Spieler wählen → Fragen erstellen → Lobby → Frage/Auflösung je Frage → Prüfen (nur Quizmaster)
+ * → Ergebnis + Draft-Pods → Draft-Turnier (normales Turnier der App, zählt in die Statistik)
+ * → Siegerehrung: erst Turniersieger, dann Jahresrangliste.
  */
 @Component({
   selector: 'app-year-quiz-view',
-  imports: [FormsModule, InfoToggle, Podium, Icon],
+  imports: [FormsModule, DecimalPipe, InfoToggle, Podium, Icon],
   templateUrl: './year-quiz-view.html',
   styleUrl: './year-quiz-view.scss',
 })
@@ -41,6 +49,7 @@ export class YearQuizView {
   private readonly mtg = inject(MtgService);
   private readonly profiles = inject(ProfileService);
   private readonly dialog = inject(DialogService);
+  private readonly tournaments = inject(TournamentService);
   readonly groups = inject(GroupService);
 
   readonly letters = ['A', 'B', 'C', 'D'];
@@ -53,6 +62,20 @@ export class YearQuizView {
   });
   readonly year = signal(new Date().getFullYear());
   readonly title = signal('');
+  /** Erst Spieler wählen, dann Fragen. */
+  readonly setupStep = signal<'players' | 'questions'>('players');
+  readonly selectedPlayers = signal<ReadonlySet<string>>(new Set());
+  readonly questionCount = signal(QUIZ_DEFAULT_COUNT);
+  readonly countOptions = [10, 15, 20, 25, 30];
+  /** Alle Spieler der Gruppe, wer im gewählten Jahr gespielt hat zuerst. */
+  readonly groupPlayers = computed(() => {
+    const active = playersOfYear(this.mtg.history(), this.year());
+    const rest = this.mtg
+      .allPlayers()
+      .filter((n) => !active.includes(n))
+      .sort((a, b) => a.localeCompare(b));
+    return [...active.filter((n) => this.mtg.allPlayers().includes(n)), ...rest];
+  });
   readonly rows = signal<DraftRow[]>([]);
   /** true = Quizmaster will trotz vorhandenem Quiz ein neues anlegen. */
   readonly creating = signal(false);
@@ -78,11 +101,9 @@ export class YearQuizView {
 
   constructor() {
     effect(() => {
-      // Fragen neu erzeugen, wenn sich Jahr, Sprache oder Partien ändern
-      this.year();
-      this.i18n.lang();
-      this.mtg.history();
-      untracked(() => this.regenerate());
+      // Nach dem Quiz: Draft-Turnier suchen (bei jedem Wechsel des Quiz-Stands neu)
+      const quiz = this.quizService.quiz();
+      if (quiz?.status === 'finished') untracked(() => void this.loadTournament());
     });
     effect(() => {
       if (!this.joinName()) {
@@ -96,13 +117,38 @@ export class YearQuizView {
     this.quizService.closeView();
   }
 
+  togglePlayer(name: string): void {
+    this.selectedPlayers.update((set) => {
+      const next = new Set(set);
+      if (next.has(name)) next.delete(name);
+      else next.add(name);
+      return next;
+    });
+  }
+
+  selectYearPlayers(): void {
+    this.selectedPlayers.set(new Set(playersOfYear(this.mtg.history(), this.year())));
+  }
+
+  selectNone(): void {
+    this.selectedPlayers.set(new Set());
+  }
+
+  toQuestions(): void {
+    this.regenerate();
+    this.setupStep.set('questions');
+  }
+
   regenerate(): void {
     const year = this.year();
+    const players = this.groupPlayers().filter((n) => this.selectedPlayers().has(n));
     const generated = generateYearQuiz(
       this.mtg.history(),
       year,
+      players,
       (k, v) => this.i18n.t(k, v),
       this.i18n.lang(),
+      this.questionCount(),
     );
     const custom = this.rows().filter((r) => r.question.kind === 'custom');
     this.rows.set([...generated.map((question) => ({ question, include: true })), ...custom]);
@@ -158,11 +204,16 @@ export class YearQuizView {
     if (questions.length === 0 || this.busy()) return;
     this.busy.set(true);
     try {
+      const players = this.groupPlayers().filter((n) => this.selectedPlayers().has(n));
       const ok = await this.quizService.create(
         this.title().trim() || this.i18n.t('quiz.title'),
         questions,
+        players,
       );
-      if (ok) this.creating.set(false);
+      if (ok) {
+        this.creating.set(false);
+        this.setupStep.set('players');
+      }
     } finally {
       this.busy.set(false);
     }
@@ -206,6 +257,18 @@ export class YearQuizView {
     } finally {
       this.busy.set(false);
     }
+  }
+
+  /** Namen der Teilnehmer, die noch niemand per Handy übernommen hat. */
+  readonly openNames = computed(() =>
+    this.quizService
+      .participants()
+      .filter((p) => !p.userId)
+      .map((p) => p.name),
+  );
+
+  claim(name: string): void {
+    void this.run(() => this.quizService.claim(name));
   }
 
   join(): void {
@@ -285,6 +348,92 @@ export class YearQuizView {
 
   newQuiz(): void {
     this.creating.set(true);
-    this.regenerate();
+    this.setupStep.set('players');
   }
+
+  // --- Draft-Turnier und Siegerehrung ---
+  /** Das erste Turnier der Gruppe, das nach diesem Quiz angelegt wurde. */
+  readonly tournament = signal<Tournament | null>(null);
+  readonly tournamentWinner = signal<{ name: string; points: number; wins: number } | null>(null);
+  /** 0 = noch nichts enthüllt, 1 = Turniersieger, 2 = auch die Jahresrangliste. */
+  readonly ceremonyStep = signal(0);
+
+  async loadTournament(): Promise<void> {
+    const groupId = this.groups.groupId();
+    const quiz = this.quizService.quiz();
+    if (!groupId || !quiz) return;
+    await this.tournaments.loadTournamentHistory(groupId);
+    const after = this.tournaments
+      .tournamentHistory()
+      .filter((t) => t.createdAt >= quiz.createdAt)
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt))[0];
+    this.tournament.set(after ?? null);
+    if (after?.status === 'completed') {
+      const detail = await this.tournaments.loadTournamentDetail(after.id, after.tableSize);
+      const top = detail.standings[0];
+      this.tournamentWinner.set(
+        top ? { name: top.playerName, points: top.points, wins: top.wins } : null,
+      );
+    } else {
+      this.tournamentWinner.set(null);
+    }
+  }
+
+  /** Quiz-Teilnehmer, die Spieler der Gruppe sind - nur die kann ein Turnier aufnehmen. */
+  readonly tournamentPlayers = computed(() => {
+    const known = new Set(this.mtg.allPlayers());
+    return this.ranking()
+      .map((r) => r.name)
+      .filter((n) => known.has(n));
+  });
+
+  async createTournament(): Promise<void> {
+    const groupId = this.groups.groupId();
+    if (!groupId) return;
+    await this.run(async () => {
+      const id = await this.tournaments.createTournament(
+        groupId,
+        this.i18n.t('quiz.tournament.name', { year: this.year() }),
+        'Draft',
+        'Commander',
+        4,
+        'auto',
+        null,
+        this.tournamentPlayers(),
+        null,
+        null,
+        true,
+      );
+      if (id) this.openTournament();
+      else this.quizService.error.set(this.i18n.t('quiz.tournament.failed'));
+    });
+  }
+
+  openTournament(): void {
+    this.quizService.closeView();
+    this.tournaments.openPanel();
+  }
+
+  /** Jahr des Quiz: aus dem Titel nicht ablesbar, deshalb das Jahr der Quiz-Erstellung. */
+  readonly quizYear = computed(() => {
+    const quiz = this.quizService.quiz();
+    if (!quiz) return this.year();
+    const created = new Date(quiz.createdAt);
+    // Im Januar angelegt = Rückblick aufs Vorjahr
+    return created.getMonth() === 0 ? created.getFullYear() - 1 : created.getFullYear();
+  });
+
+  readonly standings = computed(() => yearStandings(this.mtg.history(), this.quizYear()));
+
+  readonly standingsPodium = computed<PodiumEntry[]>(() =>
+    this.standings()
+      .filter((s) => s.qualified)
+      .slice(0, 3)
+      .map((s) => ({
+        key: s.name,
+        name: s.name,
+        value: `${Math.round(s.winRate)}%`,
+        detail: this.i18n.t('quiz.ceremony.record', { wins: s.wins, games: s.games }),
+      })),
+  );
 }
