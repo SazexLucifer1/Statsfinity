@@ -103,9 +103,16 @@ export class YearQuizView {
   readonly offlineName = signal('');
 
   // --- Ergebnis ---
-  readonly podCount = signal(2);
 
   constructor() {
+    effect(() => {
+      // Quizsieger: Pod-Auswahl öffnet sich von selbst, sobald die Rangliste ganz steht
+      if (this.iAmWinner() && !this.quizService.quiz()?.pods && !this.podEditorDismissed) {
+        untracked(() => {
+          if (!this.podEditorOpen()) this.openPodEditor();
+        });
+      }
+    });
     effect(() => {
       // Nach dem Quiz: Draft-Turnier suchen (bei jedem Wechsel des Quiz-Stands neu)
       const quiz = this.quizService.quiz();
@@ -257,17 +264,28 @@ export class YearQuizView {
     return this.currentAnswers().find((a) => a.participant === me.name)?.choice ?? null;
   });
 
-  /** Richtige Antwort der aktuellen Frage: Quizmaster immer, alle anderen erst nach dem Auflösen. */
+  /** Richtige Antwort der aktuellen Frage - erst in der Auflösung, für alle gleich. */
   readonly currentCorrect = computed(() => {
     const quiz = this.quizService.quiz();
-    if (!quiz) return null;
-    if (this.quizService.isHost()) return this.quizService.solutions()[quiz.currentIndex] ?? null;
-    return quiz.status === 'reveal' ? (quiz.revealed[quiz.currentIndex] ?? null) : null;
+    if (!quiz || quiz.status !== 'reveal') return null;
+    return (
+      quiz.revealed[quiz.currentIndex] ?? this.quizService.solutions()[quiz.currentIndex] ?? null
+    );
   });
 
-  votes(option: number): number {
-    return this.currentAnswers().filter((a) => a.choice === option).length;
-  }
+  /** Auflösung: wer richtig lag (links) und wer falsch bzw. gar nicht (rechts, mit seiner Antwort). */
+  readonly verdicts = computed(() => {
+    const correct = this.currentCorrect();
+    const right: string[] = [];
+    const wrong: { name: string; choice: number | null }[] = [];
+    if (correct === null) return { right, wrong };
+    for (const p of this.quizService.participants()) {
+      const choice = this.currentAnswers().find((a) => a.participant === p.name)?.choice ?? null;
+      if (choice === correct) right.push(p.name);
+      else wrong.push({ name: p.name, choice });
+    }
+    return { right, wrong };
+  });
 
   async run(action: () => Promise<void>): Promise<void> {
     if (this.busy()) return;
@@ -342,6 +360,95 @@ export class YearQuizView {
 
   readonly ranking = computed(() => quizRanking(this.scores()));
 
+  // --- Rangliste Platz für Platz (von unten), der Quizmaster gibt frei ---
+  /** Wie viele Plätze von unten schon freigegeben sind. */
+  readonly revealedCount = computed(() => {
+    const quiz = this.quizService.quiz();
+    return quiz?.status === 'finished' ? Math.min(quiz.currentIndex, this.ranking().length) : 0;
+  });
+
+  /** Freigegebene Plätze, bester oben. */
+  readonly revealedRanking = computed(() => {
+    const list = this.ranking();
+    return list.slice(list.length - this.revealedCount());
+  });
+
+  /** Platzhalter für die noch verdeckten Plätze. */
+  readonly hiddenSlots = computed(() =>
+    Array.from({ length: this.ranking().length - this.revealedCount() }, (_, i) => i),
+  );
+
+  /** Wer als Nächstes freigegeben wird (nur der Quizmaster sieht den Namen vorher). */
+  readonly nextToReveal = computed(() => {
+    const list = this.ranking();
+    return list[list.length - this.revealedCount() - 1] ?? null;
+  });
+
+  readonly allRevealed = computed(
+    () => this.ranking().length > 0 && this.revealedCount() >= this.ranking().length,
+  );
+
+  /** Ich habe das Quiz gewonnen (bei Gleichstand alle Ersten). */
+  readonly iAmWinner = computed(() => {
+    const me = this.quizService.me();
+    const top = this.ranking()[0];
+    return !!me && !!top && this.allRevealed() && (this.scores().get(me.name) ?? -1) === top.points;
+  });
+
+  readonly canSetPods = computed(
+    () => this.allRevealed() && (this.iAmWinner() || this.quizService.isHost()),
+  );
+
+  // --- Pods festlegen (Quizsieger) ---
+  readonly podEditorOpen = signal(false);
+  private podEditorDismissed = false;
+  /** Name -> Pod (0/1) */
+  readonly podDraft = signal<ReadonlyMap<string, number>>(new Map());
+
+  readonly podLists = computed(() => {
+    const lists: string[][] = [[], []];
+    for (const r of this.ranking()) {
+      const pod = this.podDraft().get(r.name);
+      if (pod !== undefined) lists[pod].push(r.name);
+    }
+    return lists;
+  });
+
+  readonly podsValid = computed(() => {
+    const [a, b] = this.podLists();
+    return a.length + b.length === this.ranking().length && Math.abs(a.length - b.length) <= 1;
+  });
+
+  openPodEditor(): void {
+    const quiz = this.quizService.quiz();
+    const start =
+      quiz?.pods ??
+      draftPods(
+        this.ranking().map((r) => r.name),
+        2,
+      );
+    const map = new Map<string, number>();
+    start.forEach((pod, i) => pod.forEach((name) => map.set(name, Math.min(i, 1))));
+    this.podDraft.set(map);
+    this.podEditorOpen.set(true);
+  }
+
+  closePodEditor(): void {
+    this.podEditorDismissed = true;
+    this.podEditorOpen.set(false);
+  }
+
+  setPod(name: string, pod: number): void {
+    this.podDraft.update((m) => new Map(m).set(name, pod));
+  }
+
+  async savePods(): Promise<void> {
+    if (!this.podsValid()) return;
+    await this.run(async () => {
+      if (await this.quizService.setPods(this.podLists())) this.podEditorOpen.set(false);
+    });
+  }
+
   readonly podium = computed<PodiumEntry[]>(() => {
     const total = this.quizService.quiz()?.questions.length ?? 0;
     return this.ranking()
@@ -354,11 +461,14 @@ export class YearQuizView {
       }));
   });
 
-  readonly pods = computed(() =>
-    draftPods(
-      this.ranking().map((r) => r.name),
-      this.podCount(),
-    ),
+  /** Festgelegte Pods, sonst der Vorschlag aus der Rangliste (Schlangenmuster). */
+  readonly pods = computed(
+    () =>
+      this.quizService.quiz()?.pods ??
+      draftPods(
+        this.ranking().map((r) => r.name),
+        2,
+      ),
   );
 
   async remove(): Promise<void> {

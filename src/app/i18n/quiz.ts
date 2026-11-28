@@ -69,25 +69,20 @@ export const quiz = {
     // Fragen
     'quiz.question.counter': 'Frage {{n}} von {{total}}',
     'quiz.question.answered': '{{n}} von {{total}} haben geantwortet',
-    'quiz.question.reveal': 'Auflösen',
     'quiz.question.next': 'Nächste Frage',
-    'quiz.question.toReview': 'Zur Prüfung',
+    'quiz.question.toReview': 'Fragen beenden',
     'quiz.question.yourAnswer': 'Deine Antwort - bis zum Auflösen änderbar.',
     'quiz.question.notJoined': 'Du machst nicht mit - nur zuschauen.',
-    'quiz.question.right': 'Richtig!',
-    'quiz.question.wrong': 'Leider falsch.',
-    'quiz.question.none': 'Keine Antwort abgegeben.',
-    'quiz.question.votes': '{{n}}×',
 
     // Prüfung
     'quiz.review.title': 'Antworten prüfen',
     'quiz.review.info':
-      'Hier kannst du jede Antwort ändern und die Antworten der Spieler ohne Handy eintragen. Erst „Auswerten“ zeigt allen das Ergebnis.',
+      'Alle Fragen sind beantwortet. Hier kannst du jede Antwort ändern und die Antworten der Spieler ohne Handy eintragen. Danach gehst du mit „Auflösung starten“ alle Fragen noch einmal durch - mit der richtigen Lösung und wer richtig und falsch lag.',
     'quiz.review.infoAria': 'Was beim Prüfen passiert',
     'quiz.review.waiting': 'Der Quizmaster prüft die Antworten …',
     'quiz.review.points': 'Punkte',
     'quiz.review.noAnswer': '–',
-    'quiz.review.finish': 'Auswerten',
+    'quiz.review.finish': 'Auflösung starten',
     'quiz.review.question': 'F{{n}}',
 
     // Ergebnis
@@ -104,11 +99,9 @@ export const quiz = {
     // Draft-Pods
     'quiz.pods.title': 'Draft-Einteilung',
     'quiz.pods.info':
-      'Vorschlag aus der Quiz-Rangliste im Schlangenmuster (1 und 2 in verschiedene Pods, dann 3 und 4 umgekehrt …), damit die Pods ausgeglichen sind. Pro Pod ein Display. Innerhalb eines Pods wählt der Bestplatzierte zuerst seinen Sitzplatz.',
+      'Der Quizsieger teilt die Spieler auf zwei Pods auf, pro Pod ein Display. Bis dahin steht hier blass ein Vorschlag aus der Rangliste im Schlangenmuster (1 und 2 in verschiedene Pods, dann 3 und 4 umgekehrt …).',
     'quiz.pods.infoAria': 'Wie die Draft-Einteilung entsteht',
-    'quiz.pods.count': 'Pods',
     'quiz.pods.pod': 'Pod {{n}}',
-    'quiz.pods.firstPick': 'wählt Sitz zuerst',
 
     // Draft-Turnier
     'quiz.tournament.title': 'Draft-Turnier',
@@ -186,6 +179,24 @@ export const quiz = {
     'quiz.month.12': 'Dezember',
     'quiz.q.playerDeckWins': 'Mit welchem Deck hat {{name}} {{year}} die meisten Partien gewonnen?',
     'quiz.q.playerDeckWinRate': 'Wie hoch war {{year}} die Winrate von {{name}} mit {{deck}}?',
+    'quiz.question.prev': 'Zurück',
+    'quiz.solution.counter': 'Auflösung {{n}} von {{total}}',
+    'quiz.solution.right': 'Richtig ({{n}})',
+    'quiz.solution.wrong': 'Falsch ({{n}})',
+    'quiz.solution.none': 'keine Antwort',
+    'quiz.solution.next': 'Nächste Auflösung',
+    'quiz.solution.toRanking': 'Zur Rangliste',
+    'quiz.result.waitingReveal': 'Der Quizmaster gibt die Plätze von unten nach oben frei …',
+    'quiz.result.revealNext': 'Platz {{place}} freigeben: {{name}} ({{points}})',
+    'quiz.pods.waitingWinner': '{{name}} teilt gleich die Pods ein.',
+    'quiz.pods.edit': 'Pods festlegen',
+    'quiz.pods.editorTitle': 'Du hast das Quiz gewonnen!',
+    'quiz.pods.editorHint':
+      'Teile die Spieler auf die beiden Draft-Pods auf - gleich groß, bei ungerader Zahl darf einer einen mehr haben.',
+    'quiz.pods.later': 'Später',
+    'quiz.pods.save': 'Pods speichern',
+    'quiz.podsMissing':
+      'Pods speichern geht erst nach der zweiten Ergänzung am Ende von sql/jahresquiz-2026-11-28.sql.',
   },
   en: {
     'quiz.open': 'Year quiz',
@@ -252,24 +263,19 @@ export const quiz = {
 
     'quiz.question.counter': 'Question {{n}} of {{total}}',
     'quiz.question.answered': '{{n}} of {{total}} answered',
-    'quiz.question.reveal': 'Reveal',
     'quiz.question.next': 'Next question',
-    'quiz.question.toReview': 'Review answers',
+    'quiz.question.toReview': 'Finish questions',
     'quiz.question.yourAnswer': 'Your answer - you can change it until the reveal.',
     'quiz.question.notJoined': "You're not playing - just watching.",
-    'quiz.question.right': 'Correct!',
-    'quiz.question.wrong': 'Sorry, wrong.',
-    'quiz.question.none': 'No answer given.',
-    'quiz.question.votes': '{{n}}×',
 
     'quiz.review.title': 'Review answers',
     'quiz.review.info':
-      'Change any answer here and enter the answers of players without a phone. Only "Score" shows everyone the result.',
+      'All questions are answered. Change any answer here and enter the answers of players without a phone. Then "Start solutions" walks through every question again - with the correct answer and who was right or wrong.',
     'quiz.review.infoAria': 'What happens during review',
     'quiz.review.waiting': 'The quizmaster is reviewing the answers …',
     'quiz.review.points': 'Points',
     'quiz.review.noAnswer': '–',
-    'quiz.review.finish': 'Score',
+    'quiz.review.finish': 'Start solutions',
     'quiz.review.question': 'Q{{n}}',
 
     'quiz.result.title': 'Result',
@@ -284,11 +290,9 @@ export const quiz = {
 
     'quiz.pods.title': 'Draft pods',
     'quiz.pods.info':
-      'Suggested from the quiz ranking in a snake pattern (1 and 2 in different pods, then 3 and 4 the other way round …) so the pods are balanced. One display per pod. Within a pod, the best-placed player picks their seat first.',
+      'The quiz winner splits the players into two pods, one display per pod. Until then a faded suggestion from the ranking in a snake pattern is shown (1 and 2 in different pods, then 3 and 4 the other way round …).',
     'quiz.pods.infoAria': 'How the draft pods are made',
-    'quiz.pods.count': 'Pods',
     'quiz.pods.pod': 'Pod {{n}}',
-    'quiz.pods.firstPick': 'picks seat first',
 
     'quiz.tournament.title': 'Draft tournament',
     'quiz.tournament.infoAria': 'How the draft tournament works',
@@ -360,5 +364,23 @@ export const quiz = {
     'quiz.month.12': 'December',
     'quiz.q.playerDeckWins': 'With which deck did {{name}} win the most games in {{year}}?',
     'quiz.q.playerDeckWinRate': 'What was the win rate of {{name}} with {{deck}} in {{year}}?',
+    'quiz.question.prev': 'Back',
+    'quiz.solution.counter': 'Solution {{n}} of {{total}}',
+    'quiz.solution.right': 'Correct ({{n}})',
+    'quiz.solution.wrong': 'Wrong ({{n}})',
+    'quiz.solution.none': 'no answer',
+    'quiz.solution.next': 'Next solution',
+    'quiz.solution.toRanking': 'To the ranking',
+    'quiz.result.waitingReveal': 'The quizmaster reveals the places from the bottom up …',
+    'quiz.result.revealNext': 'Reveal place {{place}}: {{name}} ({{points}})',
+    'quiz.pods.waitingWinner': '{{name}} is about to set the pods.',
+    'quiz.pods.edit': 'Set pods',
+    'quiz.pods.editorTitle': 'You won the quiz!',
+    'quiz.pods.editorHint':
+      'Split the players into the two draft pods - equal size, with an odd number one may have one more.',
+    'quiz.pods.later': 'Later',
+    'quiz.pods.save': 'Save pods',
+    'quiz.podsMissing':
+      'Saving pods needs the second addition at the end of sql/jahresquiz-2026-11-28.sql.',
   },
 };

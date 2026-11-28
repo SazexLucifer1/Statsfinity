@@ -19,6 +19,8 @@ export interface YearQuiz {
   currentIndex: number;
   /** Aufgedeckte Lösungen je Frage, null = noch nicht aufgedeckt. */
   revealed: (number | null)[];
+  /** Vom Quizsieger festgelegte Draft-Pods (Namen), null = noch nicht festgelegt. */
+  pods: string[][] | null;
   createdAt: string;
 }
 
@@ -165,6 +167,7 @@ export class YearQuizService {
         status: row.status,
         currentIndex: row.current_index,
         revealed: (row.revealed ?? []) as (number | null)[],
+        pods: (row.pods ?? null) as string[][] | null,
         createdAt: row.created_at,
       };
       const [parts, answers, solutions] = await Promise.all([
@@ -366,33 +369,82 @@ export class YearQuizService {
     await this.reload();
   }
 
+  /*
+   * Ablauf (Wunsch des Users, 28.11.2026) - die Status-Werte der Tabelle bleiben, ihre Bedeutung:
+   *   question  alle beantworten Frage current_index, ohne Auflösung zwischendurch
+   *   review    der Quizmaster prüft und trägt Antworten ohne Handy nach
+   *   reveal    Auflösung Frage für Frage (current_index) mit Richtig/Falsch-Liste
+   *   finished  Rangliste, current_index = wie viele Plätze schon freigegeben sind (von unten)
+   */
+
   start(): Promise<void> {
     return this.update({ status: 'question', current_index: 0 });
   }
 
-  reveal(): Promise<void> {
+  /** In der Fragerunde vor/zurück; nach der letzten Frage geht es zur Prüfung. */
+  stepQuestion(delta: 1 | -1): Promise<void> {
+    const quiz = this.quiz();
+    if (!quiz) return Promise.resolve();
+    const next = quiz.currentIndex + delta;
+    if (next < 0) return Promise.resolve();
+    if (next >= quiz.questions.length) return this.update({ status: 'review' });
+    return this.update({ current_index: next });
+  }
+
+  /** Auflösung starten: Frage 1 mit Lösung. */
+  startSolutions(): Promise<void> {
+    return this.showSolution(0);
+  }
+
+  /** In der Auflösung vor/zurück; nach der letzten Frage kommt die Rangliste. */
+  stepSolution(delta: 1 | -1): Promise<void> {
+    const quiz = this.quiz();
+    if (!quiz) return Promise.resolve();
+    const next = quiz.currentIndex + delta;
+    if (next < 0) return Promise.resolve();
+    if (next >= quiz.questions.length) {
+      return this.update({
+        status: 'finished',
+        current_index: 0,
+        revealed: quiz.questions.map((_, i) => this.solutions()[i] ?? null),
+      });
+    }
+    return this.showSolution(next);
+  }
+
+  private showSolution(index: number): Promise<void> {
     const quiz = this.quiz();
     if (!quiz) return Promise.resolve();
     const revealed = quiz.questions.map((_, i) => quiz.revealed[i] ?? null);
-    revealed[quiz.currentIndex] = this.solutions()[quiz.currentIndex] ?? null;
-    return this.update({ status: 'reveal', revealed });
+    revealed[index] = this.solutions()[index] ?? null;
+    return this.update({ status: 'reveal', current_index: index, revealed });
   }
 
-  next(): Promise<void> {
+  /** Rangliste: einen Platz mehr freigeben (von unten) bzw. zurücknehmen. */
+  revealRank(delta: 1 | -1): Promise<void> {
     const quiz = this.quiz();
     if (!quiz) return Promise.resolve();
-    if (quiz.currentIndex + 1 >= quiz.questions.length) return this.update({ status: 'review' });
-    return this.update({ status: 'question', current_index: quiz.currentIndex + 1 });
+    const next = Math.max(0, Math.min(this.participants().length, quiz.currentIndex + delta));
+    return this.update({ current_index: next });
   }
 
-  /** Auswerten: alle Lösungen aufdecken und Ergebnis zeigen. */
-  finish(): Promise<void> {
+  /** Draft-Pods speichern - darf der Quizsieger (und der Quizmaster). */
+  async setPods(pods: string[][]): Promise<boolean> {
     const quiz = this.quiz();
-    if (!quiz) return Promise.resolve();
-    return this.update({
-      status: 'finished',
-      revealed: quiz.questions.map((_, i) => this.solutions()[i] ?? null),
+    if (!quiz) return false;
+    this.error.set(null);
+    const { data, error } = await supabase.rpc('year_quiz_set_pods', {
+      p_quiz: quiz.id,
+      p_pods: pods,
     });
+    if (error) {
+      this.error.set(
+        error.code === 'PGRST202' || error.code === '42883' ? 'podsMissing' : error.message,
+      );
+      return false;
+    }
+    await this.reload();
+    return data === true;
   }
 
   backToReview(): Promise<void> {

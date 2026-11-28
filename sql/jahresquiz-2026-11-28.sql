@@ -218,3 +218,45 @@ $$;
 
 grant execute on function public.year_quiz_claim(uuid, text) to authenticated;
 grant execute on function public.year_quiz_unclaim(uuid) to authenticated;
+
+-- Ergänzung 28.11.2026 (2): Der Quizsieger legt die Draft-Pods fest. Gespeichert am Quiz selbst,
+-- schreiben darf es nur der Quizmaster - deshalb eine Funktion, die zusätzlich den Spieler mit den
+-- meisten Punkten durchlässt (bei Gleichstand alle punktgleichen Ersten), und erst, wenn die
+-- Rangliste ganz freigegeben ist.
+alter table public.year_quizzes add column if not exists pods jsonb;
+
+create or replace function public.year_quiz_set_pods(p_quiz uuid, p_pods jsonb)
+returns boolean language plpgsql security definer set search_path = public as $$
+declare
+  v_quiz year_quizzes;
+  v_best integer;
+  v_mine integer;
+begin
+  select * into v_quiz from year_quizzes where id = p_quiz;
+  if v_quiz.id is null or v_quiz.status <> 'finished' then
+    return false;
+  end if;
+  if v_quiz.created_by is distinct from auth.uid() then
+    if v_quiz.current_index < (select count(*) from year_quiz_participants where quiz_id = p_quiz) then
+      return false;
+    end if;
+    with sc as (
+      select p.name, p.user_id, count(a.*) filter (
+        where (s.solutions ->> a.question_index)::int = a.choice
+      ) as pts
+      from year_quiz_participants p
+      left join year_quiz_answers a on a.quiz_id = p.quiz_id and a.participant = p.name
+      left join year_quiz_solutions s on s.quiz_id = p.quiz_id
+      where p.quiz_id = p_quiz
+      group by p.name, p.user_id
+    )
+    select max(pts), max(pts) filter (where user_id = auth.uid()) into v_best, v_mine from sc;
+    if v_mine is null or v_mine < v_best then
+      return false;
+    end if;
+  end if;
+  update year_quizzes set pods = p_pods where id = p_quiz;
+  return true;
+end $$;
+
+grant execute on function public.year_quiz_set_pods(uuid, jsonb) to authenticated;
