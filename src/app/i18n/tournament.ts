@@ -113,6 +113,14 @@ export const tournament = {
     'tournamentHistory.statusCompleted': 'Abgeschlossen',
     'tournamentHistory.statusActive': 'Läuft',
     'tournamentHistory.statusSetup': 'In Vorbereitung',
+    'tournament.commandersHeading': 'Commander im Turnier',
+    'tournament.commandersHint':
+      'Trag deinen gedrafteten Commander ein - er wird in jedes Spiel dieses Turniers übernommen. Der Organisator kann ihn für alle eintragen.',
+    'tournament.commanderPlaceholder': 'Commander suchen …',
+    'tournament.commanderSave': 'Übernehmen',
+    'tournament.commanderMissing': 'noch kein Commander',
+    'tournament.commanderSet': 'Eintragen',
+    'tournament.commanderChange': 'Ändern',
   },
   en: {
     // --- Tournament ---
@@ -225,5 +233,13 @@ export const tournament = {
     'tournamentHistory.statusCompleted': 'Completed',
     'tournamentHistory.statusActive': 'In progress',
     'tournamentHistory.statusSetup': 'Setting up',
+    'tournament.commandersHeading': 'Commanders in this tournament',
+    'tournament.commandersHint':
+      'Enter your drafted commander - it is used in every game of this tournament. The organizer can enter it for everyone.',
+    'tournament.commanderPlaceholder': 'Search commander …',
+    'tournament.commanderSave': 'Apply',
+    'tournament.commanderMissing': 'no commander yet',
+    'tournament.commanderSet': 'Enter',
+    'tournament.commanderChange': 'Change',
   },
 };

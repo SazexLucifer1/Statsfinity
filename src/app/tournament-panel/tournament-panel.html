@@ -64,6 +64,47 @@
           {{ i18n.t('tournament.cancelButton') }}
         </button>
       }
+      @if (showCommanders()) {
+        <!-- Commander-Draft: jeder stellt den gedrafteten Commander ein, der Tracker übernimmt ihn -->
+        <h4>{{ i18n.t('tournament.commandersHeading') }}</h4>
+        <p class="hint">{{ i18n.t('tournament.commandersHint') }}</p>
+        <ul class="tournament-list commander-list">
+          @for (p of tournament.participants(); track p.id) {
+            <li>
+              <span class="player-name">{{ p.playerName }}</span>
+              @if (commanderEditing() === p.id) {
+                <div class="commander-edit">
+                  <input
+                    class="glass-input"
+                    [placeholder]="i18n.t('tournament.commanderPlaceholder')"
+                    [ngModel]="commanderInput()"
+                    (ngModelChange)="onCommanderInput($event)"
+                    (keyup.enter)="saveCommander(p)"
+                  />
+                  @if (commanderSuggestions().length > 0) {
+                    <div class="chip-row">
+                      @for (name of commanderSuggestions(); track name) {
+                        <button class="glass-chip small" (click)="saveCommander(p, name)">{{ name }}</button>
+                      }
+                    </div>
+                  }
+                  <div class="chip-row">
+                    <button class="glass-chip small" (click)="saveCommander(p)">{{ i18n.t('tournament.commanderSave') }}</button>
+                    <button class="glass-chip small" (click)="commanderEditing.set(null)">{{ i18n.t('match.cancel') }}</button>
+                  </div>
+                </div>
+              } @else {
+                <span class="hint">{{ p.commander || i18n.t('tournament.commanderMissing') }}</span>
+                @if (canEditCommander(p)) {
+                  <button class="glass-chip small" (click)="editCommander(p)">
+                    {{ p.commander ? i18n.t('tournament.commanderChange') : i18n.t('tournament.commanderSet') }}
+                  </button>
+                }
+              }
+            </li>
+          }
+        </ul>
+      }
       @if (t.status === 'setup') {
         @if (tournament.isOrganizer()) {
           <p class="hint">{{ i18n.t('tournament.inviteCodeHint', { code: t.inviteCode ?? '' }) }}</p>
@@ -117,7 +158,7 @@
                 <button class="glass-button primary" (click)="startMyGame()">
                   {{ session.hasLiveSessionForTable(myMatch.id) ? i18n.t('tournament.joinGameButton') : i18n.t('tournament.startGameButton') }}
                 </button>
-                @if (!myMatch.startedAt) {
+                @if (!myMatch.startedAt && t.roundLengthMinutes > 0) {
                   <p class="hint">{{ i18n.t('tournament.timerStartsHint') }}</p>
                 }
               } @else {

@@ -7,7 +7,7 @@ import { GroupService } from '../group.service';
 import { ScryfallService, ScryfallSet } from '../scryfall.service';
 import { I18nService } from '../i18n.service';
 import { DialogService } from '../dialog.service';
-import { TournamentMatch, TableSize } from '../tournament.models';
+import { TournamentMatch, TableSize, TournamentParticipant } from '../tournament.models';
 import { GAME_MODES, GameMode, DeckFormat, DECK_FORMATS } from '../models';
 import { Icon } from '../ui/icon/icon';
 
@@ -371,5 +371,58 @@ export class TournamentPanel {
 
   close(): void {
     this.tournament.closePanel();
+  }
+
+  // --- Commander je Teilnehmer (Commander-Draft) ---
+  /** Abschnitt nur bei Draft im Format Commander - dort hat niemand ein festes Deck. */
+  readonly showCommanders = computed(() => {
+    const t = this.tournament.activeTournament();
+    return (
+      !!t &&
+      t.gameMode === 'Draft' &&
+      t.gameFormat === 'Commander' &&
+      t.status !== 'completed' &&
+      this.tournament.participantCommanderAvailable()
+    );
+  });
+
+  readonly commanderEditing = signal<string | null>(null);
+  readonly commanderInput = signal('');
+  readonly commanderSuggestions = signal<string[]>([]);
+  private commanderTimer: ReturnType<typeof setTimeout> | null = null;
+
+  canEditCommander(p: TournamentParticipant): boolean {
+    return (
+      this.tournament.isOrganizer() ||
+      this.groupService.isOwner() ||
+      p.id === this.tournament.myParticipant()?.id
+    );
+  }
+
+  editCommander(p: TournamentParticipant): void {
+    this.commanderEditing.set(p.id);
+    this.commanderInput.set(p.commander ?? '');
+    this.commanderSuggestions.set([]);
+  }
+
+  onCommanderInput(value: string): void {
+    this.commanderInput.set(value);
+    if (this.commanderTimer) clearTimeout(this.commanderTimer);
+    const query = value.trim();
+    if (query.length < 2) {
+      this.commanderSuggestions.set([]);
+      return;
+    }
+    this.commanderTimer = setTimeout(async () => {
+      const names = await this.scryfall.autocomplete(query);
+      if (this.commanderInput().trim() === query) this.commanderSuggestions.set(names.slice(0, 8));
+    }, 250);
+  }
+
+  async saveCommander(p: TournamentParticipant, name?: string): Promise<void> {
+    const value = (name ?? this.commanderInput()).trim();
+    await this.tournament.setParticipantCommander(p.id, value || null);
+    this.commanderEditing.set(null);
+    this.commanderSuggestions.set([]);
   }
 }

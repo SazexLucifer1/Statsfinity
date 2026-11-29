@@ -570,8 +570,11 @@ export class YearQuizView {
         null,
         true,
       );
-      if (id) this.openTournament();
-      else this.quizService.error.set(this.i18n.t('quiz.tournament.failed'));
+      if (id) {
+        // Draft nach dem Quiz: ohne Zeitlimit (Wunsch des Users)
+        await this.tournaments.removeTimeLimit(id);
+        this.openTournament();
+      } else this.quizService.error.set(this.i18n.t('quiz.tournament.failed'));
     });
   }
 

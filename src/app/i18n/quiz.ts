@@ -108,7 +108,7 @@ export const quiz = {
     'quiz.tournament.title': 'Draft-Turnier',
     'quiz.tournament.infoAria': 'Wie das Draft-Turnier läuft',
     'quiz.tournament.info':
-      'Das Turnier ist ein ganz normales Turnier der App (Modus Draft, Format Commander, Vierertische) und zählt in die Statistik. Gespielt und eingetragen wird wie gewohnt im Turnier. Ist es abgeschlossen, startet hier die Siegerehrung.',
+      'Das Turnier ist ein ganz normales Turnier der App (Modus Draft, Format Commander, Vierertische, ohne Zeitlimit) und zählt in die Statistik. Im Turnier trägt jeder seinen gedrafteten Commander ein. Gespielt und eingetragen wird wie gewohnt im Turnier. Ist es abgeschlossen, startet hier die Siegerehrung.',
     'quiz.tournament.name': 'Jahresabschluss-Draft {{year}}',
     'quiz.tournament.createHint': '{{n}} Quiz-Teilnehmer aus der Gruppe kommen ins Turnier.',
     'quiz.tournament.create': 'Draft-Turnier anlegen',
@@ -332,7 +332,7 @@ export const quiz = {
     'quiz.tournament.title': 'Draft tournament',
     'quiz.tournament.infoAria': 'How the draft tournament works',
     'quiz.tournament.info':
-      "The tournament is a regular app tournament (mode Draft, format Commander, tables of four) and counts towards the stats. Play and record it as usual in the tournament. Once it's completed, the awards start here.",
+      "The tournament is a regular app tournament (mode Draft, format Commander, tables of four, no time limit) and counts towards the stats. In the tournament everyone enters their drafted commander. Play and record it as usual in the tournament. Once it's completed, the awards start here.",
     'quiz.tournament.name': 'Year-end draft {{year}}',
     'quiz.tournament.createHint': '{{n}} quiz participants from the group join the tournament.',
     'quiz.tournament.create': 'Create draft tournament',

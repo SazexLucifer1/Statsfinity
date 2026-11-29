@@ -109,6 +109,7 @@ export class TournamentService {
   matchDeadlineAt(match: TournamentMatch): string | null {
     if (!match.startedAt) return null;
     const roundLengthMinutes = this.activeTournament()?.roundLengthMinutes ?? 50;
+    if (roundLengthMinutes <= 0) return null; // kein Zeitlimit
     return new Date(new Date(match.startedAt).getTime() + roundLengthMinutes * 60_000).toISOString();
   }
 
@@ -348,11 +349,23 @@ export class TournamentService {
     setIfChanged(this.participants, await this.fetchParticipants(tournamentId));
   }
 
+  /**
+   * Commander je Teilnehmer (sql/turnier-commander-ohne-zeitlimit-2026-11-29.sql). Fehlt die
+   * Spalte, schaltet sich das beim ersten 42703 ab, statt die Teilnehmerliste zu verlieren.
+   */
+  readonly participantCommanderAvailable = signal(true);
+
   private async fetchParticipants(tournamentId: string): Promise<TournamentParticipant[]> {
-    const { data, error } = await supabase
-      .from('tournament_participants')
-      .select('id, tournament_id, player_id, status, had_bye, joined_at, players ( display_name )')
-      .eq('tournament_id', tournamentId);
+    const base = 'id, tournament_id, player_id, status, had_bye, joined_at, players ( display_name )';
+    const run = (select: string) =>
+      supabase.from('tournament_participants').select(select).eq('tournament_id', tournamentId);
+    let { data, error } = this.participantCommanderAvailable()
+      ? await run(`${base}, commander_name, partner_commander_name`)
+      : await run(base);
+    if (error?.code === '42703') {
+      this.participantCommanderAvailable.set(false);
+      ({ data, error } = await run(base));
+    }
 
     if (error) {
       console.error('Konnte Turnier-Teilnehmer nicht laden:', error);
@@ -367,7 +380,45 @@ export class TournamentService {
       status: row.status as ParticipantStatus,
       hadBye: row.had_bye,
       joinedAt: row.joined_at,
+      commander: row.commander_name ?? null,
+      partnerCommander: row.partner_commander_name ?? null,
     }));
+  }
+
+  /** Commander eines Teilnehmers setzen (null = löschen) - der Spieler selbst oder der Organisator. */
+  async setParticipantCommander(
+    participantId: string,
+    commander: string | null,
+    partner: string | null = null
+  ): Promise<boolean> {
+    const { error } = await supabase
+      .from('tournament_participants')
+      .update({ commander_name: commander, partner_commander_name: partner })
+      .eq('id', participantId);
+    if (error) {
+      if (error.code === '42703' || error.code === 'PGRST204') this.participantCommanderAvailable.set(false);
+      console.error('Konnte Commander nicht speichern:', error);
+      return false;
+    }
+    this.participants.update((list) =>
+      list.map((p) => (p.id === participantId ? { ...p, commander, partnerCommander: partner } : p))
+    );
+    return true;
+  }
+
+  /** Turnier ohne Zeitlimit (round_length_minutes = 0), z. B. für den Draft nach dem Jahresquiz. */
+  async removeTimeLimit(tournamentId: string): Promise<boolean> {
+    const { error } = await supabase
+      .from('tournaments')
+      .update({ round_length_minutes: 0 })
+      .eq('id', tournamentId);
+    if (error) {
+      console.error('Konnte Zeitlimit nicht entfernen:', error);
+      return false;
+    }
+    const t = this.activeTournament();
+    if (t?.id === tournamentId) this.activeTournament.set({ ...t, roundLengthMinutes: 0 });
+    return true;
   }
 
   private async loadRoundsAndMatches(tournamentId: string): Promise<void> {
@@ -1308,7 +1359,18 @@ export class TournamentService {
       this.session.format.set(tournament ? tournament.gameFormat : 'Commander');
       this.session.selectedDraftSet.set(tournament?.draftSet ?? null);
       this.session.selectedCubeId.set(tournament?.cubeId ?? null);
-      this.session.selectedPlayers.set(match.participants.map((p) => ({ name: p.playerName })));
+      // Im Turnier eingestellte Commander gleich mitnehmen (Commander-Draft)
+      const byPlayer = new Map(this.participants().map((p) => [p.playerId, p] as const));
+      this.session.selectedPlayers.set(
+        match.participants.map((p) => {
+          const tp = byPlayer.get(p.playerId);
+          return {
+            name: p.playerName,
+            ...(tp?.commander ? { commander: tp.commander } : {}),
+            ...(tp?.partnerCommander ? { partnerCommander: tp.partnerCommander } : {}),
+          };
+        })
+      );
       this.session.startGame();
     }
 
