@@ -391,6 +391,30 @@ export function generateYearQuiz(
       ),
     );
   }
+  // Verschiedene Decks und Precons (nur verknüpfte Decks zählen)
+  const deckIds = new Set<string>();
+  const preconIds = new Set<string>();
+  for (const m of games) {
+    for (const p of m.players) {
+      if (!p.deckId) continue;
+      deckIds.add(p.deckId);
+      if (p.deckIsPrecon) preconIds.add(p.deckId);
+    }
+  }
+  if (deckIds.size >= 4) {
+    group.push(
+      numberQuestion({ kind: 'deckCount', key: 'quiz.q.deckCount', vars: y }, deckIds.size, random),
+    );
+  }
+  if (preconIds.size >= 2) {
+    group.push(
+      numberQuestion(
+        { kind: 'preconCount', key: 'quiz.q.preconCount', vars: y },
+        preconIds.size,
+        random,
+      ),
+    );
+  }
   group.push(
     choiceQuestion(
       { kind: 'topCommander', key: 'quiz.q.topCommander', vars: y },
@@ -573,6 +597,32 @@ export function generateYearQuiz(
         ' min',
       ),
     );
+    // Kürzeste Partie: ebenfalls erst wer, dann wie lange
+    const shortest = timed[timed.length - 1];
+    if (shortest.minutes !== timed[timed.length - 2].minutes) {
+      const winners = shortest.m.players
+        .filter((p) => didWin(shortest.m, p.name))
+        .map((p) => p.name);
+      if (winners.length === 1 && sel.has(winners[0])) {
+        const table = shortest.m.players.map((p) => p.name).filter((n) => sel.has(n));
+        group.push(
+          fixedQuestion(
+            { kind: 'shortestGame', key: 'quiz.q.shortestGame', vars: y },
+            plain(winners[0]),
+            shuffle([...table, ...players], random).map(plain),
+            random,
+          ),
+        );
+      }
+      group.push(
+        numberQuestion(
+          { kind: 'shortestGameMinutes', key: 'quiz.q.shortestGameMinutes', vars: y },
+          Math.max(1, Math.round(shortest.minutes)),
+          random,
+          ' min',
+        ),
+      );
+    }
   }
 
   // Schnellster Sieg: wer und in welchem Zug - ebenfalls getrennt
@@ -760,6 +810,23 @@ export function generateYearQuiz(
       const d = decks.find((x) => x.label === label);
       return { label, card: d?.commander ?? undefined, deckId: d?.deckId ?? undefined };
     };
+  // Daten für die Spielerfragen
+  const elimByName = new Map(eliminationStats(games).map((e) => [e.name, e] as const));
+  const playerConditions = new Map<string, Map<string, number>>();
+  const playerFastest = new Map<string, number[]>();
+  for (const m of games) {
+    for (const p of m.players) {
+      if (!sel.has(p.name) || !didWin(m, p.name)) continue;
+      if (m.winCondition && m.winCondition !== 'other') {
+        const c = playerConditions.get(p.name) ?? new Map<string, number>();
+        inc(c, m.winCondition);
+        playerConditions.set(p.name, c);
+      }
+      if (typeof m.winTurn === 'number' && m.winTurn > 0) {
+        playerFastest.set(p.name, [...(playerFastest.get(p.name) ?? []), m.winTurn]);
+      }
+    }
+  }
   const perPlayer = new Map<string, QuizQuestionDraft[]>();
   for (const name of players) {
     const s = stats.get(name)!;
@@ -872,6 +939,104 @@ export function generateYearQuiz(
         random,
       ),
     );
+    // Meistgespieltes Deck und Zahl der Decks
+    if (decks.length >= 2) {
+      list.push(
+        choiceQuestion(
+          { kind: 'player.topDeck', key: 'quiz.q.playerTopDeck', vars: v, player: name },
+          ranked(new Map(decks.map((d) => [d.label, d.games] as [string, number]))),
+          random,
+          [],
+          deckOption(decks),
+        ),
+      );
+      list.push(
+        numberQuestion(
+          { kind: 'player.deckCount', key: 'quiz.q.playerDeckCount', vars: v, player: name },
+          decks.length,
+          random,
+        ),
+      );
+    }
+    // Lieblingsfarbe (einzelne Farbe)
+    if (combos) {
+      const single = new Map<string, number>();
+      for (const [key, n] of combos) for (const c of key.split('')) inc(single, c, n);
+      list.push(
+        choiceQuestion(
+          { kind: 'player.topColor', key: 'quiz.q.playerTopColor', vars: v, player: name },
+          ranked(single),
+          random,
+          ['W', 'U', 'B', 'R', 'G'],
+          (c) => ({ label: c, key: `pip.${c}`, colors: c }),
+        ),
+      );
+    }
+    // Wie gewinnt X am liebsten?
+    const conds = playerConditions.get(name);
+    if (conds && [...conds.values()].reduce((a, b) => a + b, 0) >= 3) {
+      list.push(
+        choiceQuestion(
+          { kind: 'player.winCondition', key: 'quiz.q.playerWinCondition', vars: v, player: name },
+          ranked(conds),
+          random,
+          ['combat', 'commander_damage', 'combo', 'effect_damage', 'poison'],
+          conditionOption,
+        ),
+      );
+    }
+    // Rauswürfe: wen X am häufigsten rauswirft, wer X am häufigsten rauswirft
+    const elimStat = elimByName.get(name);
+    if (elimStat) {
+      const victims = elimStat.victims.filter((x) => sel.has(x.name));
+      if (victims.reduce((a, x) => a + x.count, 0) >= 3) {
+        list.push(
+          choiceQuestion(
+            { kind: 'player.knocksOut', key: 'quiz.q.playerKnocksOut', vars: v, player: name },
+            victims.map((x) => [x.name, x.count] as [string, number]),
+            random,
+            others,
+          ),
+        );
+      }
+      const killers = elimStat.killers.filter((x) => sel.has(x.name) && x.name !== name);
+      if (killers.reduce((a, x) => a + x.count, 0) >= 3) {
+        list.push(
+          choiceQuestion(
+            {
+              kind: 'player.knockedOutBy',
+              key: 'quiz.q.playerKnockedOutBy',
+              vars: v,
+              player: name,
+            },
+            killers.map((x) => [x.name, x.count] as [string, number]),
+            random,
+            others,
+          ),
+        );
+      }
+    }
+    // Schnellster Sieg und längste Siegesserie von X
+    const turnsOf = playerFastest.get(name) ?? [];
+    if (turnsOf.length >= 3) {
+      list.push(
+        numberQuestion(
+          { kind: 'player.fastestWin', key: 'quiz.q.playerFastestWin', vars: v, player: name },
+          Math.min(...turnsOf),
+          random,
+        ),
+      );
+    }
+    const streak = streaks.get(name);
+    if (streak && streak >= 2) {
+      list.push(
+        numberQuestion(
+          { kind: 'player.streak', key: 'quiz.q.playerStreak', vars: v, player: name },
+          streak,
+          random,
+        ),
+      );
+    }
     perPlayer.set(
       name,
       shuffle(
@@ -902,7 +1067,7 @@ export function generateYearQuiz(
     if (q) perPlayer.get(owner)?.push(q);
   }
 
-  // --- Auswahl: halb Runde, halb Spieler (reihum), Rest aus dem anderen Topf ---
+  // --- Auswahl: ¼ bis ½ Runde, Rest reihum je Spieler ---
   const valid = group.filter((q): q is QuizQuestionDraft => q !== null && q.options.length >= 2);
   const first = ['mostWins', 'totalGames', 'topCommander', 'longestStreak'];
   const groupPool = [
@@ -931,15 +1096,29 @@ export function generateYearQuiz(
       playerQueue.push(q);
     }
   }
-  const groupTarget = Math.ceil(count / 2);
+  // Wunsch des Users: ein Viertel bis die Hälfte über die Runde (Ziel gut ein Drittel), der Rest
+  // reihum gleichmäßig auf die Spieler. Fehlen Spielerfragen, füllt die Runde auf.
+  const groupTarget = Math.min(
+    Math.floor(count / 2),
+    Math.max(Math.ceil(count / 4), Math.round(count * 0.35)),
+  );
   const groupPick = groupPool.slice(0, Math.max(groupTarget, count - playerQueue.length));
-  const playerPick = playerQueue.slice(0, count - Math.min(groupPick.length, count));
+  const playerPick = playerQueue.slice(0, Math.max(0, count - groupPick.length));
+  // Gleichmäßig mischen: Rundenfragen im passenden Abstand zwischen die Spielerfragen
   const out: QuizQuestionDraft[] = [];
   const g = [...groupPick];
   const p = [...playerPick];
-  while ((g.length || p.length) && out.length < count) {
-    if (g.length) out.push(g.shift()!);
-    if (p.length && out.length < count) out.push(p.shift()!);
+  const total = Math.min(count, g.length + p.length);
+  const share = total > 0 ? g.length / total : 0;
+  let taken = 0;
+  while (out.length < total) {
+    const wantGroup = g.length > 0 && (p.length === 0 || taken < share * (out.length + 1));
+    if (wantGroup) {
+      out.push(g.shift()!);
+      taken++;
+    } else {
+      out.push(p.shift()!);
+    }
   }
   return out;
 }

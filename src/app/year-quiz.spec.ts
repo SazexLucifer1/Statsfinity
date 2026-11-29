@@ -113,6 +113,44 @@ describe('year-quiz', () => {
     expect(combo === undefined || combo.options.every((o) => o.colors !== undefined)).toBe(true);
   });
 
+  it('verteilt ein Viertel bis die Hälfte auf die Runde und den Rest gleichmäßig auf die Spieler', () => {
+    let seed = 7;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const names = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L'];
+    const cmds = [
+      'Atraxa',
+      'Edgar',
+      'Krenko',
+      'Ur-Dragon',
+      'Muldrotha',
+      'Yuriko',
+      'Meren',
+      'Sythis',
+    ];
+    const many: Match[] = [];
+    for (let i = 0; i < 200; i++) {
+      const ps = [...names].sort(() => rnd() - 0.5).slice(0, 4);
+      const w = ps[Math.floor(rnd() * 4)];
+      const d = new Date(Date.UTC(2026, 7, 1) + Math.floor(rnd() * 90) * 864e5).toISOString();
+      many.push(
+        match(
+          d,
+          w,
+          ps.map((p) => [p, cmds[(names.indexOf(p) + Math.floor(rnd() * 3)) % cmds.length]]),
+        ),
+      );
+    }
+    const qs = generateYearQuiz(many, 2026, names, 20, rnd);
+    expect(qs.length).toBe(20);
+    const group = qs.filter((q) => !q.player).length;
+    expect(group).toBeGreaterThanOrEqual(5);
+    expect(group).toBeLessThanOrEqual(10);
+    const per = new Map<string, number>();
+    for (const q of qs) if (q.player) per.set(q.player, (per.get(q.player) ?? 0) + 1);
+    const counts = [...per.values()];
+    expect(Math.max(...counts) - Math.min(...counts)).toBeLessThanOrEqual(1);
+  });
+
   it('zählt Excel-Importe nicht als live erfasst', () => {
     expect(isLiveTracked(match('2026-03-01T20:00:00Z', 'Anna', [['Anna', 'X']]))).toBe(false);
     expect(
