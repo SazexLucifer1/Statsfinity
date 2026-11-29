@@ -532,8 +532,14 @@ export class GameSessionService {
       return Boolean(cube && cube.isCommander);
     }
     if (this.mode() === 'Draft') {
+      // Commander-Draft: ein Commander-Set, oder ein Turnierspiel mit Format Commander (z. B.
+      // Mystery Booster ohne eigenes Set, Turnier aus dem Jahresquiz). Nur im Turnier - im
+      // Match-Tab ist Commander das Standardformat, normale Drafts fragten sonst nach Commandern.
       const ds = this.selectedDraftSet();
-      return Boolean(ds && ds.set_type === 'commander');
+      return (
+        Boolean(ds && ds.set_type === 'commander') ||
+        (this.activeTournamentMatchId() !== null && this.format() === 'Commander')
+      );
     }
     return false;
   });

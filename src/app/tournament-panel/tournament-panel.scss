@@ -185,3 +185,14 @@
   max-width: var(--content-measure);
   margin: 0 auto;
 }
+
+.commander-list li {
+  flex-wrap: wrap;
+}
+
+.commander-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+}

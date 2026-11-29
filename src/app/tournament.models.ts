@@ -22,6 +22,7 @@ export interface Tournament {
   /** Erst final, sobald das Turnier gestartet wurde (vorher null). */
   roundCount: number | null;
   currentRound: number;
+  /** 0 = kein Zeitlimit. */
   roundLengthMinutes: number;
   inviteCode: string | null;
   createdBy: string;
@@ -42,6 +43,9 @@ export interface TournamentParticipant {
   status: ParticipantStatus;
   hadBye: boolean;
   joinedAt: string | null;
+  /** Im Turnier eingestellter Commander (z. B. beim Commander-Draft), übernimmt der Tracker in jedes Spiel. */
+  commander?: string | null;
+  partnerCommander?: string | null;
 }
 
 export interface TournamentRound {

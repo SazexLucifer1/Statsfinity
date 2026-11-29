@@ -1,0 +1,857 @@
+<div class="quiz-view">
+  <div class="view-header">
+    <button type="button" class="glass-button small back" (click)="close()">
+      ‹ {{ i18n.t('quiz.back') }}
+    </button>
+    <h2>{{ quizService.quiz()?.title ?? i18n.t('quiz.title') }}</h2>
+  </div>
+
+  <!-- Quizmaster: in jeder Phase neu starten oder beenden (auch zum Testen) -->
+  @if (quizService.isHost() && quizService.quiz() && !showSetup()) {
+    <div class="host-tools">
+      <button type="button" class="glass-button small" [disabled]="busy()" (click)="restart()">
+        <app-icon name="refresh" /> {{ i18n.t('quiz.restart') }}
+      </button>
+      <button
+        type="button"
+        class="glass-button small danger"
+        [disabled]="busy()"
+        (click)="remove()"
+      >
+        <app-icon name="trash" /> {{ i18n.t('quiz.end') }}
+      </button>
+    </div>
+  }
+
+  @if (quizService.error(); as err) {
+    <p class="glass-card hint error">
+      {{
+        err === 'duplicate'
+          ? i18n.t('quiz.duplicate')
+          : err === 'claimMissing'
+            ? i18n.t('quiz.claimMissing')
+            : err === 'podsMissing'
+              ? i18n.t('quiz.podsMissing')
+              : err
+      }}
+    </p>
+  }
+
+  @if (!quizService.available()) {
+    <p class="glass-card hint">{{ i18n.t('quiz.unavailable') }}</p>
+  } @else if (!groups.groupId()) {
+    <p class="glass-card hint">{{ i18n.t('quiz.noGroup') }}</p>
+  } @else if (quizService.loading()) {
+    <p class="hint">{{ i18n.t('quiz.loading') }}</p>
+  } @else if (showSetup()) {
+    <!-- ===== Erstellen, Schritt 1: Spieler ===== -->
+    <section class="glass-card">
+      <app-info-toggle [label]="i18n.t('quiz.setup.infoAria')">
+        <h3 info-title>{{ i18n.t('quiz.setup.title') }}</h3>
+        <p class="hint">{{ i18n.t('quiz.setup.info') }}</p>
+      </app-info-toggle>
+      <div class="setup-fields">
+        <label>
+          <span>{{ i18n.t('quiz.setup.year') }}</span>
+          <select class="glass-input" [ngModel]="year()" (ngModelChange)="year.set(+$event)">
+            @for (y of years(); track y) {
+              <option [value]="y">{{ y }}</option>
+            }
+          </select>
+        </label>
+        <label>
+          <span>{{ i18n.t('quiz.setup.count') }}</span>
+          <select
+            class="glass-input"
+            [ngModel]="questionCount()"
+            (ngModelChange)="questionCount.set(+$event)"
+          >
+            @for (n of countOptions; track n) {
+              <option [value]="n">{{ n }}</option>
+            }
+          </select>
+        </label>
+        <label class="grow">
+          <span>{{ i18n.t('quiz.setup.quizTitle') }}</span>
+          <input
+            class="glass-input"
+            [ngModel]="title()"
+            (ngModelChange)="title.set($event)"
+            [placeholder]="i18n.t('quiz.setup.defaultTitle', { year: year() })"
+            maxlength="60"
+          />
+        </label>
+      </div>
+    </section>
+
+    @if (setupStep() === 'players') {
+      <section class="glass-card">
+        <h3>{{ i18n.t('quiz.setup.players', { n: selectedPlayers().size }) }}</h3>
+        <p class="hint">{{ i18n.t('quiz.setup.playersHint') }}</p>
+        <div class="chip-actions">
+          <button type="button" class="glass-button small" (click)="selectYearPlayers()">
+            {{ i18n.t('quiz.setup.allOfYear', { year: year() }) }}
+          </button>
+          <button type="button" class="glass-button small" (click)="selectNone()">
+            {{ i18n.t('quiz.setup.none') }}
+          </button>
+        </div>
+        <div class="player-chips">
+          @for (name of groupPlayers(); track name) {
+            <button
+              type="button"
+              class="glass-chip"
+              [class.active]="selectedPlayers().has(name)"
+              (click)="togglePlayer(name)"
+            >
+              {{ name }}
+            </button>
+          }
+        </div>
+      </section>
+      <div class="actions">
+        @if (creating()) {
+          <button type="button" class="glass-button" (click)="creating.set(false)">
+            {{ i18n.t('quiz.back') }}
+          </button>
+        }
+        <button
+          type="button"
+          class="glass-button primary"
+          [disabled]="selectedPlayers().size === 0"
+          (click)="toQuestions()"
+        >
+          {{ i18n.t('quiz.setup.toQuestions') }}
+        </button>
+      </div>
+    } @else {
+      <!-- ===== Erstellen, Schritt 2: Fragen ===== -->
+      <div class="actions">
+        <button type="button" class="glass-button small" (click)="setupStep.set('players')">
+          ‹ {{ i18n.t('quiz.setup.changePlayers') }}
+        </button>
+        <button type="button" class="glass-button small" (click)="regenerate()">
+          <app-icon name="shuffle" /> {{ i18n.t('quiz.setup.regenerate') }}
+        </button>
+      </div>
+
+      <section class="glass-card">
+        @if (rows().length === 0) {
+          <p class="hint">{{ i18n.t('quiz.setup.noQuestions') }}</p>
+        }
+        <ol class="draft-list">
+          @for (row of rows(); track $index; let i = $index) {
+            <li [class.off]="!row.include">
+              <label class="draft-head">
+                <input type="checkbox" [checked]="row.include" (change)="toggleRow(i)" />
+                <span class="q-text">{{ qText(row.question) }}</span>
+                @if (row.question.card) {
+                  <app-card-thumb [name]="row.question.card" size="large" />
+                }
+              </label>
+              <ul class="draft-options">
+                @for (o of row.question.options; track $index; let oi = $index) {
+                  <li [class.correct]="oi === row.question.correct">
+                    @if (o.card) {
+                      <app-card-thumb [name]="o.card" />
+                    }
+                    {{ letters[oi] }}:
+                    @if (oColors(o); as cs) {
+                      @for (c of cs; track $index) {
+                        <app-mana-symbol [symbol]="c" />
+                      }
+                    }
+                    {{ oText(o) }}
+                  </li>
+                }
+              </ul>
+              @if (row.question.kind === 'custom') {
+                <button type="button" class="glass-button small danger" (click)="removeRow(i)">
+                  <app-icon name="trash" /> {{ i18n.t('quiz.custom.remove') }}
+                </button>
+              }
+            </li>
+          }
+        </ol>
+      </section>
+
+      <section class="glass-card">
+        <h3>{{ i18n.t('quiz.custom.title') }}</h3>
+        <input
+          class="glass-input"
+          [placeholder]="i18n.t('quiz.custom.question')"
+          [ngModel]="customText()"
+          (ngModelChange)="customText.set($event)"
+          maxlength="200"
+        />
+        @for (o of customOptions(); track $index; let oi = $index) {
+          <div class="custom-option">
+            <input
+              class="glass-input"
+              [placeholder]="i18n.t('quiz.custom.option', { n: oi + 1 })"
+              [ngModel]="o"
+              (ngModelChange)="setCustomOption(oi, $event)"
+              maxlength="80"
+            />
+            <label class="correct-pick">
+              <input
+                type="radio"
+                name="custom-correct"
+                [checked]="customCorrect() === oi"
+                (change)="customCorrect.set(oi)"
+              />
+              {{ i18n.t('quiz.custom.correct') }}
+            </label>
+          </div>
+        }
+        <p class="hint">{{ i18n.t('quiz.custom.hint') }}</p>
+        <button
+          type="button"
+          class="glass-button"
+          [disabled]="!customValid()"
+          (click)="addCustom()"
+        >
+          <app-icon name="plus" /> {{ i18n.t('quiz.custom.add') }}
+        </button>
+      </section>
+
+      <div class="actions">
+        <span class="hint">{{ i18n.t('quiz.setup.selected', { n: selectedCount() }) }}</span>
+        <button
+          type="button"
+          class="glass-button primary"
+          [disabled]="selectedCount() === 0 || busy()"
+          (click)="create()"
+        >
+          {{ i18n.t('quiz.setup.create') }}
+        </button>
+      </div>
+    }
+  } @else if (quizService.quiz(); as quiz) {
+    @switch (quiz.status) {
+      <!-- ===== Lobby ===== -->
+      @case ('lobby') {
+        <section class="glass-card">
+          <h3>{{ i18n.t('quiz.lobby.title') }} ({{ quizService.participants().length }})</h3>
+          <p class="hint">{{ i18n.t('quiz.lobby.questions', { n: quiz.questions.length }) }}</p>
+          @if (quizService.participants().length === 0) {
+            <p class="hint">{{ i18n.t('quiz.lobby.empty') }}</p>
+          }
+          <ul class="participants">
+            @for (p of quizService.participants(); track p.name) {
+              <li>
+                <span class="pname">
+                  {{ p.name }}
+                  @if (!p.userId) {
+                    <small>{{ i18n.t('quiz.lobby.noPhone') }}</small>
+                  }
+                </span>
+                @if (quizService.isHost()) {
+                  <button
+                    type="button"
+                    class="icon-button"
+                    [attr.aria-label]="i18n.t('quiz.custom.remove')"
+                    (click)="run(() => quizService.removeParticipant(p.name))"
+                  >
+                    <app-icon name="trash" />
+                  </button>
+                }
+              </li>
+            }
+          </ul>
+        </section>
+      }
+
+      <!-- ===== Frage / Auflösung ===== -->
+      @case ('question') {}
+      @case ('reveal') {}
+
+      <!-- ===== Prüfen ===== -->
+      @case ('review') {
+        @if (quizService.isHost()) {
+          <section class="glass-card">
+            <app-info-toggle [label]="i18n.t('quiz.review.infoAria')">
+              <h3 info-title>{{ i18n.t('quiz.review.title') }}</h3>
+              <p class="hint">{{ i18n.t('quiz.review.info') }}</p>
+            </app-info-toggle>
+            <div class="review-scroll">
+              <table class="review-table">
+                <thead>
+                  <tr>
+                    <th></th>
+                    @for (q of quiz.questions; track $index; let qi = $index) {
+                      <th [title]="qText(q)">
+                        {{ i18n.t('quiz.review.question', { n: qi + 1 }) }}
+                      </th>
+                    }
+                    <th>{{ i18n.t('quiz.review.points') }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (p of quizService.participants(); track p.name) {
+                    <tr>
+                      <th>{{ p.name }}</th>
+                      @for (q of quiz.questions; track $index; let qi = $index) {
+                        <td
+                          [class.right]="
+                            answerOf(p.name, qi) !== null &&
+                            answerOf(p.name, qi) === quizService.solutions()[qi]
+                          "
+                          [class.wrong]="
+                            answerOf(p.name, qi) !== null &&
+                            answerOf(p.name, qi) !== quizService.solutions()[qi]
+                          "
+                        >
+                          <select
+                            [ngModel]="answerOf(p.name, qi) ?? ''"
+                            (ngModelChange)="setReviewAnswer(p.name, qi, $event)"
+                          >
+                            <option value="">{{ i18n.t('quiz.review.noAnswer') }}</option>
+                            @for (o of q.options; track $index; let oi = $index) {
+                              <option [value]="oi">{{ letters[oi] }}</option>
+                            }
+                          </select>
+                        </td>
+                      }
+                      <td class="points">{{ scores().get(p.name) ?? 0 }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+            <ol class="legend">
+              @for (q of quiz.questions; track $index; let qi = $index) {
+                <li>
+                  <strong>{{ i18n.t('quiz.review.question', { n: qi + 1 }) }}</strong>
+                  {{ qText(q) }} -
+                  <span class="correct-text"
+                    >{{ letters[quizService.solutions()[qi]] }}:
+                    {{ oText(q.options[quizService.solutions()[qi]]) }}</span
+                  >
+                </li>
+              }
+            </ol>
+          </section>
+        } @else {
+          <p class="glass-card hint">{{ i18n.t('quiz.review.waiting') }}</p>
+        }
+      }
+
+      <!-- ===== Ergebnis ===== -->
+      @case ('finished') {
+        <section class="glass-card">
+          <h3>{{ i18n.t('quiz.result.title') }}</h3>
+          @if (allRevealed()) {
+            <app-podium [entries]="podium()" shape="avatar" [interactive]="false" />
+          }
+          <ol class="ranking">
+            @for (i of hiddenSlots(); track i) {
+              <li class="hidden-rank"><span class="place">?</span><span class="name">…</span></li>
+            }
+            @for (r of revealedRanking(); track r.name; let last = $last) {
+              <li
+                [class.me]="r.name === quizService.me()?.name"
+                [class.fresh]="last && !allRevealed()"
+              >
+                <span class="place">{{ i18n.t('quiz.result.place', { n: r.place }) }}</span>
+                <span class="name">{{ r.name }}</span>
+                <span class="pts">{{ i18n.t('quiz.result.points', { n: r.points }) }}</span>
+              </li>
+            }
+          </ol>
+          @if (!allRevealed()) {
+            <p class="hint">{{ i18n.t('quiz.result.waitingReveal') }}</p>
+          }
+        </section>
+
+        @if (allRevealed()) {
+          <section class="glass-card">
+            <app-info-toggle [label]="i18n.t('quiz.pods.infoAria')">
+              <h3 info-title>{{ i18n.t('quiz.pods.title') }}</h3>
+              <p class="hint">{{ i18n.t('quiz.pods.info') }}</p>
+            </app-info-toggle>
+            @if (!quiz.pods) {
+              <p class="hint">
+                {{ i18n.t('quiz.pods.waitingWinner', { name: ranking()[0]?.name ?? '' }) }}
+              </p>
+            }
+            <div class="pods">
+              @for (pod of pods(); track $index; let pi = $index) {
+                <div class="pod" [class.suggestion]="!quiz.pods">
+                  <h4>{{ i18n.t('quiz.pods.pod', { n: pi + 1 }) }} ({{ pod.length }})</h4>
+                  <ol>
+                    @for (name of pod; track name) {
+                      <li>{{ name }}</li>
+                    }
+                  </ol>
+                </div>
+              }
+            </div>
+            @if (canSetPods()) {
+              <div class="actions">
+                <button type="button" class="glass-button" (click)="openPodEditor()">
+                  <app-icon name="users" /> {{ i18n.t('quiz.pods.edit') }}
+                </button>
+              </div>
+            }
+          </section>
+        }
+
+        @if (allRevealed()) {
+          <section class="glass-card">
+            <h3>{{ i18n.t('quiz.result.solutions') }}</h3>
+            <ol class="legend">
+              @for (q of quiz.questions; track $index; let qi = $index) {
+                <li>
+                  {{ qText(q) }} -
+                  @if (quiz.revealed[qi] !== null && quiz.revealed[qi] !== undefined) {
+                    <span class="correct-text">{{ oText(q.options[quiz.revealed[qi]!]) }}</span>
+                  }
+                </li>
+              }
+            </ol>
+          </section>
+
+          <!-- ===== Draft-Turnier und Siegerehrung ===== -->
+          <section class="glass-card">
+            <app-info-toggle [label]="i18n.t('quiz.tournament.infoAria')">
+              <h3 info-title>{{ i18n.t('quiz.tournament.title') }}</h3>
+              <p class="hint">{{ i18n.t('quiz.tournament.info') }}</p>
+            </app-info-toggle>
+            @if (tournament(); as t) {
+              @if (t.status !== 'completed') {
+                <p class="hint">{{ i18n.t('quiz.tournament.running', { name: t.name }) }}</p>
+                <div class="actions">
+                  <button type="button" class="glass-button" (click)="loadTournament()">
+                    <app-icon name="refresh" /> {{ i18n.t('quiz.tournament.refresh') }}
+                  </button>
+                  <button type="button" class="glass-button primary" (click)="openTournament()">
+                    {{ i18n.t('quiz.tournament.open') }}
+                  </button>
+                </div>
+              } @else {
+                <p class="hint">{{ i18n.t('quiz.tournament.done', { name: t.name }) }}</p>
+              }
+            } @else if (quizService.isHost()) {
+              <p class="hint">
+                {{ i18n.t('quiz.tournament.createHint', { n: tournamentPlayers().length }) }}
+              </p>
+              <div class="actions">
+                <button
+                  type="button"
+                  class="glass-button primary"
+                  [disabled]="busy() || tournamentPlayers().length < 2"
+                  (click)="createTournament()"
+                >
+                  <app-icon name="trophy" /> {{ i18n.t('quiz.tournament.create') }}
+                </button>
+              </div>
+            } @else {
+              <p class="hint">{{ i18n.t('quiz.tournament.waiting') }}</p>
+            }
+          </section>
+
+          @if (tournament()?.status === 'completed') {
+            <section class="glass-card ceremony">
+              <h3>{{ i18n.t('quiz.ceremony.title') }}</h3>
+              @if (ceremonyStep() === 0) {
+                <button
+                  type="button"
+                  class="glass-button primary big"
+                  (click)="ceremonyStep.set(1)"
+                >
+                  <app-icon name="trophy" /> {{ i18n.t('quiz.ceremony.revealWinner') }}
+                </button>
+              } @else {
+                @if (tournamentWinner(); as w) {
+                  <div class="winner">
+                    <span class="winner-label">{{ i18n.t('quiz.ceremony.winnerLabel') }}</span>
+                    <span class="winner-name">{{ w.name }}</span>
+                    <span class="hint">{{
+                      i18n.t('quiz.ceremony.winnerDetail', { points: w.points, wins: w.wins })
+                    }}</span>
+                  </div>
+                }
+                @if (ceremonyStep() === 1) {
+                  <button
+                    type="button"
+                    class="glass-button primary big"
+                    (click)="ceremonyStep.set(2)"
+                  >
+                    <app-icon name="chart" />
+                    {{ i18n.t('quiz.ceremony.revealYear', { year: quizYear() }) }}
+                  </button>
+                } @else {
+                  <h4>{{ i18n.t('quiz.ceremony.yearTitle', { year: quizYear() }) }}</h4>
+                  <app-podium [entries]="standingsPodium()" shape="avatar" [interactive]="false" />
+                  <ol class="ranking">
+                    @for (s of standings(); track s.name; let i = $index) {
+                      <li [class.unqualified]="!s.qualified">
+                        <span class="place">{{ s.qualified ? i + 1 + '.' : '–' }}</span>
+                        <span class="name">{{ s.name }}</span>
+                        <span class="pts"
+                          >{{ s.winRate | number: '1.0-0' }} % ·
+                          {{
+                            i18n.t('quiz.ceremony.record', { wins: s.wins, games: s.games })
+                          }}</span
+                        >
+                      </li>
+                    }
+                  </ol>
+                  <p class="hint">{{ i18n.t('quiz.ceremony.rule') }}</p>
+                }
+              }
+            </section>
+          }
+        }
+
+        @if (quizService.isHost() && allRevealed()) {
+          <div class="actions">
+            <button
+              type="button"
+              class="glass-button"
+              (click)="run(() => quizService.backToReview())"
+            >
+              {{ i18n.t('quiz.result.reopen') }}
+            </button>
+            <button type="button" class="glass-button danger" (click)="remove()">
+              <app-icon name="trash" /> {{ i18n.t('quiz.result.delete') }}
+            </button>
+            <button type="button" class="glass-button primary" (click)="newQuiz()">
+              {{ i18n.t('quiz.result.newQuiz') }}
+            </button>
+          </div>
+        }
+      }
+    }
+
+    <!-- Frage und Auflösung teilen sich ein Layout -->
+    @if ((quiz.status === 'question' || quiz.status === 'reveal') && current(); as q) {
+      <section class="glass-card question-card">
+        <p class="counter">
+          {{
+            i18n.t(quiz.status === 'reveal' ? 'quiz.solution.counter' : 'quiz.question.counter', {
+              n: quiz.currentIndex + 1,
+              total: quiz.questions.length,
+            })
+          }}
+        </p>
+        <p class="question-text">{{ qText(q) }}</p>
+        @if (q.image) {
+          <img class="question-image" [src]="q.image" alt="" />
+        } @else if (q.card) {
+          <!-- Älteres Quiz ohne gespeichertes Bild: über den Commander-Namen nachladen -->
+          <div class="question-image">
+            <app-card-thumb [name]="q.card" size="cover" />
+          </div>
+        }
+        <div class="options" [class.with-images]="hasImages(q)">
+          @for (o of q.options; track $index; let oi = $index) {
+            <button
+              type="button"
+              class="option"
+              [class.chosen]="myChoice() === oi"
+              [class.correct]="currentCorrect() === oi"
+              [class.revealed]="quiz.status === 'reveal'"
+              [disabled]="quiz.status !== 'question' || !quizService.me()"
+              (click)="answer(oi)"
+            >
+              <span class="letter">{{ letters[oi] }}</span>
+              @if (oImage(o); as img) {
+                <img class="option-image" [src]="img" alt="" />
+              }
+              <span class="option-text">
+                @if (oColors(o); as cs) {
+                  <span class="pips">
+                    @for (c of cs; track $index) {
+                      <app-mana-symbol [symbol]="c" />
+                    }
+                  </span>
+                }
+                {{ oText(o) }}
+              </span>
+            </button>
+          }
+        </div>
+
+        @if (quiz.status === 'question') {
+          <p class="hint">
+            {{
+              i18n.t('quiz.question.answered', {
+                n: currentAnswers().length,
+                total: quizService.participants().length,
+              })
+            }}
+          </p>
+          @if (quizService.me()) {
+            @if (myChoice() !== null) {
+              <p class="hint">{{ i18n.t('quiz.question.yourAnswer') }}</p>
+            }
+          } @else {
+            <p class="hint">{{ i18n.t('quiz.question.notJoined') }}</p>
+          }
+        } @else {
+          <!-- Auflösung: links richtig, rechts falsch -->
+          <div class="verdict-table">
+            <div class="col right">
+              <h4>{{ i18n.t('quiz.solution.right', { n: verdicts().right.length }) }}</h4>
+              <ul>
+                @for (name of verdicts().right; track name) {
+                  <li [class.me]="name === quizService.me()?.name">{{ name }}</li>
+                }
+              </ul>
+            </div>
+            <div class="col wrong">
+              <h4>{{ i18n.t('quiz.solution.wrong', { n: verdicts().wrong.length }) }}</h4>
+              <ul>
+                @for (w of verdicts().wrong; track w.name) {
+                  <li [class.me]="w.name === quizService.me()?.name">
+                    {{ w.name }}
+                    <small>{{
+                      w.choice === null ? i18n.t('quiz.solution.none') : letters[w.choice]
+                    }}</small>
+                  </li>
+                }
+              </ul>
+            </div>
+          </div>
+        }
+      </section>
+    }
+
+    <!-- Mitmachen (Lobby und während des Quiz - Nachzügler) -->
+    @if (quiz.status === 'lobby' || quiz.status === 'question') {
+      <section class="glass-card">
+        @if (quizService.me(); as me) {
+          <p class="hint">{{ i18n.t('quiz.lobby.joined', { name: me.name }) }}</p>
+          @if (quiz.status === 'lobby') {
+            <button
+              type="button"
+              class="glass-button small"
+              (click)="run(() => quizService.leave())"
+            >
+              {{ i18n.t('quiz.lobby.leave') }}
+            </button>
+          }
+        } @else {
+          @if (openNames().length > 0) {
+            <h4>{{ i18n.t('quiz.lobby.whoAreYou') }}</h4>
+            <div class="player-chips">
+              @for (name of openNames(); track name) {
+                <button type="button" class="glass-chip" [disabled]="busy()" (click)="claim(name)">
+                  {{ name }}
+                </button>
+              }
+            </div>
+            <p class="hint">{{ i18n.t('quiz.lobby.notListed') }}</p>
+          }
+          <div class="inline-form">
+            <input
+              class="glass-input"
+              [placeholder]="i18n.t('quiz.lobby.joinName')"
+              [ngModel]="joinName()"
+              (ngModelChange)="joinName.set($event)"
+              maxlength="40"
+            />
+            <button
+              type="button"
+              class="glass-button primary"
+              [disabled]="!joinName().trim() || busy()"
+              (click)="join()"
+            >
+              {{ i18n.t('quiz.lobby.join') }}
+            </button>
+          </div>
+        }
+
+        @if (quizService.isHost()) {
+          <h4>{{ i18n.t('quiz.lobby.addOffline') }}</h4>
+          <div class="inline-form">
+            <input
+              class="glass-input"
+              [ngModel]="offlineName()"
+              (ngModelChange)="offlineName.set($event)"
+              maxlength="40"
+              (keyup.enter)="addOffline()"
+            />
+            <button
+              type="button"
+              class="glass-button"
+              [disabled]="!offlineName().trim() || busy()"
+              (click)="addOffline()"
+            >
+              {{ i18n.t('quiz.lobby.add') }}
+            </button>
+          </div>
+          <p class="hint">{{ i18n.t('quiz.lobby.addOfflineHint') }}</p>
+        }
+      </section>
+    }
+
+    <!-- Steuerung des Quizmasters -->
+    @if (quizService.isHost()) {
+      <div class="actions host-actions">
+        @switch (quiz.status) {
+          @case ('lobby') {
+            <button type="button" class="glass-button danger" (click)="remove()">
+              <app-icon name="trash" /> {{ i18n.t('quiz.result.delete') }}
+            </button>
+            <button
+              type="button"
+              class="glass-button primary"
+              [disabled]="busy()"
+              (click)="run(() => quizService.start())"
+            >
+              {{ i18n.t('quiz.lobby.start') }}
+            </button>
+          }
+          @case ('question') {
+            <button
+              type="button"
+              class="glass-button"
+              [disabled]="busy() || quiz.currentIndex === 0"
+              (click)="run(() => quizService.stepQuestion(-1))"
+            >
+              ‹ {{ i18n.t('quiz.question.prev') }}
+            </button>
+            <button
+              type="button"
+              class="glass-button primary"
+              [disabled]="busy()"
+              (click)="run(() => quizService.stepQuestion(1))"
+            >
+              {{
+                quiz.currentIndex + 1 >= quiz.questions.length
+                  ? i18n.t('quiz.question.toReview')
+                  : i18n.t('quiz.question.next')
+              }}
+            </button>
+          }
+          @case ('reveal') {
+            <button
+              type="button"
+              class="glass-button"
+              [disabled]="busy() || quiz.currentIndex === 0"
+              (click)="run(() => quizService.stepSolution(-1))"
+            >
+              ‹ {{ i18n.t('quiz.question.prev') }}
+            </button>
+            <button
+              type="button"
+              class="glass-button primary"
+              [disabled]="busy()"
+              (click)="run(() => quizService.stepSolution(1))"
+            >
+              {{
+                quiz.currentIndex + 1 >= quiz.questions.length
+                  ? i18n.t('quiz.solution.toRanking')
+                  : i18n.t('quiz.solution.next')
+              }}
+            </button>
+          }
+          @case ('finished') {
+            @if (!allRevealed()) {
+              <button
+                type="button"
+                class="glass-button"
+                [disabled]="busy() || revealedCount() === 0"
+                (click)="run(() => quizService.revealRank(-1))"
+              >
+                ‹ {{ i18n.t('quiz.question.prev') }}
+              </button>
+              @if (nextToReveal(); as n) {
+                <button
+                  type="button"
+                  class="glass-button primary"
+                  [disabled]="busy()"
+                  (click)="run(() => quizService.revealRank(1))"
+                >
+                  {{
+                    i18n.t('quiz.result.revealNext', {
+                      place: n.place,
+                      name: n.name,
+                      points: n.points,
+                    })
+                  }}
+                </button>
+              }
+            }
+          }
+          @case ('review') {
+            <button
+              type="button"
+              class="glass-button primary"
+              [disabled]="busy()"
+              (click)="run(() => quizService.startSolutions())"
+            >
+              {{ i18n.t('quiz.review.finish') }}
+            </button>
+          }
+        }
+      </div>
+    } @else if (quiz.status === 'lobby') {
+      <p class="hint">{{ i18n.t('quiz.lobby.waiting') }}</p>
+    }
+
+    @if (quiz.status === 'finished' && !quizService.isHost()) {
+      <div class="actions">
+        <button type="button" class="glass-button" (click)="newQuiz()">
+          {{ i18n.t('quiz.setup.createOwn') }}
+        </button>
+      </div>
+    }
+  }
+
+  @if (podEditorOpen()) {
+    <div class="pod-overlay" (click)="closePodEditor()">
+      <div class="glass-card pod-sheet" (click)="$event.stopPropagation()">
+        <h3>{{ i18n.t('quiz.pods.editorTitle') }}</h3>
+        <p class="hint">{{ i18n.t('quiz.pods.editorHint') }}</p>
+        <div class="pod-counts">
+          <span [class.bad]="!podsValid()"
+            >{{ i18n.t('quiz.pods.pod', { n: 1 }) }}: {{ podLists()[0].length }}</span
+          >
+          <span [class.bad]="!podsValid()"
+            >{{ i18n.t('quiz.pods.pod', { n: 2 }) }}: {{ podLists()[1].length }}</span
+          >
+        </div>
+        <ul class="pod-editor">
+          @for (r of ranking(); track r.name) {
+            <li>
+              <span class="name">{{ r.name }}</span>
+              <div class="segmented">
+                <button
+                  type="button"
+                  [class.active]="podDraft().get(r.name) === 0"
+                  (click)="setPod(r.name, 0)"
+                >
+                  1
+                </button>
+                <button
+                  type="button"
+                  [class.active]="podDraft().get(r.name) === 1"
+                  (click)="setPod(r.name, 1)"
+                >
+                  2
+                </button>
+              </div>
+            </li>
+          }
+        </ul>
+        <div class="actions">
+          <button type="button" class="glass-button" (click)="closePodEditor()">
+            {{ i18n.t('quiz.pods.later') }}
+          </button>
+          <button
+            type="button"
+            class="glass-button primary"
+            [disabled]="!podsValid() || busy()"
+            (click)="savePods()"
+          >
+            {{ i18n.t('quiz.pods.save') }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>
