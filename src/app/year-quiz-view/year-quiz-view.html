@@ -145,6 +145,9 @@
               <label class="draft-head">
                 <input type="checkbox" [checked]="row.include" (change)="toggleRow(i)" />
                 <span class="q-text">{{ qText(row.question) }}</span>
+                @if (row.question.card) {
+                  <app-card-thumb [name]="row.question.card" size="large" />
+                }
               </label>
               <ul class="draft-options">
                 @for (o of row.question.options; track $index; let oi = $index) {
@@ -530,6 +533,11 @@
         <p class="question-text">{{ qText(q) }}</p>
         @if (q.image) {
           <img class="question-image" [src]="q.image" alt="" />
+        } @else if (q.card) {
+          <!-- Älteres Quiz ohne gespeichertes Bild: über den Commander-Namen nachladen -->
+          <div class="question-image">
+            <app-card-thumb [name]="q.card" size="cover" />
+          </div>
         }
         <div class="options" [class.with-images]="hasImages(q)">
           @for (o of q.options; track $index; let oi = $index) {
