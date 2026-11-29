@@ -207,6 +207,7 @@ Bei diesen Dateien grundsätzlich `grep`/`Glob` vor `Read`; wenn doch gelesen we
 | 1006   | `src/app/i18n/deck-view.ts`                      |
 | 1274   | `src/app/card-scan.service.ts`                   |
 | 1092   | `src/app/i18n/profile.ts`                        |
+| 1035   | `src/app/year-quiz.ts`                           |
 
 ### Reihenfolge beim Suchen
 
