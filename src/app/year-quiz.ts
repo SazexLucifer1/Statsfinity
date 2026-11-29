@@ -262,7 +262,7 @@ function deckKeyOf(p: MatchPlayer): string | null {
 
 /**
  * Fragen zu den Partien eines Jahres für die ausgewählten Spieler: etwa die Hälfte über die ganze
- * Runde ("Wer von euch …"), der Rest je Spieler (bestes Deck, Lieblings-Commander, Nemesis …),
+ * Runde ("Wer hat …"), der Rest je Spieler (bestes Deck, Lieblings-Commander, Nemesis …),
  * reihum verteilt. Jede Frage hat eine eindeutige Antwort - bei Gleichstand entfällt sie.
  *
  * Bewusst NICHT gefragt wird nach der Winrate einer Person: die Jahresrangliste wird erst nach dem
