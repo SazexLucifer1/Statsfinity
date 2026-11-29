@@ -20,3 +20,19 @@ Application bundle generation complete. [14.503 seconds] - 2026-11-29T11:53:47.6
 Watch mode enabled. Watching for file changes...
 NOTE: Raw file sizes do not reflect development server per-request transformations.
   ➜  Local:   http://localhost:4200/
+❯ Changes detected. Rebuilding...
+✔ Changes detected. Rebuilding...
+Initial chunk files | Names | Raw size
+main.js             | main  |  5.67 MB | 
+
+Application bundle generation complete. [9.795 seconds] - 2026-11-29T12:00:10.407Z
+
+Page reload sent to client(s).
+❯ Changes detected. Rebuilding...
+✔ Changes detected. Rebuilding...
+Initial chunk files | Names | Raw size
+main.js             | main  |  5.67 MB | 
+
+Application bundle generation complete. [0.494 seconds] - 2026-11-29T12:00:10.906Z
+
+Page reload sent to client(s).

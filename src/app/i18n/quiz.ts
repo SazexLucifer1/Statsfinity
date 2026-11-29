@@ -162,8 +162,10 @@ export const quiz = {
     'quiz.q.playerTopCommander': 'Welchen Commander hat {{name}} {{year}} am häufigsten gespielt?',
     'quiz.q.playerBestDeck':
       'Was ist das beste Deck von {{name}} {{year}} (Winrate, ab {{min}} Partien)?',
-    'quiz.q.playerNemesis': 'Gegen wen verliert {{name}} anteilig am häufigsten?',
-    'quiz.q.playerVictim': 'Wen besiegt {{name}} anteilig am häufigsten?',
+    'quiz.q.playerNemesis':
+      'Wer ist die Nemesis von {{name}}? (Wer gewinnt am öftesten, gemessen an den gemeinsamen Partien mit {{name}})',
+    'quiz.q.playerVictim':
+      'Wer ist das Lieblingsopfer von {{name}}? (Gegen wen gewinnt {{name}} am öftesten, gemessen an den gemeinsamen Partien)',
     'quiz.q.playerGames': 'Wie viele Partien hat {{name}} {{year}} gespielt?',
     'quiz.q.whoPlays': 'Wer hat {{year}} am häufigsten {{commander}} gespielt?',
     'quiz.month.1': 'Januar',
@@ -352,8 +354,10 @@ export const quiz = {
     'quiz.q.playerTopCommander': 'Which commander did {{name}} play most often in {{year}}?',
     'quiz.q.playerBestDeck':
       "What was {{name}}'s best deck in {{year}} (win rate, at least {{min}} games)?",
-    'quiz.q.playerNemesis': 'Who does {{name}} lose to most often (by share)?',
-    'quiz.q.playerVictim': 'Who does {{name}} beat most often (by share)?',
+    'quiz.q.playerNemesis':
+      "Who is {{name}}'s nemesis? (Who wins most often, measured against their games together with {{name}})",
+    'quiz.q.playerVictim':
+      "Who is {{name}}'s favourite victim? (Who does {{name}} beat most often, measured against their games together)",
     'quiz.q.playerGames': 'How many games did {{name}} play in {{year}}?',
     'quiz.q.whoPlays': 'Who played {{commander}} most often in {{year}}?',
     'quiz.month.1': 'January',
