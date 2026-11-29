@@ -38,8 +38,14 @@ export interface QuizAnswer {
 /** Fehlende Tabelle bzw. Funktion: Migration nicht ausgeführt. */
 const MISSING = new Set(['42P01', 'PGRST205', 'PGRST202', '42883']);
 
-/** Rückfall, falls Realtime nicht durchkommt - nur solange die Quiz-Seite offen ist. */
-const POLL_MS = 4000;
+/**
+ * Sicherheits-Poll, nur solange die Quiz-Seite offen und sichtbar ist: Steht die Realtime-Verbindung,
+ * reicht ein langsamer Rückfall, ohne Verbindung fragt jedes Gerät alle 2 s nach.
+ */
+const POLL_LIVE_MS = 5000;
+const POLL_OFFLINE_MS = 2000;
+/** Neuer Verbindungsversuch nach einem Realtime-Fehler. */
+const RESUBSCRIBE_MS = 3000;
 
 /**
  * Jahresquiz (sql/jahresquiz-2026-11-28.sql): eigene Seite wie Sammlung und Cubes (`view`), geöffnet
@@ -64,6 +70,8 @@ export class YearQuizService {
   /** Nur für den Quizmaster gefüllt. */
   readonly solutions = signal<number[]>([]);
   readonly error = signal<string | null>(null);
+  /** Steht die Realtime-Verbindung? Ohne sie fragt der Poll öfter nach. */
+  readonly live = signal(false);
 
   readonly isHost = computed(() => {
     const uid = this.auth.currentUser()?.id;
@@ -83,7 +91,9 @@ export class YearQuizService {
 
   private channel: RealtimeChannel | null = null;
   private channelKey = '';
-  private poll: ReturnType<typeof setInterval> | null = null;
+  private poll: ReturnType<typeof setTimeout> | null = null;
+  private resubscribe: ReturnType<typeof setTimeout> | null = null;
+  private wasVisible = true;
   private debounce: ReturnType<typeof setTimeout> | null = null;
   private reloading = false;
   private reloadAgain = false;
@@ -100,9 +110,23 @@ export class YearQuizService {
       void this.reload();
     });
     effect(() => {
-      if (this.view() && this.visibility.visible()) this.startPoll();
+      const visible = this.visibility.visible();
+      const open = this.view();
+      // Zurück aus dem Hintergrund (Handy gesperrt, App gewechselt): iOS hat die Verbindung dann
+      // meist still gekappt - sofort neu verbinden und den aktuellen Stand holen, nicht erst beim Poll.
+      if (visible && !this.wasVisible) this.refreshNow();
+      this.wasVisible = visible;
+      if (open && visible) this.startPoll();
       else this.stopPoll();
     });
+    window.addEventListener('online', () => this.refreshNow());
+  }
+
+  /** Verbindung neu aufbauen und sofort nachladen (Rückkehr aus dem Hintergrund, Netz wieder da). */
+  private refreshNow(): void {
+    if (!this.groups.groupId() || !this.auth.currentUser()) return;
+    this.channelKey = '';
+    void this.reload();
   }
 
   openView(): void {
@@ -224,9 +248,12 @@ export class YearQuizService {
   private watch(groupId: string | null, quizId?: string): void {
     const key = groupId ? `${groupId}|${quizId ?? ''}` : '';
     if (key === this.channelKey) return;
+    if (this.resubscribe) clearTimeout(this.resubscribe);
+    this.resubscribe = null;
     if (this.channel) void supabase.removeChannel(this.channel);
     this.channel = null;
     this.channelKey = key;
+    this.live.set(false);
     if (!groupId) return;
     let channel = supabase
       .channel(`year-quiz:${key}`)
@@ -244,7 +271,25 @@ export class YearQuizService {
         );
       }
     }
-    this.channel = channel.subscribe();
+    this.channel = channel;
+    channel.subscribe((status) => {
+      if (this.channel !== channel) return;
+      if (status === 'SUBSCRIBED') {
+        const wasLive = this.live();
+        this.live.set(true);
+        // Was während des Verbindungsaufbaus passiert ist, kam nicht als Ereignis an.
+        if (!wasLive) this.changed();
+      } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+        this.live.set(false);
+        if (this.resubscribe) return;
+        this.resubscribe = setTimeout(() => {
+          this.resubscribe = null;
+          if (this.channel !== channel) return;
+          this.channelKey = '';
+          this.watch(groupId, quizId);
+        }, RESUBSCRIBE_MS);
+      }
+    });
   }
 
   private changed(): void {
@@ -252,19 +297,33 @@ export class YearQuizService {
     this.debounce = setTimeout(() => {
       this.debounce = null;
       void this.reload();
-    }, 200);
+    }, 100);
   }
 
   private startPoll(): void {
     if (this.poll) return;
-    this.poll = setInterval(() => {
-      const status = this.quiz()?.status;
-      if (status && status !== 'finished') void this.reload();
-    }, POLL_MS);
+    const tick = () => {
+      this.poll = setTimeout(
+        () => {
+          if (this.pollNeeded()) void this.reload();
+          tick();
+        },
+        this.live() ? POLL_LIVE_MS : POLL_OFFLINE_MS,
+      );
+    };
+    tick();
+  }
+
+  /** Erst wenn die Rangliste ganz freigegeben ist und die Pods stehen, ändert sich nichts mehr. */
+  private pollNeeded(): boolean {
+    const q = this.quiz();
+    if (!q) return true;
+    if (q.status !== 'finished') return true;
+    return q.currentIndex < this.participants().length || !q.pods;
   }
 
   private stopPoll(): void {
-    if (this.poll) clearInterval(this.poll);
+    if (this.poll) clearTimeout(this.poll);
     this.poll = null;
   }
 
@@ -364,6 +423,13 @@ export class YearQuizService {
     const quiz = this.quiz();
     if (!quiz) return;
     this.error.set(null);
+    // Sofort auf dem eigenen Gerät zeigen, die Antwort der Datenbank holt reload() danach.
+    const local: YearQuiz = { ...quiz };
+    if ('status' in patch) local.status = patch['status'] as YearQuiz['status'];
+    if ('current_index' in patch) local.currentIndex = patch['current_index'] as number;
+    if ('revealed' in patch) local.revealed = patch['revealed'] as (number | null)[];
+    if ('pods' in patch) local.pods = patch['pods'] as string[][] | null;
+    this.quiz.set(local);
     const { error } = await supabase.from('year_quizzes').update(patch).eq('id', quiz.id);
     this.fail(error);
     await this.reload();
