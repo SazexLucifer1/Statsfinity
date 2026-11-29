@@ -105,7 +105,7 @@ export function optionImage(o: QuizOption | string): string | null {
 }
 
 export const QUIZ_OPTION_COUNT = 4;
-export const QUIZ_DEFAULT_COUNT = 20;
+export const QUIZ_DEFAULT_COUNT = 25;
 
 /** Erst ab so vielen Partien ist ein Spieler Thema einer Frage - darunter ist alles Zufall. */
 export const QUIZ_MIN_PLAYER_GAMES = 10;
@@ -1067,13 +1067,76 @@ export function generateYearQuiz(
     if (q) perPlayer.get(owner)?.push(q);
   }
 
+  // --- Vergleich mit dem Vorjahr (Wunsch des Users: 1-2 Fragen) ---
+  const prevYear = year - 1;
+  const prevMatches = quizMatchesOfYear(allMatches, prevYear);
+  const prevGames = prevMatches.filter((m) => !isImportLossDuplicate(m));
+  if (prevGames.length >= 10) {
+    group.push(
+      numberQuestion(
+        {
+          kind: 'compare.games',
+          key: 'quiz.q.compareGames',
+          vars: { year, prev: prevYear, n: prevGames.length },
+        },
+        games.length,
+        random,
+      ),
+    );
+    const prevWins = new Map<string, number>();
+    const prevCommanders = new Map<string, number>();
+    for (const m of prevMatches.filter(countsForPlayers)) {
+      for (const p of m.players) {
+        if (didWin(m, p.name)) inc(prevWins, p.name);
+        if (p.commander) inc(prevCommanders, p.commander);
+      }
+    }
+    const gain = new Map(
+      players
+        .filter((n) => prevWins.has(n))
+        .map((n) => [n, (stats.get(n)?.wins ?? 0) - (prevWins.get(n) ?? 0)] as [string, number]),
+    );
+    group.push(
+      choiceQuestion(
+        { kind: 'compare.winsGain', key: 'quiz.q.compareWinsGain', vars: { year, prev: prevYear } },
+        ranked(gain),
+        random,
+        players,
+      ),
+    );
+    group.push(
+      choiceQuestion(
+        {
+          kind: 'compare.prevTopCommander',
+          key: 'quiz.q.comparePrevTopCommander',
+          vars: { prev: prevYear },
+        },
+        ranked(prevCommanders),
+        random,
+        commanders,
+        asCard,
+      ),
+    );
+  }
+
   // --- Auswahl: ¼ bis ½ Runde, Rest reihum je Spieler ---
   const valid = group.filter((q): q is QuizQuestionDraft => q !== null && q.options.length >= 2);
+  // Bis zu zwei Vorjahres-Vergleiche immer vorn; mit dem Partien-Vergleich entfällt die reine
+  // Partienzahl (sonst zweimal dieselbe Zahl).
+  const compare = shuffle(
+    valid.filter((q) => q.kind.startsWith('compare.')),
+    random,
+  ).slice(0, 2);
+  const hasGameCompare = compare.some((q) => q.kind === 'compare.games');
+  const rest = valid.filter(
+    (q) => !q.kind.startsWith('compare.') && !(hasGameCompare && q.kind === 'totalGames'),
+  );
   const first = ['mostWins', 'totalGames', 'topCommander', 'longestStreak'];
   const groupPool = [
-    ...valid.filter((q) => first.includes(q.kind)),
+    ...compare,
+    ...rest.filter((q) => first.includes(q.kind)),
     ...shuffle(
-      valid.filter((q) => !first.includes(q.kind)),
+      rest.filter((q) => !first.includes(q.kind)),
       random,
     ),
   ];
@@ -1102,8 +1165,32 @@ export function generateYearQuiz(
     Math.floor(count / 2),
     Math.max(Math.ceil(count / 4), Math.round(count * 0.35)),
   );
-  const groupPick = groupPool.slice(0, Math.max(groupTarget, count - playerQueue.length));
-  const playerPick = playerQueue.slice(0, Math.max(0, count - groupPick.length));
+  // Wunsch des Users: nicht ständig derselbe Name als richtige Antwort. Jede Person höchstens
+  // `cap`-mal (bei 12 Spielern und 30 Fragen: 2).
+  const names = new Set(selected);
+  const cap = Math.max(2, Math.ceil(count / (Math.max(1, players.length) * 1.5)));
+  const answerCount = new Map<string, number>();
+  const fits = (q: QuizQuestionDraft): boolean => {
+    const a = q.options[q.correct]?.label;
+    return !a || !names.has(a) || (answerCount.get(a) ?? 0) < cap;
+  };
+  const pick = (pool: QuizQuestionDraft[], want: number, into: QuizQuestionDraft[]): void => {
+    while (into.length < want && pool.length > 0) {
+      const q = pool.shift()!;
+      if (!fits(q)) continue;
+      const a = q.options[q.correct]?.label;
+      if (a && names.has(a)) inc(answerCount, a);
+      into.push(q);
+    }
+  };
+  const groupLeft = [...groupPool];
+  const playerLeft = [...playerQueue];
+  const groupPick: QuizQuestionDraft[] = [];
+  const playerPick: QuizQuestionDraft[] = [];
+  pick(groupLeft, groupTarget, groupPick);
+  pick(playerLeft, count - groupPick.length, playerPick);
+  // Reichen die Spielerfragen nicht, füllt die Runde auf
+  pick(groupLeft, count - playerPick.length, groupPick);
   // Gleichmäßig mischen: Rundenfragen im passenden Abstand zwischen die Spielerfragen
   const out: QuizQuestionDraft[] = [];
   const g = [...groupPick];

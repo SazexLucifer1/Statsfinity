@@ -224,6 +224,12 @@ export const quiz = {
     'quiz.q.playerKnockedOutBy': 'Wer hat {{name}} {{year}} am häufigsten rausgeworfen?',
     'quiz.q.playerFastestWin': 'In welchem Zug kam der schnellste Sieg von {{name}} {{year}}?',
     'quiz.q.playerStreak': 'Wie lang war die längste Siegesserie von {{name}} {{year}}?',
+    'quiz.q.compareGames':
+      '{{prev}} haben wir {{n}} Partien gespielt. Wie viele waren es {{year}}?',
+    'quiz.q.compareWinsGain':
+      'Wer von uns hat {{year}} im Vergleich zu {{prev}} die meisten Siege dazugewonnen?',
+    'quiz.q.comparePrevTopCommander':
+      'Rückblick: Welchen Commander haben wir {{prev}} am häufigsten gespielt?',
   },
   en: {
     'quiz.open': 'Year quiz',
@@ -435,5 +441,9 @@ export const quiz = {
     'quiz.q.playerKnockedOutBy': 'Who knocked {{name}} out most often in {{year}}?',
     'quiz.q.playerFastestWin': "On which turn came {{name}}'s fastest win in {{year}}?",
     'quiz.q.playerStreak': "How long was {{name}}'s longest win streak in {{year}}?",
+    'quiz.q.compareGames': 'In {{prev}} we played {{n}} games. How many was it in {{year}}?',
+    'quiz.q.compareWinsGain': 'Who of us gained the most wins in {{year}} compared to {{prev}}?',
+    'quiz.q.comparePrevTopCommander':
+      'Looking back: which commander did we play most often in {{prev}}?',
   },
 };

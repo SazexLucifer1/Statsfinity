@@ -151,6 +151,61 @@ describe('year-quiz', () => {
     expect(Math.max(...counts) - Math.min(...counts)).toBeLessThanOrEqual(1);
   });
 
+  it('baut Vergleiche zum Vorjahr ein und nennt keinen Namen zu oft als Lösung', () => {
+    let seed = 3;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const names = [
+      'Fabian',
+      'Bene',
+      'Michi',
+      'Maik',
+      'Theodor',
+      'Adrian',
+      'Stefan',
+      'Markus',
+      'Edgard',
+      'Jakob',
+      'Alex',
+      'Patrick',
+    ];
+    const cmds = [
+      'Atraxa',
+      'Edgar',
+      'Krenko',
+      'Ur-Dragon',
+      'Muldrotha',
+      'Yuriko',
+      'Meren',
+      'Sythis',
+    ];
+    const all: Match[] = [];
+    const add = (year: number, n: number, dayStart: number) => {
+      for (let i = 0; i < n; i++) {
+        const ps = [...names].sort(() => rnd() - 0.5).slice(0, 4);
+        // Fabian gewinnt fast immer, wenn er dabei ist
+        const w = ps.includes('Fabian') && rnd() < 0.8 ? 'Fabian' : ps[Math.floor(rnd() * 4)];
+        const d = new Date(
+          Date.UTC(year, 0, 1) + (dayStart + Math.floor(rnd() * 120)) * 864e5,
+        ).toISOString();
+        all.push(
+          match(
+            d,
+            w,
+            ps.map((p) => [p, cmds[(names.indexOf(p) + Math.floor(rnd() * 3)) % cmds.length]]),
+          ),
+        );
+      }
+    };
+    add(2025, 120, 30);
+    add(2026, 200, 200);
+    const qs = generateYearQuiz(all, 2026, names, 30, rnd);
+    expect(qs.length).toBe(30);
+    expect(qs.filter((q) => q.kind.startsWith('compare.')).length).toBeGreaterThanOrEqual(1);
+    expect(qs.filter((q) => q.kind.startsWith('compare.')).length).toBeLessThanOrEqual(2);
+    const asAnswer = qs.filter((q) => q.options[q.correct].label === 'Fabian').length;
+    expect(asAnswer).toBeLessThanOrEqual(2);
+  });
+
   it('zählt Excel-Importe nicht als live erfasst', () => {
     expect(isLiveTracked(match('2026-03-01T20:00:00Z', 'Anna', [['Anna', 'X']]))).toBe(false);
     expect(
