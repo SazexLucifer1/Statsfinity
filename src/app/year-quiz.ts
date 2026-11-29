@@ -1,5 +1,6 @@
 import { LIVE_TRACKING_START_DATE, Match, MatchPlayer } from './models';
 import { countsForPlayers, isImportLossDuplicate } from './match-utils';
+import { colorComboName, sortColors } from './color-combo-names';
 import {
   OPPONENT_MIN_GAMES,
   deckLabel,
@@ -34,6 +35,8 @@ export interface QuizOption {
   deckId?: string;
   /** Aufgelöstes Bild, beim Anlegen eingetragen. */
   image?: string | null;
+  /** Farbkombination ("WU", "" = farblos) - Text und Manasymbole kommen daraus. */
+  colors?: string;
 }
 
 /** Frage, wie die Teilnehmer sie sehen (ohne Lösung). Ältere Quizze haben nur `text` und Strings. */
@@ -75,9 +78,26 @@ export function questionText(q: QuizQuestion, t: QuizTranslate): string {
   return q.key ? t(q.key, resolveVars(q.vars, t)) : (q.text ?? '');
 }
 
+/** Name einer Farbkombination - wie colorComboLabel() in color-combo-names.ts, nur mit t(). */
+export function colorComboText(colors: string, t: QuizTranslate): string {
+  const list = colors.split('');
+  if (list.length === 0) return t('deckView.colorless');
+  if (list.length === 1) return t('colorCombo.mono', { color: t(`pip.${list[0]}`) });
+  if (list.length >= 5) return t('colorCombo.fiveColor');
+  return colorComboName(list) ?? list.map((c) => t(`pip.${c}`)).join(' / ');
+}
+
 export function optionText(o: QuizOption | string, t: QuizTranslate): string {
   if (typeof o === 'string') return o;
-  return o.key ? t(o.key, resolveVars(o.vars, t)) : o.label;
+  if (o.key) return t(o.key, resolveVars(o.vars, t));
+  if (o.colors !== undefined) return colorComboText(o.colors, t);
+  return o.label;
+}
+
+/** Manasymbole einer Antwort ("C" für farblos), sonst null. */
+export function optionColors(o: QuizOption | string): string[] | null {
+  if (typeof o === 'string' || o.colors === undefined) return null;
+  return o.colors ? o.colors.split('') : ['C'];
 }
 
 export function optionImage(o: QuizOption | string): string | null {
@@ -276,6 +296,8 @@ export function generateYearQuiz(
   count = QUIZ_DEFAULT_COUNT,
   random: () => number = Math.random,
   minPlayerGames = QUIZ_MIN_PLAYER_GAMES,
+  /** Farbidentität je Deck-ID (DeckService.getColorIdentities); ohne gibt es keine Farbfragen. */
+  colorsOf: ReadonlyMap<string, readonly string[]> = new Map(),
 ): QuizQuestionDraft[] {
   const matches = quizMatchesOfYear(allMatches, year);
   const personal = matches.filter(countsForPlayers);
@@ -589,8 +611,99 @@ export function generateYearQuiz(
     );
   }
 
+  // --- Farben (nur Partien mit verknüpftem Deck, dessen Farben wir kennen) ---
+  const comboGames = new Map<string, number>();
+  const comboWins = new Map<string, number>();
+  const colorGames = new Map<string, number>();
+  const playerCombos = new Map<string, Map<string, number>>();
+  for (const m of personal) {
+    for (const p of m.players) {
+      const identity = p.deckId ? colorsOf.get(p.deckId) : undefined;
+      if (!identity) continue;
+      const key = sortColors(identity.filter((c) => 'WUBRG'.includes(c))).join('');
+      inc(comboGames, key);
+      if (didWin(m, p.name)) inc(comboWins, key);
+      for (const c of key.split('')) inc(colorGames, c);
+      if (sel.has(p.name)) {
+        const mine = playerCombos.get(p.name) ?? new Map<string, number>();
+        inc(mine, key);
+        playerCombos.set(p.name, mine);
+      }
+    }
+  }
+  const comboOption: OptionOf = (key) => ({ label: key, colors: key });
+  const allCombos = ranked(comboGames).map(([k]) => k);
+  if ([...comboGames.values()].reduce((a, b) => a + b, 0) >= 10) {
+    group.push(
+      choiceQuestion(
+        { kind: 'topColorCombo', key: 'quiz.q.topColorCombo', vars: y },
+        ranked(comboGames),
+        random,
+        [],
+        comboOption,
+      ),
+    );
+    const comboRates = new Map(
+      [...comboGames]
+        .filter(([, n]) => n >= MIN_GAMES_FOR_RATE)
+        .map(([k, n]) => [k, (comboWins.get(k) ?? 0) / n] as [string, number]),
+    );
+    group.push(
+      choiceQuestion(
+        {
+          kind: 'bestColorCombo',
+          key: 'quiz.q.bestColorCombo',
+          vars: { year, min: MIN_GAMES_FOR_RATE },
+        },
+        ranked(comboRates),
+        random,
+        [],
+        comboOption,
+      ),
+    );
+    group.push(
+      choiceQuestion(
+        { kind: 'topColor', key: 'quiz.q.topColor', vars: y },
+        ranked(colorGames),
+        random,
+        ['W', 'U', 'B', 'R', 'G'],
+        (c) => ({ label: c, key: `pip.${c}`, colors: c }),
+      ),
+    );
+  }
+
+  // Zugreihenfolge: wie oft gewinnt, wer anfängt?
+  const seatStats = turnOrderStats(games);
+  const firstSeat = seatStats.find((s) => s.seat === 1);
+  if (firstSeat && firstSeat.games >= 10) {
+    group.push(
+      numberQuestion(
+        { kind: 'firstSeatWinRate', key: 'quiz.q.firstSeatWinRate', vars: y },
+        Math.round(firstSeat.winRate),
+        random,
+        ' %',
+      ),
+    );
+  }
+
+  // Wie viele Partien gingen auf die häufigste echte Siegart?
+  const topCondition = ranked(conditions)[0];
+  if (topCondition && topCondition[1] >= 3) {
+    group.push(
+      numberQuestion(
+        {
+          kind: 'conditionCount',
+          key: 'quiz.q.conditionCount',
+          vars: { year, conditionKey: `stats.winCondition.${topCondition[0]}` },
+        },
+        topCondition[1],
+        random,
+      ),
+    );
+  }
+
   // Startplatz mit der besten Winrate
-  const seats = turnOrderStats(games).filter((s) => s.seat <= 4 && s.games >= 5);
+  const seats = seatStats.filter((s) => s.seat <= 4 && s.games >= 5);
   if (seats.length >= 3) {
     const list = seats
       .map((s) => [String(s.seat), s.winRate] as [string, number])
@@ -735,6 +848,23 @@ export function generateYearQuiz(
         others,
       ),
     );
+    const combos = playerCombos.get(name);
+    if (combos && combos.size >= 2) {
+      list.push(
+        choiceQuestion(
+          {
+            kind: 'player.topColorCombo',
+            key: 'quiz.q.playerTopColorCombo',
+            vars: v,
+            player: name,
+          },
+          ranked(combos),
+          random,
+          allCombos,
+          comboOption,
+        ),
+      );
+    }
     list.push(
       numberQuestion(
         { kind: 'player.games', key: 'quiz.q.playerGames', vars: v, player: name },

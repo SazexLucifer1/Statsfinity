@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { DecimalPipe } from '@angular/common';
 import { I18nService } from '../i18n.service';
 import { MtgService } from '../mtg.service';
+import { DeckService } from '../deck.service';
 import { ProfileService } from '../profile.service';
 import { DialogService } from '../dialog.service';
 import { GroupService } from '../group.service';
@@ -15,7 +16,9 @@ import {
   QuizOption,
   QuizQuestion,
   QuizQuestionDraft,
+  optionColors,
   optionImage,
+  quizMatchesOfYear,
   optionText,
   questionText,
   draftPods,
@@ -30,6 +33,7 @@ import { InfoToggle } from '../ui/info-toggle/info-toggle';
 import { Podium, PodiumEntry } from '../ui/podium/podium';
 import { Icon } from '../ui/icon/icon';
 import { CardThumb } from '../ui/card-thumb/card-thumb';
+import { ManaSymbol } from '../ui/mana-symbol/mana-symbol';
 
 interface DraftRow {
   question: QuizQuestionDraft;
@@ -45,7 +49,7 @@ interface DraftRow {
  */
 @Component({
   selector: 'app-year-quiz-view',
-  imports: [FormsModule, DecimalPipe, InfoToggle, Podium, Icon, CardThumb],
+  imports: [FormsModule, DecimalPipe, InfoToggle, Podium, Icon, CardThumb, ManaSymbol],
   templateUrl: './year-quiz-view.html',
   styleUrl: './year-quiz-view.scss',
 })
@@ -53,6 +57,9 @@ export class YearQuizView {
   readonly i18n = inject(I18nService);
   readonly quizService = inject(YearQuizService);
   private readonly mtg = inject(MtgService);
+  private readonly decks = inject(DeckService);
+  /** Farbidentität je Deck-ID für die Farbfragen, geladen beim Erstellen. */
+  private deckColors: ReadonlyMap<string, readonly string[]> = new Map();
   private readonly profiles = inject(ProfileService);
   private readonly dialog = inject(DialogService);
   private readonly tournaments = inject(TournamentService);
@@ -147,7 +154,17 @@ export class YearQuizView {
     this.selectedPlayers.set(new Set());
   }
 
-  toQuestions(): void {
+  async toQuestions(): Promise<void> {
+    await this.run(async () => {
+      const ids = [
+        ...new Set(
+          quizMatchesOfYear(this.mtg.history(), this.year()).flatMap((m) =>
+            m.players.map((p) => p.deckId).filter((id): id is string => !!id),
+          ),
+        ),
+      ];
+      this.deckColors = await this.decks.getColorIdentities(ids);
+    });
     this.regenerate();
     this.setupStep.set('questions');
   }
@@ -155,7 +172,15 @@ export class YearQuizView {
   regenerate(): void {
     const year = this.year();
     const players = this.groupPlayers().filter((n) => this.selectedPlayers().has(n));
-    const generated = generateYearQuiz(this.mtg.history(), year, players, this.questionCount());
+    const generated = generateYearQuiz(
+      this.mtg.history(),
+      year,
+      players,
+      this.questionCount(),
+      Math.random,
+      undefined,
+      this.deckColors,
+    );
     const custom = this.rows().filter((r) => r.question.kind === 'custom');
     this.rows.set([...generated.map((question) => ({ question, include: true })), ...custom]);
     this.title.set(this.i18n.t('quiz.setup.defaultTitle', { year }));
@@ -240,6 +265,10 @@ export class YearQuizView {
 
   oImage(o: QuizOption | string): string | null {
     return optionImage(o);
+  }
+
+  oColors(o: QuizOption | string): string[] | null {
+    return optionColors(o);
   }
 
   hasImages(q: QuizQuestion): boolean {

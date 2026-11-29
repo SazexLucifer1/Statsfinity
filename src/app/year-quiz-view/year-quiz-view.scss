@@ -588,3 +588,10 @@ section h4 {
     gap: var(--sp-2);
   }
 }
+
+.pips {
+  display: inline-flex;
+  gap: 2px;
+  margin-right: 6px;
+  vertical-align: middle;
+}

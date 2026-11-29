@@ -203,6 +203,13 @@ export const quiz = {
     'quiz.end': 'Quiz beenden',
     'quiz.restartConfirm':
       'Quiz neu starten? Alle Antworten werden gelöscht, Fragen und Teilnehmer bleiben.',
+    'quiz.q.topColorCombo': 'Welche Farbkombination wurde {{year}} am häufigsten gespielt?',
+    'quiz.q.bestColorCombo':
+      'Welche Farbkombination hatte {{year}} die beste Winrate (ab {{min}} Partien)?',
+    'quiz.q.topColor': 'Welche Farbe kam {{year}} am häufigsten auf den Tisch?',
+    'quiz.q.playerTopColorCombo': 'Welche Farbkombination spielt {{name}} am häufigsten?',
+    'quiz.q.firstSeatWinRate': 'Wie oft hat {{year}} der Startspieler gewonnen?',
+    'quiz.q.conditionCount': 'Wie viele Partien wurden {{year}} durch „{{condition}}“ gewonnen?',
   },
   en: {
     'quiz.open': 'Year quiz',
@@ -395,5 +402,12 @@ export const quiz = {
     'quiz.end': 'End quiz',
     'quiz.restartConfirm':
       'Restart the quiz? All answers are deleted, questions and participants stay.',
+    'quiz.q.topColorCombo': 'Which color combination was played most often in {{year}}?',
+    'quiz.q.bestColorCombo':
+      'Which color combination had the best win rate in {{year}} (at least {{min}} games)?',
+    'quiz.q.topColor': 'Which color hit the table most often in {{year}}?',
+    'quiz.q.playerTopColorCombo': 'Which color combination does {{name}} play most often?',
+    'quiz.q.firstSeatWinRate': 'How often did the starting player win in {{year}}?',
+    'quiz.q.conditionCount': 'How many games were won by "{{condition}}" in {{year}}?',
   },
 };

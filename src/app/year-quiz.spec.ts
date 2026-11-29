@@ -45,14 +45,7 @@ describe('year-quiz', () => {
   ];
 
   it('erzeugt Fragen mit eindeutiger, enthaltener Lösung', () => {
-    const qs = generateYearQuiz(
-      matches,
-      2026,
-      ['Anna', 'Ben', 'Cem', 'Dora'],
-      20,
-      () => 0.3,
-      1,
-    );
+    const qs = generateYearQuiz(matches, 2026, ['Anna', 'Ben', 'Cem', 'Dora'], 20, () => 0.3, 1);
     const wins = qs.find((q) => q.kind === 'mostWins')!;
     expect(wins.options[wins.correct].label).toBe('Anna');
     expect(new Set(wins.options.map((o) => o.label)).size).toBe(wins.options.length);
@@ -97,6 +90,27 @@ describe('year-quiz', () => {
     expect(qs.some((q) => /WinRate/.test(q.kind) && !q.kind.includes('deck'))).toBe(false);
     const total = qs.find((q) => q.kind === 'totalGames')!;
     expect(total.options[total.correct].label).toBe('3');
+  });
+
+  it('fragt nach Farbkombinationen, wenn die Deckfarben bekannt sind', () => {
+    const withDecks = matches.map((m) => ({
+      ...m,
+      players: m.players.map((p) => ({ ...p, deckId: `deck-${p.commander}` })),
+    }));
+    const colors = new Map<string, string[]>([
+      ['deck-Atraxa', ['G', 'W', 'U', 'B']],
+      ['deck-Edgar', ['R', 'B']],
+      ['deck-Krenko', ['R']],
+      ['deck-Ur-Dragon', ['W', 'U', 'B', 'R', 'G']],
+    ]);
+    // genug Partien für die Farbfragen
+    const many = [...withDecks, ...withDecks, ...withDecks, ...withDecks];
+    const qs = generateYearQuiz(many, 2026, ['Anna', 'Ben', 'Cem'], 30, () => 0.3, 1, colors);
+    const color = qs.find((q) => q.kind === 'topColor')!;
+    // Schwarz: Atraxa + Edgar (je 3 Partien) + Ur-Dragon (1) - mehr als jede andere Farbe
+    expect(color.options[color.correct].colors).toBe('B');
+    const combo = qs.find((q) => q.kind === 'topColorCombo');
+    expect(combo === undefined || combo.options.every((o) => o.colors !== undefined)).toBe(true);
   });
 
   it('zählt Excel-Importe nicht als live erfasst', () => {

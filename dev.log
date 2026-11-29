@@ -82,3 +82,37 @@ main.js             | main  |  5.68 MB |
 Application bundle generation complete. [0.555 seconds] - 2026-11-29T12:02:24.779Z
 
 Page reload sent to client(s).
+❯ Changes detected. Rebuilding...
+✔ Changes detected. Rebuilding...
+Initial chunk files | Names | Raw size
+main.js             | main  |  5.68 MB | 
+
+Application bundle generation complete. [0.711 seconds] - 2026-11-29T12:04:15.572Z
+
+Page reload sent to client(s).
+❯ Changes detected. Rebuilding...
+✔ Changes detected. Rebuilding...
+Initial chunk files | Names | Raw size
+main.js             | main  |  5.68 MB | 
+
+Application bundle generation complete. [4.569 seconds] - 2026-11-29T12:04:40.115Z
+
+Page reload sent to client(s).
+❯ Changes detected. Rebuilding...
+✔ Changes detected. Rebuilding...
+Initial chunk files | Names | Raw size
+main.js             | main  |  5.68 MB | 
+
+Application bundle generation complete. [1.221 seconds] - 2026-11-29T12:04:41.341Z
+
+Page reload sent to client(s).
+❯ Changes detected. Rebuilding...
+✔ Changes detected. Rebuilding...
+Initial chunk files | Names         | Raw size
+main.js             | main          |  5.68 MB | 
+styles.css          | styles        | 52.68 kB | 
+
+                    | Initial total |  5.74 MB
+
+Application bundle generation complete. [0.566 seconds] - 2026-11-29T12:05:52.737Z
+

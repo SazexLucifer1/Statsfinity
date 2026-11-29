@@ -155,7 +155,13 @@
                     @if (o.card) {
                       <app-card-thumb [name]="o.card" />
                     }
-                    {{ letters[oi] }}: {{ oText(o) }}
+                    {{ letters[oi] }}:
+                    @if (oColors(o); as cs) {
+                      @for (c of cs; track $index) {
+                        <app-mana-symbol [symbol]="c" />
+                      }
+                    }
+                    {{ oText(o) }}
                   </li>
                 }
               </ul>
@@ -554,7 +560,16 @@
               @if (oImage(o); as img) {
                 <img class="option-image" [src]="img" alt="" />
               }
-              <span class="option-text">{{ oText(o) }}</span>
+              <span class="option-text">
+                @if (oColors(o); as cs) {
+                  <span class="pips">
+                    @for (c of cs; track $index) {
+                      <app-mana-symbol [symbol]="c" />
+                    }
+                  </span>
+                }
+                {{ oText(o) }}
+              </span>
             </button>
           }
         </div>
