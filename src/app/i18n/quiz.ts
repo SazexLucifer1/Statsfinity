@@ -120,6 +120,19 @@ export const quiz = {
     'quiz.tournament.waiting': 'Der Quizmaster legt gleich das Draft-Turnier an.',
 
     // Siegerehrung
+    'quiz.tournament.roundDone': 'Die Runde ist fertig gespielt. Noch Zeit für mehr Spiele?',
+    'quiz.tournament.extraRound': 'Noch eine Runde',
+    'quiz.tournament.finish': 'Fertig',
+    'quiz.tournament.extraRoundFailed': 'Die zusätzliche Runde konnte nicht gestartet werden.',
+    'quiz.ceremony.end': 'Turnier beenden',
+    'quiz.ceremony.endHint':
+      'Zum Schluss: Turnier beenden – danach sieht jeder in der Gruppe die ganze Statistik {{year}}.',
+    'quiz.ceremony.endConfirm':
+      'Turnier beenden und die Statistik für alle in der Gruppe freigeben?',
+    'quiz.ceremony.endFailed': 'Das Turnier konnte nicht beendet werden.',
+    'quiz.ceremony.unlock': 'Statistik {{year}} für alle freigeben',
+    'quiz.ceremony.unlocked': 'Die Statistik {{year}} ist für alle in der Gruppe freigegeben.',
+    'quiz.ceremony.unlockFailed': 'Die Statistik konnte nicht für alle freigegeben werden.',
     'quiz.ceremony.title': 'Siegerehrung',
     'quiz.ceremony.revealWinner': 'Turniersieger enthüllen',
     'quiz.ceremony.winnerLabel': 'Sieger des Draft-Turniers',
@@ -343,6 +356,19 @@ export const quiz = {
     'quiz.tournament.done': '"{{name}}" is completed.',
     'quiz.tournament.waiting': 'The quizmaster will create the draft tournament shortly.',
 
+    'quiz.tournament.roundDone': 'The round is finished. Time for more games?',
+    'quiz.tournament.extraRound': 'One more round',
+    'quiz.tournament.finish': 'Done',
+    'quiz.tournament.extraRoundFailed': 'The extra round could not be started.',
+    'quiz.ceremony.end': 'End tournament',
+    'quiz.ceremony.endHint':
+      'Finally: end the tournament – afterwards everyone in the group can see all {{year}} stats.',
+    'quiz.ceremony.endConfirm':
+      'End the tournament and unlock the stats for everyone in the group?',
+    'quiz.ceremony.endFailed': 'The tournament could not be ended.',
+    'quiz.ceremony.unlock': 'Unlock {{year}} stats for everyone',
+    'quiz.ceremony.unlocked': 'The {{year}} stats are unlocked for everyone in the group.',
+    'quiz.ceremony.unlockFailed': 'The stats could not be unlocked for everyone.',
     'quiz.ceremony.title': 'Awards',
     'quiz.ceremony.revealWinner': 'Reveal tournament winner',
     'quiz.ceremony.winnerLabel': 'Winner of the draft tournament',

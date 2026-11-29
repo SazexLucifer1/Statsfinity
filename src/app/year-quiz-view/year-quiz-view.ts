@@ -62,7 +62,7 @@ export class YearQuizView {
   private deckColors: ReadonlyMap<string, readonly string[]> = new Map();
   private readonly profiles = inject(ProfileService);
   private readonly dialog = inject(DialogService);
-  private readonly tournaments = inject(TournamentService);
+  readonly tournaments = inject(TournamentService);
   readonly groups = inject(GroupService);
 
   readonly letters = ['A', 'B', 'C', 'D'];
@@ -523,6 +523,88 @@ export class YearQuizView {
   readonly tournamentWinner = signal<{ name: string; points: number; wins: number } | null>(null);
   /** 0 = noch nichts enthüllt, 1 = Turniersieger, 2 = auch die Jahresrangliste. */
   readonly ceremonyStep = signal(0);
+  /**
+   * "Fertig" gedrückt: Siegerehrung zeigen, obwohl das Turnier noch läuft - beendet wird es erst
+   * ganz am Schluss mit "Turnier beenden" (Wunsch des Users, 29.11.2026). Nur auf diesem Gerät.
+   */
+  readonly finishing = signal(false);
+
+  /** Das Quiz-Turnier, solange es läuft, mit den Live-Daten des Turnier-Service. */
+  readonly liveTournament = computed(() => {
+    const active = this.tournaments.activeTournament();
+    const t = this.tournament();
+    return active && t && active.id === t.id && active.status === 'active' ? active : null;
+  });
+
+  /** Runde fertig gespielt und ich bin Organisator: jetzt "Noch eine Runde" oder "Fertig". */
+  readonly roundDone = computed(
+    () =>
+      !!this.liveTournament() &&
+      this.tournaments.isOrganizer() &&
+      this.tournaments.canAdvanceRound(),
+  );
+
+  readonly showCeremony = computed(
+    () =>
+      this.tournament()?.status === 'completed' || (this.finishing() && !!this.liveTournament()),
+  );
+
+  /** Sieger: beim abgeschlossenen Turnier aus dem Endstand, sonst aus der Live-Tabelle. */
+  readonly ceremonyWinner = computed(() => {
+    if (this.tournament()?.status === 'completed') return this.tournamentWinner();
+    const top = this.tournaments.standings()[0];
+    return top ? { name: top.playerName, points: top.points, wins: top.wins } : null;
+  });
+
+  /** Sieht noch jemand seine Statistik nicht? Dann bietet die Siegerehrung die Freigabe an. */
+  readonly statsLocked = computed(() => {
+    const vis = this.mtg.statVisibility();
+    return [...vis.values()].some((modes) => [...modes.values()].some((v) => v === false));
+  });
+
+  readonly canUnlockStats = computed(() => this.groups.hasPermission('stats.visibility'));
+
+  async extraRound(): Promise<void> {
+    const t = this.liveTournament();
+    if (!t) return;
+    await this.run(async () => {
+      if (!(await this.tournaments.addExtraRound(t.id))) {
+        this.quizService.error.set(this.i18n.t('quiz.tournament.extraRoundFailed'));
+        return;
+      }
+      this.openTournament();
+    });
+  }
+
+  async finish(): Promise<void> {
+    await this.mtg.refreshHistory();
+    this.ceremonyStep.set(0);
+    this.finishing.set(true);
+  }
+
+  /** Ganz am Schluss: Turnier abschließen und allen die Statistik freigeben. */
+  async endAll(): Promise<void> {
+    if (!(await this.dialog.confirm(this.i18n.t('quiz.ceremony.endConfirm')))) return;
+    await this.run(async () => {
+      const t = this.liveTournament();
+      if (t && !(await this.tournaments.endTournament(t.id))) {
+        this.quizService.error.set(this.i18n.t('quiz.ceremony.endFailed'));
+        return;
+      }
+      await this.unlockStats();
+      await this.loadTournament();
+    });
+  }
+
+  /** Statistik aller Spieler der Gruppe in allen Modi sichtbar machen. */
+  async unlockStats(): Promise<void> {
+    if (!this.canUnlockStats()) return;
+    const results = await Promise.all(
+      this.mtg.allPlayers().map((name) => this.mtg.setStatVisibilityForAllModes(name, true)),
+    );
+    if (results.some((ok) => !ok))
+      this.quizService.error.set(this.i18n.t('quiz.ceremony.unlockFailed'));
+  }
 
   async loadTournament(): Promise<void> {
     const groupId = this.groups.groupId();

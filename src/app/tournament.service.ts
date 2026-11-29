@@ -896,6 +896,27 @@ export class TournamentService {
     return true;
   }
 
+  /**
+   * Hängt eine Runde über die geplante Rundenzahl hinaus an und startet sie (Jahresquiz: "Noch eine
+   * Runde", wenn nach der letzten Runde noch Zeit ist).
+   */
+  async addExtraRound(tournamentId: string): Promise<boolean> {
+    const tournament = this.activeTournament();
+    if (!tournament || tournament.id !== tournamentId || !this.isOrganizer()) return false;
+    if (tournament.roundCount && tournament.currentRound >= tournament.roundCount) {
+      const { error } = await supabase
+        .from('tournaments')
+        .update({ round_count: tournament.currentRound + 1 })
+        .eq('id', tournamentId);
+      if (error) {
+        console.error('Konnte Rundenzahl nicht erhöhen:', error);
+        return false;
+      }
+      this.activeTournament.set({ ...tournament, roundCount: tournament.currentRound + 1 });
+    }
+    return this.startNextRound(tournamentId);
+  }
+
   async endTournament(tournamentId: string): Promise<boolean> {
     const tournament = this.activeTournament();
     if (!tournament || tournament.id !== tournamentId || !this.isOrganizer()) return false;

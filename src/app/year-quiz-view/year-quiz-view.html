@@ -421,6 +421,27 @@
             @if (tournament(); as t) {
               @if (t.status !== 'completed') {
                 <p class="hint">{{ i18n.t('quiz.tournament.running', { name: t.name }) }}</p>
+                @if (roundDone() && !finishing()) {
+                  <p class="hint">{{ i18n.t('quiz.tournament.roundDone') }}</p>
+                  <div class="actions">
+                    <button
+                      type="button"
+                      class="glass-button"
+                      [disabled]="busy()"
+                      (click)="extraRound()"
+                    >
+                      {{ i18n.t('quiz.tournament.extraRound') }}
+                    </button>
+                    <button
+                      type="button"
+                      class="glass-button primary"
+                      [disabled]="busy()"
+                      (click)="finish()"
+                    >
+                      <app-icon name="trophy" /> {{ i18n.t('quiz.tournament.finish') }}
+                    </button>
+                  </div>
+                }
                 <div class="actions">
                   <button type="button" class="glass-button" (click)="loadTournament()">
                     <app-icon name="refresh" /> {{ i18n.t('quiz.tournament.refresh') }}
@@ -451,7 +472,7 @@
             }
           </section>
 
-          @if (tournament()?.status === 'completed') {
+          @if (showCeremony()) {
             <section class="glass-card ceremony">
               <h3>{{ i18n.t('quiz.ceremony.title') }}</h3>
               @if (ceremonyStep() === 0) {
@@ -463,7 +484,7 @@
                   <app-icon name="trophy" /> {{ i18n.t('quiz.ceremony.revealWinner') }}
                 </button>
               } @else {
-                @if (tournamentWinner(); as w) {
+                @if (ceremonyWinner(); as w) {
                   <div class="winner">
                     <span class="winner-label">{{ i18n.t('quiz.ceremony.winnerLabel') }}</span>
                     <span class="winner-name">{{ w.name }}</span>
@@ -499,6 +520,32 @@
                     }
                   </ol>
                   <p class="hint">{{ i18n.t('quiz.ceremony.rule') }}</p>
+                  @if (liveTournament() && tournaments.isOrganizer()) {
+                    <p class="hint">{{ i18n.t('quiz.ceremony.endHint', { year: quizYear() }) }}</p>
+                    <button
+                      type="button"
+                      class="glass-button primary big"
+                      [disabled]="busy()"
+                      (click)="endAll()"
+                    >
+                      <app-icon name="check" /> {{ i18n.t('quiz.ceremony.end') }}
+                    </button>
+                  } @else if (tournament()?.status === 'completed') {
+                    @if (statsLocked() && canUnlockStats()) {
+                      <button
+                        type="button"
+                        class="glass-button"
+                        [disabled]="busy()"
+                        (click)="run(() => unlockStats())"
+                      >
+                        {{ i18n.t('quiz.ceremony.unlock', { year: quizYear() }) }}
+                      </button>
+                    } @else if (!statsLocked()) {
+                      <p class="hint">
+                        {{ i18n.t('quiz.ceremony.unlocked', { year: quizYear() }) }}
+                      </p>
+                    }
+                  }
                 }
               }
             </section>
