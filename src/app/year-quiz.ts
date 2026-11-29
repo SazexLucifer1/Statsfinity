@@ -113,6 +113,12 @@ export const QUIZ_MIN_PLAYER_GAMES = 10;
 const MIN_GAMES_FOR_RATE = 5;
 /** Mindestpartien eines Decks (Decks dürfen weniger haben als Spieler). */
 const MIN_GAMES_FOR_DECK = 3;
+/**
+ * Mindestzahl erfasster Werte für Fragen zu Siegart, Siegzug und Spieldauer. Gemessen an der
+ * Gruppe des Users (29.11.2026): 43 live erfasste Partien, davon 6 mit Siegzug und 11 mit Siegart -
+ * ein "Schnitt" aus 6 Partien ist keine Quizfrage wert.
+ */
+const MIN_RECORDED = 10;
 /** Draft und Cube sind für die Fragen nicht relevant - da spielt niemand sein Deck. */
 const QUIZ_EXCLUDED_MODES = new Set(['Draft', 'Cube']);
 
@@ -487,7 +493,8 @@ export function generateYearQuiz(
     conditionWinners.set(m.winCondition, by);
   }
   const conditionOption: OptionOf = (k) => ({ label: k, key: `stats.winCondition.${k}` });
-  if ([...conditions.values()].reduce((a, b) => a + b, 0) >= 5) {
+  // Erst ab genug erfassten Siegarten - mit einer Handvoll wäre die Antwort Zufall
+  if ([...conditions.values()].reduce((a, b) => a + b, 0) >= MIN_RECORDED) {
     group.push(
       choiceQuestion(
         { kind: 'topWinCondition', key: 'quiz.q.topWinCondition', vars: y },
@@ -516,6 +523,8 @@ export function generateYearQuiz(
 
   // Längste Siegesserie - nur live erfasste Partien in echter Reihenfolge
   const streaks = new Map<string, number>();
+  /** Live erfasste Partien je Spieler - eine Siegesserie aus drei Partien sagt nichts. */
+  const liveGames = new Map<string, number>();
   const chronological = tracked
     .filter(countsForPlayers)
     .sort((a, b) => a.date.localeCompare(b.date));
@@ -524,6 +533,7 @@ export function generateYearQuiz(
     let best = 0;
     for (const m of chronological) {
       if (!m.players.some((p) => p.name === name)) continue;
+      inc(liveGames, name);
       streak = didWin(m, name) ? streak + 1 : 0;
       best = Math.max(best, streak);
     }
@@ -566,7 +576,7 @@ export function generateYearQuiz(
     .map((m) => ({ m, minutes: durationMinutes(m) }))
     .filter((x): x is { m: Match; minutes: number } => x.minutes !== null && x.minutes > 0)
     .sort((a, b) => b.minutes - a.minutes);
-  if (timed.length >= 5 && timed[0].minutes !== timed[1].minutes) {
+  if (timed.length >= MIN_RECORDED && timed[0].minutes !== timed[1].minutes) {
     const longest = timed[0];
     const winners = longest.m.players.filter((p) => didWin(longest.m, p.name)).map((p) => p.name);
     if (winners.length === 1 && sel.has(winners[0])) {
@@ -629,7 +639,7 @@ export function generateYearQuiz(
   const fastest = games
     .filter((m) => typeof m.winTurn === 'number' && m.winTurn > 0)
     .sort((a, b) => a.winTurn! - b.winTurn!);
-  if (fastest.length >= 3 && fastest[1].winTurn !== fastest[0].winTurn) {
+  if (fastest.length >= MIN_RECORDED && fastest[1].winTurn !== fastest[0].winTurn) {
     const m = fastest[0];
     const winners = m.players.filter((p) => didWin(m, p.name)).map((p) => p.name);
     if (winners.length === 1 && sel.has(winners[0])) {
@@ -654,7 +664,7 @@ export function generateYearQuiz(
   const turns = games
     .map((m) => m.winTurn)
     .filter((n): n is number => typeof n === 'number' && n > 0);
-  if (turns.length >= 5) {
+  if (turns.length >= MIN_RECORDED) {
     const avg = Math.round(turns.reduce((a, b) => a + b, 0) / turns.length);
     group.push(
       numberQuestion({ kind: 'avgWinTurn', key: 'quiz.q.avgWinTurn', vars: y }, avg, random),
@@ -738,7 +748,7 @@ export function generateYearQuiz(
 
   // Wie viele Partien gingen auf die häufigste echte Siegart?
   const topCondition = ranked(conditions)[0];
-  if (topCondition && topCondition[1] >= 3) {
+  if (topCondition && [...conditions.values()].reduce((a, b) => a + b, 0) >= MIN_RECORDED) {
     group.push(
       numberQuestion(
         {
@@ -974,7 +984,7 @@ export function generateYearQuiz(
     }
     // Wie gewinnt X am liebsten?
     const conds = playerConditions.get(name);
-    if (conds && [...conds.values()].reduce((a, b) => a + b, 0) >= 3) {
+    if (conds && [...conds.values()].reduce((a, b) => a + b, 0) >= 4) {
       list.push(
         choiceQuestion(
           { kind: 'player.winCondition', key: 'quiz.q.playerWinCondition', vars: v, player: name },
@@ -1018,7 +1028,7 @@ export function generateYearQuiz(
     }
     // Schnellster Sieg und längste Siegesserie von X
     const turnsOf = playerFastest.get(name) ?? [];
-    if (turnsOf.length >= 3) {
+    if (turnsOf.length >= 5) {
       list.push(
         numberQuestion(
           { kind: 'player.fastestWin', key: 'quiz.q.playerFastestWin', vars: v, player: name },
@@ -1028,7 +1038,7 @@ export function generateYearQuiz(
       );
     }
     const streak = streaks.get(name);
-    if (streak && streak >= 2) {
+    if (streak && streak >= 2 && (liveGames.get(name) ?? 0) >= 8) {
       list.push(
         numberQuestion(
           { kind: 'player.streak', key: 'quiz.q.playerStreak', vars: v, player: name },

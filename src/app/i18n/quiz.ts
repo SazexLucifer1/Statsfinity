@@ -143,7 +143,8 @@ export const quiz = {
       'Welcher Commander hatte bei uns {{year}} die beste Winrate (ab {{min}} Partien)?',
     'quiz.q.mostCommanders':
       'Wer von uns hat {{year}} die meisten verschiedenen Commander gespielt?',
-    'quiz.q.busiestMonth': 'In welchem Monat haben wir {{year}} am meisten gespielt?',
+    'quiz.q.busiestMonth':
+      'Seit wir live tracken: In welchem Monat haben wir {{year}} am meisten gespielt?',
     'quiz.q.topWinCondition': 'Wie haben wir {{year}} die meisten Partien gewonnen?',
     'quiz.q.winsByCondition': 'Wer von uns hat {{year}} die meisten Siege durch „{{condition}}“?',
     'quiz.q.longestStreak': 'Wer von uns hatte {{year}} die längste Siegesserie?',
@@ -362,7 +363,8 @@ export const quiz = {
     'quiz.q.bestCommanderRate':
       'Which commander had our best win rate in {{year}} (at least {{min}} games)?',
     'quiz.q.mostCommanders': 'Who of us played the most different commanders in {{year}}?',
-    'quiz.q.busiestMonth': 'In which month did we play the most in {{year}}?',
+    'quiz.q.busiestMonth':
+      'Since we started live tracking: in which month did we play the most in {{year}}?',
     'quiz.q.topWinCondition': 'How did we win most of our games in {{year}}?',
     'quiz.q.winsByCondition': 'Who of us had the most wins by "{{condition}}" in {{year}}?',
     'quiz.q.longestStreak': 'Who of us had the longest win streak in {{year}}?',
