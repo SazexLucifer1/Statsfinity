@@ -1114,14 +1114,21 @@ export function generateYearQuiz(
         players,
       ),
     );
+    // Echter Vergleich: welcher Commander kam 2026 gegenüber dem Vorjahr am meisten dazu?
+    // (Eine reine Vorjahresfrage wollte der User nicht - nur, was sich geändert hat.)
+    const rising = new Map(
+      [...commanderGames]
+        .map(([c, n]) => [c, n - (prevCommanders.get(c) ?? 0)] as [string, number])
+        .filter(([, d]) => d > 0),
+    );
     group.push(
       choiceQuestion(
         {
-          kind: 'compare.prevTopCommander',
-          key: 'quiz.q.comparePrevTopCommander',
-          vars: { prev: prevYear },
+          kind: 'compare.risingCommander',
+          key: 'quiz.q.compareRisingCommander',
+          vars: { year, prev: prevYear },
         },
-        ranked(prevCommanders),
+        ranked(rising),
         random,
         commanders,
         asCard,

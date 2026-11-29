@@ -229,8 +229,8 @@ export const quiz = {
       '{{prev}} haben wir {{n}} Partien gespielt. Wie viele waren es {{year}}?',
     'quiz.q.compareWinsGain':
       'Wer von uns hat {{year}} im Vergleich zu {{prev}} die meisten Siege dazugewonnen?',
-    'quiz.q.comparePrevTopCommander':
-      'Rückblick: Welchen Commander haben wir {{prev}} am häufigsten gespielt?',
+    'quiz.q.compareRisingCommander':
+      'Welcher Commander hatte {{year}} gegenüber {{prev}} das größte Plus an Partien?',
   },
   en: {
     'quiz.open': 'Year quiz',
@@ -445,7 +445,7 @@ export const quiz = {
     'quiz.q.playerStreak': "How long was {{name}}'s longest win streak in {{year}}?",
     'quiz.q.compareGames': 'In {{prev}} we played {{n}} games. How many was it in {{year}}?',
     'quiz.q.compareWinsGain': 'Who of us gained the most wins in {{year}} compared to {{prev}}?',
-    'quiz.q.comparePrevTopCommander':
-      'Looking back: which commander did we play most often in {{prev}}?',
+    'quiz.q.compareRisingCommander':
+      'Which commander had the biggest increase in games in {{year}} compared to {{prev}}?',
   },
 };
