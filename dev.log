@@ -116,37 +116,3 @@ styles.css          | styles        | 52.68 kB |
 
 Application bundle generation complete. [0.566 seconds] - 2026-11-29T12:05:52.737Z
 
-❯ Changes detected. Rebuilding...
-✔ Changes detected. Rebuilding...
-Initial chunk files | Names | Raw size
-main.js             | main  |  5.69 MB | 
-
-Application bundle generation complete. [0.537 seconds] - 2026-11-29T12:11:20.799Z
-
-Page reload sent to client(s).
-❯ Changes detected. Rebuilding...
-✔ Changes detected. Rebuilding...
-Initial chunk files | Names | Raw size
-main.js             | main  |  5.69 MB | 
-
-Application bundle generation complete. [2.903 seconds] - 2026-11-29T12:11:35.151Z
-
-Page reload sent to client(s).
-❯ Changes detected. Rebuilding...
-✔ Changes detected. Rebuilding...
-Initial chunk files | Names | Raw size
-main.js             | main  |  5.69 MB | 
-
-Application bundle generation complete. [0.739 seconds] - 2026-11-29T12:11:35.905Z
-
-Page reload sent to client(s).
-❯ Changes detected. Rebuilding...
-✔ Changes detected. Rebuilding...
-Initial chunk files | Names         | Raw size
-main.js             | main          |  5.69 MB | 
-styles.css          | styles        | 52.68 kB | 
-
-                    | Initial total |  5.74 MB
-
-Application bundle generation complete. [0.534 seconds] - 2026-11-29T12:12:33.439Z
-
