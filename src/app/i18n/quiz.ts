@@ -92,7 +92,8 @@ export const quiz = {
     'quiz.result.place': '{{n}}.',
     'quiz.result.reopen': 'Zurück zur Prüfung',
     'quiz.result.delete': 'Quiz löschen',
-    'quiz.result.deleteConfirm': 'Quiz mit allen Antworten löschen?',
+    'quiz.result.deleteConfirm':
+      'Quiz beenden und mit allen Antworten löschen? Danach kannst du ein neues anlegen.',
     'quiz.result.newQuiz': 'Neues Quiz',
     'quiz.result.solutions': 'Auflösung',
 
@@ -197,6 +198,10 @@ export const quiz = {
     'quiz.pods.save': 'Pods speichern',
     'quiz.podsMissing':
       'Pods speichern geht erst nach der zweiten Ergänzung am Ende von sql/jahresquiz-2026-11-28.sql.',
+    'quiz.restart': 'Neu starten',
+    'quiz.end': 'Quiz beenden',
+    'quiz.restartConfirm':
+      'Quiz neu starten? Alle Antworten werden gelöscht, Fragen und Teilnehmer bleiben.',
   },
   en: {
     'quiz.open': 'Year quiz',
@@ -284,7 +289,8 @@ export const quiz = {
     'quiz.result.place': '{{n}}.',
     'quiz.result.reopen': 'Back to review',
     'quiz.result.delete': 'Delete quiz',
-    'quiz.result.deleteConfirm': 'Delete the quiz with all answers?',
+    'quiz.result.deleteConfirm':
+      'End the quiz and delete it with all answers? You can create a new one afterwards.',
     'quiz.result.newQuiz': 'New quiz',
     'quiz.result.solutions': 'Solutions',
 
@@ -382,5 +388,9 @@ export const quiz = {
     'quiz.pods.save': 'Save pods',
     'quiz.podsMissing':
       'Saving pods needs the second addition at the end of sql/jahresquiz-2026-11-28.sql.',
+    'quiz.restart': 'Restart',
+    'quiz.end': 'End quiz',
+    'quiz.restartConfirm':
+      'Restart the quiz? All answers are deleted, questions and participants stay.',
   },
 };

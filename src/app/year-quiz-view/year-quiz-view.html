@@ -6,6 +6,23 @@
     <h2>{{ quizService.quiz()?.title ?? i18n.t('quiz.title') }}</h2>
   </div>
 
+  <!-- Quizmaster: in jeder Phase neu starten oder beenden (auch zum Testen) -->
+  @if (quizService.isHost() && quizService.quiz() && !showSetup()) {
+    <div class="host-tools">
+      <button type="button" class="glass-button small" [disabled]="busy()" (click)="restart()">
+        <app-icon name="refresh" /> {{ i18n.t('quiz.restart') }}
+      </button>
+      <button
+        type="button"
+        class="glass-button small danger"
+        [disabled]="busy()"
+        (click)="remove()"
+      >
+        <app-icon name="trash" /> {{ i18n.t('quiz.end') }}
+      </button>
+    </div>
+  }
+
   @if (quizService.error(); as err) {
     <p class="glass-card hint error">
       {{

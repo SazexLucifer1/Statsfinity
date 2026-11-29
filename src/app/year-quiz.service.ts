@@ -451,6 +451,25 @@ export class YearQuizService {
     return this.update({ status: 'review' });
   }
 
+  /**
+   * Neu starten (zum Testen und falls etwas schiefging): alle Antworten löschen, zurück in die
+   * Lobby. Fragen, Lösungen und Teilnehmer samt übernommener Namen bleiben.
+   */
+  async restart(): Promise<void> {
+    const quiz = this.quiz();
+    if (!quiz) return;
+    this.error.set(null);
+    const { error } = await supabase.from('year_quiz_answers').delete().eq('quiz_id', quiz.id);
+    if (this.fail(error)) return;
+    this.answers.set([]);
+    await this.update({
+      status: 'lobby',
+      current_index: 0,
+      revealed: quiz.questions.map(() => null),
+      pods: null,
+    });
+  }
+
   async remove(): Promise<void> {
     const quiz = this.quiz();
     if (!quiz) return;

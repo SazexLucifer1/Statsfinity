@@ -1,0 +1,22 @@
+
+> statsfinity@0.0.0 start
+> npm run version:generate && ng serve
+
+
+> statsfinity@0.0.0 version:generate
+> node scripts/generate-version.js
+
+Version generiert: v20261128-6fafe4d
+❯ Building...
+✔ Building...
+Initial chunk files | Names         | Raw size
+main.js             | main          |  5.67 MB | 
+styles.css          | styles        | 52.68 kB | 
+
+                    | Initial total |  5.73 MB
+
+Application bundle generation complete. [14.503 seconds] - 2026-11-29T11:53:47.638Z
+
+Watch mode enabled. Watching for file changes...
+NOTE: Raw file sizes do not reflect development server per-request transformations.
+  ➜  Local:   http://localhost:4200/

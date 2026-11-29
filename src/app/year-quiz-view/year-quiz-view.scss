@@ -9,6 +9,12 @@
   width: 100%;
 }
 
+.host-tools {
+  display: flex;
+  gap: var(--sp-2);
+  justify-content: flex-end;
+}
+
 .view-header {
   display: flex;
   align-items: center;

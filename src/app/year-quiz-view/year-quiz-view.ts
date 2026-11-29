@@ -476,6 +476,13 @@ export class YearQuizView {
     await this.run(() => this.quizService.remove());
   }
 
+  async restart(): Promise<void> {
+    if (!(await this.dialog.confirm(this.i18n.t('quiz.restartConfirm')))) return;
+    this.ceremonyStep.set(0);
+    this.podEditorDismissed = false;
+    await this.run(() => this.quizService.restart());
+  }
+
   newQuiz(): void {
     this.creating.set(true);
     this.setupStep.set('players');
