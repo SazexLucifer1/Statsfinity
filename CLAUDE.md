@@ -37,6 +37,8 @@ Die Shell `src/app/app.ts` / `app.html` schaltet per `@if` zwischen rund 22 Komp
 
 **Eine einzige Ausnahme:** `?deck=<uuid>`. Ein QR-Code braucht eine Adresse, auf die er zeigen kann (siehe Steckbrief weiter unten), also wertet `NavigationService` beim Start genau diesen einen Parameter aus (`deckLinkLesen()`) und baut ihn (`deckLink()`). Das ist der **einzige** Ort im Projekt, der eine URL liest. Er schaltet auf den Suche-Tab und legt die Deck-ID in `pendingPublicDeckId` ab; `search-tab` springt daraufhin auf den Unter-Reiter Decks, `public-deck-browser` holt das Deck einzeln (`PublicDeckService.getPublicDeck()`) und öffnet es. Danach wird der Parameter per `history.replaceState` aus der Adresse genommen - sonst landet jedes Neuladen wieder in diesem Deck. Bewusst **kein** Router dafür: eine Routing-Tabelle für einen einzigen Parameter wäre ein Gerüst um eine Schraube herum.
 
+**Alte Adresse:** `src/main.ts` leitet vor dem Start `mtg-companion.pages.dev` (genau dieser Name) auf `https://statsfinity.com` um, Pfad, Parameter und `#` wandern mit (Wunsch des Users, 30.11.2026). PR-Previews (`<hash>.mtg-companion.pages.dev`) bleiben davon unberührt.
+
 ### Komponenten
 
 | Bereich            | Ort                                                                                                                                                                                                                                                                                   |
