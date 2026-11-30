@@ -97,6 +97,8 @@ export class YearQuizService {
   private debounce: ReturnType<typeof setTimeout> | null = null;
   private reloading = false;
   private reloadAgain = false;
+  /** Gruppe, für die schon einmal geladen wurde - "Lädt…" nur beim ersten Mal, nicht bei jedem Poll. */
+  private loadedGroup: string | null = null;
 
   constructor() {
     effect(() => {
@@ -139,11 +141,17 @@ export class YearQuizService {
   }
 
   private clear(): void {
-    this.quiz.set(null);
-    this.participants.set([]);
-    this.answers.set([]);
-    this.solutions.set([]);
+    this.clearData();
     this.watch(null);
+  }
+
+  /** Nur die Daten leeren, die Verbindung bleibt (sonst baut reload() sie bei jedem Lauf neu auf). */
+  private clearData(): void {
+    this.loadedGroup = null;
+    this.quiz.set(null);
+    this.setIfChanged(this.participants, []);
+    this.setIfChanged(this.answers, []);
+    this.setIfChanged(this.solutions, []);
   }
 
   private fail(error: { code?: string; message?: string } | null): boolean {
@@ -167,7 +175,7 @@ export class YearQuizService {
     const groupId = this.groups.groupId();
     if (!groupId || !this.auth.currentUser()) return;
     this.reloading = true;
-    this.loading.set(this.quiz() === null);
+    this.loading.set(this.loadedGroup !== groupId);
     try {
       const { data, error } = await supabase
         .from('year_quizzes')
@@ -178,7 +186,10 @@ export class YearQuizService {
       if (this.fail(error)) return;
       const row = data?.[0];
       if (!row || groupId !== this.groups.groupId()) {
-        if (!row) this.clear();
+        if (!row) {
+          this.clearData();
+          this.loadedGroup = groupId;
+        }
         this.watch(groupId);
         return;
       }
@@ -228,6 +239,7 @@ export class YearQuizService {
       );
       const sol = (solutions.data as { solutions?: number[] } | null)?.solutions;
       if (sol) this.setIfChanged(this.solutions, sol);
+      this.loadedGroup = groupId;
       this.watch(groupId, quiz.id);
     } finally {
       this.loading.set(false);
