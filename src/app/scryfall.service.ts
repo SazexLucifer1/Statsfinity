@@ -6,6 +6,8 @@ import { CustomCommanderService } from './custom-commander.service';
 import { ArtLang } from './art-languages';
 import { DeckFormat, SCRYFALL_FORMAT } from './models';
 import { supabase } from './supabase.client';
+import { typeFilterQuery } from './ui/type-filter/type-filter';
+import { statFilterQuery } from './ui/stat-filter/stat-filter';
 
 /**
  * Eigene (selbst erstellte) Commander zuerst - die tippt man gezielt, und unter zwölf
@@ -665,7 +667,9 @@ export class ScryfallService {
       const name = woerter.map((w) => `name:"${w}"`).join(' ');
       parts.push(`((lang:en ${name}) or (lang:de ${name}))`);
     }
-    if (filters.type) parts.push(`type:"${filters.type}"`);
+    parts.push(...typeFilterQuery(filters.types));
+    parts.push(...statFilterQuery('pow', filters.power));
+    parts.push(...statFilterQuery('tou', filters.toughness));
     if (creatureType) parts.push(`type:"${creatureType.replace(/"/g, '')}"`);
     if (filters.cmc != null) parts.push(filters.cmc >= 7 ? 'cmc>=7' : `cmc:${filters.cmc}`);
     if (filters.colors?.colors.length) {
@@ -754,7 +758,11 @@ export class ScryfallService {
   async searchCards(
     query: string,
     filters: {
-      type?: string;
+      /** Kartentypen (Scryfall-Begriffe wie "creature"), alle müssen zutreffen - siehe ui/type-filter. */
+      types?: ReadonlySet<string>;
+      /** Stärke bzw. Widerstandskraft 0–7 (7 = 7 oder mehr), siehe ui/stat-filter. */
+      power?: ReadonlySet<number>;
+      toughness?: ReadonlySet<number>;
       creatureType?: string;
       cmc?: number | null;
       /** Auswahl des Farbfilters samt Lesart (siehe color-filter-match.ts). */
@@ -785,7 +793,9 @@ export class ScryfallService {
     if (
       !trimmed &&
       druckTeile.length === 0 &&
-      !filters.type &&
+      !filters.types?.size &&
+      !filters.power?.size &&
+      !filters.toughness?.size &&
       !creatureType &&
       filters.cmc == null &&
       !filters.colors?.colors.length &&

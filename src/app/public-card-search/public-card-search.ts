@@ -24,6 +24,8 @@ import { ColorFilter } from '../ui/color-filter/color-filter';
 import { ColorSelection, EMPTY_COLOR_SELECTION } from '../color-filter-match';
 import { CmcFilter, CmcFilterValue } from '../ui/cmc-filter/cmc-filter';
 import { RarityFilter } from '../ui/rarity-filter/rarity-filter';
+import { TypeFilter } from '../ui/type-filter/type-filter';
+import { StatFilter } from '../ui/stat-filter/stat-filter';
 import { PrintSearch } from '../ui/print-search/print-search';
 
 /**
@@ -36,7 +38,7 @@ import { PrintSearch } from '../ui/print-search/print-search';
  */
 @Component({
   selector: 'app-public-card-search',
-  imports: [FormsModule, CardImage, ColorFilter, CmcFilter, RarityFilter, EffectFilter, PrintSearch],
+  imports: [FormsModule, CardImage, ColorFilter, CmcFilter, RarityFilter, TypeFilter, StatFilter, EffectFilter, PrintSearch],
   templateUrl: './public-card-search.html',
   styleUrl: './public-card-search.scss',
 })
@@ -61,7 +63,10 @@ export class PublicCardSearch {
 
   // --- Filter (wirken auf ALLE Karten, keine Commander-Legalitätsprüfung) ---
 
-  readonly typeFilter = signal<'all' | string>('all');
+  /** Kartentypen, alle müssen zutreffen (ui/type-filter). */
+  readonly typeFilter = signal<ReadonlySet<string>>(new Set());
+  readonly powerFilter = signal<ReadonlySet<number>>(new Set());
+  readonly toughnessFilter = signal<ReadonlySet<number>>(new Set());
   readonly creatureTypeFilter = signal('');
   /** Künstler, Artwork, Flavortext und Lore - siehe PrintSearch in scryfall.service.ts. */
   readonly printSearch = signal<PrintSearchValue>(EMPTY_PRINT_SEARCH);
@@ -87,30 +92,6 @@ export class PublicCardSearch {
     return this.gridResults().slice(start, start + PublicCardSearch.PAGE_SIZE);
   });
 
-  readonly typeOptions = [
-    'Kreatur',
-    'Legendäre Kreatur',
-    'Planeswalker',
-    'Battle',
-    'Spontanzauber',
-    'Hexerei',
-    'Artefakt',
-    'Verzauberung',
-    'Land',
-  ];
-
-  private static readonly TYPE_TO_SCRYFALL: Record<string, string> = {
-    Planeswalker: 'planeswalker',
-    Battle: 'battle',
-    Kreatur: 'creature',
-    'Legendäre Kreatur': 'legendary creature',
-    Spontanzauber: 'instant',
-    Hexerei: 'sorcery',
-    Artefakt: 'artifact',
-    Verzauberung: 'enchantment',
-    Land: 'land',
-  };
-
   readonly effectFilters = CARD_EFFECT_FILTERS;
 
   readonly keywordFilters: string[] = [
@@ -131,23 +112,6 @@ export class PublicCardSearch {
     'defender',
   ];
 
-  private static readonly TYPE_LABEL_KEYS: Record<string, string> = {
-    Planeswalker: 'deckViewer.type.Planeswalker',
-    Battle: 'deckViewer.type.Battle',
-    Kreatur: 'deckViewer.type.Kreatur',
-    'Legendäre Kreatur': 'deckViewer.type.LegendaereKreatur',
-    Spontanzauber: 'deckViewer.type.Spontanzauber',
-    Hexerei: 'deckViewer.type.Hexerei',
-    Artefakt: 'deckViewer.type.Artefakt',
-    Verzauberung: 'deckViewer.type.Verzauberung',
-    Land: 'deckViewer.type.Land',
-  };
-
-  typeFilterLabel(label: string): string {
-    const key = PublicCardSearch.TYPE_LABEL_KEYS[label];
-    return key ? this.i18n.t(key) : label;
-  }
-
   effectFilterLabel(value: string): string {
     return this.i18n.t(`effectFilter.${value}`);
   }
@@ -158,7 +122,9 @@ export class PublicCardSearch {
 
   hasActiveFilters(): boolean {
     return (
-      this.typeFilter() !== 'all' ||
+      this.typeFilter().size > 0 ||
+      this.powerFilter().size > 0 ||
+      this.toughnessFilter().size > 0 ||
       this.creatureTypeFilter().trim() !== '' ||
       printSearchActive(this.printSearch()) ||
       this.cmcFilter() !== 'all' ||
@@ -170,7 +136,9 @@ export class PublicCardSearch {
   }
 
   resetFilters(): void {
-    this.typeFilter.set('all');
+    this.typeFilter.set(new Set());
+    this.powerFilter.set(new Set());
+    this.toughnessFilter.set(new Set());
     this.creatureTypeFilter.set('');
     this.printSearch.set(EMPTY_PRINT_SEARCH);
     this.cmcFilter.set('all');
@@ -181,8 +149,18 @@ export class PublicCardSearch {
     this.gridResults.set([]);
   }
 
-  setTypeFilter(value: string): void {
+  setTypeFilter(value: ReadonlySet<string>): void {
     this.typeFilter.set(value);
+    this.runFilterSearch();
+  }
+
+  setPowerFilter(value: ReadonlySet<number>): void {
+    this.powerFilter.set(value);
+    this.runFilterSearch();
+  }
+
+  setToughnessFilter(value: ReadonlySet<number>): void {
+    this.toughnessFilter.set(value);
     this.runFilterSearch();
   }
 
@@ -239,9 +217,10 @@ export class PublicCardSearch {
     this.gridBusy.set(true);
     this.result.set(null);
     this.searched.set(false);
-    const type = this.typeFilter();
     const results = await this.scryfall.searchCards(this.query(), {
-      type: type === 'all' ? undefined : (PublicCardSearch.TYPE_TO_SCRYFALL[type] ?? type.toLowerCase()),
+      types: this.typeFilter(),
+      power: this.powerFilter(),
+      toughness: this.toughnessFilter(),
       creatureType: this.creatureTypeFilter().trim() || undefined,
       colors: this.colorFilter(),
       cmc: this.cmcFilter() === 'all' ? null : (this.cmcFilter() as number),

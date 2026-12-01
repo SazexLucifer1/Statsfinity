@@ -1,0 +1,11 @@
+@for (t of types; track t) {
+  <button
+    type="button"
+    class="glass-chip small"
+    [class.active]="value().has(t)"
+    [attr.aria-pressed]="value().has(t)"
+    (click)="toggle(t)"
+  >
+    {{ i18n.t('search.typeFilter.' + t) }}
+  </button>
+}

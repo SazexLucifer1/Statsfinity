@@ -1,0 +1,12 @@
+:host {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.stat-label {
+  min-width: 7.5em;
+  font-size: 0.85rem;
+  opacity: 0.8;
+}

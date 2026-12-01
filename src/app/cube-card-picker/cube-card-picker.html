@@ -7,12 +7,6 @@
     (ngModelChange)="query.set($event)"
   />
   <div class="chip-row filter-row">
-    <select class="glass-input small" [ngModel]="type()" (ngModelChange)="type.set($event)">
-      <option [ngValue]="'all'">{{ i18n.t('deckView.typeAll') }}</option>
-      @for (t of typeOptions; track t) {
-        <option [ngValue]="t">{{ typeLabel(t) }}</option>
-      }
-    </select>
     <app-effect-filter [value]="effect()" [options]="effectOptions()" (valueChange)="effect.set($event)" />
     <select class="glass-input small" [ngModel]="keyword()" (ngModelChange)="keyword.set($event)">
       <option [ngValue]="'all'">{{ i18n.t('deckView.abilityAll') }}</option>
@@ -21,7 +15,12 @@
       }
     </select>
   </div>
+  <app-type-filter [value]="types()" (valueChange)="types.set($event)" />
   <app-cmc-filter [value]="cmc()" (valueChange)="cmc.set($event)" />
+  @if (!collectionOnly()) {
+    <app-stat-filter [label]="i18n.t('search.powerFilter')" [value]="power()" (valueChange)="power.set($event)" />
+    <app-stat-filter [label]="i18n.t('search.toughnessFilter')" [value]="toughness()" (valueChange)="toughness.set($event)" />
+  }
   <app-rarity-filter [value]="rarities()" (valueChange)="rarities.set($event)" />
   <app-color-filter [value]="colors()" (valueChange)="colors.set($event)" />
   <div class="chip-row sort-row">
