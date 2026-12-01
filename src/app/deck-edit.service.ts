@@ -40,7 +40,10 @@ export class DeckEditService {
   /** Blendet die Kronen-Buttons auf den Kartenkacheln ein/aus - standardmäßig aus, da sie sonst auf jeder einzelnen Karte stören, obwohl man sie nur selten braucht. */
   readonly showCommanderToggle = signal(false);
   readonly addCardQuery = signal('');
-  readonly addCardTypeFilter = signal<'all' | string>('all');
+  /** Kartentypen, alle müssen zutreffen (ui/type-filter). */
+  readonly addCardTypeFilter = signal<ReadonlySet<string>>(new Set());
+  readonly addCardPowerFilter = signal<ReadonlySet<number>>(new Set());
+  readonly addCardToughnessFilter = signal<ReadonlySet<number>>(new Set());
   readonly addCardCreatureTypeFilter = signal('');
   readonly addCardColorFilter = signal<ColorSelection>(EMPTY_COLOR_SELECTION);
   readonly addCardCmcFilter = signal<'all' | number>('all');
@@ -82,18 +85,6 @@ export class DeckEditService {
   nextAddCardResultsPage(): void {
     this.addCardResultsPage.update((p) => Math.min(this.addCardResultsTotalPages() - 1, p + 1));
   }
-
-  private static readonly TYPE_TO_SCRYFALL: Record<string, string> = {
-    Planeswalker: 'planeswalker',
-    Battle: 'battle',
-    Kreatur: 'creature',
-    'Legendäre Kreatur': 'legendary creature',
-    Spontanzauber: 'instant',
-    Hexerei: 'sorcery',
-    Artefakt: 'artifact',
-    Verzauberung: 'enchantment',
-    Land: 'land',
-  };
 
   readonly editSaveBusy = signal(false);
 
@@ -469,8 +460,18 @@ export class DeckEditService {
     this.triggerAddCardSearch();
   }
 
-  setAddCardTypeFilter(value: 'all' | string): void {
+  setAddCardTypeFilter(value: ReadonlySet<string>): void {
     this.addCardTypeFilter.set(value);
+    this.triggerAddCardSearch();
+  }
+
+  setAddCardPowerFilter(value: ReadonlySet<number>): void {
+    this.addCardPowerFilter.set(value);
+    this.triggerAddCardSearch();
+  }
+
+  setAddCardToughnessFilter(value: ReadonlySet<number>): void {
+    this.addCardToughnessFilter.set(value);
     this.triggerAddCardSearch();
   }
 
@@ -512,7 +513,9 @@ export class DeckEditService {
   private triggerAddCardSearch(): void {
     if (this.addCardSearchTimer) clearTimeout(this.addCardSearchTimer);
     const query = this.addCardQuery();
-    const type = this.addCardTypeFilter();
+    const types = this.addCardTypeFilter();
+    const power = this.addCardPowerFilter();
+    const toughness = this.addCardToughnessFilter();
     const creatureType = this.addCardCreatureTypeFilter();
     const colors = this.addCardColorFilter();
     const cmc = this.addCardCmcFilter();
@@ -523,7 +526,9 @@ export class DeckEditService {
 
     if (
       !query.trim() &&
-      type === 'all' &&
+      types.size === 0 &&
+      power.size === 0 &&
+      toughness.size === 0 &&
       !creatureType.trim() &&
       colors.colors.length === 0 &&
       cmc === 'all' &&
@@ -543,10 +548,9 @@ export class DeckEditService {
       const run = ++this.addCardSearchRun;
       this.addCardBusy.set(true);
       const results = await this.scryfall.searchCards(query, {
-        type:
-          type === 'all'
-            ? undefined
-            : (DeckEditService.TYPE_TO_SCRYFALL[type] ?? type.toLowerCase()),
+        types,
+        power,
+        toughness,
         creatureType: creatureType.trim() || undefined,
         colors,
         cmc: cmc === 'all' ? null : cmc,
@@ -633,7 +637,9 @@ export class DeckEditService {
     this.tokenScanMessage.set(null);
     this.tokenScanBusy.set(false);
     this.addCardQuery.set('');
-    this.addCardTypeFilter.set('all');
+    this.addCardTypeFilter.set(new Set());
+    this.addCardPowerFilter.set(new Set());
+    this.addCardToughnessFilter.set(new Set());
     this.addCardCreatureTypeFilter.set('');
     this.addCardColorFilter.set(EMPTY_COLOR_SELECTION);
     this.addCardCmcFilter.set('all');

@@ -15,12 +15,7 @@
   </div>
 
   <div class="chip-row card-filter-row">
-    <select class="glass-input small" [ngModel]="typeFilter()" (ngModelChange)="setTypeFilter($event)">
-      <option [ngValue]="'all'">{{ i18n.t('deckView.typeAll') }}</option>
-      @for (t of typeOptions; track t) {
-        <option [ngValue]="t">{{ typeFilterLabel(t) }}</option>
-      }
-    </select>
+    <app-type-filter [value]="typeFilter()" (valueChange)="setTypeFilter($event)" />
 
     <input
       class="glass-input small"
@@ -31,6 +26,10 @@
     />
 
     <app-cmc-filter [value]="cmcFilter()" (valueChange)="setCmcFilter($event)" />
+
+    <app-stat-filter [label]="i18n.t('search.powerFilter')" [value]="powerFilter()" (valueChange)="setPowerFilter($event)" />
+
+    <app-stat-filter [label]="i18n.t('search.toughnessFilter')" [value]="toughnessFilter()" (valueChange)="setToughnessFilter($event)" />
 
     <app-rarity-filter [value]="rarityFilter()" (valueChange)="setRarityFilter($event)" />
 

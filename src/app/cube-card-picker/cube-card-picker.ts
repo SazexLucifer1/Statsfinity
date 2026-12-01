@@ -25,7 +25,9 @@ import { ScryfallCard, ScryfallService } from '../scryfall.service';
 import { DeckFormat, SCRYFALL_FORMAT } from '../models';
 import { collectionKey, printImageUrl } from '../collection-coverage';
 import { EMPTY_COLOR_SELECTION, matchesColorSelection } from '../color-filter-match';
-import { TYPE_ORDER, cmcBucket, translateSectionLabel, typeSection } from '../deck-analyse';
+import { cmcBucket } from '../deck-analyse';
+import { TypeFilter, matchesTypeFilter } from '../ui/type-filter/type-filter';
+import { StatFilter } from '../ui/stat-filter/stat-filter';
 import { CmcFilter } from '../ui/cmc-filter/cmc-filter';
 import { ColorFilter } from '../ui/color-filter/color-filter';
 import { RarityFilter } from '../ui/rarity-filter/rarity-filter';
@@ -52,17 +54,6 @@ interface OwnedCard extends PickerCard {
 }
 
 const PAGE = 60;
-/** Wie im Deck-Editor: Typ-Abschnitt -> Scryfall-Typwort. */
-const TYPE_TO_SCRYFALL: Record<string, string> = {
-  Planeswalker: 'planeswalker',
-  Battle: 'battle',
-  Kreatur: 'creature',
-  Spontanzauber: 'instant',
-  Hexerei: 'sorcery',
-  Artefakt: 'artifact',
-  Verzauberung: 'enchantment',
-  Land: 'land',
-};
 /** Effekte ohne eigene Kategorie im Nacht-Cache - die kommen aus den Spellbook-Merkmalen. */
 const FLAG_EFFECTS: Record<string, keyof SpellbookCardFlags> = {
   tutor: 'tutor',
@@ -83,7 +74,7 @@ const FLAG_EFFECTS: Record<string, keyof SpellbookCardFlags> = {
  */
 @Component({
   selector: 'app-cube-card-picker',
-  imports: [FormsModule, CmcFilter, ColorFilter, RarityFilter, EffectFilter, Icon],
+  imports: [FormsModule, CmcFilter, ColorFilter, RarityFilter, TypeFilter, StatFilter, EffectFilter, Icon],
   templateUrl: './cube-card-picker.html',
   styleUrl: './cube-card-picker.scss',
 })
@@ -101,11 +92,13 @@ export class CubeCardPicker {
   readonly inCube = input.required<ReadonlyMap<string, number>>();
   readonly add = output<PickerCard>();
 
-  readonly typeOptions = TYPE_ORDER.map((t) => t.label);
-
   // Filter
   readonly query = signal('');
-  readonly type = signal('all');
+  /** Kartentypen, alle müssen zutreffen (ui/type-filter). */
+  readonly types = signal<ReadonlySet<string>>(new Set());
+  /** Stärke/Widerstandskraft - nur bei "Alle Karten", die Sammlung kennt keine Stärke. */
+  readonly power = signal<ReadonlySet<number>>(new Set());
+  readonly toughness = signal<ReadonlySet<number>>(new Set());
   readonly cmc = signal<'all' | number>('all');
   readonly colors = signal(EMPTY_COLOR_SELECTION);
   readonly rarities = signal<ReadonlySet<string>>(new Set());
@@ -194,7 +187,7 @@ export class CubeCardPicker {
 
   private readonly ownedFiltered = computed(() => {
     const q = this.query().trim().toLowerCase();
-    const type = this.type();
+    const types = this.types();
     const cmc = this.cmc();
     const colors = this.colors();
     const eff = this.effect();
@@ -205,7 +198,7 @@ export class CubeCardPicker {
     const ownedIds = this.ownedIds();
     const list = this.ownedCards().filter((c) => {
       if (q && !c.name.toLowerCase().includes(q)) return false;
-      if (type !== 'all' && typeSection(c.typeLine) !== type) return false;
+      if (!matchesTypeFilter(c.typeLine, types)) return false;
       if (cmc !== 'all' && (c.cmc === null || cmcBucket(c.cmc) !== cmc)) return false;
       if (colors.colors.length && !matchesColorSelection(c.colorIdentity, colors)) return false;
       if (!matchesEffectSelection(eff, (k) => c.effects.has(k))) return false;
@@ -258,7 +251,9 @@ export class CubeCardPicker {
       const collectionOnly = this.collectionOnly();
       const args = {
         query: this.query(),
-        type: this.type(),
+        types: this.types(),
+        power: this.power(),
+        toughness: this.toughness(),
         cmc: this.cmc(),
         colors: this.colors(),
         rarities: this.rarities(),
@@ -279,7 +274,9 @@ export class CubeCardPicker {
   private async search(
     args: {
       query: string;
-      type: string;
+      types: ReadonlySet<string>;
+      power: ReadonlySet<number>;
+      toughness: ReadonlySet<number>;
       cmc: 'all' | number;
       colors: typeof EMPTY_COLOR_SELECTION;
       rarities: ReadonlySet<string>;
@@ -295,7 +292,9 @@ export class CubeCardPicker {
     const result = await this.scryfall.browseCards(
       args.query,
       {
-        type: args.type === 'all' ? undefined : TYPE_TO_SCRYFALL[args.type],
+        types: args.types,
+        power: args.power,
+        toughness: args.toughness,
         cmc: args.cmc === 'all' ? null : args.cmc,
         colors: args.colors,
         rarities: args.rarities,
@@ -381,13 +380,11 @@ export class CubeCardPicker {
     if (card.image) this.preview.open(card.image, card.backImage, card.name);
   }
 
-  typeLabel(type: string): string {
-    return translateSectionLabel(this.i18n, type);
-  }
-
   resetFilters(): void {
     this.query.set('');
-    this.type.set('all');
+    this.types.set(new Set());
+    this.power.set(new Set());
+    this.toughness.set(new Set());
     this.cmc.set('all');
     this.colors.set(EMPTY_COLOR_SELECTION);
     this.rarities.set(new Set());

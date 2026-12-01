@@ -754,22 +754,10 @@
                Treffer damit unter dem Bildschirmrand bzw. hinter der Tastatur. Als letztes Element
                des Kastens grenzt das Namensfeld direkt an die Ergebnisliste. -->
           <div class="chip-row card-filter-row" data-tutorial="deck-add-card-filters">
-            <select
-              class="glass-input small"
-              [ngModel]="viewer.edit.addCardTypeFilter()"
-              (ngModelChange)="viewer.edit.setAddCardTypeFilter($event)"
-            >
-              <option [ngValue]="'all'">{{ viewer.i18n.t('deckView.typeAll') }}</option>
-              <option [ngValue]="'Kreatur'">{{ viewer.translateLabel('Kreatur') }}</option>
-              <option [ngValue]="'Legendäre Kreatur'">{{ viewer.translateLabel('Legendäre Kreatur') }}</option>
-              <option [ngValue]="'Planeswalker'">{{ viewer.translateLabel('Planeswalker') }}</option>
-              <option [ngValue]="'Battle'">{{ viewer.translateLabel('Battle') }}</option>
-              <option [ngValue]="'Spontanzauber'">{{ viewer.translateLabel('Spontanzauber') }}</option>
-              <option [ngValue]="'Hexerei'">{{ viewer.translateLabel('Hexerei') }}</option>
-              <option [ngValue]="'Artefakt'">{{ viewer.translateLabel('Artefakt') }}</option>
-              <option [ngValue]="'Verzauberung'">{{ viewer.translateLabel('Verzauberung') }}</option>
-              <option [ngValue]="'Land'">{{ viewer.translateLabel('Land') }}</option>
-            </select>
+            <app-type-filter
+              [value]="viewer.edit.addCardTypeFilter()"
+              (valueChange)="viewer.edit.setAddCardTypeFilter($event)"
+            />
             <input
               class="glass-input small"
               type="text"
@@ -780,6 +768,16 @@
             <app-cmc-filter
               [value]="viewer.edit.addCardCmcFilter()"
               (valueChange)="viewer.edit.setAddCardCmcFilter($event)"
+            />
+            <app-stat-filter
+              [label]="viewer.i18n.t('search.powerFilter')"
+              [value]="viewer.edit.addCardPowerFilter()"
+              (valueChange)="viewer.edit.setAddCardPowerFilter($event)"
+            />
+            <app-stat-filter
+              [label]="viewer.i18n.t('search.toughnessFilter')"
+              [value]="viewer.edit.addCardToughnessFilter()"
+              (valueChange)="viewer.edit.setAddCardToughnessFilter($event)"
             />
             <app-rarity-filter
               [value]="viewer.edit.addCardRarityFilter()"

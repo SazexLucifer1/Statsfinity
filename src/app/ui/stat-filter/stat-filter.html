@@ -1,0 +1,12 @@
+<span class="stat-label">{{ label() }}</span>
+@for (v of values; track v) {
+  <button
+    type="button"
+    class="glass-chip small"
+    [class.active]="value().has(v)"
+    [attr.aria-pressed]="value().has(v)"
+    (click)="toggle(v)"
+  >
+    {{ text(v) }}
+  </button>
+}
