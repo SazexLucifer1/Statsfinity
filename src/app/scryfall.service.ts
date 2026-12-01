@@ -657,9 +657,13 @@ export class ScryfallService {
     // Name gegen englischen UND gedruckten deutschen Namen in einer Anfrage. Das lang:en ist nötig:
     // sobald ein lang: im Query steht, sucht Scryfall mehrsprachig und fände sonst auch
     // italienische/französische Drucke.
-    if (trimmed) {
-      const safeName = trimmed.replace(/"/g, '');
-      parts.push(`(lang:en name:"${safeName}" or lang:de name:"${safeName}")`);
+    // Jedes Wort einzeln (name:"a" name:"b"), nicht der ganze Text als ein Stück: sonst findet
+    // "Ezuri Claw" (ohne Komma) oder "Daxos Returned" (Wort ausgelassen) gar nichts, nur der
+    // vollständige, exakt geschriebene Name.
+    const woerter = trimmed.replace(/"/g, '').split(/\s+/).filter(Boolean);
+    if (woerter.length) {
+      const name = woerter.map((w) => `name:"${w}"`).join(' ');
+      parts.push(`((lang:en ${name}) or (lang:de ${name}))`);
     }
     if (filters.type) parts.push(`type:"${filters.type}"`);
     if (creatureType) parts.push(`type:"${creatureType.replace(/"/g, '')}"`);
