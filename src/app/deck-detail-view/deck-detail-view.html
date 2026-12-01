@@ -820,10 +820,6 @@
           <input
             class="glass-input card-name-search"
             type="text"
-            autocomplete="off"
-            autocorrect="off"
-            autocapitalize="off"
-            spellcheck="false"
             [placeholder]="viewer.i18n.t('deckView.cardNamePlaceholder')"
             [ngModel]="viewer.edit.addCardQuery()"
             (ngModelChange)="viewer.edit.onAddCardSearchInput($event)"
