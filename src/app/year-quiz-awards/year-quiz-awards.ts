@@ -1,0 +1,65 @@
+import { Component, computed, inject } from '@angular/core';
+import { I18nService } from '../i18n.service';
+import { YearQuizService } from '../year-quiz.service';
+import { QuizAward } from '../year-quiz-rounds';
+import { InfoToggle } from '../ui/info-toggle/info-toggle';
+import { Icon } from '../ui/icon/icon';
+
+/**
+ * Reiter "Awards" des Jahresquiz (Wunsch des Users, 04.12.2026): geheime Abstimmung, jederzeit
+ * während des Events bis zum Beginn der Siegerehrung. Jeder sieht nur die eigene Stimme und wie
+ * viele schon abgestimmt haben - wer wen gewählt hat, gibt die Datenbank nie heraus
+ * (year_quiz_vote_status/-results). Die Statistik-Awards bleiben bis zur Siegerehrung geheim.
+ */
+@Component({
+  selector: 'app-year-quiz-awards',
+  imports: [InfoToggle, Icon],
+  templateUrl: './year-quiz-awards.html',
+  styleUrl: './year-quiz-awards.scss',
+})
+export class YearQuizAwards {
+  readonly i18n = inject(I18nService);
+  readonly quizService = inject(YearQuizService);
+
+  /** Abstimm-Kategorien mit ihrem Index in `awards` (= Kategorie in der Datenbank). */
+  readonly categories = computed(() =>
+    (this.quizService.quiz()?.awards ?? [])
+      .map((award, index) => ({ award, index }))
+      .filter((x) => x.award.type === 'vote'),
+  );
+
+  readonly statCount = computed(
+    () => (this.quizService.quiz()?.awards ?? []).filter((a) => a.type === 'stat').length,
+  );
+
+  readonly closed = computed(() => (this.quizService.quiz()?.ceremonyStep ?? -1) >= 0);
+
+  readonly candidates = computed(() => {
+    const me = this.quizService.me()?.name;
+    return this.quizService
+      .participants()
+      .map((p) => p.name)
+      .filter((n) => n !== me);
+  });
+
+  readonly voters = computed(
+    () => this.quizService.participants().filter((p) => !!p.userId).length,
+  );
+
+  title(a: QuizAward): string {
+    return a.key ? this.i18n.t(a.key) : (a.text ?? '');
+  }
+
+  mine(index: number): string | null {
+    return this.quizService.voteStatus().get(index)?.mine ?? null;
+  }
+
+  votes(index: number): number {
+    return this.quizService.voteStatus().get(index)?.votes ?? 0;
+  }
+
+  vote(index: number, name: string): void {
+    if (this.closed() || !this.quizService.me()) return;
+    void this.quizService.vote(index, this.mine(index) === name ? null : name);
+  }
+}

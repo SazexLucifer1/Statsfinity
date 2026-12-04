@@ -1,0 +1,499 @@
+// Fernseher des Jahresquiz: alles in vh/vw, damit es auf jedem Bildschirm den Raum füllt.
+:host {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: block;
+  color: #fff;
+  background:
+    radial-gradient(circle at 20% 10%, rgba(120, 80, 255, 0.35), transparent 55%),
+    radial-gradient(circle at 85% 90%, rgba(255, 120, 60, 0.25), transparent 50%), #0c0817;
+  overflow: hidden;
+  font-size: 2.2vh;
+}
+
+.stage {
+  position: relative;
+  height: 100%;
+  padding: 3vh 4vw;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+}
+
+.start {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2vh;
+  border: 0;
+  color: #fff;
+  font-size: 4vh;
+  background: rgba(12, 8, 23, 0.85);
+  cursor: pointer;
+
+  app-icon {
+    font-size: 12vh;
+  }
+}
+
+.notice {
+  margin: auto;
+  font-size: 3vh;
+  text-align: center;
+  max-width: 60vw;
+}
+
+.top {
+  display: flex;
+  justify-content: space-between;
+  font-size: 2.4vh;
+  opacity: 0.75;
+  margin-bottom: 2vh;
+}
+
+.center {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3vh;
+  text-align: center;
+}
+
+.huge {
+  margin: 0;
+  font-size: 7vh;
+  line-height: 1.1;
+}
+
+.sub {
+  margin: 0;
+  font-size: 3vh;
+  opacity: 0.8;
+}
+
+.since {
+  margin: 0;
+  font-size: 2vh;
+  opacity: 0.6;
+}
+
+.name-grid,
+.answered {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1.5vh;
+  max-width: 85vw;
+}
+
+.name-tile {
+  padding: 1.2vh 2.2vw;
+  border-radius: 1.5vh;
+  font-size: 3vh;
+  background: rgba(255, 255, 255, 0.08);
+  opacity: 0.45;
+  transition:
+    opacity 0.3s,
+    background 0.3s,
+    transform 0.3s;
+
+  &.on {
+    opacity: 1;
+    background: rgba(120, 220, 150, 0.3);
+    transform: scale(1.05);
+  }
+
+  &.small {
+    font-size: 2.2vh;
+    padding: 0.8vh 1.4vw;
+  }
+}
+
+// --- Multiple Choice ---
+.question {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2.5vh;
+}
+
+.q-text {
+  margin: 0;
+  font-size: 5.5vh;
+  text-align: center;
+  max-width: 85vw;
+}
+
+.q-image {
+  max-height: 22vh;
+  border-radius: 1.5vh;
+}
+
+.options {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2vh;
+}
+
+.option {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 2vw;
+  min-height: 11vh;
+  padding: 1.5vh 2vw;
+  border-radius: 2vh;
+  font-size: 3.6vh;
+  font-weight: 600;
+  transition:
+    opacity 0.4s,
+    transform 0.4s,
+    box-shadow 0.4s;
+
+  &.opt-0 {
+    background: #c2334d;
+  }
+  &.opt-1 {
+    background: #2f6fd6;
+  }
+  &.opt-2 {
+    background: #c99a1b;
+  }
+  &.opt-3 {
+    background: #2e9d5b;
+  }
+
+  &.dim {
+    opacity: 0.25;
+  }
+
+  &.correct {
+    transform: scale(1.04);
+    box-shadow:
+      0 0 0 0.6vh #fff,
+      0 0 6vh rgba(255, 255, 255, 0.5);
+  }
+}
+
+.letter {
+  flex: none;
+  width: 7vh;
+  height: 7vh;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.25);
+}
+
+.o-image {
+  height: 9vh;
+  border-radius: 0.8vh;
+}
+
+.o-text {
+  flex: 1;
+}
+
+.choosers {
+  position: absolute;
+  right: 2vw;
+  bottom: 0.8vh;
+  font-size: 2vh;
+  font-weight: 400;
+  opacity: 0.9;
+}
+
+// --- Buzzer-Runden ---
+.buzz-round {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 25vw;
+  gap: 3vw;
+  align-items: center;
+}
+
+.buzz-main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2.5vh;
+}
+
+.hints {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: hint;
+  display: flex;
+  flex-direction: column;
+  gap: 1.8vh;
+  width: 100%;
+
+  li {
+    counter-increment: hint;
+    display: flex;
+    gap: 1.2vw;
+    font-size: 3.6vh;
+    padding: 1.6vh 2vw;
+    border-radius: 1.5vh;
+    background: rgba(255, 255, 255, 0.08);
+    animation: slide-in 0.6s ease-out both;
+
+    &::before {
+      content: counter(hint) '.';
+      opacity: 0.6;
+    }
+  }
+}
+
+.pixel-frame {
+  position: relative;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+
+  canvas {
+    max-width: 100%;
+    max-height: 62vh;
+    border-radius: 1.5vh;
+    box-shadow: 0 2vh 6vh rgba(0, 0, 0, 0.5);
+  }
+}
+
+.pixel-cover {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 30vh;
+  font-weight: 800;
+  background: #1c1433;
+  border-radius: 1.5vh;
+}
+
+.solution {
+  margin: 0;
+  font-size: 6vh;
+  font-weight: 800;
+  animation: pop 0.5s ease-out both;
+}
+
+.buzz-side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2vh;
+  text-align: center;
+}
+
+.buzz-big {
+  margin: 0;
+  font-size: 6vh;
+  font-weight: 800;
+  padding: 2vh 2vw;
+  border-radius: 2vh;
+  display: flex;
+  flex-direction: column;
+
+  &.pending {
+    background: #c2334d;
+    animation: pulse 0.8s ease-in-out infinite;
+  }
+
+  &.right {
+    background: #2e9d5b;
+    animation: pop 0.5s ease-out both;
+  }
+
+  small {
+    font-size: 3.5vh;
+  }
+}
+
+.buzz-out {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 2.6vh;
+  opacity: 0.6;
+  text-decoration: line-through;
+}
+
+// --- Zwischenstand: Säulen wachsen nach oben ---
+.columns {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 2vw;
+  height: 55vh;
+  width: 90vw;
+}
+
+.column {
+  flex: 1;
+  max-width: 10vw;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 1vh;
+}
+
+.col-bar {
+  width: 100%;
+  min-height: 0.8vh;
+  border-radius: 1.2vh 1.2vh 0 0;
+  background: linear-gradient(180deg, #8d6cff, #4a2fb3);
+  transform-origin: bottom;
+  animation: grow 1.6s cubic-bezier(0.2, 0.8, 0.2, 1) var(--delay, 0s) both;
+
+  &.first {
+    background: linear-gradient(180deg, #ffd45e, #d18b12);
+  }
+}
+
+.col-points {
+  font-size: 4vh;
+  font-weight: 800;
+  animation: fade-in 0.4s ease-out calc(var(--delay, 0s) + 1.4s) both;
+}
+
+.col-name {
+  font-size: 2.4vh;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+// --- Pods ---
+.pods {
+  display: flex;
+  gap: 4vw;
+}
+
+.pod {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5vh;
+  padding: 2.5vh 3vw;
+  border-radius: 2vh;
+  background: rgba(255, 255, 255, 0.06);
+  border: 0.3vh dashed rgba(255, 255, 255, 0.3);
+
+  &.final {
+    border-style: solid;
+    border-color: #ffd45e;
+  }
+
+  h2 {
+    margin: 0 0 1vh;
+    font-size: 4vh;
+  }
+}
+
+// --- Siegerehrung ---
+.ceremony .award-title {
+  color: #ffd45e;
+}
+
+.winner-name {
+  margin: 0;
+  font-size: 10vh;
+  font-weight: 800;
+  animation: pop 0.7s ease-out both;
+
+  &.drum {
+    animation: pulse 0.5s ease-in-out infinite;
+  }
+}
+
+.year-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  width: 60vw;
+  display: flex;
+  flex-direction: column;
+  gap: 1vh;
+
+  li {
+    display: flex;
+    gap: 2vw;
+    font-size: 3.4vh;
+    padding: 1vh 2vw;
+    border-radius: 1.2vh;
+    background: rgba(255, 255, 255, 0.07);
+    animation: slide-in 0.5s ease-out var(--delay, 0s) both;
+
+    &:first-child {
+      background: rgba(255, 212, 94, 0.3);
+      font-size: 4.2vh;
+    }
+  }
+
+  .name {
+    flex: 1;
+    text-align: left;
+  }
+}
+
+@keyframes grow {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes slide-in {
+  from {
+    opacity: 0;
+    transform: translateY(2vh);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  70% {
+    transform: scale(1.08);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes pulse {
+  50% {
+    transform: scale(1.06);
+    opacity: 0.85;
+  }
+}

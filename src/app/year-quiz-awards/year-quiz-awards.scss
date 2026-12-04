@@ -1,0 +1,43 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+h3,
+h4 {
+  margin: 0;
+}
+
+.category {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+
+  &.done {
+    border-color: rgba(120, 220, 150, 0.45);
+  }
+}
+
+.head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--sp-2);
+}
+
+.count {
+  font-size: 0.85rem;
+  opacity: 0.75;
+  white-space: nowrap;
+}
+
+.player-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+.surprise {
+  margin-top: var(--sp-2);
+}

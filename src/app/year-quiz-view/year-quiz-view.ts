@@ -7,12 +7,13 @@ import { DeckService } from '../deck.service';
 import { ProfileService } from '../profile.service';
 import { DialogService } from '../dialog.service';
 import { GroupService } from '../group.service';
+import { NavigationService } from '../navigation.service';
 import { YearQuizService } from '../year-quiz.service';
 import { TournamentService } from '../tournament.service';
-import { Tournament } from '../tournament.models';
 import {
   QUIZ_DEFAULT_COUNT,
   QUIZ_OPTION_COUNT,
+  QuizHint,
   QuizOption,
   QuizQuestion,
   QuizQuestionDraft,
@@ -21,19 +22,28 @@ import {
   quizMatchesOfYear,
   optionText,
   questionText,
-  draftPods,
   generateYearQuiz,
   playersOfYear,
-  quizRanking,
-  quizScores,
   quizYears,
-  yearStandings,
+  sinceText,
 } from '../year-quiz';
+import {
+  AWARD_VOTE_PRESETS,
+  QuizAward,
+  generateArtworkRounds,
+  generateWhoAmI,
+  isBlockEnd,
+  orderBlocks,
+  statAwards,
+  voteAwards,
+  voteWinners,
+} from '../year-quiz-rounds';
 import { InfoToggle } from '../ui/info-toggle/info-toggle';
 import { Podium, PodiumEntry } from '../ui/podium/podium';
 import { Icon } from '../ui/icon/icon';
 import { CardThumb } from '../ui/card-thumb/card-thumb';
 import { ManaSymbol } from '../ui/mana-symbol/mana-symbol';
+import { YearQuizAwards } from '../year-quiz-awards/year-quiz-awards';
 
 interface DraftRow {
   question: QuizQuestionDraft;
@@ -41,15 +51,25 @@ interface DraftRow {
 }
 
 /**
- * Jahresquiz als eigene Seite (Wunsch des Users, 28.11.2026). Ein Bildschirm für alle Rollen,
- * entschieden über den Ablauf (`status`) und ob man Quizmaster ist:
- * Spieler wählen → Fragen erstellen → Lobby → Frage/Auflösung je Frage → Prüfen (nur Quizmaster)
- * → Ergebnis + Draft-Pods → Draft-Turnier (normales Turnier der App, zählt in die Statistik)
- * → Siegerehrung: erst Turniersieger, dann Jahresrangliste.
+ * Jahresquiz als Spielshow (Wunsch des Users, 28.11. und 04.12.2026): Handy der Spieler und Pult
+ * des Quizmasters in einem Bildschirm, entschieden über den Ablauf (`status`) und ob man
+ * Quizmaster ist. Der Fernseher ist eine eigene Komponente (year-quiz-screen/), die Abstimmung der
+ * Awards ebenfalls (year-quiz-awards/, Reiter "Awards", jederzeit erreichbar).
+ * Ablauf: Spieler wählen → Fragen → Lobby → Multiple Choice → Zwischenstand → Wer bin ich →
+ * Zwischenstand → Artwork → Endergebnis → Pods → Turnier (3 Runden) → Siegerehrung.
  */
 @Component({
   selector: 'app-year-quiz-view',
-  imports: [FormsModule, DecimalPipe, InfoToggle, Podium, Icon, CardThumb, ManaSymbol],
+  imports: [
+    FormsModule,
+    DecimalPipe,
+    InfoToggle,
+    Podium,
+    Icon,
+    CardThumb,
+    ManaSymbol,
+    YearQuizAwards,
+  ],
   templateUrl: './year-quiz-view.html',
   styleUrl: './year-quiz-view.scss',
 })
@@ -63,9 +83,12 @@ export class YearQuizView {
   private readonly profiles = inject(ProfileService);
   private readonly dialog = inject(DialogService);
   private readonly tournaments = inject(TournamentService);
+  private readonly navigation = inject(NavigationService);
   readonly groups = inject(GroupService);
 
   readonly letters = ['A', 'B', 'C', 'D'];
+  /** Reiter oben: das Quiz oder die Abstimmung der Awards. */
+  readonly tab = signal<'quiz' | 'awards'>('quiz');
 
   // --- Erstellen ---
   readonly years = computed(() => {
@@ -78,8 +101,15 @@ export class YearQuizView {
   /** Erst Spieler wählen, dann Fragen. */
   readonly setupStep = signal<'players' | 'questions'>('players');
   readonly selectedPlayers = signal<ReadonlySet<string>>(new Set());
-  readonly questionCount = signal(QUIZ_DEFAULT_COUNT);
+  readonly questionCount = signal(20);
   readonly countOptions = [10, 15, 20, 25, 30];
+  readonly whoamiCount = signal(4);
+  readonly artworkCount = signal(5);
+  readonly roundCountOptions = [0, 2, 3, 4, 5, 6, 8];
+  readonly votePresets = AWARD_VOTE_PRESETS;
+  readonly chosenPresets = signal<ReadonlySet<string>>(new Set(AWARD_VOTE_PRESETS));
+  readonly customAwards = signal<string[]>([]);
+  readonly customAwardText = signal('');
   /** Alle Spieler der Gruppe, wer im gewählten Jahr gespielt hat zuerst. */
   readonly groupPlayers = computed(() => {
     const active = playersOfYear(this.mtg.history(), this.year());
@@ -90,6 +120,7 @@ export class YearQuizView {
     return [...active.filter((n) => this.mtg.allPlayers().includes(n)), ...rest];
   });
   readonly rows = signal<DraftRow[]>([]);
+  readonly statAwardList = signal<QuizAward[]>([]);
   /** true = Quizmaster will trotz vorhandenem Quiz ein neues anlegen. */
   readonly creating = signal(false);
   readonly busy = signal(false);
@@ -107,29 +138,27 @@ export class YearQuizView {
 
   // --- Mitmachen ---
   readonly joinName = signal('');
-  readonly offlineName = signal('');
-
-  // --- Ergebnis ---
 
   constructor() {
-    effect(() => {
-      // Quizsieger: Pod-Auswahl öffnet sich von selbst, sobald die Rangliste ganz steht
-      if (this.iAmWinner() && !this.quizService.quiz()?.pods && !this.podEditorDismissed) {
-        untracked(() => {
-          if (!this.podEditorOpen()) this.openPodEditor();
-        });
-      }
-    });
-    effect(() => {
-      // Nach dem Quiz: Draft-Turnier suchen (bei jedem Wechsel des Quiz-Stands neu)
-      const quiz = this.quizService.quiz();
-      if (quiz?.status === 'finished') untracked(() => void this.loadTournament());
-    });
     effect(() => {
       if (!this.joinName()) {
         const name = this.mtg.myPlayerName() ?? this.profiles.profile()?.displayName ?? '';
         if (name) untracked(() => this.joinName.set(name));
       }
+    });
+    effect(() => {
+      // Pult: geht ein Buzz ein, hält die Pixelung an (der Fernseher rechnet mit derselben Uhr)
+      const quiz = this.quizService.quiz();
+      const pending = this.quizService.pendingBuzz();
+      if (this.quizService.isHost() && pending && quiz?.round && !quiz.round.pausedAt) {
+        untracked(() => void this.quizService.pauseForBuzz());
+      }
+    });
+    effect(() => {
+      // Nach dem Quiz: Draft-Turnier suchen (bei jedem Wechsel des Quiz-Stands neu)
+      const quiz = this.quizService.quiz();
+      if (quiz && (quiz.status === 'pods' || quiz.status === 'ceremony'))
+        untracked(() => void this.quizService.loadTournament());
     });
   }
 
@@ -154,6 +183,26 @@ export class YearQuizView {
     this.selectedPlayers.set(new Set());
   }
 
+  togglePreset(key: string): void {
+    this.chosenPresets.update((set) => {
+      const next = new Set(set);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  }
+
+  addCustomAward(): void {
+    const text = this.customAwardText().trim();
+    if (!text) return;
+    this.customAwards.update((list) => [...list, text]);
+    this.customAwardText.set('');
+  }
+
+  removeCustomAward(index: number): void {
+    this.customAwards.update((list) => list.filter((_, i) => i !== index));
+  }
+
   async toQuestions(): Promise<void> {
     await this.run(async () => {
       const ids = [
@@ -171,18 +220,24 @@ export class YearQuizView {
 
   regenerate(): void {
     const year = this.year();
+    const history = this.mtg.history();
     const players = this.groupPlayers().filter((n) => this.selectedPlayers().has(n));
-    const generated = generateYearQuiz(
-      this.mtg.history(),
-      year,
-      players,
-      this.questionCount(),
-      Math.random,
-      undefined,
-      this.deckColors,
-    );
+    const generated = [
+      ...generateYearQuiz(
+        history,
+        year,
+        players,
+        this.questionCount(),
+        Math.random,
+        undefined,
+        this.deckColors,
+      ),
+      ...generateWhoAmI(history, year, players, this.whoamiCount(), Math.random, this.deckColors),
+      ...generateArtworkRounds(history, year, players, this.artworkCount()),
+    ];
     const custom = this.rows().filter((r) => r.question.kind === 'custom');
     this.rows.set([...generated.map((question) => ({ question, include: true })), ...custom]);
+    this.statAwardList.set(statAwards(history, year, players));
     this.title.set(this.i18n.t('quiz.setup.defaultTitle', { year }));
   }
 
@@ -229,17 +284,27 @@ export class YearQuizView {
   }
 
   async create(): Promise<void> {
-    const questions = this.rows()
-      .filter((r) => r.include)
-      .map((r) => r.question);
+    const questions = orderBlocks(
+      this.rows()
+        .filter((r) => r.include)
+        .map((r) => r.question),
+    );
     if (questions.length === 0 || this.busy()) return;
     this.busy.set(true);
     try {
       const players = this.groupPlayers().filter((n) => this.selectedPlayers().has(n));
+      const awards = [
+        ...this.statAwardList(),
+        ...voteAwards(
+          this.votePresets.filter((k) => this.chosenPresets().has(k)),
+          this.customAwards(),
+        ),
+      ];
       const ok = await this.quizService.create(
         this.title().trim() || this.i18n.t('quiz.title'),
         questions,
         players,
+        awards,
       );
       if (ok) {
         this.creating.set(false);
@@ -259,6 +324,20 @@ export class YearQuizView {
     return questionText(q, this.tr);
   }
 
+  qSince(q: QuizQuestion | QuizHint | QuizAward): string {
+    this.i18n.lang();
+    return sinceText(q.vars, this.tr);
+  }
+
+  hintText(h: QuizHint): string {
+    this.i18n.lang();
+    return questionText(h, this.tr);
+  }
+
+  awardTitle(a: QuizAward): string {
+    return a.key ? this.i18n.t(a.key) : (a.text ?? '');
+  }
+
   oText(o: QuizOption | string | undefined): string {
     return o === undefined ? '' : optionText(o, this.tr);
   }
@@ -276,10 +355,18 @@ export class YearQuizView {
   }
 
   // --- Ablauf ---
-  readonly current = computed(() => {
+  readonly current = this.quizService.current;
+
+  readonly isRevealed = computed(() => {
     const quiz = this.quizService.quiz();
-    return quiz ? (quiz.questions[quiz.currentIndex] ?? null) : null;
+    if (!quiz) return false;
+    const r = quiz.revealed[quiz.currentIndex];
+    return r !== null && r !== undefined;
   });
+
+  hasAnswered(name: string): boolean {
+    return this.currentAnswers().some((a) => a.participant === name);
+  }
 
   readonly currentAnswers = computed(() => {
     const quiz = this.quizService.quiz();
@@ -293,28 +380,72 @@ export class YearQuizView {
     return this.currentAnswers().find((a) => a.participant === me.name)?.choice ?? null;
   });
 
-  /** Richtige Antwort der aktuellen Frage - erst in der Auflösung, für alle gleich. */
+  /** Richtige Antwort der aktuellen MC-Frage: aufgedeckt für alle, der Quizmaster kennt sie vorher. */
   readonly currentCorrect = computed(() => {
     const quiz = this.quizService.quiz();
-    if (!quiz || quiz.status !== 'reveal') return null;
+    if (!quiz) return null;
+    const r = quiz.revealed[quiz.currentIndex];
+    if (r !== null && r !== undefined) return r;
+    return null;
+  });
+
+  readonly hostSolution = computed(() => {
+    const quiz = this.quizService.quiz();
+    return quiz ? (this.quizService.solutions()[quiz.currentIndex] ?? null) : null;
+  });
+
+  readonly currentSecret = computed(() => {
+    const quiz = this.quizService.quiz();
+    return quiz ? (this.quizService.secrets()[quiz.currentIndex] ?? null) : null;
+  });
+
+  /** Wer bei dieser Buzzer-Frage richtig lag. */
+  readonly buzzWinner = computed(
+    () => this.quizService.currentBuzzes().find((b) => b.verdict === true) ?? null,
+  );
+
+  readonly myBuzz = computed(() => {
+    const me = this.quizService.me();
+    return me
+      ? (this.quizService.currentBuzzes().find((b) => b.participant === me.name) ?? null)
+      : null;
+  });
+
+  readonly canBuzz = computed(() => {
+    const quiz = this.quizService.quiz();
     return (
-      quiz.revealed[quiz.currentIndex] ?? this.quizService.solutions()[quiz.currentIndex] ?? null
+      !!quiz?.round &&
+      !this.isRevealed() &&
+      !this.myBuzz() &&
+      !this.quizService.pendingBuzz() &&
+      !!this.quizService.me()
     );
   });
 
-  /** Auflösung: wer richtig lag (links) und wer falsch bzw. gar nicht (rechts, mit seiner Antwort). */
-  readonly verdicts = computed(() => {
-    const correct = this.currentCorrect();
-    const right: string[] = [];
-    const wrong: { name: string; choice: number | null }[] = [];
-    if (correct === null) return { right, wrong };
-    for (const p of this.quizService.participants()) {
-      const choice = this.currentAnswers().find((a) => a.participant === p.name)?.choice ?? null;
-      if (choice === correct) right.push(p.name);
-      else wrong.push({ name: p.name, choice });
-    }
-    return { right, wrong };
+  readonly lastOfBlock = computed(() => {
+    const quiz = this.quizService.quiz();
+    return !!quiz && isBlockEnd(quiz.questions, quiz.currentIndex);
   });
+
+  /** Nummer der Frage innerhalb ihrer Runde und die Größe der Runde. */
+  readonly blockPosition = computed(() => {
+    const quiz = this.quizService.quiz();
+    if (!quiz) return { n: 0, total: 0 };
+    const mode = quiz.questions[quiz.currentIndex]?.mode;
+    const same = quiz.questions.map((q, i) => ({ q, i })).filter((x) => x.q.mode === mode);
+    return { n: same.findIndex((x) => x.i === quiz.currentIndex) + 1, total: same.length };
+  });
+
+  /** Nächste Runde nach dem Zwischenstand (oder null = Endergebnis). */
+  readonly nextBlock = computed(() => {
+    const quiz = this.quizService.quiz();
+    if (!quiz || quiz.currentIndex >= quiz.questions.length) return null;
+    return quiz.questions[quiz.currentIndex]?.mode ?? 'mc';
+  });
+
+  readonly maxPoints = computed(() =>
+    Math.max(1, ...this.quizService.ranking().map((r) => r.points)),
+  );
 
   async run(action: () => Promise<void>): Promise<void> {
     if (this.busy()) return;
@@ -334,6 +465,10 @@ export class YearQuizView {
       .map((p) => p.name),
   );
 
+  readonly connectedCount = computed(
+    () => this.quizService.participants().filter((p) => !!p.userId).length,
+  );
+
   claim(name: string): void {
     void this.run(() => this.quizService.claim(name));
   }
@@ -342,239 +477,104 @@ export class YearQuizView {
     void this.run(() => this.quizService.join(this.joinName()));
   }
 
-  addOffline(): void {
-    const name = this.offlineName();
-    this.offlineName.set('');
-    void this.run(() => this.quizService.addParticipant(name));
-  }
-
   answer(choice: number): void {
+    if (this.isRevealed()) return;
     void this.quizService.answer(choice);
   }
 
-  // --- Prüfen ---
-  answerOf(participant: string, questionIndex: number): number | null {
+  buzz(): void {
+    if (!this.canBuzz()) return;
+    navigator.vibrate?.(60);
+    void this.quizService.buzz();
+  }
+
+  async startQuiz(): Promise<void> {
+    const open = this.openNames().length;
+    if (
+      open > 0 &&
+      !(await this.dialog.confirm(this.i18n.t('quiz.lobby.startConfirm', { n: open })))
+    )
+      return;
+    await this.run(() => this.quizService.startQuiz());
+  }
+
+  toggleScreen(): void {
+    const on = !this.quizService.quiz()?.bigScreen;
+    if (on) this.navigation.openQuizScreen();
+    void this.run(() => this.quizService.setBigScreen(on));
+  }
+
+  // --- Pods ---
+  readonly canEditPods = computed(() => {
+    const quiz = this.quizService.quiz();
     return (
-      this.quizService
-        .answers()
-        .find((a) => a.participant === participant && a.questionIndex === questionIndex)?.choice ??
-      null
+      quiz?.status === 'pods' &&
+      !quiz.podsConfirmed &&
+      (this.quizService.iAmWinner() || this.quizService.isHost())
     );
-  }
-
-  setReviewAnswer(participant: string, questionIndex: number, value: string): void {
-    void this.quizService.setAnswer(
-      participant,
-      questionIndex,
-      value === '' ? null : Number(value),
-    );
-  }
-
-  /** Lösungen für die Punkte: Quizmaster kennt alle, sonst nur die aufgedeckten. */
-  private readonly knownSolutions = computed(() => {
-    const quiz = this.quizService.quiz();
-    if (!quiz) return [];
-    return this.quizService.isHost()
-      ? quiz.questions.map((_, i) => this.quizService.solutions()[i] ?? null)
-      : quiz.revealed;
   });
 
-  readonly scores = computed(() =>
-    quizScores(
-      this.quizService.participants().map((p) => p.name),
-      this.quizService.answers(),
-      this.knownSolutions(),
-    ),
-  );
-
-  readonly ranking = computed(() => quizRanking(this.scores()));
-
-  // --- Rangliste Platz für Platz (von unten), der Quizmaster gibt frei ---
-  /** Wie viele Plätze von unten schon freigegeben sind. */
-  readonly revealedCount = computed(() => {
-    const quiz = this.quizService.quiz();
-    return quiz?.status === 'finished' ? Math.min(quiz.currentIndex, this.ranking().length) : 0;
-  });
-
-  /** Freigegebene Plätze, bester oben. */
-  readonly revealedRanking = computed(() => {
-    const list = this.ranking();
-    return list.slice(list.length - this.revealedCount());
-  });
-
-  /** Platzhalter für die noch verdeckten Plätze. */
-  readonly hiddenSlots = computed(() =>
-    Array.from({ length: this.ranking().length - this.revealedCount() }, (_, i) => i),
-  );
-
-  /** Wer als Nächstes freigegeben wird (nur der Quizmaster sieht den Namen vorher). */
-  readonly nextToReveal = computed(() => {
-    const list = this.ranking();
-    return list[list.length - this.revealedCount() - 1] ?? null;
-  });
-
-  readonly allRevealed = computed(
-    () => this.ranking().length > 0 && this.revealedCount() >= this.ranking().length,
-  );
-
-  /** Ich habe das Quiz gewonnen (bei Gleichstand alle Ersten). */
-  readonly iAmWinner = computed(() => {
-    const me = this.quizService.me();
-    const top = this.ranking()[0];
-    return !!me && !!top && this.allRevealed() && (this.scores().get(me.name) ?? -1) === top.points;
-  });
-
-  readonly canSetPods = computed(
-    () => this.allRevealed() && (this.iAmWinner() || this.quizService.isHost()),
-  );
-
-  // --- Pods festlegen (Quizsieger) ---
-  readonly podEditorOpen = signal(false);
-  private podEditorDismissed = false;
-  /** Name -> Pod (0/1) */
-  readonly podDraft = signal<ReadonlyMap<string, number>>(new Map());
-
-  readonly podLists = computed(() => {
-    const lists: string[][] = [[], []];
-    for (const r of this.ranking()) {
-      const pod = this.podDraft().get(r.name);
-      if (pod !== undefined) lists[pod].push(r.name);
-    }
-    return lists;
-  });
-
-  readonly podsValid = computed(() => {
-    const [a, b] = this.podLists();
-    return a.length + b.length === this.ranking().length && Math.abs(a.length - b.length) <= 1;
-  });
-
-  openPodEditor(): void {
-    const quiz = this.quizService.quiz();
-    const start =
-      quiz?.pods ??
-      draftPods(
-        this.ranking().map((r) => r.name),
-        2,
-      );
-    const map = new Map<string, number>();
-    start.forEach((pod, i) => pod.forEach((name) => map.set(name, Math.min(i, 1))));
-    this.podDraft.set(map);
-    this.podEditorOpen.set(true);
-  }
-
-  closePodEditor(): void {
-    this.podEditorDismissed = true;
-    this.podEditorOpen.set(false);
+  podOf(name: string): number {
+    return this.quizService.pods().findIndex((pod) => pod.includes(name));
   }
 
   setPod(name: string, pod: number): void {
-    this.podDraft.update((m) => new Map(m).set(name, pod));
+    const current = this.quizService.pods().map((p) => p.filter((n) => n !== name));
+    while (current.length < 2) current.push([]);
+    current[pod].push(name);
+    // Reihenfolge innerhalb des Pods = Quiz-Rangliste
+    const order = this.quizService.ranking().map((r) => r.name);
+    const sorted = current.map((p) => [...p].sort((a, b) => order.indexOf(a) - order.indexOf(b)));
+    void this.quizService.setPods(sorted);
   }
 
-  async savePods(): Promise<void> {
-    if (!this.podsValid()) return;
-    await this.run(async () => {
-      if (await this.quizService.setPods(this.podLists())) this.podEditorOpen.set(false);
-    });
-  }
-
-  readonly podium = computed<PodiumEntry[]>(() => {
-    const total = this.quizService.quiz()?.questions.length ?? 0;
-    return this.ranking()
-      .slice(0, 3)
-      .map((r) => ({
-        key: r.name,
-        name: r.name,
-        value: String(r.points),
-        detail: this.i18n.t('quiz.result.pointsDetail', { n: r.points, total }),
-      }));
+  readonly podsValid = computed(() => {
+    const pods = this.quizService.pods();
+    const total = pods.reduce((a, p) => a + p.length, 0);
+    return (
+      total === this.quizService.participants().length &&
+      pods.every((p) => p.length >= 2) &&
+      Math.max(...pods.map((p) => p.length)) - Math.min(...pods.map((p) => p.length)) <= 1
+    );
   });
-
-  /** Festgelegte Pods, sonst der Vorschlag aus der Rangliste (Schlangenmuster). */
-  readonly pods = computed(
-    () =>
-      this.quizService.quiz()?.pods ??
-      draftPods(
-        this.ranking().map((r) => r.name),
-        2,
-      ),
-  );
-
-  async remove(): Promise<void> {
-    if (!(await this.dialog.confirm(this.i18n.t('quiz.result.deleteConfirm')))) return;
-    await this.run(() => this.quizService.remove());
-  }
-
-  async restart(): Promise<void> {
-    if (!(await this.dialog.confirm(this.i18n.t('quiz.restartConfirm')))) return;
-    this.ceremonyStep.set(0);
-    this.podEditorDismissed = false;
-    await this.run(() => this.quizService.restart());
-  }
-
-  newQuiz(): void {
-    this.creating.set(true);
-    this.setupStep.set('players');
-  }
-
-  // --- Draft-Turnier und Siegerehrung ---
-  /** Das erste Turnier der Gruppe, das nach diesem Quiz angelegt wurde. */
-  readonly tournament = signal<Tournament | null>(null);
-  readonly tournamentWinner = signal<{ name: string; points: number; wins: number } | null>(null);
-  /** 0 = noch nichts enthüllt, 1 = Turniersieger, 2 = auch die Jahresrangliste. */
-  readonly ceremonyStep = signal(0);
-
-  async loadTournament(): Promise<void> {
-    const groupId = this.groups.groupId();
-    const quiz = this.quizService.quiz();
-    if (!groupId || !quiz) return;
-    await this.tournaments.loadTournamentHistory(groupId);
-    const after = this.tournaments
-      .tournamentHistory()
-      .filter((t) => t.createdAt >= quiz.createdAt)
-      .sort((a, b) => a.createdAt.localeCompare(b.createdAt))[0];
-    this.tournament.set(after ?? null);
-    if (after?.status === 'completed') {
-      const detail = await this.tournaments.loadTournamentDetail(after.id, after.tableSize);
-      const top = detail.standings[0];
-      this.tournamentWinner.set(
-        top ? { name: top.playerName, points: top.points, wins: top.wins } : null,
-      );
-    } else {
-      this.tournamentWinner.set(null);
-    }
-  }
 
   /** Quiz-Teilnehmer, die Spieler der Gruppe sind - nur die kann ein Turnier aufnehmen. */
   readonly tournamentPlayers = computed(() => {
     const known = new Set(this.mtg.allPlayers());
-    return this.ranking()
+    return this.quizService
+      .ranking()
       .map((r) => r.name)
       .filter((n) => known.has(n));
   });
 
-  async createTournament(): Promise<void> {
+  /** Pods bestätigen und das Draft-Turnier anlegen: klassische Regeln, 3 Runden, ohne Zeitlimit. */
+  async confirmPods(): Promise<void> {
     const groupId = this.groups.groupId();
-    if (!groupId) return;
+    if (!groupId || !this.podsValid()) return;
     await this.run(async () => {
+      if (!this.quizService.quiz()?.pods) await this.quizService.setPods(this.quizService.pods());
       const id = await this.tournaments.createTournament(
         groupId,
-        this.i18n.t('quiz.tournament.name', { year: this.year() }),
+        this.i18n.t('quiz.tournament.name', { year: this.quizService.quizYear() }),
         'Draft',
         'Commander',
         4,
-        'auto',
-        null,
+        'manual',
+        3,
         this.tournamentPlayers(),
         null,
         null,
         true,
       );
-      if (id) {
-        // Draft nach dem Quiz: ohne Zeitlimit (Wunsch des Users)
-        await this.tournaments.removeTimeLimit(id);
-        this.openTournament();
-      } else this.quizService.error.set(this.i18n.t('quiz.tournament.failed'));
+      if (!id) {
+        this.quizService.error.set(this.i18n.t('quiz.tournament.failed'));
+        return;
+      }
+      // Draft nach dem Quiz: ohne Zeitlimit (Wunsch des Users), Runde 1 nach den Pods
+      await this.tournaments.removeTimeLimit(id);
+      this.tournaments.setRound1Pods(id, this.quizService.pods());
+      await this.quizService.confirmPods(true);
+      await this.quizService.loadTournament();
     });
   }
 
@@ -583,19 +583,70 @@ export class YearQuizView {
     this.tournaments.openPanel();
   }
 
-  /** Jahr des Quiz: aus dem Titel nicht ablesbar, deshalb das Jahr der Quiz-Erstellung. */
-  readonly quizYear = computed(() => {
+  /** Turnier vorzeitig beenden, wenn die Zeit knapp wird. */
+  async endTournament(): Promise<void> {
+    const t = this.quizService.tournament();
+    if (!t || !(await this.dialog.confirm(this.i18n.t('quiz.tournament.endConfirm')))) return;
+    await this.run(async () => {
+      // Das Turnier ist das neueste der Gruppe und damit das aktive des TournamentService
+      if (!(await this.tournaments.endTournament(t.id)))
+        this.quizService.error.set(this.i18n.t('quiz.tournament.endFailed'));
+      await this.quizService.loadTournament();
+    });
+  }
+
+  async startCeremony(): Promise<void> {
+    const t = this.quizService.tournament();
+    if (
+      t?.status !== 'completed' &&
+      !(await this.dialog.confirm(this.i18n.t('quiz.ceremony.earlyConfirm')))
+    )
+      return;
+    await this.run(() => this.quizService.startCeremony());
+  }
+
+  // --- Siegerehrung ---
+  /** Was die Siegerehrung gerade zeigt. */
+  readonly ceremony = computed(() => {
     const quiz = this.quizService.quiz();
-    if (!quiz) return this.year();
-    const created = new Date(quiz.createdAt);
-    // Im Januar angelegt = Rückblick aufs Vorjahr
-    return created.getMonth() === 0 ? created.getFullYear() - 1 : created.getFullYear();
+    if (!quiz || quiz.status !== 'ceremony') return null;
+    const step = quiz.ceremonyStep;
+    const awardCount = quiz.awards.length;
+    if (step < 2 * awardCount) {
+      const index = Math.floor(step / 2);
+      const award = quiz.awards[index];
+      const revealed = step % 2 === 1;
+      const winners =
+        award.type === 'stat'
+          ? award.winner
+            ? [award.winner]
+            : []
+          : voteWinners(this.quizService.voteResults().get(index) ?? []);
+      const votes =
+        award.type === 'vote'
+          ? Math.max(0, ...(this.quizService.voteResults().get(index) ?? []).map((r) => r.votes))
+          : 0;
+      return { kind: 'award' as const, award, index, revealed, winners, votes };
+    }
+    if (step === 2 * awardCount) return { kind: 'tournament' as const };
+    return { kind: 'year' as const };
   });
 
-  readonly standings = computed(() => yearStandings(this.mtg.history(), this.quizYear()));
+  readonly podium = computed<PodiumEntry[]>(() =>
+    this.quizService
+      .ranking()
+      .slice(0, 3)
+      .map((r) => ({
+        key: r.name,
+        name: r.name,
+        value: String(r.points),
+        detail: this.i18n.t('quiz.result.points', { n: r.points }),
+      })),
+  );
 
   readonly standingsPodium = computed<PodiumEntry[]>(() =>
-    this.standings()
+    this.quizService
+      .standings()
       .filter((s) => s.qualified)
       .slice(0, 3)
       .map((s) => ({
@@ -605,4 +656,21 @@ export class YearQuizView {
         detail: this.i18n.t('quiz.ceremony.record', { wins: s.wins, games: s.games }),
       })),
   );
+
+  async remove(): Promise<void> {
+    if (!(await this.dialog.confirm(this.i18n.t('quiz.result.deleteConfirm')))) return;
+    await this.run(() => this.quizService.remove());
+  }
+
+  async restart(): Promise<void> {
+    if (!(await this.dialog.confirm(this.i18n.t('quiz.restartConfirm')))) return;
+    await this.run(() => this.quizService.restart());
+  }
+
+  newQuiz(): void {
+    this.creating.set(true);
+    this.setupStep.set('players');
+  }
+
+  readonly QUIZ_DEFAULT_COUNT = QUIZ_DEFAULT_COUNT;
 }
