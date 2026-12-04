@@ -12,6 +12,7 @@ import { CommanderIdeasService } from './commander-ideas.service';
 import { YearQuizService } from './year-quiz.service';
 import { CommanderIdeasView } from './commander-ideas-view/commander-ideas-view';
 import { YearQuizView } from './year-quiz-view/year-quiz-view';
+import { YearQuizScreen } from './year-quiz-screen/year-quiz-screen';
 import { CubeView } from './cube-view/cube-view';
 import { CubeService } from './cube.service';
 import { GoldfishTracker } from './goldfish-tracker/goldfish-tracker';
@@ -60,6 +61,7 @@ import { APP_VERSION, APP_COMMIT } from './version';
     CollectionView,
     CommanderIdeasView,
     YearQuizView,
+    YearQuizScreen,
     CubeView,
     GoldfishTracker,
     DeckImportDialogs,

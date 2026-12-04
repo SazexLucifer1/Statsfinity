@@ -1,0 +1,275 @@
+<div class="stage">
+  @if (!started()) {
+    <button type="button" class="start" (click)="start()">
+      <app-icon name="play" />
+      <span>{{ i18n.t('quiz.screen.start') }}</span>
+    </button>
+  }
+
+  @if (!auth.currentUser()) {
+    <p class="notice">{{ i18n.t('quiz.screen.login') }}</p>
+  } @else if (!quizService.available()) {
+    <p class="notice">{{ i18n.t('quiz.unavailable') }}</p>
+  } @else if (quiz(); as quiz) {
+    @if (!quizService.isHost()) {
+      <p class="notice">{{ i18n.t('quiz.screen.hostOnly') }}</p>
+    } @else {
+      <header class="top">
+        <span class="title">{{ quiz.title }}</span>
+        @if (quiz.status === 'question' && current(); as q) {
+          <span class="round">
+            {{ i18n.t('quiz.round.' + (q.mode ?? 'mc')) }} ·
+            {{
+              i18n.t('quiz.question.counter', {
+                n: blockPosition().n,
+                total: blockPosition().total,
+              })
+            }}
+          </span>
+        }
+      </header>
+
+      @switch (quiz.status) {
+        @case ('lobby') {
+          <div class="center">
+            <h1 class="huge">{{ i18n.t('quiz.screen.lobbyTitle') }}</h1>
+            <p class="sub">{{ i18n.t('quiz.screen.lobbyHint') }}</p>
+            <div class="name-grid">
+              @for (p of quizService.participants(); track p.name) {
+                <span class="name-tile" [class.on]="!!p.userId">{{ p.name }}</span>
+              }
+            </div>
+          </div>
+        }
+
+        @case ('question') {
+          @if (current(); as q) {
+            @if (!q.mode) {
+              <div class="question">
+                <h1 class="q-text">{{ qText(q) }}</h1>
+                @if (since(q); as s) {
+                  <p class="since">{{ s }}</p>
+                }
+                @if (q.image) {
+                  <img class="q-image" [src]="q.image" alt="" />
+                }
+                <div class="options">
+                  @for (o of q.options; track $index; let oi = $index) {
+                    <div
+                      class="option opt-{{ oi }}"
+                      [class.correct]="revealed() && correct() === oi"
+                      [class.dim]="revealed() && correct() !== oi"
+                    >
+                      <span class="letter">{{ letters[oi] }}</span>
+                      @if (oImage(o); as img) {
+                        <img class="o-image" [src]="img" alt="" />
+                      }
+                      <span class="o-text">
+                        @if (oColors(o); as cs) {
+                          @for (c of cs; track $index) {
+                            <app-mana-symbol [symbol]="c" />
+                          }
+                        }
+                        {{ oText(o) }}
+                      </span>
+                      @if (revealed() && choosers(oi).length) {
+                        <span class="choosers">{{ choosers(oi).join(' · ') }}</span>
+                      }
+                    </div>
+                  }
+                </div>
+                @if (!revealed()) {
+                  <div class="answered">
+                    @for (p of quizService.participants(); track p.name) {
+                      <span class="name-tile small" [class.on]="answeredNames().has(p.name)">{{
+                        p.name
+                      }}</span>
+                    }
+                  </div>
+                }
+              </div>
+            } @else {
+              <div class="buzz-round">
+                <div class="buzz-main">
+                  @if (q.mode === 'whoami') {
+                    <h1 class="huge">{{ i18n.t('quiz.round.whoami') }}</h1>
+                    <ol class="hints">
+                      @for (h of secret()?.hints ?? []; track $index; let hi = $index) {
+                        @if (hi < quiz.stage || revealed()) {
+                          <li>
+                            <span>
+                              {{ qText(h) }}
+                              @if (since(h); as s) {
+                                <small class="since">{{ s }}</small>
+                              }
+                            </span>
+                          </li>
+                        }
+                      }
+                    </ol>
+                    @if (quiz.stage === 0 && !revealed()) {
+                      <p class="sub">{{ i18n.t('quiz.screen.hintsSoon') }}</p>
+                    }
+                  } @else {
+                    <div class="pixel-frame">
+                      <canvas #pixel></canvas>
+                      @if (!quiz.round && !revealed()) {
+                        <span class="pixel-cover">?</span>
+                      }
+                    </div>
+                  }
+                  @if (revealed()) {
+                    <p class="solution">{{ secret()?.answer }}</p>
+                  }
+                </div>
+                <aside class="buzz-side">
+                  @if (winnerBuzz(); as w) {
+                    <p class="buzz-big right">
+                      {{ w.participant }}<small>+{{ w.points }}</small>
+                    </p>
+                  } @else if (quizService.pendingBuzz(); as p) {
+                    <p class="buzz-big pending">{{ p.participant }}</p>
+                    <p class="sub">{{ i18n.t('quiz.screen.answerNow') }}</p>
+                  } @else if (revealed()) {
+                    <p class="sub">{{ i18n.t('quiz.buzzer.nobody') }}</p>
+                  } @else if (quiz.round) {
+                    <p class="sub">{{ i18n.t('quiz.screen.buzzNow') }}</p>
+                  }
+                  <ul class="buzz-out">
+                    @for (b of quizService.currentBuzzes(); track b.participant) {
+                      @if (b.verdict === false) {
+                        <li>{{ b.participant }}</li>
+                      }
+                    }
+                  </ul>
+                </aside>
+              </div>
+            }
+          }
+        }
+
+        @case ('standings') {
+          <div class="center">
+            <h1 class="huge">
+              {{ i18n.t(nextBlock() ? 'quiz.standings.title' : 'quiz.standings.final') }}
+            </h1>
+            <div class="columns">
+              @for (r of quizService.ranking(); track r.name; let i = $index; let count = $count) {
+                <div class="column" [style.--delay]="(count - 1 - i) * 0.25 + 's'">
+                  <span class="col-points">{{ r.points }}</span>
+                  <span
+                    class="col-bar"
+                    [class.first]="r.place === 1"
+                    [style.height.%]="(r.points / maxPoints()) * 100"
+                  ></span>
+                  <span class="col-name">{{ r.place }}. {{ r.name }}</span>
+                </div>
+              }
+            </div>
+            @if (nextBlock(); as next) {
+              <p class="sub">{{ i18n.t('quiz.screen.next.' + next) }}</p>
+            }
+          </div>
+        }
+
+        @case ('pods') {
+          <div class="center">
+            <h1 class="huge">{{ i18n.t('quiz.pods.title') }}</h1>
+            <p class="sub">
+              {{
+                quiz.podsConfirmed
+                  ? i18n.t('quiz.pods.confirmed')
+                  : i18n.t('quiz.pods.waitingWinner', {
+                      name: quizService.ranking()[0]?.name ?? '',
+                    })
+              }}
+            </p>
+            <div class="pods">
+              @for (pod of quizService.pods(); track $index; let pi = $index) {
+                <div class="pod" [class.final]="quiz.podsConfirmed">
+                  <h2>{{ i18n.t('quiz.pods.pod', { n: pi + 1 }) }}</h2>
+                  @for (name of pod; track name) {
+                    <span class="name-tile on">{{ name }}</span>
+                  }
+                </div>
+              }
+            </div>
+            @if (quizService.tournament(); as t) {
+              <p class="sub">
+                {{
+                  i18n.t(
+                    t.status === 'completed' ? 'quiz.tournament.done' : 'quiz.tournament.running',
+                    { name: t.name }
+                  )
+                }}
+              </p>
+            }
+          </div>
+        }
+
+        @case ('ceremony') {
+          <div class="center ceremony">
+            @if (ceremony(); as c) {
+              @switch (c.kind) {
+                @case ('award') {
+                  <p class="sub">
+                    {{ i18n.t('quiz.screen.awardCount', { n: c.index + 1, total: c.total }) }}
+                  </p>
+                  <h1 class="huge award-title">{{ awardTitle(c.award) }}</h1>
+                  @if (c.revealed) {
+                    <p class="winner-name">
+                      {{ c.winners.length ? c.winners.join(' & ') : i18n.t('quiz.awards.noVotes') }}
+                    </p>
+                    @if (c.award.type === 'stat' && c.award.key) {
+                      <p class="sub">{{ i18n.t(c.award.key + 'Detail', c.award.vars) }}</p>
+                    } @else if (c.votes > 0) {
+                      <p class="sub">{{ i18n.t('quiz.awards.votes', { n: c.votes }) }}</p>
+                    }
+                    @if (since(c.award); as s) {
+                      <p class="since">{{ s }}</p>
+                    }
+                  } @else {
+                    <p class="winner-name drum">…</p>
+                  }
+                }
+                @case ('tournament') {
+                  <p class="sub">{{ i18n.t('quiz.ceremony.winnerLabel') }}</p>
+                  @if (quizService.tournamentWinner(); as w) {
+                    <p class="winner-name">{{ w.name }}</p>
+                    <p class="sub">
+                      {{ i18n.t('quiz.ceremony.winnerDetail', { points: w.points, wins: w.wins }) }}
+                    </p>
+                  } @else {
+                    <p class="sub">{{ i18n.t('quiz.ceremony.noTournament') }}</p>
+                  }
+                }
+                @case ('year') {
+                  <h1 class="huge">
+                    {{ i18n.t('quiz.ceremony.yearTitle', { year: quizService.quizYear() }) }}
+                  </h1>
+                  <ol class="year-list">
+                    @for (s of quizService.standings(); track s.name; let i = $index) {
+                      @if (s.qualified) {
+                        <li [style.--delay]="i * 0.15 + 's'">
+                          <span class="place">{{ i + 1 }}.</span>
+                          <span class="name">{{ s.name }}</span>
+                          <span class="rate">{{ s.winRate | number: '1.0-0' }} %</span>
+                        </li>
+                      }
+                    }
+                  </ol>
+                }
+              }
+            }
+          </div>
+        }
+
+        @default {
+          <p class="notice">{{ i18n.t('quiz.legacy') }}</p>
+        }
+      }
+    }
+  } @else {
+    <p class="notice">{{ i18n.t('quiz.screen.noQuiz') }}</p>
+  }
+</div>

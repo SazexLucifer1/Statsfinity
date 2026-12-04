@@ -5,9 +5,44 @@ import { AuthService } from './auth.service';
 import { GroupService } from './group.service';
 import { PageVisibilityService } from './page-visibility.service';
 import { CardDataService } from './card-data.service';
-import { QuizOption, QuizQuestion, QuizQuestionDraft } from './year-quiz';
+import { MtgService } from './mtg.service';
+import { TournamentService } from './tournament.service';
+import { Tournament } from './tournament.models';
+import {
+  QuizOption,
+  QuizQuestion,
+  QuizQuestionDraft,
+  QuizSecret,
+  draftPods,
+  quizRanking,
+  quizScores,
+  yearStandings,
+} from './year-quiz';
+import {
+  QuizAward,
+  QuizRound,
+  artworkPoints,
+  artworkStep,
+  isBlockEnd,
+  pauseRound,
+  resumeRound,
+  whoamiPoints,
+} from './year-quiz-rounds';
 
-export type QuizStatus = 'lobby' | 'question' | 'reveal' | 'review' | 'finished';
+/**
+ * Status (sql/jahresquiz-show-2026-12-04.sql):
+ *   lobby      Teilnehmer treten bei, `locked` schließt sie beim Start
+ *   question   Frage current_index; Multiple Choice bis "Weiter" offen, dann `revealed[i]`;
+ *              Buzzer-Runden bis "Richtig" oder "Auflösen" (`revealed[i] = 0`)
+ *   standings  Zwischenstand nach einer Runde, current_index = erste Frage der nächsten Runde
+ *              (= Fragenzahl: Endergebnis)
+ *   pods       Quizsieger teilt ein, Quizmaster bestätigt (`pods_confirmed`), dann das Turnier
+ *   ceremony   Siegerehrung, `ceremony_step`: je Award zwei Schritte (2k Titel, 2k+1 Sieger), dann
+ *              Turniersieger (2N), dann Jahresrangliste (2N+1)
+ * Ältere Quizze können noch 'reveal', 'review' oder 'finished' haben.
+ */
+export type QuizStatus =
+  'lobby' | 'question' | 'standings' | 'pods' | 'ceremony' | 'reveal' | 'review' | 'finished';
 
 export interface YearQuiz {
   id: string;
@@ -17,11 +52,20 @@ export interface YearQuiz {
   questions: QuizQuestion[];
   status: QuizStatus;
   currentIndex: number;
-  /** Aufgedeckte Lösungen je Frage, null = noch nicht aufgedeckt. */
+  /** Aufgedeckte Lösungen je Frage, null = noch nicht aufgedeckt (Buzzer-Runden: 0 = aufgelöst). */
   revealed: (number | null)[];
   /** Vom Quizsieger festgelegte Draft-Pods (Namen), null = noch nicht festgelegt. */
   pods: string[][] | null;
   createdAt: string;
+  locked: boolean;
+  bigScreen: boolean;
+  /** Aufgedeckte Hinweise der offenen "Wer bin ich"-Frage. */
+  stage: number;
+  /** Zeitmessung der offenen Buzzer-Frage; gesetzt = Buzzer frei. */
+  round: QuizRound | null;
+  podsConfirmed: boolean;
+  ceremonyStep: number;
+  awards: QuizAward[];
 }
 
 export interface QuizParticipant {
@@ -35,12 +79,27 @@ export interface QuizAnswer {
   choice: number;
 }
 
+export interface QuizBuzz {
+  participant: string;
+  questionIndex: number;
+  buzzedAt: string;
+  /** null = noch nicht bewertet. */
+  verdict: boolean | null;
+  points: number | null;
+}
+
+export interface QuizVoteStatus {
+  votes: number;
+  mine: string | null;
+}
+
 /** Fehlende Tabelle bzw. Funktion: Migration nicht ausgeführt. */
-const MISSING = new Set(['42P01', 'PGRST205', 'PGRST202', '42883']);
+const MISSING = new Set(['42P01', 'PGRST205', 'PGRST202', '42883', '42703', 'PGRST204']);
 
 /**
- * Sicherheits-Poll, nur solange die Quiz-Seite offen und sichtbar ist: Steht die Realtime-Verbindung,
- * reicht ein langsamer Rückfall, ohne Verbindung fragt jedes Gerät alle 2 s nach.
+ * Sicherheits-Poll, nur solange die Quiz-Seite (oder der Fernseher) offen und sichtbar ist: Steht
+ * die Realtime-Verbindung, reicht ein langsamer Rückfall, ohne Verbindung fragt jedes Gerät alle
+ * 2 s nach. Abstimmungen kommen nie per Realtime (die Tabelle hat keine Policy) - nur hierüber.
  */
 const POLL_LIVE_MS = 5000;
 const POLL_OFFLINE_MS = 2000;
@@ -48,11 +107,12 @@ const POLL_OFFLINE_MS = 2000;
 const RESUBSCRIBE_MS = 3000;
 
 /**
- * Jahresquiz (sql/jahresquiz-2026-11-28.sql): eigene Seite wie Sammlung und Cubes (`view`), geöffnet
- * aus dem Statistik-Tab. Je Gruppe gilt das neueste Quiz. Der Quizmaster (created_by) steuert und
- * liest als Einziger die Lösungen, Teilnehmer antworten am eigenen Handy, wer keins hat, wird vom
- * Quizmaster eingetragen. Änderungen kommen per Realtime, dazu ein Poll, solange die Seite offen ist.
- * Fehlt die Migration, schaltet sich alles beim ersten Fehler ab (`available`).
+ * Jahresquiz als Spielshow (sql/jahresquiz-2026-11-28.sql + sql/jahresquiz-show-2026-12-04.sql):
+ * eigene Seite wie Sammlung und Cubes (`view`) bzw. Fernseher-Fenster (`?quizscreen`). Je Gruppe
+ * gilt das neueste Quiz. Der Quizmaster (created_by) steuert am Pult und liest als Einziger
+ * Lösungen und Geheimnisse (Hinweise, Artwork) - der Fernseher läuft mit demselben Konto. Die
+ * Teilnehmer antworten bzw. buzzern am eigenen Handy. Fehlt eine Migration, schaltet sich alles
+ * beim ersten Fehler ab (`available`).
  */
 @Injectable({ providedIn: 'root' })
 export class YearQuizService {
@@ -60,15 +120,26 @@ export class YearQuizService {
   private readonly groups = inject(GroupService);
   private readonly visibility = inject(PageVisibilityService);
   private readonly cardData = inject(CardDataService);
+  private readonly mtg = inject(MtgService);
+  private readonly tournaments = inject(TournamentService);
 
   readonly available = signal(true);
   readonly view = signal(false);
+  /** Fernseher-Fenster offen (dann wird ebenfalls gepollt). */
+  readonly screen = signal(false);
   readonly loading = signal(false);
   readonly quiz = signal<YearQuiz | null>(null);
   readonly participants = signal<QuizParticipant[]>([]);
   readonly answers = signal<QuizAnswer[]>([]);
+  readonly buzzes = signal<QuizBuzz[]>([]);
   /** Nur für den Quizmaster gefüllt. */
   readonly solutions = signal<number[]>([]);
+  readonly secrets = signal<(QuizSecret | null)[]>([]);
+  readonly voteStatus = signal<ReadonlyMap<number, QuizVoteStatus>>(new Map());
+  /** Ergebnisse der Abstimmungen, erst wenn die Kategorie in der Siegerehrung dran ist. */
+  readonly voteResults = signal<ReadonlyMap<number, { choice: string; votes: number }[]>>(
+    new Map(),
+  );
   readonly error = signal<string | null>(null);
   /** Steht die Realtime-Verbindung? Ohne sie fragt der Poll öfter nach. */
   readonly live = signal(false);
@@ -83,11 +154,77 @@ export class YearQuizService {
     return this.participants().find((p) => p.userId === uid) ?? null;
   });
 
-  /** Läuft in der aktiven Gruppe gerade ein Quiz (noch nicht ausgewertet)? Für den Hinweis im Statistik-Tab. */
+  /** Läuft in der aktiven Gruppe gerade ein Quiz (Siegerehrung noch nicht durch)? */
   readonly running = computed(() => {
     const q = this.quiz();
-    return !!q && q.status !== 'finished';
+    if (!q || q.status === 'finished') return false;
+    return !(q.status === 'ceremony' && q.ceremonyStep >= 2 * q.awards.length + 1);
   });
+
+  readonly current = computed(() => {
+    const q = this.quiz();
+    return q ? (q.questions[q.currentIndex] ?? null) : null;
+  });
+
+  /** Buzzes der offenen Frage, ältester zuerst. */
+  readonly currentBuzzes = computed(() => {
+    const q = this.quiz();
+    if (!q) return [];
+    return this.buzzes()
+      .filter((b) => b.questionIndex === q.currentIndex)
+      .sort((a, b) => a.buzzedAt.localeCompare(b.buzzedAt));
+  });
+
+  /** Punkte aus aufgelösten Fragen und bewerteten Buzzes - für alle gleich. */
+  readonly scores = computed(() => {
+    const q = this.quiz();
+    return quizScores(
+      this.participants().map((p) => p.name),
+      this.answers(),
+      q?.revealed ?? [],
+      this.buzzes(),
+      q?.questions ?? [],
+    );
+  });
+
+  readonly ranking = computed(() => quizRanking(this.scores()));
+
+  /** Ich habe das Quiz gewonnen (bei Gleichstand alle Ersten) - erst nach der letzten Frage. */
+  readonly iAmWinner = computed(() => {
+    const q = this.quiz();
+    const me = this.me();
+    const top = this.ranking()[0];
+    if (!q || !me || !top || !['pods', 'ceremony'].includes(q.status)) return false;
+    return (this.scores().get(me.name) ?? -1) === top.points;
+  });
+
+  /** Festgelegte Pods, sonst der Vorschlag aus der Rangliste (Schlangenmuster). */
+  readonly pods = computed(
+    () =>
+      this.quiz()?.pods ??
+      draftPods(
+        this.ranking().map((r) => r.name),
+        2,
+      ),
+  );
+
+  /** Jahr des Quiz: das Jahr der Erstellung, im Januar angelegt = Rückblick aufs Vorjahr. */
+  readonly quizYear = computed(() => {
+    const quiz = this.quiz();
+    const created = quiz ? new Date(quiz.createdAt) : new Date();
+    return created.getMonth() === 0 ? created.getFullYear() - 1 : created.getFullYear();
+  });
+
+  readonly standings = computed(() => yearStandings(this.mtg.history(), this.quizYear()));
+
+  /** Das erste Turnier der Gruppe, das nach diesem Quiz angelegt wurde. */
+  readonly tournament = signal<Tournament | null>(null);
+  readonly tournamentWinner = signal<{ name: string; points: number; wins: number } | null>(null);
+
+  /** Wer gerade dran ist (ältester unbewerteter Buzz). */
+  readonly pendingBuzz = computed(
+    () => this.currentBuzzes().find((b) => b.verdict === null) ?? null,
+  );
 
   private channel: RealtimeChannel | null = null;
   private channelKey = '';
@@ -99,6 +236,8 @@ export class YearQuizService {
   private reloadAgain = false;
   /** Gruppe, für die schon einmal geladen wurde - "Lädt…" nur beim ersten Mal, nicht bei jedem Poll. */
   private loadedGroup: string | null = null;
+  /** Rohzeile des Quiz - lokale Änderungen werden darauf gelegt und neu gelesen. */
+  private row: Record<string, unknown> | null = null;
 
   constructor() {
     effect(() => {
@@ -113,7 +252,7 @@ export class YearQuizService {
     });
     effect(() => {
       const visible = this.visibility.visible();
-      const open = this.view();
+      const open = this.view() || this.screen();
       // Zurück aus dem Hintergrund (Handy gesperrt, App gewechselt): iOS hat die Verbindung dann
       // meist still gekappt - sofort neu verbinden und den aktuellen Stand holen, nicht erst beim Poll.
       if (visible && !this.wasVisible) this.refreshNow();
@@ -148,10 +287,15 @@ export class YearQuizService {
   /** Nur die Daten leeren, die Verbindung bleibt (sonst baut reload() sie bei jedem Lauf neu auf). */
   private clearData(): void {
     this.loadedGroup = null;
+    this.row = null;
     this.quiz.set(null);
     this.setIfChanged(this.participants, []);
     this.setIfChanged(this.answers, []);
+    this.setIfChanged(this.buzzes, []);
     this.setIfChanged(this.solutions, []);
+    this.setIfChanged(this.secrets, []);
+    this.voteStatus.set(new Map());
+    this.voteResults.set(new Map());
   }
 
   private fail(error: { code?: string; message?: string } | null): boolean {
@@ -165,7 +309,29 @@ export class YearQuizService {
     return true;
   }
 
-  /** Lädt das neueste Quiz der aktiven Gruppe samt Teilnehmern und Antworten. */
+  private mapRow(row: Record<string, unknown>): YearQuiz {
+    return {
+      id: row['id'] as string,
+      groupId: row['group_id'] as string,
+      createdBy: row['created_by'] as string,
+      title: row['title'] as string,
+      questions: (row['questions'] ?? []) as QuizQuestion[],
+      status: row['status'] as QuizStatus,
+      currentIndex: row['current_index'] as number,
+      revealed: (row['revealed'] ?? []) as (number | null)[],
+      pods: (row['pods'] ?? null) as string[][] | null,
+      createdAt: row['created_at'] as string,
+      locked: !!row['locked'],
+      bigScreen: !!row['big_screen'],
+      stage: (row['stage'] as number) ?? 0,
+      round: (row['round'] ?? null) as QuizRound | null,
+      podsConfirmed: !!row['pods_confirmed'],
+      ceremonyStep: (row['ceremony_step'] as number) ?? -1,
+      awards: (row['awards'] ?? []) as QuizAward[],
+    };
+  }
+
+  /** Lädt das neueste Quiz der aktiven Gruppe samt Teilnehmern, Antworten, Buzzes und Stimmen. */
   async reload(): Promise<void> {
     if (!this.available()) return;
     if (this.reloading) {
@@ -184,7 +350,7 @@ export class YearQuizService {
         .order('created_at', { ascending: false })
         .limit(1);
       if (this.fail(error)) return;
-      const row = data?.[0];
+      const row = data?.[0] as Record<string, unknown> | undefined;
       if (!row || groupId !== this.groups.groupId()) {
         if (!row) {
           this.clearData();
@@ -193,19 +359,15 @@ export class YearQuizService {
         this.watch(groupId);
         return;
       }
-      const quiz: YearQuiz = {
-        id: row.id,
-        groupId: row.group_id,
-        createdBy: row.created_by,
-        title: row.title,
-        questions: (row.questions ?? []) as QuizQuestion[],
-        status: row.status,
-        currentIndex: row.current_index,
-        revealed: (row.revealed ?? []) as (number | null)[],
-        pods: (row.pods ?? null) as string[][] | null,
-        createdAt: row.created_at,
-      };
-      const [parts, answers, solutions] = await Promise.all([
+      // Spalten der Show-Migration fehlen: Quiz-Seite zeigt den Hinweis aufs Skript
+      if (!('locked' in row)) {
+        this.available.set(false);
+        this.clear();
+        return;
+      }
+      const quiz = this.mapRow(row);
+      const host = quiz.createdBy === this.auth.currentUser()?.id;
+      const [parts, answers, buzzes, solutions, votes, results] = await Promise.all([
         supabase
           .from('year_quiz_participants')
           .select('name, user_id')
@@ -215,15 +377,26 @@ export class YearQuizService {
           .from('year_quiz_answers')
           .select('participant, question_index, choice')
           .eq('quiz_id', quiz.id),
-        quiz.createdBy === this.auth.currentUser()?.id
+        supabase
+          .from('year_quiz_buzzes')
+          .select('participant, question_index, buzzed_at, verdict, points')
+          .eq('quiz_id', quiz.id),
+        host
           ? supabase
               .from('year_quiz_solutions')
-              .select('solutions')
+              .select('solutions, secrets')
               .eq('quiz_id', quiz.id)
               .maybeSingle()
           : Promise.resolve({ data: null, error: null }),
+        supabase.rpc('year_quiz_vote_status', { p_quiz: quiz.id }),
+        quiz.ceremonyStep > 0
+          ? supabase.rpc('year_quiz_vote_results', { p_quiz: quiz.id })
+          : Promise.resolve({ data: [], error: null }),
       ]);
-      if (this.fail(parts.error) || this.fail(answers.error) || this.fail(solutions.error)) return;
+      for (const r of [parts, answers, buzzes, solutions, votes, results]) {
+        if (this.fail(r.error)) return;
+      }
+      this.row = row;
       if (JSON.stringify(this.quiz()) !== JSON.stringify(quiz)) this.quiz.set(quiz);
       this.setIfChanged(
         this.participants,
@@ -237,8 +410,45 @@ export class YearQuizService {
           choice: a.choice,
         })),
       );
-      const sol = (solutions.data as { solutions?: number[] } | null)?.solutions;
-      if (sol) this.setIfChanged(this.solutions, sol);
+      this.setIfChanged(
+        this.buzzes,
+        (buzzes.data ?? []).map((b) => ({
+          participant: b.participant,
+          questionIndex: b.question_index,
+          buzzedAt: b.buzzed_at,
+          verdict: b.verdict,
+          points: b.points,
+        })),
+      );
+      const sol = solutions.data as {
+        solutions?: number[];
+        secrets?: (QuizSecret | null)[];
+      } | null;
+      if (sol?.solutions) this.setIfChanged(this.solutions, sol.solutions);
+      if (sol?.secrets) this.setIfChanged(this.secrets, sol.secrets);
+      const status = new Map<number, QuizVoteStatus>();
+      for (const v of (votes.data ?? []) as {
+        category: number;
+        votes: number;
+        mine: string | null;
+      }[]) {
+        status.set(v.category, { votes: Number(v.votes), mine: v.mine });
+      }
+      if (JSON.stringify([...status]) !== JSON.stringify([...this.voteStatus()]))
+        this.voteStatus.set(status);
+      const res = new Map<number, { choice: string; votes: number }[]>();
+      for (const v of (results.data ?? []) as {
+        category: number;
+        choice: string;
+        votes: number;
+      }[]) {
+        res.set(v.category, [
+          ...(res.get(v.category) ?? []),
+          { choice: v.choice, votes: Number(v.votes) },
+        ]);
+      }
+      if (JSON.stringify([...res]) !== JSON.stringify([...this.voteResults()]))
+        this.voteResults.set(res);
       this.loadedGroup = groupId;
       this.watch(groupId, quiz.id);
     } finally {
@@ -268,14 +478,14 @@ export class YearQuizService {
     this.live.set(false);
     if (!groupId) return;
     let channel = supabase
-      .channel(`year-quiz:${key}`)
+      .channel(`year-quiz:${key}:${Math.random().toString(36).slice(2, 8)}`)
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'year_quizzes', filter: `group_id=eq.${groupId}` },
         () => this.changed(),
       );
     if (quizId) {
-      for (const table of ['year_quiz_participants', 'year_quiz_answers']) {
+      for (const table of ['year_quiz_participants', 'year_quiz_answers', 'year_quiz_buzzes']) {
         channel = channel.on(
           'postgres_changes',
           { event: '*', schema: 'public', table, filter: `quiz_id=eq.${quizId}` },
@@ -309,7 +519,7 @@ export class YearQuizService {
     this.debounce = setTimeout(() => {
       this.debounce = null;
       void this.reload();
-    }, 100);
+    }, 60);
   }
 
   private startPoll(): void {
@@ -317,7 +527,7 @@ export class YearQuizService {
     const tick = () => {
       this.poll = setTimeout(
         () => {
-          if (this.pollNeeded()) void this.reload();
+          void this.reload();
           tick();
         },
         this.live() ? POLL_LIVE_MS : POLL_OFFLINE_MS,
@@ -326,46 +536,67 @@ export class YearQuizService {
     tick();
   }
 
-  /** Erst wenn die Rangliste ganz freigegeben ist und die Pods stehen, ändert sich nichts mehr. */
-  private pollNeeded(): boolean {
-    const q = this.quiz();
-    if (!q) return true;
-    if (q.status !== 'finished') return true;
-    return q.currentIndex < this.participants().length || !q.pods;
-  }
-
   private stopPoll(): void {
     if (this.poll) clearTimeout(this.poll);
     this.poll = null;
   }
 
-  // --- Quizmaster ---
+  // --- Turnier nach dem Quiz ---
+
+  async loadTournament(): Promise<void> {
+    const groupId = this.groups.groupId();
+    const quiz = this.quiz();
+    if (!groupId || !quiz) return;
+    await this.tournaments.loadTournamentHistory(groupId);
+    const after = this.tournaments
+      .tournamentHistory()
+      .filter((t) => t.createdAt >= quiz.createdAt)
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt))[0];
+    if (JSON.stringify(after ?? null) !== JSON.stringify(this.tournament()))
+      this.tournament.set(after ?? null);
+    if (after?.status === 'completed') {
+      const detail = await this.tournaments.loadTournamentDetail(after.id, after.tableSize);
+      const top = detail.standings[0];
+      const winner = top ? { name: top.playerName, points: top.points, wins: top.wins } : null;
+      if (JSON.stringify(winner) !== JSON.stringify(this.tournamentWinner()))
+        this.tournamentWinner.set(winner);
+    } else if (this.tournamentWinner()) {
+      this.tournamentWinner.set(null);
+    }
+  }
+
+  // --- Quizmaster: Anlegen ---
 
   /** Quiz anlegen, die ausgewählten Spieler stehen gleich als Teilnehmer drin. */
   async create(
     title: string,
     drafts: readonly QuizQuestionDraft[],
     players: readonly string[],
+    awards: readonly QuizAward[],
   ): Promise<boolean> {
     const groupId = this.groups.groupId();
     if (!groupId || drafts.length === 0) return false;
     this.error.set(null);
+    const resolved = await this.withImages(drafts);
     const { data, error } = await supabase
       .from('year_quizzes')
       .insert({
         group_id: groupId,
         title,
-        questions: (await this.withImages(drafts)).map(
-          ({ kind: _kind, correct: _correct, player: _player, ...q }) => q,
+        questions: resolved.map(
+          ({ kind: _kind, correct: _correct, player: _player, secret: _secret, ...q }) => q,
         ),
         revealed: drafts.map(() => null),
+        awards,
       })
       .select('id')
       .single();
     if (this.fail(error) || !data) return false;
-    const sol = await supabase
-      .from('year_quiz_solutions')
-      .insert({ quiz_id: data.id, solutions: drafts.map((d) => d.correct) });
+    const sol = await supabase.from('year_quiz_solutions').insert({
+      quiz_id: data.id,
+      solutions: drafts.map((d) => d.correct),
+      secrets: resolved.map((d) => d.secret ?? null),
+    });
     if (this.fail(sol.error)) return false;
     if (players.length > 0) {
       const parts = await supabase
@@ -378,15 +609,17 @@ export class YearQuizService {
   }
 
   /**
-   * Bilder einmal beim Anlegen auflösen und mitspeichern, damit nicht jedes Handy sie nachschlägt:
+   * Bilder einmal beim Anlegen auflösen und mitspeichern, damit nicht jedes Gerät sie nachschlägt:
    * bei Decks das im Deck eingestellte Commander-Artwork (deck_cards.image_url), sonst das
-   * Kartenbild zum Namen (Nacht-Cache, Rest Scryfall).
+   * Kartenbild zum Namen (Nacht-Cache, Rest Scryfall). Artwork-Rätsel bekommen den Bildausschnitt
+   * ohne Kartennamen (Scryfalls art_crop; eigene Bilder schneidet der Fernseher selbst zu).
    */
   private async withImages(drafts: readonly QuizQuestionDraft[]): Promise<QuizQuestionDraft[]> {
-    const targets: (QuizOption | QuizQuestionDraft)[] = [];
+    const targets: { card?: string; deckId?: string }[] = [];
     for (const d of drafts) {
       if (d.card || d.deckId) targets.push(d);
       for (const o of d.options) if (o.card || o.deckId) targets.push(o);
+      if (d.secret?.card || d.secret?.deckId) targets.push(d.secret);
     }
     if (targets.length === 0) return [...drafts];
     const deckImages = new Map<string, string>();
@@ -427,124 +660,224 @@ export class YearQuizService {
     return drafts.map((d) => ({
       ...d,
       image: d.card || d.deckId ? imageOf(d) : d.image,
-      options: d.options.map((o) => (o.card || o.deckId ? { ...o, image: imageOf(o) } : o)),
+      options: d.options.map((o: QuizOption) =>
+        o.card || o.deckId ? { ...o, image: imageOf(o) } : o,
+      ),
+      secret: d.secret ? { ...d.secret, image: artCrop(imageOf(d.secret)) } : undefined,
     }));
   }
 
+  // --- Quizmaster: Ablauf ---
+
   private async update(patch: Record<string, unknown>): Promise<void> {
     const quiz = this.quiz();
-    if (!quiz) return;
+    if (!quiz || !this.row) return;
     this.error.set(null);
     // Sofort auf dem eigenen Gerät zeigen, die Antwort der Datenbank holt reload() danach.
-    const local: YearQuiz = { ...quiz };
-    if ('status' in patch) local.status = patch['status'] as YearQuiz['status'];
-    if ('current_index' in patch) local.currentIndex = patch['current_index'] as number;
-    if ('revealed' in patch) local.revealed = patch['revealed'] as (number | null)[];
-    if ('pods' in patch) local.pods = patch['pods'] as string[][] | null;
-    this.quiz.set(local);
+    this.row = { ...this.row, ...patch };
+    this.quiz.set(this.mapRow(this.row));
     const { error } = await supabase.from('year_quizzes').update(patch).eq('id', quiz.id);
     this.fail(error);
     await this.reload();
   }
 
-  /*
-   * Ablauf (Wunsch des Users, 28.11.2026) - die Status-Werte der Tabelle bleiben, ihre Bedeutung:
-   *   question  alle beantworten Frage current_index, ohne Auflösung zwischendurch
-   *   review    der Quizmaster prüft und trägt Antworten ohne Handy nach
-   *   reveal    Auflösung Frage für Frage (current_index) mit Richtig/Falsch-Liste
-   *   finished  Rangliste, current_index = wie viele Plätze schon freigegeben sind (von unten)
-   */
-
-  start(): Promise<void> {
-    return this.update({ status: 'question', current_index: 0 });
-  }
-
-  /** In der Fragerunde vor/zurück; nach der letzten Frage geht es zur Prüfung. */
-  stepQuestion(delta: 1 | -1): Promise<void> {
+  /** "Alle drin": Lobby schließen, nicht übernommene Namen entfernen, erste Frage. */
+  async startQuiz(): Promise<void> {
     const quiz = this.quiz();
-    if (!quiz) return Promise.resolve();
-    const next = quiz.currentIndex + delta;
-    if (next < 0) return Promise.resolve();
-    if (next >= quiz.questions.length) return this.update({ status: 'review' });
-    return this.update({ current_index: next });
-  }
-
-  /** Auflösung starten: Frage 1 mit Lösung. */
-  startSolutions(): Promise<void> {
-    return this.showSolution(0);
-  }
-
-  /** In der Auflösung vor/zurück; nach der letzten Frage kommt die Rangliste. */
-  stepSolution(delta: 1 | -1): Promise<void> {
-    const quiz = this.quiz();
-    if (!quiz) return Promise.resolve();
-    const next = quiz.currentIndex + delta;
-    if (next < 0) return Promise.resolve();
-    if (next >= quiz.questions.length) {
-      return this.update({
-        status: 'finished',
-        current_index: 0,
-        revealed: quiz.questions.map((_, i) => this.solutions()[i] ?? null),
-      });
+    if (!quiz) return;
+    const unclaimed = this.participants()
+      .filter((p) => !p.userId)
+      .map((p) => p.name);
+    if (unclaimed.length > 0) {
+      const { error } = await supabase
+        .from('year_quiz_participants')
+        .delete()
+        .eq('quiz_id', quiz.id)
+        .in('name', unclaimed);
+      if (this.fail(error)) return;
     }
-    return this.showSolution(next);
+    await this.update({
+      locked: true,
+      status: 'question',
+      current_index: 0,
+      stage: 0,
+      round: null,
+    });
   }
 
-  private showSolution(index: number): Promise<void> {
+  /**
+   * "Weiter" am Pult: Multiple Choice erst auflösen, dann zur nächsten Frage; eine offene
+   * Buzzer-Frage ohne Treffer wird aufgelöst. Nach der letzten Frage einer Runde kommt der
+   * Zwischenstand.
+   */
+  async next(): Promise<void> {
+    const quiz = this.quiz();
+    if (!quiz || quiz.status !== 'question') return;
+    const i = quiz.currentIndex;
+    const q = quiz.questions[i];
+    if (quiz.revealed[i] === null || quiz.revealed[i] === undefined) {
+      const revealed = this.revealedWith(i, q?.mode ? 0 : (this.solutions()[i] ?? null));
+      const patch: Record<string, unknown> = { revealed };
+      if (quiz.round && !quiz.round.pausedAt) patch['round'] = pauseRound(quiz.round, Date.now());
+      return this.update(patch);
+    }
+    if (isBlockEnd(quiz.questions, i)) {
+      return this.update({ status: 'standings', current_index: i + 1, stage: 0, round: null });
+    }
+    return this.update({ current_index: i + 1, stage: 0, round: null });
+  }
+
+  /** Vom Zwischenstand in die nächste Runde, nach dem Endergebnis zu den Pods. */
+  fromStandings(): Promise<void> {
     const quiz = this.quiz();
     if (!quiz) return Promise.resolve();
+    if (quiz.currentIndex < quiz.questions.length) {
+      return this.update({ status: 'question', stage: 0, round: null });
+    }
+    return this.update({ status: 'pods' });
+  }
+
+  /** Zurück zum Zwischenstand bzw. zur letzten Frage (falls zu früh gedrückt). */
+  back(): Promise<void> {
+    const quiz = this.quiz();
+    if (!quiz) return Promise.resolve();
+    if (quiz.status === 'standings' && quiz.currentIndex > 0) {
+      return this.update({ status: 'question', current_index: quiz.currentIndex - 1 });
+    }
+    if (quiz.status === 'pods') return this.update({ status: 'standings' });
+    if (quiz.status === 'question' && quiz.currentIndex > 0) {
+      const prev = quiz.currentIndex - 1;
+      if (isBlockEnd(quiz.questions, prev)) {
+        return this.update({ status: 'standings', current_index: quiz.currentIndex });
+      }
+      return this.update({ current_index: prev });
+    }
+    return Promise.resolve();
+  }
+
+  private revealedWith(index: number, value: number | null): (number | null)[] {
+    const quiz = this.quiz()!;
     const revealed = quiz.questions.map((_, i) => quiz.revealed[i] ?? null);
-    revealed[index] = this.solutions()[index] ?? null;
-    return this.update({ status: 'reveal', current_index: index, revealed });
+    revealed[index] = value;
+    return revealed;
   }
 
-  /** Rangliste: einen Platz mehr freigeben (von unten) bzw. zurücknehmen. */
-  revealRank(delta: 1 | -1): Promise<void> {
+  /** "Wer bin ich": nächsten Hinweis aufdecken; der erste gibt auch den Buzzer frei. */
+  nextHint(): Promise<void> {
     const quiz = this.quiz();
     if (!quiz) return Promise.resolve();
-    const next = Math.max(0, Math.min(this.participants().length, quiz.currentIndex + delta));
-    return this.update({ current_index: next });
+    const total = this.secrets()[quiz.currentIndex]?.hints?.length ?? 0;
+    const stage = Math.min(total, quiz.stage + 1);
+    return this.update({ stage, round: quiz.round ?? { startedAt: Date.now() } });
   }
 
-  /** Draft-Pods speichern - darf der Quizsieger (und der Quizmaster). */
+  /** Artwork-Rätsel: Pixelung starten, Buzzer frei. */
+  startArtwork(): Promise<void> {
+    return this.update({ round: { startedAt: Date.now(), pausedAt: null, pausedMs: 0 } });
+  }
+
+  /** Ein Buzz ist eingegangen: Pixelung anhalten (nur das Pult ruft das). */
+  pauseForBuzz(): Promise<void> {
+    const quiz = this.quiz();
+    if (!quiz?.round || quiz.round.pausedAt) return Promise.resolve();
+    return this.update({ round: pauseRound(quiz.round, Date.now()) });
+  }
+
+  /**
+   * Urteil über den Buzz, der gerade dran ist. Richtig: Punkte (Hinweise bzw. Pixelstufe beim
+   * Buzz) und auflösen. Falsch: der Spieler ist in dieser Frage raus, die Pixelung läuft weiter.
+   */
+  async judge(ok: boolean): Promise<void> {
+    const quiz = this.quiz();
+    const buzz = this.pendingBuzz();
+    if (!quiz || !buzz) return;
+    const q = quiz.questions[quiz.currentIndex];
+    const points = !ok
+      ? null
+      : q?.mode === 'whoami'
+        ? whoamiPoints(quiz.stage)
+        : artworkPoints(artworkStep(quiz.round, Date.now()));
+    this.buzzes.update((list) => list.map((b) => (b === buzz ? { ...b, verdict: ok, points } : b)));
+    const { error } = await supabase
+      .from('year_quiz_buzzes')
+      .update({ verdict: ok, points })
+      .eq('quiz_id', quiz.id)
+      .eq('question_index', quiz.currentIndex)
+      .eq('participant', buzz.participant);
+    if (this.fail(error)) return;
+    if (ok) {
+      await this.update({ revealed: this.revealedWith(quiz.currentIndex, 0) });
+    } else if (!this.pendingBuzz() && quiz.round?.pausedAt) {
+      await this.update({ round: resumeRound(quiz.round, Date.now()) });
+    } else {
+      await this.reload();
+    }
+  }
+
+  setBigScreen(on: boolean): Promise<void> {
+    return this.update({ big_screen: on });
+  }
+
+  /** Draft-Pods speichern - darf der Quizsieger (bis zur Bestätigung) und der Quizmaster. */
   async setPods(pods: string[][]): Promise<boolean> {
     const quiz = this.quiz();
-    if (!quiz) return false;
+    if (!quiz || !this.row) return false;
     this.error.set(null);
+    this.row = { ...this.row, pods };
+    this.quiz.set(this.mapRow(this.row));
     const { data, error } = await supabase.rpc('year_quiz_set_pods', {
       p_quiz: quiz.id,
       p_pods: pods,
     });
     if (error) {
-      this.error.set(
-        error.code === 'PGRST202' || error.code === '42883' ? 'podsMissing' : error.message,
-      );
+      this.error.set(error.message);
       return false;
     }
     await this.reload();
     return data === true;
   }
 
-  backToReview(): Promise<void> {
-    return this.update({ status: 'review' });
+  confirmPods(on = true): Promise<void> {
+    return this.update({ pods_confirmed: on });
+  }
+
+  startCeremony(): Promise<void> {
+    return this.update({ status: 'ceremony', ceremony_step: 0 });
+  }
+
+  /** Siegerehrung vor/zurück; zurück vor den ersten Schritt = zurück zu den Pods. */
+  stepCeremony(delta: 1 | -1): Promise<void> {
+    const quiz = this.quiz();
+    if (!quiz) return Promise.resolve();
+    const step = quiz.ceremonyStep + delta;
+    if (step < 0) return this.update({ status: 'pods', ceremony_step: -1 });
+    return this.update({ ceremony_step: Math.min(step, 2 * quiz.awards.length + 1) });
   }
 
   /**
-   * Neu starten (zum Testen und falls etwas schiefging): alle Antworten löschen, zurück in die
-   * Lobby. Fragen, Lösungen und Teilnehmer samt übernommener Namen bleiben.
+   * Neu starten (zum Testen und falls etwas schiefging): Antworten und Buzzes löschen, zurück in
+   * die Lobby. Fragen, Lösungen, Teilnehmer und Stimmen bleiben.
    */
   async restart(): Promise<void> {
     const quiz = this.quiz();
     if (!quiz) return;
     this.error.set(null);
-    const { error } = await supabase.from('year_quiz_answers').delete().eq('quiz_id', quiz.id);
-    if (this.fail(error)) return;
+    for (const table of ['year_quiz_answers', 'year_quiz_buzzes']) {
+      const { error } = await supabase.from(table).delete().eq('quiz_id', quiz.id);
+      if (this.fail(error)) return;
+    }
     this.answers.set([]);
+    this.buzzes.set([]);
     await this.update({
       status: 'lobby',
       current_index: 0,
       revealed: quiz.questions.map(() => null),
       pods: null,
+      pods_confirmed: false,
+      locked: false,
+      stage: 0,
+      round: null,
+      ceremony_step: -1,
     });
   }
 
@@ -557,19 +890,6 @@ export class YearQuizService {
     await this.reload();
   }
 
-  /** Teilnehmer ohne Handy (ohne Konto) hinzufügen. */
-  async addParticipant(name: string): Promise<void> {
-    const quiz = this.quiz();
-    const clean = name.trim();
-    if (!quiz || !clean) return;
-    this.error.set(null);
-    const { error } = await supabase
-      .from('year_quiz_participants')
-      .insert({ quiz_id: quiz.id, name: clean });
-    this.fail(error);
-    await this.reload();
-  }
-
   async removeParticipant(name: string): Promise<void> {
     const quiz = this.quiz();
     if (!quiz) return;
@@ -578,44 +898,6 @@ export class YearQuizService {
       .delete()
       .eq('quiz_id', quiz.id)
       .eq('name', name);
-    this.fail(error);
-    await this.reload();
-  }
-
-  /** Antwort setzen (choice) oder löschen (null) - als Quizmaster für jeden. */
-  async setAnswer(
-    participant: string,
-    questionIndex: number,
-    choice: number | null,
-  ): Promise<void> {
-    const quiz = this.quiz();
-    if (!quiz) return;
-    this.error.set(null);
-    // sofort anzeigen, nicht erst nach dem Nachladen
-    this.answers.update((list) => {
-      const rest = list.filter(
-        (a) => !(a.participant === participant && a.questionIndex === questionIndex),
-      );
-      return choice === null ? rest : [...rest, { participant, questionIndex, choice }];
-    });
-    const { error } =
-      choice === null
-        ? await supabase
-            .from('year_quiz_answers')
-            .delete()
-            .eq('quiz_id', quiz.id)
-            .eq('participant', participant)
-            .eq('question_index', questionIndex)
-        : await supabase.from('year_quiz_answers').upsert(
-            {
-              quiz_id: quiz.id,
-              participant,
-              question_index: questionIndex,
-              choice,
-              answered_at: new Date().toISOString(),
-            },
-            { onConflict: 'quiz_id,participant,question_index' },
-          );
     this.fail(error);
     await this.reload();
   }
@@ -645,12 +927,8 @@ export class YearQuizService {
       p_quiz: quiz.id,
       p_name: name,
     });
-    // Funktion fehlt = Ergänzung des Skripts nicht ausgeführt; das Quiz selbst läuft trotzdem.
-    if (error)
-      this.error.set(
-        error.code === 'PGRST202' || error.code === '42883' ? 'claimMissing' : error.message,
-      );
-    else if (data === false) this.error.set('duplicate');
+    if (this.fail(error)) return;
+    if (data === false) this.error.set('duplicate');
     await this.reload();
   }
 
@@ -658,17 +936,82 @@ export class YearQuizService {
     const quiz = this.quiz();
     if (!quiz || !this.me()) return;
     const { error } = await supabase.rpc('year_quiz_unclaim', { p_quiz: quiz.id });
-    if (error)
-      this.error.set(
-        error.code === 'PGRST202' || error.code === '42883' ? 'claimMissing' : error.message,
-      );
+    this.fail(error);
     await this.reload();
   }
 
-  answer(choice: number): Promise<void> {
+  /** Eigene Antwort auf die offene Multiple-Choice-Frage - bis zum Auflösen änderbar. */
+  async answer(choice: number): Promise<void> {
     const quiz = this.quiz();
     const me = this.me();
-    if (!quiz || !me || quiz.status !== 'question') return Promise.resolve();
-    return this.setAnswer(me.name, quiz.currentIndex, choice);
+    if (!quiz || !me || quiz.status !== 'question') return;
+    const index = quiz.currentIndex;
+    if (quiz.revealed[index] !== null && quiz.revealed[index] !== undefined) return;
+    this.answers.update((list) => [
+      ...list.filter((a) => !(a.participant === me.name && a.questionIndex === index)),
+      { participant: me.name, questionIndex: index, choice },
+    ]);
+    const { error } = await supabase.from('year_quiz_answers').upsert(
+      {
+        quiz_id: quiz.id,
+        participant: me.name,
+        question_index: index,
+        choice,
+        answered_at: new Date().toISOString(),
+      },
+      { onConflict: 'quiz_id,participant,question_index' },
+    );
+    // Zu spät (schon aufgelöst): die Datenbank lehnt ab, der Stand kommt mit reload()
+    if (error && error.code !== '42501') this.fail(error);
+    await this.reload();
   }
+
+  /** Buzzer: wer zuerst drückt, ist dran. */
+  async buzz(): Promise<boolean> {
+    const quiz = this.quiz();
+    const me = this.me();
+    if (!quiz || !me) return false;
+    const { error } = await supabase.from('year_quiz_buzzes').insert({
+      quiz_id: quiz.id,
+      question_index: quiz.currentIndex,
+      participant: me.name,
+    });
+    await this.reload();
+    // Abgelehnt = jemand war schneller (oder Frage zu); kein Fehler für die Anzeige
+    if (error && !['42501', '23505'].includes(error.code ?? '')) this.fail(error);
+    return !error;
+  }
+
+  /** Geheime Stimme abgeben bzw. zurücknehmen (null). */
+  async vote(category: number, choice: string | null): Promise<void> {
+    const quiz = this.quiz();
+    if (!quiz) return;
+    this.voteStatus.update((m) => {
+      const next = new Map(m);
+      const prev = next.get(category) ?? { votes: 0, mine: null };
+      const delta = (choice ? 1 : 0) - (prev.mine ? 1 : 0);
+      next.set(category, { votes: prev.votes + delta, mine: choice });
+      return next;
+    });
+    const { error } = await supabase.rpc('year_quiz_vote', {
+      p_quiz: quiz.id,
+      p_category: category,
+      p_choice: choice,
+    });
+    this.fail(error);
+    await this.reload();
+  }
+}
+
+/** Scryfall-Kartenbild → Artwork-Ausschnitt ohne Kartennamen; andere Bilder bleiben. */
+export function artCrop(url: string | null): string | null {
+  if (!url) return null;
+  return url.includes('cards.scryfall.io/')
+    ? url
+        .replace(
+          /cards\.scryfall\.io\/(small|normal|large|png|border_crop)\//,
+          'cards.scryfall.io/art_crop/',
+        )
+        .replace(/\.png(\?|$)/, '.jpg$1')
+    : url;
 }

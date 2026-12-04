@@ -1,5 +1,10 @@
 <!-- NEU -->
-@if (auth.passwordRecovery()) {
+@if (navigation.quizScreen()) {
+<!-- Fernseher des Jahresquiz: nur die Show, ohne Kopf und Leiste (Fenster mit ?quizscreen). -->
+@defer {
+<app-year-quiz-screen />
+}
+} @else if (auth.passwordRecovery()) {
 <app-reset-password />
 } @else {
   <header class="app-header">

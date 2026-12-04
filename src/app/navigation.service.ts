@@ -24,8 +24,30 @@ export class NavigationService {
    */
   readonly personalStatsRequested = signal(false);
 
+  /**
+   * Dieses Fenster ist der Fernseher des Jahresquiz (`?quizscreen`, zweite und letzte Ausnahme
+   * neben `?deck`): Der Quizmaster öffnet es vom Pult aus, zieht es auf den Fernseher und sieht
+   * dort nur die Show (year-quiz-screen/). Der Parameter bleibt in der Adresse, damit das Fenster
+   * nach dem Neuladen wieder der Fernseher ist.
+   */
+  readonly quizScreen = signal(false);
+
   constructor() {
     this.deckLinkLesen();
+    try {
+      this.quizScreen.set(new URLSearchParams(window.location.search).has('quizscreen'));
+    } catch {
+      // ohne lesbare Adresse eben die normale App
+    }
+  }
+
+  /** Fernseher-Fenster des Jahresquiz öffnen (vom Pult des Quizmasters). */
+  openQuizScreen(): void {
+    window.open(
+      `${window.location.origin}${window.location.pathname}?quizscreen`,
+      'statsfinity-quiz-screen',
+      'popup,width=1280,height=720',
+    );
   }
 
   openPersonalStats(): void {

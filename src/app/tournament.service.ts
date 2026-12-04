@@ -824,7 +824,8 @@ export class TournamentService {
     const joined = this.participants().filter((p) => p.status === 'joined');
     const pairings =
       nextRoundNumber === 1
-        ? this.generateRound1Pairings(joined, tournament.tableSize)
+        ? (this.generatePodPairings(tournamentId, joined, tournament.tableSize) ??
+          this.generateRound1Pairings(joined, tournament.tableSize))
         : this.generateSwissPairings(joined, tournament.tableSize);
 
     const deadlineAt = new Date(Date.now() + tournament.roundLengthMinutes * 60_000).toISOString();
@@ -1072,6 +1073,47 @@ export class TournamentService {
       [copy[i], copy[j]] = [copy[j], copy[i]];
     }
     return copy;
+  }
+
+  /**
+   * Vorgegebene Draft-Pods für Runde 1 (Jahresquiz: der Quizsieger teilt ein, der Quizmaster
+   * bestätigt). Gemerkt auf dem Gerät des Quizmasters, der das Turnier anlegt und startet.
+   */
+  setRound1Pods(tournamentId: string, pods: string[][]): void {
+    try {
+      localStorage.setItem(`statsfinity.round1Pods.${tournamentId}`, JSON.stringify(pods));
+    } catch {
+      // ohne Speicher eben zufällig
+    }
+  }
+
+  /** Runde 1 nach den Pods: je Pod eigene Tische; wer in keinem Pod steht, kommt dazu. */
+  private generatePodPairings(
+    tournamentId: string,
+    joined: TournamentParticipant[],
+    tableSize: TableSize,
+  ): Pairing[] | null {
+    let pods: string[][] | null = null;
+    try {
+      pods = JSON.parse(localStorage.getItem(`statsfinity.round1Pods.${tournamentId}`) ?? 'null');
+    } catch {
+      return null;
+    }
+    if (!Array.isArray(pods) || pods.length === 0) return null;
+    const byName = new Map(joined.map((p) => [p.playerName, p]));
+    const used = new Set<string>();
+    const groups = pods.map((pod) =>
+      pod
+        .map((name) => byName.get(name))
+        .filter(
+          (p): p is TournamentParticipant => !!p && !used.has(p.playerId) && !!used.add(p.playerId),
+        ),
+    );
+    const rest = joined.filter((p) => !used.has(p.playerId));
+    if (rest.length > 0) groups[groups.length - 1].push(...rest);
+    return groups
+      .filter((g) => g.length > 0)
+      .flatMap((g) => this.generateRound1Pairings(g, tableSize));
   }
 
   private generateRound1Pairings(joined: TournamentParticipant[], tableSize: TableSize): Pairing[] {

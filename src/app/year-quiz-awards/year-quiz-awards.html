@@ -1,0 +1,40 @@
+<section class="glass-card">
+  <app-info-toggle [label]="i18n.t('quiz.awards.infoAria')">
+    <h3 info-title><app-icon name="star" /> {{ i18n.t('quiz.awards.title') }}</h3>
+    <p class="hint">{{ i18n.t('quiz.awards.info') }}</p>
+  </app-info-toggle>
+  @if (closed()) {
+    <p class="hint">{{ i18n.t('quiz.awards.closed') }}</p>
+  } @else if (!quizService.me()) {
+    <p class="hint">{{ i18n.t('quiz.awards.joinFirst') }}</p>
+  }
+  @if (statCount() > 0) {
+    <p class="hint surprise">{{ i18n.t('quiz.awards.statSurprise', { n: statCount() }) }}</p>
+  }
+</section>
+
+@for (c of categories(); track c.index) {
+  <section class="glass-card category" [class.done]="!!mine(c.index)">
+    <div class="head">
+      <h4>{{ title(c.award) }}</h4>
+      <span class="count">{{
+        i18n.t('quiz.awards.voted', { n: votes(c.index), total: voters() })
+      }}</span>
+    </div>
+    <div class="player-chips">
+      @for (name of candidates(); track name) {
+        <button
+          type="button"
+          class="glass-chip"
+          [class.active]="mine(c.index) === name"
+          [disabled]="closed() || !quizService.me()"
+          (click)="vote(c.index, name)"
+        >
+          {{ name }}
+        </button>
+      }
+    </div>
+  </section>
+} @empty {
+  <p class="glass-card hint">{{ i18n.t('quiz.awards.none') }}</p>
+}
