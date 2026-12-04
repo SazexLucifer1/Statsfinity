@@ -1,10 +1,11 @@
-import { Injectable, computed, effect, signal, inject } from '@angular/core';
+import { Injectable, computed, effect, signal, inject, untracked } from '@angular/core';
 import { Match, MatchPlayer, Cube, GameMode, GAME_MODES, GroupCubeList, LEGACY_WIN_CONDITIONS, LifeLog } from './models';
 import { supabase } from './supabase.client';
 import { GroupService } from './group.service';
 import { AuthService } from './auth.service';
 import { DeckService } from './deck.service';
 import { ProfileService } from './profile.service';
+import { PageVisibilityService } from './page-visibility.service';
 import { chunk } from './array-utils';
 import { mapMatchRow } from './match-utils';
 
@@ -127,12 +128,16 @@ function ohnePerformance(select: string): string {
         .replace('    deck_version,\n', '');
 }
 
+/** Ab so langer Zeit im Hintergrund lädt MtgService die Gruppendaten beim Zurückkommen neu. */
+const GROUP_DATA_RELOAD_AFTER_MS = 60_000;
+
 @Injectable({ providedIn: 'root' })
 export class MtgService {
   private readonly groupService = inject(GroupService);
   private readonly auth = inject(AuthService);
   private readonly deckService = inject(DeckService);
   private readonly profileService = inject(ProfileService);
+  private readonly pageVisibility = inject(PageVisibilityService);
 
   readonly allPlayers = signal<string[]>([]);
   private readonly playerIdsByName = signal<Record<string, string>>({});
@@ -222,6 +227,24 @@ export class MtgService {
       } else {
         this.clearGroupData();
       }
+    });
+
+    // Rückkehr nach längerer Zeit im Hintergrund: Gruppendaten neu laden. Sonst lädt sie nur der
+    // Gruppenwechsel oben - lief diese eine Abfrage in einem Moment ohne gültige Anmeldung (Token
+    // wurde nach dem Aufwachen gerade erneuert), liefert RLS still leere Listen, und Spieler,
+    // Statistik und Sichtbarkeit blieben bis F5 leer (Rückmeldung des Users, 04.12.2026). Erst ab
+    // einer Minute, damit nicht jeder kurze Tab-Wechsel eine Welle von Abfragen auslöst.
+    effect(() => {
+      if (!this.pageVisibility.visible()) return;
+      if (this.pageVisibility.lastHiddenDurationMs() < GROUP_DATA_RELOAD_AFTER_MS) return;
+      const groupId = untracked(() => this.groupService.groupId());
+      if (!groupId || !untracked(() => this.auth.currentUser())) return;
+      this.loadPlayers(groupId);
+      this.loadCubes(groupId);
+      this.loadHistory(groupId);
+      this.loadPlayerBackgrounds(groupId);
+      this.loadStatVisibility(groupId);
+      this.loadQualificationSettings(groupId);
     });
   }
 
