@@ -5,7 +5,7 @@
   </app-info-toggle>
   @if (closed()) {
     <p class="hint">{{ i18n.t('quiz.awards.closed') }}</p>
-  } @else if (!quizService.me()) {
+  } @else if (!canVote()) {
     <p class="hint">{{ i18n.t('quiz.awards.joinFirst') }}</p>
   }
   @if (statCount() > 0) {
@@ -27,7 +27,7 @@
           type="button"
           class="glass-chip"
           [class.active]="mine(c.index) === name"
-          [disabled]="closed() || !quizService.me()"
+          [disabled]="closed() || !canVote()"
           (click)="vote(c.index, name)"
         >
           {{ name }}

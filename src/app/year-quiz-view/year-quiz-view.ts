@@ -155,6 +155,15 @@ export class YearQuizView {
       }
     });
     effect(() => {
+      // Quizmaster ab dem Start bei Awards und Pods mit seinem Spielernamen (auch bei Quizzen,
+      // die schon liefen, als er noch selbst mitgespielt hat)
+      const quiz = this.quizService.quiz();
+      const name = this.mtg.myPlayerName();
+      if (this.quizService.isHost() && quiz && quiz.status !== 'lobby' && name)
+        if (this.quizService.hostName() !== name)
+          untracked(() => void this.quizService.ensureHostEntry());
+    });
+    effect(() => {
       // Nach dem Quiz: Draft-Turnier suchen (bei jedem Wechsel des Quiz-Stands neu)
       const quiz = this.quizService.quiz();
       if (quiz && (quiz.status === 'pods' || quiz.status === 'ceremony'))
@@ -522,35 +531,42 @@ export class YearQuizView {
     const current = this.quizService.pods().map((p) => p.filter((n) => n !== name));
     while (current.length < 2) current.push([]);
     current[pod].push(name);
-    // Reihenfolge innerhalb des Pods = Quiz-Rangliste
-    const order = this.quizService.ranking().map((r) => r.name);
+    // Reihenfolge innerhalb des Pods = Quiz-Rangliste, der Quizmaster am Ende
+    const order = this.quizService.podNames();
     const sorted = current.map((p) => [...p].sort((a, b) => order.indexOf(a) - order.indexOf(b)));
     void this.quizService.setPods(sorted);
   }
 
-  readonly podsValid = computed(() => {
+  /**
+   * Warum sich die Pods (noch) nicht bestätigen lassen, als Übersetzungs-Schlüssel - null = geht.
+   * Früher verlangte das mindestens zwei Spieler je Pod, mit zwei Leuten ließ sich gar nichts
+   * bestätigen (Rückmeldung des Users, 04.12.2026). Ein Pod mit nur einem Spieler bekommt in
+   * Runde 1 keine eigenen Tische, dann lost das Turnier alle zusammen aus.
+   */
+  readonly podsProblem = computed((): string | null => {
     const pods = this.quizService.pods();
-    const total = pods.reduce((a, p) => a + p.length, 0);
-    return (
-      total === this.quizService.participants().length &&
-      pods.every((p) => p.length >= 2) &&
-      Math.max(...pods.map((p) => p.length)) - Math.min(...pods.map((p) => p.length)) <= 1
-    );
+    const assigned = new Set(pods.flat());
+    if (this.quizService.podNames().some((n) => !assigned.has(n)))
+      return 'quiz.pods.problem.unassigned';
+    const sizes = pods.map((p) => p.length);
+    if (Math.max(...sizes) - Math.min(...sizes) > 1) return 'quiz.pods.problem.uneven';
+    if (this.tournamentPlayers().length < 2) return 'quiz.pods.problem.players';
+    return null;
   });
 
-  /** Quiz-Teilnehmer, die Spieler der Gruppe sind - nur die kann ein Turnier aufnehmen. */
+  /** Pod-Spieler, die Spieler der Gruppe sind - nur die kann ein Turnier aufnehmen. */
   readonly tournamentPlayers = computed(() => {
     const known = new Set(this.mtg.allPlayers());
     return this.quizService
-      .ranking()
-      .map((r) => r.name)
+      .pods()
+      .flat()
       .filter((n) => known.has(n));
   });
 
   /** Pods bestätigen und das Draft-Turnier anlegen: klassische Regeln, 3 Runden, ohne Zeitlimit. */
   async confirmPods(): Promise<void> {
     const groupId = this.groups.groupId();
-    if (!groupId || !this.podsValid()) return;
+    if (!groupId || this.podsProblem()) return;
     await this.run(async () => {
       if (!this.quizService.quiz()?.pods) await this.quizService.setPods(this.quizService.pods());
       const id = await this.tournaments.createTournament(

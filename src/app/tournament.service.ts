@@ -1111,8 +1111,10 @@ export class TournamentService {
     );
     const rest = joined.filter((p) => !used.has(p.playerId));
     if (rest.length > 0) groups[groups.length - 1].push(...rest);
-    return groups
-      .filter((g) => g.length > 0)
+    const filled = groups.filter((g) => g.length > 0);
+    // Ein Pod mit nur einer Person hätte keinen Gegner - dann normal auslosen.
+    if (filled.some((g) => g.length < 2)) return null;
+    return filled
       .flatMap((g) => this.generateRound1Pairings(g, tableSize));
   }
 

@@ -129,7 +129,14 @@ export class YearQuizService {
   readonly screen = signal(false);
   readonly loading = signal(false);
   readonly quiz = signal<YearQuiz | null>(null);
+  /** Mitspieler im Quiz - ohne den Quizmaster, der moderiert und nicht mitspielt. */
   readonly participants = signal<QuizParticipant[]>([]);
+  /**
+   * Spielername des Quizmasters (Wunsch des Users, 04.12.2026): Er spielt im Quiz nicht mit, ist
+   * bei Awards und Draft-Turnier aber dabei. Gespeichert als Teilnehmer-Zeile mit seiner user_id,
+   * die beim Laden aus `participants` herausgenommen wird.
+   */
+  readonly hostName = signal<string | null>(null);
   readonly answers = signal<QuizAnswer[]>([]);
   readonly buzzes = signal<QuizBuzz[]>([]);
   /** Nur für den Quizmaster gefüllt. */
@@ -152,6 +159,20 @@ export class YearQuizService {
   readonly me = computed(() => {
     const uid = this.auth.currentUser()?.id;
     return this.participants().find((p) => p.userId === uid) ?? null;
+  });
+
+  /** Wer bei Awards und Pods dabei ist: die Mitspieler und der Quizmaster. */
+  readonly everyone = computed(() => {
+    const names = this.participants().map((p) => p.name);
+    const host = this.hostName();
+    return host && !names.includes(host) ? [...names, host] : names;
+  });
+
+  /** Namen für die Pods: Quiz-Rangliste, der Quizmaster am Ende. */
+  readonly podNames = computed(() => {
+    const names = this.ranking().map((r) => r.name);
+    const host = this.hostName();
+    return host && !names.includes(host) ? [...names, host] : names;
   });
 
   /** Läuft in der aktiven Gruppe gerade ein Quiz (Siegerehrung noch nicht durch)? */
@@ -199,14 +220,7 @@ export class YearQuizService {
   });
 
   /** Festgelegte Pods, sonst der Vorschlag aus der Rangliste (Schlangenmuster). */
-  readonly pods = computed(
-    () =>
-      this.quiz()?.pods ??
-      draftPods(
-        this.ranking().map((r) => r.name),
-        2,
-      ),
-  );
+  readonly pods = computed(() => this.quiz()?.pods ?? draftPods(this.podNames(), 2));
 
   /** Jahr des Quiz: das Jahr der Erstellung, im Januar angelegt = Rückblick aufs Vorjahr. */
   readonly quizYear = computed(() => {
@@ -290,6 +304,7 @@ export class YearQuizService {
     this.row = null;
     this.quiz.set(null);
     this.setIfChanged(this.participants, []);
+    this.hostName.set(null);
     this.setIfChanged(this.answers, []);
     this.setIfChanged(this.buzzes, []);
     this.setIfChanged(this.solutions, []);
@@ -398,10 +413,13 @@ export class YearQuizService {
       }
       this.row = row;
       if (JSON.stringify(this.quiz()) !== JSON.stringify(quiz)) this.quiz.set(quiz);
+      const allParts = (parts.data ?? []).map((p) => ({ name: p.name, userId: p.user_id }));
       this.setIfChanged(
         this.participants,
-        (parts.data ?? []).map((p) => ({ name: p.name, userId: p.user_id })),
+        allParts.filter((p) => p.userId !== quiz.createdBy),
       );
+      const hostName = allParts.find((p) => p.userId === quiz.createdBy)?.name ?? null;
+      if (this.hostName() !== hostName) this.hostName.set(hostName);
       this.setIfChanged(
         this.answers,
         (answers.data ?? []).map((a) => ({
@@ -685,8 +703,10 @@ export class YearQuizService {
   async startQuiz(): Promise<void> {
     const quiz = this.quiz();
     if (!quiz) return;
+    if (!(await this.ensureHostEntry())) return;
+    const host = this.hostName();
     const unclaimed = this.participants()
-      .filter((p) => !p.userId)
+      .filter((p) => !p.userId && p.name !== host)
       .map((p) => p.name);
     if (unclaimed.length > 0) {
       const { error } = await supabase
@@ -703,6 +723,31 @@ export class YearQuizService {
       stage: 0,
       round: null,
     });
+  }
+
+  /**
+   * Zeile des Quizmasters mit seinem Spielernamen anlegen bzw. auf ihn umschreiben - damit er bei
+   * Awards und Pods auftaucht, ohne im Quiz mitzuspielen. Ohne verknüpften Spieler bleibt er außen vor.
+   */
+  async ensureHostEntry(): Promise<boolean> {
+    const quiz = this.quiz();
+    const uid = this.auth.currentUser()?.id;
+    const name = this.mtg.myPlayerName();
+    if (!quiz || !uid || !this.isHost() || !name || this.hostName() === name) return true;
+    // Hatte der Quizmaster selbst einen Namen beansprucht, wird der frei
+    const { error: freeError } = await supabase
+      .from('year_quiz_participants')
+      .update({ user_id: null })
+      .eq('quiz_id', quiz.id)
+      .eq('user_id', uid);
+    if (this.fail(freeError)) return false;
+    const { error } = await supabase
+      .from('year_quiz_participants')
+      .upsert({ quiz_id: quiz.id, name, user_id: uid }, { onConflict: 'quiz_id,name' });
+    if (this.fail(error)) return false;
+    this.hostName.set(name);
+    this.participants.update((list) => list.filter((p) => p.name !== name));
+    return true;
   }
 
   /**

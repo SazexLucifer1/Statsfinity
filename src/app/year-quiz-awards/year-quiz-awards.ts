@@ -34,16 +34,18 @@ export class YearQuizAwards {
 
   readonly closed = computed(() => (this.quizService.quiz()?.ceremonyStep ?? -1) >= 0);
 
-  readonly candidates = computed(() => {
-    const me = this.quizService.me()?.name;
-    return this.quizService
-      .participants()
-      .map((p) => p.name)
-      .filter((n) => n !== me);
-  });
+  /** Alle Mitspieler und der Quizmaster - auch man selbst (Wunsch des Users, 04.12.2026). */
+  readonly candidates = this.quizService.everyone;
+
+  /** Darf abstimmen: Mitspieler mit Handy und der Quizmaster, sobald er einen Spielernamen hat. */
+  readonly canVote = computed(
+    () => !!this.quizService.me() || (!!this.quizService.hostName() && this.quizService.isHost()),
+  );
 
   readonly voters = computed(
-    () => this.quizService.participants().filter((p) => !!p.userId).length,
+    () =>
+      this.quizService.participants().filter((p) => !!p.userId).length +
+      (this.quizService.hostName() ? 1 : 0),
   );
 
   title(a: QuizAward): string {
@@ -59,7 +61,7 @@ export class YearQuizAwards {
   }
 
   vote(index: number, name: string): void {
-    if (this.closed() || !this.quizService.me()) return;
+    if (this.closed() || !this.canVote()) return;
     void this.quizService.vote(index, this.mine(index) === name ? null : name);
   }
 }

@@ -3,6 +3,18 @@
     <button type="button" class="start" (click)="start()">
       <app-icon name="play" />
       <span>{{ i18n.t('quiz.screen.start') }}</span>
+      <small>{{ i18n.t('quiz.screen.startHint') }}</small>
+    </button>
+  } @else {
+    <button
+      type="button"
+      class="mute"
+      [attr.aria-pressed]="muted()"
+      [attr.aria-label]="i18n.t(muted() ? 'quiz.screen.unmute' : 'quiz.screen.mute')"
+      [title]="i18n.t(muted() ? 'quiz.screen.unmute' : 'quiz.screen.mute')"
+      (click)="toggleMute()"
+    >
+      <app-icon [name]="muted() ? 'volume-off' : 'volume'" />
     </button>
   }
 
