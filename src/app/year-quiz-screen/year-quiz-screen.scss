@@ -39,6 +39,35 @@
   app-icon {
     font-size: 12vh;
   }
+
+  small {
+    font-size: 2vh;
+    opacity: 0.7;
+  }
+}
+
+// Lautsprecher: unauffällig in der Ecke, Taste M tut dasselbe
+.mute {
+  position: absolute;
+  right: 2vh;
+  bottom: 2vh;
+  z-index: 4;
+  border: 0;
+  border-radius: 50%;
+  width: 6vh;
+  height: 6vh;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-size: 3vh;
+  background: rgba(255, 255, 255, 0.12);
+  opacity: 0.5;
+  cursor: pointer;
+
+  &:hover,
+  &[aria-pressed='true'] {
+    opacity: 1;
+  }
 }
 
 .notice {

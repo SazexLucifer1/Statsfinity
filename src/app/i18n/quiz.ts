@@ -8,7 +8,7 @@ export const quiz = {
     'quiz.back': 'Zurück',
     'quiz.title': 'Jahresquiz',
     'quiz.unavailable':
-      'Das Jahresquiz ist noch nicht eingerichtet: Im Supabase-SQL-Editor erst sql/jahresquiz-2026-11-28.sql, dann sql/jahresquiz-show-2026-12-04.sql ausführen.',
+      'Das Jahresquiz ist noch nicht eingerichtet: Im Supabase-SQL-Editor erst sql/jahresquiz-2026-11-28.sql, dann sql/jahresquiz-show-2026-12-04.sql und sql/jahresquiz-quizmaster-awards-2026-12-04.sql ausführen.',
     'quiz.claimMissing':
       'Namen übernehmen geht erst nach der Ergänzung am Ende von sql/jahresquiz-2026-11-28.sql.',
     'quiz.loading': 'Quiz wird geladen …',
@@ -245,6 +245,10 @@ export const quiz = {
     'quiz.setup.whoamiCount': 'Wer bin ich',
     'quiz.setup.artworkCount': 'Artwork-Rätsel',
     'quiz.lobby.startHint': 'Danach können nur noch Spieler zurück, die schon drin sind.',
+    'quiz.lobby.hostInfo':
+      'Du bist Quizmaster und spielst im Quiz nicht mit – bei Awards und Turnier bist du mit deinem Spielernamen dabei.',
+    'quiz.lobby.hostInfoNoPlayer':
+      'Du bist Quizmaster und spielst im Quiz nicht mit. Für Awards und Turnier fehlt dir noch ein Spielername in dieser Gruppe.',
     'quiz.lobby.startConfirm':
       '{{n}} Spieler sind noch nicht per Handy dabei und fliegen beim Start raus. Trotzdem starten?',
     'quiz.question.lookAtScreen': 'Frage am Fernseher – hier antworten:',
@@ -278,9 +282,14 @@ export const quiz = {
     'quiz.standings.nextRound.artwork': 'Weiter mit dem Artwork-Rätsel',
     'quiz.standings.toPods': 'Zu den Pods',
     'quiz.pods.youWon':
-      'Du hast das Quiz gewonnen! Teil die Spieler auf die beiden Pods auf – gleich groß, bei ungerader Zahl darf einer einen mehr haben.',
+      'Du hast das Quiz gewonnen! Teil die Spieler auf die Pods auf – gleich groß, bei ungerader Zahl darf einer einen mehr haben. Der Quizmaster bestätigt.',
     'quiz.pods.confirm': 'Pods bestätigen & Turnier anlegen',
     'quiz.pods.confirmed': 'Pods stehen fest.',
+    'quiz.pods.hostConfirms': 'Der Quizmaster sieht deine Aufteilung live und bestätigt sie.',
+    'quiz.pods.problem.unassigned': 'Noch nicht alle Spieler sind einem Pod zugeteilt.',
+    'quiz.pods.problem.uneven': 'Die Pods dürfen sich höchstens um einen Spieler unterscheiden.',
+    'quiz.pods.problem.players':
+      'Fürs Turnier braucht es mindestens zwei Spieler, die in der Gruppe als Spieler eingetragen sind.',
     'quiz.tournament.endEarly': 'Turnier jetzt beenden',
     'quiz.tournament.endConfirm': 'Turnier jetzt beenden? Es zählt der aktuelle Stand.',
     'quiz.tournament.endFailed':
@@ -293,6 +302,10 @@ export const quiz = {
     'quiz.screen.open': 'Fernseher öffnen',
     'quiz.screen.close': 'Fernseher aus',
     'quiz.screen.start': 'Klicken für Vollbild und Ton',
+    'quiz.screen.startHint':
+      'Ohne diesen Klick spielt der Browser keine Musik. Stumm schalten: Lautsprecher unten rechts oder Taste M.',
+    'quiz.screen.mute': 'Ton aus (M)',
+    'quiz.screen.unmute': 'Ton an (M)',
     'quiz.screen.login': 'Bitte in diesem Fenster mit dem Konto des Quizmasters einloggen.',
     'quiz.screen.hostOnly': 'Der Fernseher zeigt die Show nur mit dem Konto des Quizmasters.',
     'quiz.screen.noQuiz': 'In der aktiven Gruppe gibt es gerade kein Quiz.',
@@ -316,7 +329,7 @@ export const quiz = {
     'quiz.awards.title': 'Jahres-Awards',
     'quiz.awards.infoAria': 'Wie die Abstimmung funktioniert',
     'quiz.awards.info':
-      'Stimm ab, wann immer du willst – auch während des Turniers. Die Abstimmung ist geheim: Niemand sieht, wen du gewählt hast, auch der Quizmaster nicht. Du kannst deine Stimme bis zur Siegerehrung ändern, verliehen wird am Ende vor dem Pokal.',
+      'Stimm ab, wann immer du willst – auch während des Turniers. Die Abstimmung ist geheim: Niemand sieht, wen du gewählt hast, auch der Quizmaster nicht. Du darfst auch für dich selbst stimmen und deine Stimme bis zur Siegerehrung ändern, verliehen wird am Ende vor dem Pokal.',
     'quiz.awards.closed': 'Die Siegerehrung läuft – die Abstimmung ist geschlossen.',
     'quiz.awards.joinFirst': 'Abstimmen können nur Quiz-Teilnehmer.',
     'quiz.awards.statSurprise':
@@ -356,7 +369,7 @@ export const quiz = {
     'quiz.back': 'Back',
     'quiz.title': 'Year quiz',
     'quiz.unavailable':
-      'The year quiz is not set up yet: run sql/jahresquiz-2026-11-28.sql and then sql/jahresquiz-show-2026-12-04.sql in the Supabase SQL editor.',
+      'The year quiz is not set up yet: run sql/jahresquiz-2026-11-28.sql then sql/jahresquiz-show-2026-12-04.sql and sql/jahresquiz-quizmaster-awards-2026-12-04.sql in the Supabase SQL editor.',
     'quiz.claimMissing':
       'Claiming a name needs the addition at the end of sql/jahresquiz-2026-11-28.sql.',
     'quiz.loading': 'Loading quiz …',
@@ -577,6 +590,10 @@ export const quiz = {
     'quiz.setup.whoamiCount': 'Who am I',
     'quiz.setup.artworkCount': 'Artwork puzzle',
     'quiz.lobby.startHint': 'After that only players who are already in can rejoin.',
+    'quiz.lobby.hostInfo':
+      "You're the quizmaster and don't play the quiz – you're in the awards and the tournament with your player name.",
+    'quiz.lobby.hostInfoNoPlayer':
+      "You're the quizmaster and don't play the quiz. For awards and tournament you still need a player name in this group.",
     'quiz.lobby.startConfirm':
       "{{n}} players haven't joined on a phone yet and will be removed when you start. Start anyway?",
     'quiz.question.lookAtScreen': 'Question on the TV – answer here:',
@@ -610,9 +627,14 @@ export const quiz = {
     'quiz.standings.nextRound.artwork': 'On to the artwork puzzle',
     'quiz.standings.toPods': 'To the pods',
     'quiz.pods.youWon':
-      'You won the quiz! Split the players into the two pods – equal size, with an odd number one pod may have one more.',
+      'You won the quiz! Split the players into the pods – equal size, with an odd number one pod may have one more. The quizmaster confirms.',
     'quiz.pods.confirm': 'Confirm pods & create tournament',
     'quiz.pods.confirmed': 'Pods are set.',
+    'quiz.pods.hostConfirms': 'The quizmaster sees your split live and confirms it.',
+    'quiz.pods.problem.unassigned': 'Not every player is in a pod yet.',
+    'quiz.pods.problem.uneven': 'The pods may differ by at most one player.',
+    'quiz.pods.problem.players':
+      'The tournament needs at least two players registered in the group.',
     'quiz.tournament.endEarly': 'End tournament now',
     'quiz.tournament.endConfirm': 'End the tournament now? The current standings count.',
     'quiz.tournament.endFailed':
@@ -624,6 +646,10 @@ export const quiz = {
     'quiz.screen.open': 'Open TV',
     'quiz.screen.close': 'TV off',
     'quiz.screen.start': 'Click for full screen and sound',
+    'quiz.screen.startHint':
+      "Without this click the browser won't play music. Mute: speaker at the bottom right or the M key.",
+    'quiz.screen.mute': 'Sound off (M)',
+    'quiz.screen.unmute': 'Sound on (M)',
     'quiz.screen.login': "Please log in to the quizmaster's account in this window.",
     'quiz.screen.hostOnly': "The TV only shows the show with the quizmaster's account.",
     'quiz.screen.noQuiz': 'There is no quiz in the active group right now.',
@@ -646,7 +672,7 @@ export const quiz = {
     'quiz.awards.title': 'Year awards',
     'quiz.awards.infoAria': 'How voting works',
     'quiz.awards.info':
-      'Vote whenever you like – even during the tournament. Voting is secret: nobody sees who you voted for, not even the quizmaster. You can change your vote until the ceremony; the awards are handed out at the end before the trophy.',
+      'Vote whenever you like – even during the tournament. Voting is secret: nobody sees who you voted for, not even the quizmaster. You may vote for yourself and change your vote until the ceremony; the awards are handed out at the end before the trophy.',
     'quiz.awards.closed': 'The ceremony is running – voting is closed.',
     'quiz.awards.joinFirst': 'Only quiz participants can vote.',
     'quiz.awards.statSurprise':
