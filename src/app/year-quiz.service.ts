@@ -241,6 +241,14 @@ export class YearQuizService {
   );
 
   private channel: RealtimeChannel | null = null;
+  /**
+   * Schneller Weg für Buzzes (Rückmeldung des Users, 05.12.2026: am Fernseher kam ein Buzz erst
+   * nach 2-3 s an). Postgres-Änderungen laufen über die Rechteprüfung je Empfänger, danach lädt
+   * reload() alles neu - zusammen Sekunden. Das Handy schickt deshalb nach dem angenommenen Insert
+   * zusätzlich eine Broadcast-Nachricht, die Pult und Fernseher sofort anzeigen; die Datenbank
+   * bleibt maßgeblich, das nächste reload() ersetzt die Liste.
+   */
+  private buzzChannel: RealtimeChannel | null = null;
   private channelKey = '';
   private poll: ReturnType<typeof setTimeout> | null = null;
   private resubscribe: ReturnType<typeof setTimeout> | null = null;
@@ -492,6 +500,8 @@ export class YearQuizService {
     this.resubscribe = null;
     if (this.channel) void supabase.removeChannel(this.channel);
     this.channel = null;
+    if (this.buzzChannel) void supabase.removeChannel(this.buzzChannel);
+    this.buzzChannel = null;
     this.channelKey = key;
     this.live.set(false);
     if (!groupId) return;
@@ -510,6 +520,14 @@ export class YearQuizService {
           () => this.changed(),
         );
       }
+    }
+    if (quizId) {
+      // Fester Name, damit alle Geräte desselben Quiz im selben Kanal landen
+      const buzzChannel = supabase
+        .channel(`year-quiz-buzz:${quizId}`)
+        .on('broadcast', { event: 'buzz' }, ({ payload }) => this.buzzSignal(payload));
+      buzzChannel.subscribe();
+      this.buzzChannel = buzzChannel;
     }
     this.channel = channel;
     channel.subscribe((status) => {
@@ -530,6 +548,33 @@ export class YearQuizService {
         }, RESUBSCRIBE_MS);
       }
     });
+  }
+
+  /** Buzz aus dem Broadcast sofort zeigen, die Datenbank bestätigt ihn mit dem nächsten reload(). */
+  private buzzSignal(payload: unknown): void {
+    const b = payload as Partial<QuizBuzz> & { quizId?: string };
+    const quiz = this.quiz();
+    if (!quiz || b.quizId !== quiz.id || typeof b.participant !== 'string') return;
+    if (typeof b.questionIndex !== 'number' || typeof b.buzzedAt !== 'string') return;
+    this.addBuzz({
+      participant: b.participant,
+      questionIndex: b.questionIndex,
+      buzzedAt: b.buzzedAt,
+      verdict: null,
+      points: null,
+    });
+    this.changed();
+  }
+
+  private addBuzz(buzz: QuizBuzz): void {
+    if (
+      this.buzzes().some(
+        (x) => x.participant === buzz.participant && x.questionIndex === buzz.questionIndex,
+      )
+    ) {
+      return;
+    }
+    this.buzzes.update((list) => [...list, buzz]);
   }
 
   private changed(): void {
@@ -1016,11 +1061,31 @@ export class YearQuizService {
     const quiz = this.quiz();
     const me = this.me();
     if (!quiz || !me) return false;
-    const { error } = await supabase.from('year_quiz_buzzes').insert({
-      quiz_id: quiz.id,
-      question_index: quiz.currentIndex,
-      participant: me.name,
-    });
+    const { data, error } = await supabase
+      .from('year_quiz_buzzes')
+      .insert({
+        quiz_id: quiz.id,
+        question_index: quiz.currentIndex,
+        participant: me.name,
+      })
+      .select('buzzed_at')
+      .single();
+    if (!error) {
+      // Erst nach dem angenommenen Insert: wer zu spät war, erscheint gar nicht erst am Fernseher
+      const buzz: QuizBuzz = {
+        participant: me.name,
+        questionIndex: quiz.currentIndex,
+        buzzedAt: (data?.buzzed_at as string | undefined) ?? new Date().toISOString(),
+        verdict: null,
+        points: null,
+      };
+      this.addBuzz(buzz);
+      void this.buzzChannel?.send({
+        type: 'broadcast',
+        event: 'buzz',
+        payload: { ...buzz, quizId: quiz.id },
+      });
+    }
     await this.reload();
     // Abgelehnt = jemand war schneller (oder Frage zu); kein Fehler für die Anzeige
     if (error && !['42501', '23505'].includes(error.code ?? '')) this.fail(error);
