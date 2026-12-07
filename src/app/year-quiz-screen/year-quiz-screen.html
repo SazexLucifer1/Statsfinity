@@ -123,11 +123,14 @@
                       <p class="sub">{{ i18n.t('quiz.screen.hintsSoon') }}</p>
                     }
                   } @else {
-                    <div class="pixel-frame">
-                      <canvas #pixel></canvas>
-                      @if (!quiz.round && !revealed()) {
-                        <span class="pixel-cover">?</span>
-                      }
+                    <div class="card-frame">
+                      <app-year-quiz-card
+                        [face]="secret()?.face"
+                        [image]="secret()?.image"
+                        [shown]="revealed() ? cardTotal() : step()"
+                        [solved]="revealed()"
+                        [started]="!!quiz.round"
+                      />
                     </div>
                   }
                   @if (revealed()) {

@@ -30,7 +30,6 @@ import {
 import {
   AWARD_VOTE_PRESETS,
   QuizAward,
-  generateArtworkRounds,
   generateWhoAmI,
   isBlockEnd,
   orderBlocks,
@@ -56,7 +55,7 @@ interface DraftRow {
  * Quizmaster ist. Der Fernseher ist eine eigene Komponente (year-quiz-screen/), die Abstimmung der
  * Awards ebenfalls (year-quiz-awards/, Reiter "Awards", jederzeit erreichbar).
  * Ablauf: Spieler wählen → Fragen → Lobby → Multiple Choice → Zwischenstand → Wer bin ich →
- * Zwischenstand → Artwork → Endergebnis → Pods → Turnier (3 Runden) → Siegerehrung.
+ * Zwischenstand → Karten-Rätsel → Endergebnis → Pods → Turnier (3 Runden) → Siegerehrung.
  */
 @Component({
   selector: 'app-year-quiz-view',
@@ -105,6 +104,9 @@ export class YearQuizView {
   readonly countOptions = [10, 15, 20, 25, 30];
   readonly whoamiCount = signal(4);
   readonly artworkCount = signal(5);
+  /** Laufende Auswahl der Karten fürs Karten-Rätsel (Deckkarten laden), danach erst Fragen setzen. */
+  readonly loadingCards = signal(false);
+  private generation = 0;
   readonly roundCountOptions = [0, 2, 3, 4, 5, 6, 8];
   readonly votePresets = AWARD_VOTE_PRESETS;
   readonly chosenPresets = signal<ReadonlySet<string>>(new Set(AWARD_VOTE_PRESETS));
@@ -147,7 +149,7 @@ export class YearQuizView {
       }
     });
     effect(() => {
-      // Pult: geht ein Buzz ein, hält die Pixelung an (der Fernseher rechnet mit derselben Uhr)
+      // Pult: geht ein Buzz ein, hält das Aufdecken an (der Fernseher rechnet mit derselben Uhr)
       const quiz = this.quizService.quiz();
       const pending = this.quizService.pendingBuzz();
       if (this.quizService.isHost() && pending && quiz?.round && !quiz.round.pausedAt) {
@@ -224,11 +226,12 @@ export class YearQuizView {
       ];
       this.deckColors = await this.decks.getColorIdentities(ids);
     });
-    this.regenerate();
+    void this.regenerate();
     this.setupStep.set('questions');
   }
 
-  regenerate(): void {
+  async regenerate(): Promise<void> {
+    const run = ++this.generation;
     const year = this.year();
     const history = this.mtg.history();
     const players = this.groupPlayers().filter((n) => this.selectedPlayers().has(n));
@@ -243,8 +246,13 @@ export class YearQuizView {
         this.deckColors,
       ),
       ...generateWhoAmI(history, year, players, this.whoamiCount(), Math.random, this.deckColors),
-      ...generateArtworkRounds(history, year, players, this.artworkCount()),
     ];
+    this.loadingCards.set(true);
+    const cards = await this.quizService
+      .cardQuestions(history, year, players, this.artworkCount())
+      .finally(() => this.loadingCards.set(false));
+    if (run !== this.generation) return;
+    generated.push(...cards);
     const custom = this.rows().filter((r) => r.question.kind === 'custom');
     this.rows.set([...generated.map((question) => ({ question, include: true })), ...custom]);
     this.statAwardList.set(statAwards(history, year, players));

@@ -12,6 +12,7 @@ import {
   QUIZ_MIN_PLAYER_GAMES,
   QUIZ_MIN_RECORDED,
   QuizHint,
+  QuizCardFace,
   QuizMode,
   QuizQuestion,
   QuizQuestionDraft,
@@ -27,7 +28,7 @@ import {
 
 /**
  * Jahresquiz als Spielshow (Wunsch des Users, 04.12.2026): die Buzzer-Runden "Wer bin ich" und
- * Artwork-Rätsel, die Jahres-Awards, Punkte und Pixelung. Reine Funktionen - Zustand und
+ * Karten-Rätsel, die Jahres-Awards, Punkte und Aufdecken. Reine Funktionen - Zustand und
  * Datenbank in year-quiz.service.ts, die Fernseher-Ansicht in year-quiz-screen/.
  */
 
@@ -49,7 +50,7 @@ export function isBlockEnd(
   );
 }
 
-/** Fragen in Show-Reihenfolge: erst Multiple Choice, dann "Wer bin ich", dann Artwork. */
+/** Fragen in Show-Reihenfolge: erst Multiple Choice, dann "Wer bin ich", dann Karten-Rätsel. */
 export function orderBlocks<T extends Pick<QuizQuestion, 'mode'>>(questions: readonly T[]): T[] {
   const rank: Record<QuizBlock, number> = { mc: 0, whoami: 1, artwork: 2 };
   return questions
@@ -65,20 +66,114 @@ export function whoamiPoints(hintsShown: number): number {
   return Math.max(1, 4 - Math.max(1, hintsShown));
 }
 
-/** Artwork-Rätsel: je früher (gröbere Pixel), desto mehr. */
-export function artworkPoints(step: number): number {
-  if (step < 3) return 3;
-  if (step < 6) return 2;
+/**
+ * Karten-Rätsel: je weniger aufgedeckt, desto mehr - im ersten Drittel der Schritte 3, im zweiten
+ * 2, danach 1.
+ */
+export function cardPoints(shown: number, total: number): number {
+  if (shown <= Math.ceil(total / 3)) return 3;
+  if (shown <= Math.ceil((2 * total) / 3)) return 2;
   return 1;
 }
 
-// --- Pixelung (nur am Fernseher; Pult und Fernseher laufen auf demselben Laptop) ---
+// --- Karten-Rätsel (Wunsch des Users, 07.12.2026, statt des Artwork-Rätsels) ---
+// Am Fernseher steht eine ganze Karte, ihre Teile werden nacheinander aufgedeckt. Pult und
+// Fernseher laufen auf demselben Laptop, die Zeit misst year_quizzes.round.
 
-/** Zellen über die Breite je Stufe; nach der letzten Stufe ist das Bild scharf. */
-export const ARTWORK_CELLS = [4, 6, 8, 11, 15, 20, 28, 40, 56] as const;
-export const ARTWORK_STEP_MS = 5000;
+export const CARD_STEP_MS = 7000;
+/** Höchstens so viele Stellen Regeltext werden aufgedeckt, der Rest erst beim Auflösen. */
+export const CARD_TEXT_STEPS = 3;
 
-/** Zeitmessung der offenen Artwork-Frage (year_quizzes.round), Zeiten in ms nach der Laptop-Uhr. */
+export type CardStepKind = 'types' | 'mana' | 'pt' | 'subtypes' | 'text' | 'art';
+export interface CardStepItem {
+  kind: CardStepKind;
+  /** Bei 'text': welche Stelle. */
+  index?: number;
+}
+
+/**
+ * Reihenfolge des Aufdeckens: Kartentyp, Manakosten, Stärke/Widerstand, erste Textstelle,
+ * Untertypen, weitere Textstellen, zuletzt das Artwork. Ältere Quizze (nur Artwork) haben nur den
+ * letzten Schritt.
+ */
+export function cardSteps(face: QuizCardFace | undefined): CardStepItem[] {
+  if (!face) return [{ kind: 'art' }];
+  const steps: CardStepItem[] = [{ kind: 'types' }];
+  if (face.manaCost) steps.push({ kind: 'mana' });
+  if (face.power != null && face.toughness != null) steps.push({ kind: 'pt' });
+  const texts = Math.min(CARD_TEXT_STEPS, face.text.length);
+  if (texts > 0) steps.push({ kind: 'text', index: 0 });
+  if (face.subtypes) steps.push({ kind: 'subtypes' });
+  for (let i = 1; i < texts; i++) steps.push({ kind: 'text', index: i });
+  steps.push({ kind: 'art' });
+  return steps;
+}
+
+/** Wie viele Schritte aufgedeckt sind: mit dem Start einer, danach alle CARD_STEP_MS einer mehr. */
+export function cardStep(round: QuizRound | null | undefined, now: number, total: number): number {
+  if (!round?.startedAt) return 0;
+  return Math.min(total, 1 + Math.floor(roundElapsed(round, now) / CARD_STEP_MS));
+}
+
+/** Kartendaten, aus denen cardFace() die Rätsel-Teile macht (Nacht-Cache scryfall_cards). */
+export interface QuizCardData {
+  name: string;
+  manaCost?: string | null;
+  typeLine?: string | null;
+  oracleText?: string | null;
+  power?: string | null;
+  toughness?: string | null;
+}
+
+const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/**
+ * Teile der Vorderseite: Typen und Untertypen getrennt, Regeltext ohne Erinnerungstext in Stellen
+ * (Absätze, ein langer einzelner Absatz in Sätze), Kartenname - auch der Kurzname vor dem Komma
+ * ("Thalia") - durch "~" ersetzt, sonst stünde die Lösung im Text.
+ */
+export function cardFace(card: QuizCardData): QuizCardFace {
+  const front = (text: string | null | undefined) => (text ?? '').split(' // ')[0].trim();
+  const name = front(card.name);
+  const [types, subtypes] = front(card.typeLine).split(' — ');
+  const manaCost = front(card.manaCost);
+  const names = [name];
+  const short = name.split(', ')[0];
+  if (short !== name && short.length >= 3) names.push(short);
+  const namePattern = new RegExp(names.map(escapeRegExp).join('|'), 'g');
+  let text = (card.oracleText ?? '')
+    .split(' // ')[0]
+    .replace(/ ?\([^)]*\)/g, '')
+    .replace(namePattern, '~')
+    .split('\n')
+    .map((t) => t.trim())
+    .filter(Boolean);
+  if (text.length === 1 && text[0].length > 120) {
+    text = text[0].split(/(?<=[.!])\s+(?=[A-Z])/);
+  }
+  const colors = ['W', 'U', 'B', 'R', 'G'].filter((c) => manaCost.includes(c)).join('');
+  return {
+    manaCost: manaCost || undefined,
+    types: types?.trim() ?? '',
+    subtypes: subtypes?.trim() || undefined,
+    power: card.power ?? undefined,
+    toughness: card.toughness ?? undefined,
+    text,
+    colors,
+  };
+}
+
+/** Ein Text mit Symbolen ("{T}: Add {G}.") in Text- und Symbolteile für die Anzeige. */
+export function textWithSymbols(text: string): { text?: string; symbol?: string }[] {
+  return text
+    .split(/(\{[^}]+\})/)
+    .filter(Boolean)
+    .map((part) =>
+      part.startsWith('{') && part.endsWith('}') ? { symbol: part.slice(1, -1) } : { text: part },
+    );
+}
+
+/** Zeitmessung der offenen Karten-Frage (year_quizzes.round), Zeiten in ms nach der Laptop-Uhr. */
 export interface QuizRound {
   startedAt: number;
   /** Pausiert, seit jemand gebuzzert hat. */
@@ -91,11 +186,6 @@ export function roundElapsed(round: QuizRound | null | undefined, now: number): 
   if (!round?.startedAt) return 0;
   const end = round.pausedAt ?? now;
   return Math.max(0, end - round.startedAt - (round.pausedMs ?? 0));
-}
-
-/** Pixelstufe 0 … ARTWORK_CELLS.length (= scharf). */
-export function artworkStep(round: QuizRound | null | undefined, now: number): number {
-  return Math.min(ARTWORK_CELLS.length, Math.floor(roundElapsed(round, now) / ARTWORK_STEP_MS));
 }
 
 export function pauseRound(round: QuizRound, now: number): QuizRound {
@@ -246,45 +336,69 @@ export function generateWhoAmI(
 }
 
 /**
- * Artwork-Rätsel: Commander, die die ausgewählten Spieler im Jahr gespielt haben, jeder einmal.
- * Das Bild ist das im Deck eingestellte Artwork (Deck-ID des meistgespielten Decks), aufgelöst
- * beim Anlegen.
+ * Deck → Spieler für das Karten-Rätsel: Decks, die die ausgewählten Spieler im Jahr gespielt
+ * haben (Draft und Cube zählen wie überall im Quiz nicht).
  */
-export function generateArtworkRounds(
+export function quizDeckOwners(
   allMatches: readonly Match[],
   year: number,
   selected: readonly string[],
+): Map<string, string> {
+  const sel = new Set(selected);
+  const out = new Map<string, string>();
+  for (const m of quizMatchesOfYear(allMatches, year).filter(countsForPlayers)) {
+    for (const p of m.players) if (sel.has(p.name) && p.deckId) out.set(p.deckId, p.name);
+  }
+  return out;
+}
+
+/** Eine Karte aus deck_cards. */
+export interface QuizDeckCard {
+  deckId: string;
+  card: string;
+  typeLine?: string | null;
+}
+
+/**
+ * Karten fürs Karten-Rätsel: die in den meisten Decks verschiedener Spieler stecken (Wunsch des
+ * Users: "bekannte Karten, die wir alle öfter spielen"), Commander eingeschlossen, ohne Länder.
+ * Zufällig aus den bekanntesten count × 4 (mindestens 24), damit nicht jedes Jahr Sol Ring kommt.
+ */
+export function pickQuizCards(
+  cards: readonly QuizDeckCard[],
+  owners: ReadonlyMap<string, string>,
   count: number,
   random: () => number = Math.random,
-): QuizQuestionDraft[] {
+): string[] {
   if (count <= 0) return [];
-  const sel = new Set(selected);
-  const decks = new Map<string, Map<string, number>>();
-  const games = new Map<string, number>();
-  for (const m of quizMatchesOfYear(allMatches, year).filter(countsForPlayers)) {
-    for (const p of m.players) {
-      if (!sel.has(p.name) || !p.commander) continue;
-      inc(games, p.commander);
-      if (p.deckId) {
-        const by = decks.get(p.commander) ?? new Map<string, number>();
-        inc(by, p.deckId);
-        decks.set(p.commander, by);
-      }
-    }
+  const byCard = new Map<string, { players: Set<string>; decks: Set<string> }>();
+  for (const c of cards) {
+    const owner = owners.get(c.deckId);
+    if (!owner || (c.typeLine ?? '').includes('Land')) continue;
+    const entry = byCard.get(c.card) ?? { players: new Set<string>(), decks: new Set<string>() };
+    entry.players.add(owner);
+    entry.decks.add(c.deckId);
+    byCard.set(c.card, entry);
   }
-  return shuffle([...games.keys()], random)
-    .slice(0, count)
-    .map((commander) => {
-      const deckId = ranked(decks.get(commander) ?? new Map())[0]?.[0];
-      return {
-        kind: 'artwork',
-        key: 'quiz.artwork.question',
-        mode: 'artwork' as const,
-        options: [],
-        correct: 0,
-        secret: { answer: commander, card: commander, deckId },
-      };
-    });
+  const sorted = [...byCard]
+    .sort(
+      ([a, x], [b, y]) =>
+        y.players.size - x.players.size || y.decks.size - x.decks.size || a.localeCompare(b),
+    )
+    .map(([name]) => name);
+  return shuffle(sorted.slice(0, Math.max(24, count * 4)), random).slice(0, count);
+}
+
+/** Karten-Rätsel als Fragen; die Teile der Karte stehen nur in den Geheimnissen. */
+export function cardRounds(cards: readonly QuizCardData[]): QuizQuestionDraft[] {
+  return cards.map((card) => ({
+    kind: 'card',
+    key: 'quiz.card.question',
+    mode: 'artwork' as const,
+    options: [],
+    correct: 0,
+    secret: { answer: card.name, card: card.name, face: cardFace(card) },
+  }));
 }
 
 // --- Jahres-Awards ---

@@ -177,6 +177,9 @@
         @if (rows().length === 0) {
           <p class="hint">{{ i18n.t('quiz.setup.noQuestions') }}</p>
         }
+        @if (loadingCards()) {
+          <p class="hint">{{ i18n.t('quiz.setup.loadingCards') }}</p>
+        }
         <ol class="draft-list">
           @for (row of rows(); track $index; let i = $index) {
             <li [class.off]="!row.include">
@@ -340,7 +343,7 @@
         <button
           type="button"
           class="glass-button primary"
-          [disabled]="selectedCount() === 0 || busy()"
+          [disabled]="selectedCount() === 0 || busy() || loadingCards()"
           (click)="create()"
         >
           {{ i18n.t('quiz.setup.create') }}
@@ -551,7 +554,7 @@
                 }
               }
             } @else {
-              <!-- Buzzer-Runden: Hinweise bzw. Artwork nur am Fernseher -->
+              <!-- Buzzer-Runden: Hinweise bzw. Karte nur am Fernseher -->
               @if (!quizService.isHost()) {
                 <p class="hint look-up">{{ i18n.t('quiz.buzzer.lookAtScreen.' + q.mode) }}</p>
               }

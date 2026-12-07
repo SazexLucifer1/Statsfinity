@@ -8,6 +8,8 @@ import { CardDataService } from './card-data.service';
 import { MtgService } from './mtg.service';
 import { TournamentService } from './tournament.service';
 import { Tournament } from './tournament.models';
+import { Match } from './models';
+import { chunk, normalizeCardName } from './array-utils';
 import {
   QuizOption,
   QuizQuestion,
@@ -21,9 +23,15 @@ import {
 import {
   QuizAward,
   QuizRound,
-  artworkPoints,
-  artworkStep,
+  QuizCardData,
+  QuizDeckCard,
+  cardPoints,
+  cardRounds,
+  cardStep,
+  cardSteps,
   isBlockEnd,
+  pickQuizCards,
+  quizDeckOwners,
   pauseRound,
   resumeRound,
   whoamiPoints,
@@ -110,7 +118,7 @@ const RESUBSCRIBE_MS = 3000;
  * Jahresquiz als Spielshow (sql/jahresquiz-2026-11-28.sql + sql/jahresquiz-show-2026-12-04.sql):
  * eigene Seite wie Sammlung und Cubes (`view`) bzw. Fernseher-Fenster (`?quizscreen`). Je Gruppe
  * gilt das neueste Quiz. Der Quizmaster (created_by) steuert am Pult und liest als Einziger
- * Lösungen und Geheimnisse (Hinweise, Artwork) - der Fernseher läuft mit demselben Konto. Die
+ * Lösungen und Geheimnisse (Hinweise, Karten) - der Fernseher läuft mit demselben Konto. Die
  * Teilnehmer antworten bzw. buzzern am eigenen Handy. Fehlt eine Migration, schaltet sich alles
  * beim ersten Fehler ab (`available`).
  */
@@ -674,8 +682,8 @@ export class YearQuizService {
   /**
    * Bilder einmal beim Anlegen auflösen und mitspeichern, damit nicht jedes Gerät sie nachschlägt:
    * bei Decks das im Deck eingestellte Commander-Artwork (deck_cards.image_url), sonst das
-   * Kartenbild zum Namen (Nacht-Cache, Rest Scryfall). Artwork-Rätsel bekommen den Bildausschnitt
-   * ohne Kartennamen (Scryfalls art_crop; eigene Bilder schneidet der Fernseher selbst zu).
+   * Kartenbild zum Namen (Nacht-Cache, Rest Scryfall). Das Karten-Rätsel bekommt die ganze Karte
+   * (gezeigt beim Auflösen, den Bildausschnitt fürs Aufdecken macht der Fernseher daraus).
    */
   private async withImages(drafts: readonly QuizQuestionDraft[]): Promise<QuizQuestionDraft[]> {
     const targets: { card?: string; deckId?: string }[] = [];
@@ -726,8 +734,83 @@ export class YearQuizService {
       options: d.options.map((o: QuizOption) =>
         o.card || o.deckId ? { ...o, image: imageOf(o) } : o,
       ),
-      secret: d.secret ? { ...d.secret, image: artCrop(imageOf(d.secret)) } : undefined,
+      secret: d.secret ? { ...d.secret, image: imageOf(d.secret) } : undefined,
     }));
+  }
+
+  /**
+   * Karten-Rätsel (Wunsch des Users, 07.12.2026): bekannte Karten aus den Decks, die die
+   * Mitspieler im Jahr gespielt haben (pickQuizCards()), Teile aus dem Nacht-Cache scryfall_cards.
+   * Karten, die der Cache nicht kennt, fallen weg - dafür werden ein paar mehr gezogen.
+   */
+  async cardQuestions(
+    history: readonly Match[],
+    year: number,
+    players: readonly string[],
+    count: number,
+  ): Promise<QuizQuestionDraft[]> {
+    if (count <= 0) return [];
+    const owners = quizDeckOwners(history, year, players);
+    const cards: QuizDeckCard[] = [];
+    // Seitenweise: PostgREST liefert höchstens 1000 Zeilen je Anfrage
+    for (const ids of chunk([...owners.keys()], 20)) {
+      for (let from = 0; ; from += 1000) {
+        const { data, error } = await supabase
+          .from('deck_cards')
+          .select('deck_id, card_name, type_line, is_maybeboard, is_token')
+          .in('deck_id', ids)
+          .order('id')
+          .range(from, from + 999);
+        if (error) {
+          console.error('Konnte Deckkarten fürs Karten-Rätsel nicht laden:', error);
+          return [];
+        }
+        const rows = (data ?? []) as {
+          deck_id: string;
+          card_name: string;
+          type_line: string | null;
+          is_maybeboard: boolean | null;
+          is_token: boolean | null;
+        }[];
+        for (const row of rows) {
+          if (row.is_maybeboard || row.is_token) continue;
+          cards.push({ deckId: row.deck_id, card: row.card_name, typeLine: row.type_line });
+        }
+        if (rows.length < 1000) break;
+      }
+    }
+    const names = pickQuizCards(cards, owners, count + 5);
+    if (names.length === 0) return [];
+    // Über den indizierten Vorderseiten-Schlüssel wie CardDataService; `name` hat keinen Index
+    const keyOf = (name: string) => normalizeCardName(name.split(' // ')[0].trim());
+    const { data, error } = await supabase
+      .from('scryfall_cards')
+      .select('front_name_normalized, mana_cost, type_line, oracle_text, power, toughness')
+      .in('front_name_normalized', [...new Set(names.map(keyOf))]);
+    if (error) {
+      console.error('Konnte Kartendaten fürs Karten-Rätsel nicht laden:', error);
+      return [];
+    }
+    const byKey = new Map(
+      ((data ?? []) as Record<string, string | null>[]).map((row) => [
+        row['front_name_normalized'],
+        row,
+      ]),
+    );
+    const found: QuizCardData[] = [];
+    for (const name of names) {
+      const row = byKey.get(keyOf(name));
+      if (!row || found.length >= count) continue;
+      found.push({
+        name,
+        manaCost: row['mana_cost'],
+        typeLine: row['type_line'],
+        oracleText: row['oracle_text'],
+        power: row['power'],
+        toughness: row['toughness'],
+      });
+    }
+    return cardRounds(found);
   }
 
   // --- Quizmaster: Ablauf ---
@@ -873,12 +956,19 @@ export class YearQuizService {
     return this.update({ stage, round: quiz.round ?? { startedAt: Date.now() } });
   }
 
-  /** Artwork-Rätsel: Pixelung starten, Buzzer frei. */
+  /** Karten-Rätsel: Punkte nach den beim Buzz aufgedeckten Teilen (die Uhr steht seit dem Buzz). */
+  private cardPointsNow(): number {
+    const quiz = this.quiz()!;
+    const total = cardSteps(this.secrets()[quiz.currentIndex]?.face).length;
+    return cardPoints(cardStep(quiz.round, Date.now(), total), total);
+  }
+
+  /** Karten-Rätsel: Aufdecken starten, Buzzer frei. */
   startArtwork(): Promise<void> {
     return this.update({ round: { startedAt: Date.now(), pausedAt: null, pausedMs: 0 } });
   }
 
-  /** Ein Buzz ist eingegangen: Pixelung anhalten (nur das Pult ruft das). */
+  /** Ein Buzz ist eingegangen: Aufdecken anhalten (nur das Pult ruft das). */
   pauseForBuzz(): Promise<void> {
     const quiz = this.quiz();
     if (!quiz?.round || quiz.round.pausedAt) return Promise.resolve();
@@ -886,8 +976,9 @@ export class YearQuizService {
   }
 
   /**
-   * Urteil über den Buzz, der gerade dran ist. Richtig: Punkte (Hinweise bzw. Pixelstufe beim
-   * Buzz) und auflösen. Falsch: der Spieler ist in dieser Frage raus, die Pixelung läuft weiter.
+   * Urteil über den Buzz, der gerade dran ist. Richtig: Punkte (Hinweise bzw. aufgedeckte
+   * Kartenteile beim Buzz) und auflösen. Falsch: der Spieler ist in dieser Frage raus, das
+   * Aufdecken läuft weiter.
    */
   async judge(ok: boolean): Promise<void> {
     const quiz = this.quiz();
@@ -898,7 +989,7 @@ export class YearQuizService {
       ? null
       : q?.mode === 'whoami'
         ? whoamiPoints(quiz.stage)
-        : artworkPoints(artworkStep(quiz.round, Date.now()));
+        : this.cardPointsNow();
     this.buzzes.update((list) => list.map((b) => (b === buzz ? { ...b, verdict: ok, points } : b)));
     const { error } = await supabase
       .from('year_quiz_buzzes')

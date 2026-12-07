@@ -1,8 +1,9 @@
 /**
  * Musik und Töne der Jahresquiz-Show (Wunsch des Users, 04.12.2026: "Quizmusik, Auflösungstöne und
- * Musik, während sich das Artwork aufpixelt"). Alles wird per Web Audio erzeugt - keine Dateien,
- * keine Lizenzen, kein Nachladen. Läuft nur im Fernseher-Fenster (year-quiz-screen/), das den Ton
- * nach einem Klick freischaltet (Browser spielen vorher nichts).
+ * Musik, während sich das Artwork aufpixelt"; seit 07.12.2026 deckt sich stattdessen eine Karte
+ * auf). Alles wird per Web Audio erzeugt - keine Dateien, keine Lizenzen, kein Nachladen. Läuft
+ * nur im Fernseher-Fenster (year-quiz-screen/), das den Ton nach einem Klick freischaltet (Browser
+ * spielen vorher nichts).
  *
  * Musik ist eine Schleife aus Takten, die ein Taktgeber knapp vorausplant (Lookahead), damit sie
  * auch bei einem ruckelnden Haupt-Thread gleichmäßig läuft. Gespielt wird immer höchstens eine
@@ -36,7 +37,7 @@ export class QuizSound {
   private noise: AudioBuffer | null = null;
   private timer: ReturnType<typeof setInterval> | null = null;
   private music: QuizMusic = null;
-  /** 0 … 1, treibt Tempo und Tonhöhe der Artwork-Musik. */
+  /** 0 … 1, treibt Tempo und Tonhöhe der Musik des Karten-Rätsels. */
   private intensity = 0;
   private ducked = false;
   private nextStep = 0;
@@ -191,7 +192,7 @@ export class QuizSound {
         break;
       }
       case 'artwork': {
-        // Spannung: Ostinato, das mit jeder Pixelstufe höher und schneller wird, dazu Herzschlag
+        // Spannung: Ostinato, das mit jedem aufgedeckten Kartenteil höher und schneller wird, dazu Herzschlag
         const lift = Math.round(this.intensity * 7);
         const root = -24 + lift;
         const pattern = [0, 12, 3, 12, 0, 12, 5, 7];

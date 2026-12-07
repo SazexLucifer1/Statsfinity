@@ -51,7 +51,9 @@ export interface QuizQuestion {
   image?: string | null;
   /**
    * Runde: ohne = Multiple Choice, 'whoami' und 'artwork' sind Buzzer-Runden ohne Antwortknöpfe
-   * (Hinweise bzw. Artwork stehen nur in den Geheimnissen beim Quizmaster, gezeigt am Fernseher).
+   * (Hinweise bzw. Karte stehen nur in den Geheimnissen beim Quizmaster, gezeigt am Fernseher).
+   * 'artwork' ist seit 07.12.2026 das Karten-Rätsel (ganze Karte, Teile werden aufgedeckt); der
+   * Wert bleibt, weil die Buzzer-Regel in sql/jahresquiz-show-2026-12-04.sql ihn prüft.
    */
   mode?: QuizMode;
   options: (QuizOption | string)[];
@@ -73,11 +75,31 @@ export interface QuizSecret {
   /** Lösung als Text: Name der Person bzw. des Commanders. */
   answer: string;
   hints?: QuizHint[];
-  /** Commander der Artwork-Runde (Bild zum Namen) und ggf. das Deck mit eingestelltem Artwork. */
+  /** Karte des Karten-Rätsels (Bild zum Namen); ältere Quizze: Commander samt Deck. */
   card?: string;
   deckId?: string;
-  /** Aufgelöstes Bild (Artwork-Ausschnitt), beim Anlegen eingetragen. */
+  /**
+   * Aufgelöstes Bild, beim Anlegen eingetragen: im Karten-Rätsel die ganze Karte (gezeigt beim
+   * Auflösen), in älteren Artwork-Rätseln nur der Bildausschnitt.
+   */
   image?: string | null;
+  /** Karten-Rätsel: was nach und nach aufgedeckt wird. */
+  face?: QuizCardFace;
+}
+
+/** Die Teile einer Karte, die im Karten-Rätsel nacheinander aufgedeckt werden. */
+export interface QuizCardFace {
+  manaCost?: string;
+  /** Typen ohne Untertypen ("Legendary Creature"). */
+  types: string;
+  /** Untertypen ("Elf Druid"), eigener Schritt. */
+  subtypes?: string;
+  power?: string;
+  toughness?: string;
+  /** Regeltext in Stellen, der Kartenname ist durch "~" ersetzt. */
+  text: string[];
+  /** Farben der Karte (Rahmenfarbe), "" = farblos. */
+  colors: string;
 }
 
 /** Eine Frage samt Lösung - so baut der Quizmaster sie, gespeichert wird die Lösung getrennt. */

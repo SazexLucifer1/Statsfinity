@@ -2,11 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { Match } from './models';
 import { generateYearQuiz, quizScores, recordedSince, sinceText } from './year-quiz';
 import {
-  artworkPoints,
-  artworkStep,
-  ARTWORK_CELLS,
-  ARTWORK_STEP_MS,
-  generateArtworkRounds,
+  CARD_STEP_MS,
+  cardFace,
+  cardPoints,
+  cardStep,
+  cardSteps,
+  pickQuizCards,
+  quizDeckOwners,
+  textWithSymbols,
   generateWhoAmI,
   isBlockEnd,
   orderBlocks,
@@ -51,25 +54,85 @@ function games(n: number, extra: Partial<Match> = {}, eliminate = false): Match[
 const t = (key: string, vars?: Record<string, unknown>) => key + (vars ? JSON.stringify(vars) : '');
 
 describe('year-quiz-rounds', () => {
-  it('vergibt 3/2/1 Punkte nach Hinweisen bzw. Pixelstufe', () => {
+  it('vergibt 3/2/1 Punkte nach Hinweisen bzw. aufgedeckten Kartenteilen', () => {
     expect([0, 1, 2, 3, 4, 9].map(whoamiPoints)).toEqual([3, 3, 2, 1, 1, 1]);
-    expect([0, 2, 3, 5, 6, 8].map(artworkPoints)).toEqual([3, 3, 2, 2, 1, 1]);
+    expect([1, 3, 4, 5, 6, 7].map((n) => cardPoints(n, 7))).toEqual([3, 3, 2, 2, 1, 1]);
   });
 
-  it('rechnet die Pixelstufe ohne Pausen', () => {
+  it('deckt mit dem Start einen Kartenteil auf, je Schritt einen mehr, Pausen zählen nicht', () => {
     const s = 1_700_000_000_000;
     let round = { startedAt: s };
-    expect(artworkStep(null, s)).toBe(0);
-    expect(artworkStep(round, s + ARTWORK_STEP_MS * 2 + 10)).toBe(2);
-    const paused = pauseRound(round, s + ARTWORK_STEP_MS * 2 + 10);
-    // Während der Pause steht die Stufe
-    expect(artworkStep(paused, s + ARTWORK_STEP_MS * 20)).toBe(2);
-    round = resumeRound(paused, s + ARTWORK_STEP_MS * 20);
-    expect(artworkStep(round, s + ARTWORK_STEP_MS * 21)).toBe(3);
-    expect(artworkStep(round, s + ARTWORK_STEP_MS * 999)).toBe(ARTWORK_CELLS.length);
+    expect(cardStep(null, s, 7)).toBe(0);
+    expect(cardStep(round, s + 10, 7)).toBe(1);
+    expect(cardStep(round, s + CARD_STEP_MS * 2 + 10, 7)).toBe(3);
+    const paused = pauseRound(round, s + CARD_STEP_MS * 2 + 10);
+    // Während der Pause bleibt es stehen
+    expect(cardStep(paused, s + CARD_STEP_MS * 20, 7)).toBe(3);
+    round = resumeRound(paused, s + CARD_STEP_MS * 20);
+    expect(cardStep(round, s + CARD_STEP_MS * 21, 7)).toBe(4);
+    expect(cardStep(round, s + CARD_STEP_MS * 999, 7)).toBe(7);
   });
 
-  it('ordnet die Blöcke MC, Wer bin ich, Artwork und erkennt Blockgrenzen', () => {
+  it('zerlegt eine Karte ohne ihren Namen und in fester Reihenfolge', () => {
+    const face = cardFace({
+      name: 'Thalia, Guardian of Thraben',
+      manaCost: '{1}{W}',
+      typeLine: 'Legendary Creature — Human Soldier',
+      oracleText:
+        "First strike (This creature deals combat damage before creatures without first strike.)\nNoncreature spells cost {1} more to cast.\nThalia can't be countered.",
+      power: '2',
+      toughness: '1',
+    });
+    expect(face).toEqual({
+      manaCost: '{1}{W}',
+      types: 'Legendary Creature',
+      subtypes: 'Human Soldier',
+      power: '2',
+      toughness: '1',
+      text: ['First strike', 'Noncreature spells cost {1} more to cast.', "~ can't be countered."],
+      colors: 'W',
+    });
+    expect(cardSteps(face).map((x) => x.kind + (x.index ?? ''))).toEqual([
+      'types',
+      'mana',
+      'pt',
+      'text0',
+      'subtypes',
+      'text1',
+      'text2',
+      'art',
+    ]);
+    const ring = cardFace({
+      name: 'Sol Ring',
+      manaCost: '{1}',
+      typeLine: 'Artifact',
+      oracleText: '{T}: Add {C}{C}.',
+    });
+    expect(cardSteps(ring).map((x) => x.kind)).toEqual(['types', 'mana', 'text', 'art']);
+    expect(ring.colors).toBe('');
+    expect(textWithSymbols(ring.text[0])).toEqual([
+      { symbol: 'T' },
+      { text: ': Add ' },
+      { symbol: 'C' },
+      { symbol: 'C' },
+      { text: '.' },
+    ]);
+    expect(cardSteps(undefined)).toEqual([{ kind: 'art' }]);
+  });
+
+  it('Karten-Rätsel nimmt Karten aus den Decks mehrerer Spieler, ohne Länder', () => {
+    const owners = quizDeckOwners(games(10), 2026, ['Anna', 'Ben']);
+    expect([...owners.values()].sort()).toEqual(['Anna', 'Ben']);
+    const cards = [
+      ...[...owners.keys()].map((deckId) => ({ deckId, card: 'Sol Ring', typeLine: 'Artifact' })),
+      ...[...owners.keys()].map((deckId) => ({ deckId, card: 'Command Tower', typeLine: 'Land' })),
+      { deckId: [...owners.keys()][0], card: 'Llanowar Elves', typeLine: 'Creature — Elf Druid' },
+      { deckId: 'fremd', card: 'Black Lotus', typeLine: 'Artifact' },
+    ];
+    expect(pickQuizCards(cards, owners, 5).sort()).toEqual(['Llanowar Elves', 'Sol Ring']);
+  });
+
+  it('ordnet die Blöcke MC, Wer bin ich, Karten-Rätsel und erkennt Blockgrenzen', () => {
     const qs = orderBlocks([{ mode: 'artwork' as const }, {}, { mode: 'whoami' as const }, {}]);
     expect(qs.map((q) => q.mode ?? 'mc')).toEqual(['mc', 'mc', 'whoami', 'artwork']);
     expect([0, 1, 2, 3].map((i) => isBlockEnd(qs, i))).toEqual([false, true, true, true]);
@@ -83,12 +146,6 @@ describe('year-quiz-rounds', () => {
     const qs = generateWhoAmI(games(20), 2026, ['Anna', 'Ben'], 5, () => 0.4, new Map(), 10);
     expect(qs.every((q) => q.mode === 'whoami' && q.options.length === 0)).toBe(true);
     expect(qs.map((q) => q.secret?.answer).sort()).toEqual(['Anna', 'Ben']);
-  });
-
-  it('Artwork-Rätsel nimmt jeden Commander höchstens einmal', () => {
-    const qs = generateArtworkRounds(games(10), 2026, ['Anna', 'Ben', 'Cem'], 10);
-    expect(qs.map((q) => q.secret?.card).sort()).toEqual(['Atraxa', 'Edgar', 'Krenko']);
-    expect(qs.find((q) => q.secret?.card === 'Atraxa')?.secret?.deckId).toBe('Anna-deck');
   });
 
   it('erfasste Werte erst ab 15 Partien, dann mit "erfasst seit"', () => {
