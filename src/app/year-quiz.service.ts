@@ -779,16 +779,28 @@ export class YearQuizService {
     const uid = this.auth.currentUser()?.id;
     const name = this.mtg.myPlayerName();
     if (!quiz || !uid || !this.isHost() || !name || this.hostName() === name) return true;
+    if (this.hostEntryPending) return true;
+    this.hostEntryPending = true;
+    try {
+      return await this.writeHostEntry(quiz.id, uid, name);
+    } finally {
+      this.hostEntryPending = false;
+    }
+  }
+
+  private hostEntryPending = false;
+
+  private async writeHostEntry(quizId: string, uid: string, name: string): Promise<boolean> {
     // Hatte der Quizmaster selbst einen Namen beansprucht, wird der frei
     const { error: freeError } = await supabase
       .from('year_quiz_participants')
       .update({ user_id: null })
-      .eq('quiz_id', quiz.id)
+      .eq('quiz_id', quizId)
       .eq('user_id', uid);
     if (this.fail(freeError)) return false;
     const { error } = await supabase
       .from('year_quiz_participants')
-      .upsert({ quiz_id: quiz.id, name, user_id: uid }, { onConflict: 'quiz_id,name' });
+      .upsert({ quiz_id: quizId, name, user_id: uid }, { onConflict: 'quiz_id,name' });
     if (this.fail(error)) return false;
     this.hostName.set(name);
     this.participants.update((list) => list.filter((p) => p.name !== name));

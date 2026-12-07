@@ -155,11 +155,12 @@ export class YearQuizView {
       }
     });
     effect(() => {
-      // Quizmaster ab dem Start bei Awards und Pods mit seinem Spielernamen (auch bei Quizzen,
-      // die schon liefen, als er noch selbst mitgespielt hat)
+      // Quizmaster schon in der Lobby mit seinem Spielernamen eintragen: Er steht dann nicht als
+      // Mitspieler in der Liste und ist bei Awards und Pods dabei (Rückmeldung des Users,
+      // 07.12.2026 - vorher erst beim Start, in der Lobby stand er noch als Teilnehmer)
       const quiz = this.quizService.quiz();
       const name = this.mtg.myPlayerName();
-      if (this.quizService.isHost() && quiz && quiz.status !== 'lobby' && name)
+      if (this.quizService.isHost() && quiz && name)
         if (this.quizService.hostName() !== name)
           untracked(() => void this.quizService.ensureHostEntry());
     });
