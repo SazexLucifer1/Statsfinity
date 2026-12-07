@@ -401,6 +401,57 @@ export function cardRounds(cards: readonly QuizCardData[]): QuizQuestionDraft[] 
   }));
 }
 
+// --- Erste Turnierrunde aus den Pods ---
+
+/** Tischgrößen wie beim Auslosen im Turnier: so wenige Tische wie möglich, gleichmäßig gefüllt. */
+export function tableSizesFor(players: number, tableSize: number): number[] {
+  if (players <= 0) return [];
+  const tables = Math.max(1, Math.ceil(players / tableSize));
+  const base = Math.floor(players / tables);
+  return Array.from({ length: tables }, (_, t) => base + (t < players % tables ? 1 : 0));
+}
+
+/**
+ * Tische der ersten Runde aus den Draft-Pods (Wunsch des Users, 07.12.2026): Volle Tische bleiben
+ * innerhalb eines Pods, was übrig bleibt, sitzt gemischt zusammen - bei 2 Pods à 6 also 4 aus
+ * Pod 1, 4 aus Pod 2 und 2 + 2 gemischt. Der Quizsieger (`isLead`) sitzt am reinen Tisch seines
+ * Pods: sein Pod bekommt den ersten Tisch, er selbst steht dort vorn.
+ */
+export function podTables<T>(
+  pods: readonly (readonly T[])[],
+  tableSize: number,
+  isLead: (player: T) => boolean = () => false,
+  random: () => number = Math.random,
+): T[][] {
+  const queues = pods.map((pod) => {
+    const mixed = shuffle([...pod], random);
+    return [...mixed.filter(isLead), ...mixed.filter((p) => !isLead(p))];
+  });
+  const total = queues.reduce((n, q) => n + q.length, 0);
+  const sizes = tableSizesFor(total, tableSize).sort((a, b) => b - a);
+  const tables: T[][] = [];
+  const mixedSizes: number[] = [];
+  for (const size of sizes) {
+    const fitting = queues.filter((q) => q.length >= size);
+    const queue =
+      fitting.find((q) => q.length > 0 && isLead(q[0])) ??
+      fitting.sort((a, b) => b.length - a.length)[0];
+    if (queue) tables.push(queue.splice(0, size));
+    else mixedSizes.push(size);
+  }
+  // Gemischte Tische: reihum aus dem Pod mit den meisten Übrigen
+  for (const size of mixedSizes) {
+    const table: T[] = [];
+    while (table.length < size) {
+      const queue = queues.reduce((a, b) => (b.length > a.length ? b : a));
+      if (queue.length === 0) break;
+      table.push(queue.shift()!);
+    }
+    tables.push(table);
+  }
+  return tables.filter((t) => t.length > 0);
+}
+
 // --- Jahres-Awards ---
 
 /** Ein Award der Siegerehrung: aus der Statistik (mit Sieger) oder per geheimer Abstimmung. */

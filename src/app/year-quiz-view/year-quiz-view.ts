@@ -597,7 +597,10 @@ export class YearQuizView {
       }
       // Draft nach dem Quiz: ohne Zeitlimit (Wunsch des Users), Runde 1 nach den Pods
       await this.tournaments.removeTimeLimit(id);
-      this.tournaments.setRound1Pods(id, this.quizService.pods());
+      // Der Quizsieger (bei Gleichstand alle Ersten) sitzt in Runde 1 am reinen Tisch seines Pods
+      const ranking = this.quizService.ranking();
+      const leads = ranking.filter((r) => r.points === ranking[0]?.points).map((r) => r.name);
+      this.tournaments.setRound1Pods(id, this.quizService.pods(), leads);
       await this.quizService.confirmPods(true);
       await this.quizService.loadTournament();
     });

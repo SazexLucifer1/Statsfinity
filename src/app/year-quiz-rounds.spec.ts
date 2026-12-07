@@ -8,6 +8,7 @@ import {
   cardStep,
   cardSteps,
   pickQuizCards,
+  podTables,
   quizDeckOwners,
   textWithSymbols,
   generateWhoAmI,
@@ -130,6 +131,27 @@ describe('year-quiz-rounds', () => {
       { deckId: 'fremd', card: 'Black Lotus', typeLine: 'Artifact' },
     ];
     expect(pickQuizCards(cards, owners, 5).sort()).toEqual(['Llanowar Elves', 'Sol Ring']);
+  });
+
+  it('erste Turnierrunde: volle Tische je Pod, Rest gemischt, Quizsieger am Tisch seines Pods', () => {
+    const pod1 = ['a1', 'a2', 'a3', 'a4', 'a5', 'a6'];
+    const pod2 = ['b1', 'b2', 'b3', 'b4', 'b5', 'b6'];
+    for (const seed of [0.1, 0.5, 0.9]) {
+      let x = seed;
+      const random = () => (x = (x * 9301 + 0.49297) % 1);
+      const tables = podTables([pod1, pod2], 4, (p) => p === 'b5', random);
+      expect(tables.map((t) => t.length)).toEqual([4, 4, 4]);
+      const kinds = tables.map((t) => [...new Set(t.map((p) => p[0]))].sort().join(''));
+      expect(kinds.sort()).toEqual(['a', 'ab', 'b']);
+      const lead = tables.find((t) => t.includes('b5'))!;
+      expect(lead.every((p) => p.startsWith('b'))).toBe(true);
+      const mixed = tables.find((t) => new Set(t.map((p) => p[0])).size === 2)!;
+      expect(mixed.filter((p) => p.startsWith('a')).length).toBe(2);
+    }
+    // 7 + 6 = 13 Spieler: 4 + 3 + 3 + 3, alle Tische rein
+    const odd = podTables([['a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'a7'], pod2], 4);
+    expect(odd.map((t) => t.length).sort()).toEqual([3, 3, 3, 4]);
+    expect(odd.every((t) => new Set(t.map((p) => p[0])).size === 1)).toBe(true);
   });
 
   it('ordnet die Blöcke MC, Wer bin ich, Karten-Rätsel und erkennt Blockgrenzen', () => {
