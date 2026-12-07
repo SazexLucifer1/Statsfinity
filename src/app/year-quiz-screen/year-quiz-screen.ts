@@ -165,7 +165,7 @@ export class YearQuizScreen implements OnInit, OnDestroy {
       let intensity = 0;
       if (quiz?.status === 'lobby' || quiz?.status === 'pods') music = 'lobby';
       else if (quiz?.status === 'question' && q && !this.revealed() && !this.winnerBuzz()) {
-        if (!q.mode) music = 'think';
+        if (!q.mode || q.mode === 'estimate') music = 'think';
         else if (q.mode === 'whoami') music = 'mystery';
         else if (quiz.round) {
           music = 'artwork';
@@ -199,7 +199,8 @@ export class YearQuizScreen implements OnInit, OnDestroy {
     effect(() => {
       const quiz = this.quiz();
       const q = this.current();
-      const key = quiz && !q?.mode && this.revealed() ? `${quiz.id}|${quiz.currentIndex}` : '';
+      const plain = !q?.mode || q.mode === 'estimate';
+      const key = quiz && plain && this.revealed() ? `${quiz.id}|${quiz.currentIndex}` : '';
       if (key && key !== lastRevealed) untracked(() => this.audio.sting('reveal'));
       lastRevealed = key;
     });

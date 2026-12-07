@@ -100,6 +100,30 @@
                   </div>
                 }
               </div>
+            } @else if (q.mode === 'estimate') {
+              <div class="question">
+                <h1 class="q-text">{{ qText(q) }}</h1>
+                @if (revealed()) {
+                  <p class="estimate-value">{{ quizService.euro(correct()) }}</p>
+                }
+                <div class="estimates">
+                  @for (r of quizService.estimateRows(); track r.name) {
+                    <div class="estimate" [class.winner]="r.winner">
+                      <span class="e-name">{{ r.name }}</span>
+                      <span>
+                        @if (!revealed()) {
+                          {{ r.guess !== null ? '✔' : '…' }}
+                        } @else {
+                          {{ quizService.euro(r.guess) }}
+                          @if (r.diff !== null) {
+                            <small>±{{ quizService.euro(r.diff) }}</small>
+                          }
+                        }
+                      </span>
+                    </div>
+                  }
+                </div>
+              </div>
             } @else {
               <div class="buzz-round">
                 <div class="buzz-main">

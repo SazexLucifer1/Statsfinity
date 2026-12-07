@@ -52,11 +52,37 @@ export function isBlockEnd(
 
 /** Fragen in Show-Reihenfolge: erst Multiple Choice, dann "Wer bin ich", dann Karten-Rätsel. */
 export function orderBlocks<T extends Pick<QuizQuestion, 'mode'>>(questions: readonly T[]): T[] {
-  const rank: Record<QuizBlock, number> = { mc: 0, whoami: 1, artwork: 2 };
+  const rank: Record<QuizBlock, number> = { mc: 0, whoami: 1, artwork: 2, estimate: 3 };
   return questions
     .map((q, i) => ({ q, i }))
     .sort((a, b) => rank[blockOf(a.q)] - rank[blockOf(b.q)] || a.i - b.i)
     .map((x) => x.q);
+}
+
+// --- Schätzfrage bei Gleichstand ---
+
+/**
+ * Sieger der zuletzt aufgelösten Schätzfrage: wer am nächsten am Wert liegt (nur die
+ * zugelassenen Spieler). Liegen zwei gleich nah, bleibt es unentschieden (null).
+ */
+export function estimateWinner(
+  questions: readonly Pick<QuizQuestion, 'mode' | 'players'>[],
+  answers: readonly { participant: string; questionIndex: number; choice: number }[],
+  revealed: readonly (number | null)[],
+): string | null {
+  for (let i = questions.length - 1; i >= 0; i--) {
+    const q = questions[i];
+    if (q.mode !== 'estimate') continue;
+    const truth = revealed[i];
+    if (truth === null || truth === undefined) return null;
+    const players = new Set(q.players ?? []);
+    const guesses = answers.filter((a) => a.questionIndex === i && players.has(a.participant));
+    if (!guesses.length) return null;
+    const best = Math.min(...guesses.map((g) => Math.abs(g.choice - truth)));
+    const closest = guesses.filter((g) => Math.abs(g.choice - truth) === best);
+    return closest.length === 1 ? closest[0].participant : null;
+  }
+  return null;
 }
 
 // --- Punkte ---

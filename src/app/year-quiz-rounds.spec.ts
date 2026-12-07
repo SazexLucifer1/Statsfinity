@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { Match } from './models';
-import { generateYearQuiz, quizScores, recordedSince, sinceText } from './year-quiz';
+import { generateYearQuiz, quizRanking, quizScores, recordedSince, sinceText } from './year-quiz';
 import {
   CARD_STEP_MS,
+  estimateWinner,
   cardFace,
   cardPoints,
   cardStep,
@@ -230,5 +231,35 @@ describe('year-quiz-rounds', () => {
     );
     expect(scores.get('Anna')).toBe(3);
     expect(scores.get('Ben')).toBe(0);
+  });
+});
+
+describe('Schätzfrage bei Gleichstand', () => {
+  const questions = [{}, { mode: 'estimate' as const, players: ['Anna', 'Ben'] }];
+  const answers = [
+    { participant: 'Anna', questionIndex: 1, choice: 300 },
+    { participant: 'Ben', questionIndex: 1, choice: 450 },
+    { participant: 'Cem', questionIndex: 1, choice: 400 },
+  ];
+
+  it('wer am nächsten liegt, gewinnt - nur unter den Zugelassenen', () => {
+    expect(estimateWinner(questions, answers, [0, 400])).toBe('Ben');
+    expect(estimateWinner(questions, answers, [0, null])).toBeNull();
+    expect(estimateWinner(questions, answers, [0, 375])).toBeNull();
+  });
+
+  it('der Sieger steht allein auf Platz 1', () => {
+    const scores = new Map([
+      ['Anna', 5],
+      ['Ben', 5],
+      ['Cem', 3],
+    ]);
+    expect(quizRanking(scores).map((r) => r.place)).toEqual([1, 1, 3]);
+    const ranking = quizRanking(scores, 'Ben');
+    expect(ranking.map((r) => [r.name, r.place])).toEqual([
+      ['Ben', 1],
+      ['Anna', 2],
+      ['Cem', 3],
+    ]);
   });
 });

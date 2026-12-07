@@ -553,6 +553,66 @@
                   <p class="hint">{{ i18n.t('quiz.question.notJoined') }}</p>
                 }
               }
+            } @else if (q.mode === 'estimate') {
+              <!-- Schätzfrage bei Gleichstand: nur die Punktgleichen tippen -->
+              <p class="question-text">{{ qText(q) }}</p>
+              <p class="hint">
+                {{ i18n.t('quiz.estimate.who', { names: (q.players ?? []).join(' · ') }) }}
+              </p>
+              @if (isRevealed()) {
+                <p class="correct-text big">{{ quizService.euro(currentCorrect()) }}</p>
+              } @else if (canEstimate()) {
+                <form class="estimate-form" (submit)="$event.preventDefault(); sendEstimate()">
+                  <input
+                    type="number"
+                    inputmode="numeric"
+                    min="0"
+                    step="1"
+                    class="glass-input"
+                    [value]="estimateInput()"
+                    (input)="estimateInput.set($any($event.target).value)"
+                    [placeholder]="i18n.t('quiz.estimate.placeholder')"
+                  />
+                  <button
+                    type="submit"
+                    class="glass-button primary"
+                    [disabled]="estimateValue() === null"
+                  >
+                    {{ i18n.t('quiz.estimate.send') }}
+                  </button>
+                </form>
+                @if (myChoice() !== null) {
+                  <p class="hint">
+                    {{ i18n.t('quiz.estimate.yours', { value: quizService.euro(myChoice()) }) }}
+                  </p>
+                }
+              }
+              <ol class="ranking estimates">
+                @for (r of quizService.estimateRows(); track r.name) {
+                  <li [class.me]="r.name === quizService.me()?.name" [class.best]="r.winner">
+                    <span class="name">{{ r.name }}</span>
+                    <span class="pts">
+                      @if (!isRevealed()) {
+                        {{ r.guess !== null ? '✔' : '…' }}
+                      } @else if (r.guess !== null) {
+                        {{ quizService.euro(r.guess) }}
+                        <small>±{{ quizService.euro(r.diff) }}</small>
+                      } @else {
+                        —
+                      }
+                    </span>
+                  </li>
+                }
+              </ol>
+              @if (isRevealed()) {
+                <p class="verdict-line" [class.right]="!!quizService.tieWinner()">
+                  {{
+                    quizService.tieWinner()
+                      ? i18n.t('quiz.estimate.winner', { name: quizService.tieWinner()! })
+                      : i18n.t('quiz.estimate.undecided')
+                  }}
+                </p>
+              }
             } @else {
               <!-- Buzzer-Runden: Hinweise bzw. Karte nur am Fernseher -->
               @if (!quizService.isHost()) {
@@ -641,6 +701,10 @@
                     </button>
                   </div>
                 }
+              } @else if (q.mode === 'estimate') {
+                <p class="correct-text big">
+                  {{ i18n.t('quiz.host.solution') }}: {{ quizService.euro(hostSolution()) }}
+                </p>
               } @else if (!q.mode) {
                 <p class="hint">
                   {{ i18n.t('quiz.host.solution') }}:
@@ -699,7 +763,11 @@
                 >
                   {{
                     !isRevealed()
-                      ? i18n.t(q.mode ? 'quiz.host.resolveNobody' : 'quiz.host.reveal')
+                      ? i18n.t(
+                          q.mode && q.mode !== 'estimate'
+                            ? 'quiz.host.resolveNobody'
+                            : 'quiz.host.reveal'
+                        )
                       : lastOfBlock()
                         ? i18n.t('quiz.host.toStandings')
                         : i18n.t('quiz.question.next')
@@ -719,6 +787,11 @@
           </h3>
           @if (!nextBlock()) {
             <app-podium [entries]="podium()" shape="avatar" [interactive]="false" />
+            @if (quizService.canTiebreak()) {
+              <p class="hint">
+                {{ i18n.t('quiz.estimate.tied', { names: quizService.tiedLeaders().join(' · ') }) }}
+              </p>
+            }
           }
           <ol class="ranking bars">
             @for (r of quizService.ranking(); track r.name) {
@@ -743,9 +816,20 @@
             >
               ‹ {{ i18n.t('quiz.question.prev') }}
             </button>
+            @if (quizService.canTiebreak()) {
+              <button
+                type="button"
+                class="glass-button primary"
+                [disabled]="busy()"
+                (click)="run(() => quizService.startTiebreak())"
+              >
+                {{ i18n.t('quiz.estimate.start') }}
+              </button>
+            }
             <button
               type="button"
-              class="glass-button primary"
+              class="glass-button"
+              [class.primary]="!quizService.canTiebreak()"
               [disabled]="busy()"
               (click)="run(() => quizService.fromStandings())"
             >

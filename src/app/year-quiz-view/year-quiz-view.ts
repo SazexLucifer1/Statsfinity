@@ -440,6 +440,27 @@ export class YearQuizView {
     );
   });
 
+  /** Schätzfrage: ich gehöre zu den Punktgleichen und es ist noch nicht aufgelöst. */
+  readonly canEstimate = computed(() => {
+    const quiz = this.quizService.quiz();
+    const me = this.quizService.me();
+    const q = quiz?.questions[quiz.currentIndex];
+    return !!me && q?.mode === 'estimate' && !this.isRevealed() && !!q.players?.includes(me.name);
+  });
+
+  readonly estimateInput = signal('');
+
+  /** Eingabe als ganze Euro, null = keine gültige Zahl. */
+  readonly estimateValue = computed(() => {
+    const value = Math.round(Number(String(this.estimateInput()).replace(',', '.')));
+    return this.estimateInput() !== '' && Number.isFinite(value) && value >= 0 ? value : null;
+  });
+
+  sendEstimate(): void {
+    const value = this.estimateValue();
+    if (value !== null) this.answer(value);
+  }
+
   readonly lastOfBlock = computed(() => {
     const quiz = this.quizService.quiz();
     return !!quiz && isBlockEnd(quiz.questions, quiz.currentIndex);
@@ -599,7 +620,7 @@ export class YearQuizView {
       await this.tournaments.removeTimeLimit(id);
       // Der Quizsieger (bei Gleichstand alle Ersten) sitzt in Runde 1 am reinen Tisch seines Pods
       const ranking = this.quizService.ranking();
-      const leads = ranking.filter((r) => r.points === ranking[0]?.points).map((r) => r.name);
+      const leads = ranking.filter((r) => r.place === 1).map((r) => r.name);
       this.tournaments.setRound1Pods(id, this.quizService.pods(), leads);
       await this.quizService.confirmPods(true);
       await this.quizService.loadTournament();

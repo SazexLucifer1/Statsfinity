@@ -10,6 +10,8 @@ import { TournamentService } from './tournament.service';
 import { Tournament } from './tournament.models';
 import { Match } from './models';
 import { chunk, normalizeCardName } from './array-utils';
+import { CollectionService, entryPrice } from './collection.service';
+import { I18nService } from './i18n.service';
 import {
   QuizOption,
   QuizQuestion,
@@ -29,6 +31,7 @@ import {
   cardRounds,
   cardStep,
   cardSteps,
+  estimateWinner,
   isBlockEnd,
   pickQuizCards,
   quizDeckOwners,
@@ -130,6 +133,8 @@ export class YearQuizService {
   private readonly cardData = inject(CardDataService);
   private readonly mtg = inject(MtgService);
   private readonly tournaments = inject(TournamentService);
+  private readonly collection = inject(CollectionService);
+  private readonly i18n = inject(I18nService);
 
   readonly available = signal(true);
   readonly view = signal(false);
@@ -216,15 +221,59 @@ export class YearQuizService {
     );
   });
 
-  readonly ranking = computed(() => quizRanking(this.scores()));
+  /** Sieger der Schätzfrage (Gleichstand an der Spitze), sonst null. */
+  readonly tieWinner = computed(() => {
+    const q = this.quiz();
+    return q ? estimateWinner(q.questions, this.answers(), q.revealed) : null;
+  });
+
+  readonly ranking = computed(() => quizRanking(this.scores(), this.tieWinner()));
+
+  /** Punktgleiche auf Platz 1 nach der letzten Frage - die dürfen die Schätzfrage beantworten. */
+  readonly tiedLeaders = computed(() => {
+    const top = this.ranking().filter((r) => r.place === 1);
+    return top.length > 1 ? top.map((r) => r.name) : [];
+  });
+
+  /** Endergebnis mit Gleichstand an der Spitze und noch keine Schätzfrage gestellt. */
+  readonly canTiebreak = computed(() => {
+    const q = this.quiz();
+    return (
+      !!q &&
+      q.status === 'standings' &&
+      q.currentIndex >= q.questions.length &&
+      this.tiedLeaders().length > 1 &&
+      !q.questions.some((x) => x.mode === 'estimate')
+    );
+  });
+
+  /** Tipps der Schätzfrage, die gerade offen ist; Abstand und Sieger erst nach dem Auflösen. */
+  readonly estimateRows = computed(() => {
+    const quiz = this.quiz();
+    const q = quiz?.questions[quiz.currentIndex];
+    if (!quiz || q?.mode !== 'estimate') return [];
+    const truth = quiz.revealed[quiz.currentIndex] ?? null;
+    const winner = truth === null ? null : this.tieWinner();
+    return (q.players ?? []).map((name) => {
+      const a = this.answers().find(
+        (x) => x.participant === name && x.questionIndex === quiz.currentIndex,
+      );
+      const guess = a?.choice ?? null;
+      return {
+        name,
+        guess,
+        diff: truth !== null && guess !== null ? Math.abs(guess - truth) : null,
+        winner: name === winner,
+      };
+    });
+  });
 
   /** Ich habe das Quiz gewonnen (bei Gleichstand alle Ersten) - erst nach der letzten Frage. */
   readonly iAmWinner = computed(() => {
     const q = this.quiz();
     const me = this.me();
-    const top = this.ranking()[0];
-    if (!q || !me || !top || !['pods', 'ceremony'].includes(q.status)) return false;
-    return (this.scores().get(me.name) ?? -1) === top.points;
+    if (!q || !me || !['pods', 'ceremony'].includes(q.status)) return false;
+    return this.ranking().some((r) => r.place === 1 && r.name === me.name);
   });
 
   /** Festgelegte Pods, sonst der Vorschlag aus der Rangliste (Schlangenmuster). */
@@ -901,7 +950,8 @@ export class YearQuizService {
     const i = quiz.currentIndex;
     const q = quiz.questions[i];
     if (quiz.revealed[i] === null || quiz.revealed[i] === undefined) {
-      const revealed = this.revealedWith(i, q?.mode ? 0 : (this.solutions()[i] ?? null));
+      const buzzer = q?.mode === 'whoami' || q?.mode === 'artwork';
+      const revealed = this.revealedWith(i, buzzer ? 0 : (this.solutions()[i] ?? null));
       const patch: Record<string, unknown> = { revealed };
       if (quiz.round && !quiz.round.pausedAt) patch['round'] = pauseRound(quiz.round, Date.now());
       return this.update(patch);
@@ -910,6 +960,73 @@ export class YearQuizService {
       return this.update({ status: 'standings', current_index: i + 1, stage: 0, round: null });
     }
     return this.update({ current_index: i + 1, stage: 0, round: null });
+  }
+
+  /**
+   * Gleichstand an der Spitze: Schätzfrage anhängen (Wunsch des Users, 07.12.2026). Gefragt
+   * wird nach dem Wert der Sammlung des Quizmasters - gerechnet hier auf seinem Gerät, mit dem
+   * Cardmarket-Durchschnitt der letzten 7 Tage, in ganzen Euro. Die Lösung steht wie bei jeder
+   * Frage in year_quiz_solutions, die nur der Quizmaster liest.
+   */
+  async startTiebreak(): Promise<void> {
+    const quiz = this.quiz();
+    const players = this.tiedLeaders();
+    if (!quiz || !this.canTiebreak()) return;
+    this.error.set(null);
+    const value = await this.collectionValue();
+    if (value === null) {
+      this.error.set(this.i18n.t('quiz.estimate.noCollection'));
+      return;
+    }
+    const index = quiz.questions.length;
+    const question: QuizQuestion = {
+      key: 'quiz.estimate.question',
+      vars: { name: this.hostName() ?? '' },
+      mode: 'estimate',
+      players,
+      options: [],
+    };
+    const solutions = [...quiz.questions.map((_, i) => this.solutions()[i] ?? 0), value];
+    const secrets = [...quiz.questions.map((_, i) => this.secrets()[i] ?? null), null];
+    const { error } = await supabase
+      .from('year_quiz_solutions')
+      .update({ solutions, secrets })
+      .eq('quiz_id', quiz.id);
+    if (this.fail(error)) return;
+    this.solutions.set(solutions);
+    this.secrets.set(secrets);
+    await this.update({
+      questions: [...quiz.questions, question],
+      revealed: [...quiz.questions.map((_, i) => quiz.revealed[i] ?? null), null],
+      status: 'question',
+      current_index: index,
+      stage: 0,
+      round: null,
+    });
+  }
+
+  /** Betrag der Schätzfrage (ganze Euro) für die Anzeige. */
+  euro(value: number | null | undefined): string {
+    if (value === null || value === undefined) return '—';
+    return value.toLocaleString(this.i18n.lang() === 'de' ? 'de-DE' : 'en-US', {
+      style: 'currency',
+      currency: 'EUR',
+      maximumFractionDigits: 0,
+    });
+  }
+
+  /** Wert der eigenen Sammlung in ganzen Euro (Ø 7 Tage), null = keine Sammlung. */
+  private async collectionValue(): Promise<number | null> {
+    await this.collection.ensureLoaded();
+    const entries = this.collection.entries();
+    if (!entries?.length) return null;
+    const prints = await this.collection.storedPrintInfo(entries.map((e) => e.scryfallId));
+    let sum = 0;
+    for (const e of entries) {
+      const { price } = entryPrice(prints.get(e.scryfallId), e.foil, e.condition, 'avg7');
+      sum += (price ?? 0) * e.quantity;
+    }
+    return Math.round(sum);
   }
 
   /** Vom Zwischenstand in die nächste Runde, nach dem Endergebnis zu den Pods. */

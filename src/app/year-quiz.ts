@@ -56,10 +56,17 @@ export interface QuizQuestion {
    * Wert bleibt, weil die Buzzer-Regel in sql/jahresquiz-show-2026-12-04.sql ihn prüft.
    */
   mode?: QuizMode;
+  /** Schätzfrage: wer schätzen darf (die Punktgleichen an der Spitze). */
+  players?: string[];
   options: (QuizOption | string)[];
 }
 
-export type QuizMode = 'whoami' | 'artwork';
+/**
+ * 'estimate' ist die Schätzfrage bei Gleichstand an der Spitze (Wunsch des Users, 07.12.2026):
+ * wird erst nach dem Endergebnis angehängt, die Tipps stehen als ganze Euro in `choice`, die
+ * Lösung als Zahl in `revealed`. Zählt keine Punkte, entscheidet nur die Reihenfolge.
+ */
+export type QuizMode = 'whoami' | 'artwork' | 'estimate';
 
 /** Ein Hinweis bei "Wer bin ich" - Übersetzungs-Schlüssel mit Platzhaltern wie die Fragen. */
 export interface QuizHint {
@@ -1411,11 +1418,15 @@ export interface QuizRank {
   place: number;
 }
 
-export function quizRanking(scores: Map<string, number>): QuizRank[] {
+/** `first`: Sieger der Schätzfrage - steht vor den Punktgleichen und allein auf Platz 1. */
+export function quizRanking(scores: Map<string, number>, first: string | null = null): QuizRank[] {
   const list = ranked(scores);
+  const at = first ? list.findIndex(([name]) => name === first) : -1;
+  if (at > 0 && list[at][1] === list[0][1]) list.unshift(...list.splice(at, 1));
   const out: QuizRank[] = [];
   list.forEach(([name, points], i) => {
-    const place = i > 0 && list[i - 1][1] === points ? out[i - 1].place : i + 1;
+    const same = i > 0 && list[i - 1][1] === points && list[i - 1][0] !== first;
+    const place = same ? out[i - 1].place : i + 1;
     out.push({ name, points, place });
   });
   return out;
