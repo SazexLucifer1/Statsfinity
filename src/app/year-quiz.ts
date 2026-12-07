@@ -51,13 +51,22 @@ export interface QuizQuestion {
   image?: string | null;
   /**
    * Runde: ohne = Multiple Choice, 'whoami' und 'artwork' sind Buzzer-Runden ohne Antwortknöpfe
-   * (Hinweise bzw. Artwork stehen nur in den Geheimnissen beim Quizmaster, gezeigt am Fernseher).
+   * (Hinweise bzw. Karte stehen nur in den Geheimnissen beim Quizmaster, gezeigt am Fernseher).
+   * 'artwork' ist seit 07.12.2026 das Karten-Rätsel (ganze Karte, Teile werden aufgedeckt); der
+   * Wert bleibt, weil die Buzzer-Regel in sql/jahresquiz-show-2026-12-04.sql ihn prüft.
    */
   mode?: QuizMode;
+  /** Schätzfrage: wer schätzen darf (die Punktgleichen an der Spitze). */
+  players?: string[];
   options: (QuizOption | string)[];
 }
 
-export type QuizMode = 'whoami' | 'artwork';
+/**
+ * 'estimate' ist die Schätzfrage bei Gleichstand an der Spitze (Wunsch des Users, 07.12.2026):
+ * wird erst nach dem Endergebnis angehängt, die Tipps stehen als ganze Euro in `choice`, die
+ * Lösung als Zahl in `revealed`. Zählt keine Punkte, entscheidet nur die Reihenfolge.
+ */
+export type QuizMode = 'whoami' | 'artwork' | 'estimate';
 
 /** Ein Hinweis bei "Wer bin ich" - Übersetzungs-Schlüssel mit Platzhaltern wie die Fragen. */
 export interface QuizHint {
@@ -73,11 +82,31 @@ export interface QuizSecret {
   /** Lösung als Text: Name der Person bzw. des Commanders. */
   answer: string;
   hints?: QuizHint[];
-  /** Commander der Artwork-Runde (Bild zum Namen) und ggf. das Deck mit eingestelltem Artwork. */
+  /** Karte des Karten-Rätsels (Bild zum Namen); ältere Quizze: Commander samt Deck. */
   card?: string;
   deckId?: string;
-  /** Aufgelöstes Bild (Artwork-Ausschnitt), beim Anlegen eingetragen. */
+  /**
+   * Aufgelöstes Bild, beim Anlegen eingetragen: im Karten-Rätsel die ganze Karte (gezeigt beim
+   * Auflösen), in älteren Artwork-Rätseln nur der Bildausschnitt.
+   */
   image?: string | null;
+  /** Karten-Rätsel: was nach und nach aufgedeckt wird. */
+  face?: QuizCardFace;
+}
+
+/** Die Teile einer Karte, die im Karten-Rätsel nacheinander aufgedeckt werden. */
+export interface QuizCardFace {
+  manaCost?: string;
+  /** Typen ohne Untertypen ("Legendary Creature"). */
+  types: string;
+  /** Untertypen ("Elf Druid"), eigener Schritt. */
+  subtypes?: string;
+  power?: string;
+  toughness?: string;
+  /** Regeltext in Stellen, der Kartenname ist durch "~" ersetzt. */
+  text: string[];
+  /** Farben der Karte (Rahmenfarbe), "" = farblos. */
+  colors: string;
 }
 
 /** Eine Frage samt Lösung - so baut der Quizmaster sie, gespeichert wird die Lösung getrennt. */
@@ -1389,11 +1418,15 @@ export interface QuizRank {
   place: number;
 }
 
-export function quizRanking(scores: Map<string, number>): QuizRank[] {
+/** `first`: Sieger der Schätzfrage - steht vor den Punktgleichen und allein auf Platz 1. */
+export function quizRanking(scores: Map<string, number>, first: string | null = null): QuizRank[] {
   const list = ranked(scores);
+  const at = first ? list.findIndex(([name]) => name === first) : -1;
+  if (at > 0 && list[at][1] === list[0][1]) list.unshift(...list.splice(at, 1));
   const out: QuizRank[] = [];
   list.forEach(([name, points], i) => {
-    const place = i > 0 && list[i - 1][1] === points ? out[i - 1].place : i + 1;
+    const same = i > 0 && list[i - 1][1] === points && list[i - 1][0] !== first;
+    const place = same ? out[i - 1].place : i + 1;
     out.push({ name, points, place });
   });
   return out;

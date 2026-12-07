@@ -284,29 +284,9 @@
   }
 }
 
-.pixel-frame {
-  position: relative;
+.card-frame {
+  height: 70vh;
   width: 100%;
-  display: flex;
-  justify-content: center;
-
-  canvas {
-    max-width: 100%;
-    max-height: 62vh;
-    border-radius: 1.5vh;
-    box-shadow: 0 2vh 6vh rgba(0, 0, 0, 0.5);
-  }
-}
-
-.pixel-cover {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  font-size: 30vh;
-  font-weight: 800;
-  background: #1c1433;
-  border-radius: 1.5vh;
 }
 
 .solution {
@@ -524,5 +504,42 @@
   50% {
     transform: scale(1.06);
     opacity: 0.85;
+  }
+}
+
+// Schätzfrage bei Gleichstand
+.estimate-value {
+  margin: 0;
+  font-size: 10vh;
+  font-weight: 800;
+  color: #5fd38a;
+}
+
+.estimates {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2vw;
+}
+
+.estimate {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1vh;
+  min-width: 22vw;
+  padding: 2vh 2vw;
+  border-radius: 2vh;
+  background: rgba(255, 255, 255, 0.08);
+  font-size: 4vh;
+  font-weight: 600;
+
+  &.winner {
+    background: #2e8b57;
+  }
+
+  small {
+    font-size: 2.6vh;
+    opacity: 0.8;
   }
 }

@@ -1,0 +1,67 @@
+@if (solved() && image()) {
+  <img class="real" [src]="image()" alt="" />
+} @else {
+  <div class="qcard" [attr.data-frame]="frame()">
+    <div class="bar title">
+      <span class="name">?</span>
+      <span class="mana">
+        @if (isOpen('mana')) {
+          @for (m of manaSymbols(); track $index) {
+            <app-mana-symbol [symbol]="m" />
+          }
+        } @else if (face()) {
+          <span class="hide short"></span>
+        }
+      </span>
+    </div>
+    <div class="art">
+      @if (isOpen('art') && art()) {
+        <img [src]="art()" alt="" />
+      } @else {
+        <span class="q">?</span>
+      }
+    </div>
+    @if (face(); as f) {
+      <div class="bar type">
+        @if (isOpen('types')) {
+          <span>{{ f.types }}</span>
+        } @else {
+          <span class="hide"></span>
+        }
+        @if (f.subtypes) {
+          <span class="dash">—</span>
+          @if (isOpen('subtypes')) {
+            <span>{{ f.subtypes }}</span>
+          } @else {
+            <span class="hide"></span>
+          }
+        }
+      </div>
+      <div class="text">
+        @for (t of f.text; track $index; let i = $index) {
+          @if (isOpen('text', i)) {
+            <p>
+              @for (p of parts(t); track $index) {
+                @if (p.symbol) {
+                  <app-mana-symbol [symbol]="p.symbol" />
+                } @else {
+                  {{ p.text }}
+                }
+              }
+            </p>
+          } @else {
+            <p class="hide line" [style.width.%]="barWidth(t)"></p>
+          }
+        }
+      </div>
+      @if (f.power != null && f.toughness != null) {
+        <div class="pt">
+          {{ isOpen('pt') ? f.power + ' / ' + f.toughness : '? / ?' }}
+        </div>
+      }
+    }
+    @if (!started() && !solved()) {
+      <span class="cover">?</span>
+    }
+  </div>
+}

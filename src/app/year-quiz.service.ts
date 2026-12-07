@@ -8,6 +8,10 @@ import { CardDataService } from './card-data.service';
 import { MtgService } from './mtg.service';
 import { TournamentService } from './tournament.service';
 import { Tournament } from './tournament.models';
+import { Match } from './models';
+import { chunk, normalizeCardName } from './array-utils';
+import { CollectionService, entryPrice } from './collection.service';
+import { I18nService } from './i18n.service';
 import {
   QuizOption,
   QuizQuestion,
@@ -21,9 +25,16 @@ import {
 import {
   QuizAward,
   QuizRound,
-  artworkPoints,
-  artworkStep,
+  QuizCardData,
+  QuizDeckCard,
+  cardPoints,
+  cardRounds,
+  cardStep,
+  cardSteps,
+  estimateWinner,
   isBlockEnd,
+  pickQuizCards,
+  quizDeckOwners,
   pauseRound,
   resumeRound,
   whoamiPoints,
@@ -110,7 +121,7 @@ const RESUBSCRIBE_MS = 3000;
  * Jahresquiz als Spielshow (sql/jahresquiz-2026-11-28.sql + sql/jahresquiz-show-2026-12-04.sql):
  * eigene Seite wie Sammlung und Cubes (`view`) bzw. Fernseher-Fenster (`?quizscreen`). Je Gruppe
  * gilt das neueste Quiz. Der Quizmaster (created_by) steuert am Pult und liest als Einziger
- * Lösungen und Geheimnisse (Hinweise, Artwork) - der Fernseher läuft mit demselben Konto. Die
+ * Lösungen und Geheimnisse (Hinweise, Karten) - der Fernseher läuft mit demselben Konto. Die
  * Teilnehmer antworten bzw. buzzern am eigenen Handy. Fehlt eine Migration, schaltet sich alles
  * beim ersten Fehler ab (`available`).
  */
@@ -122,6 +133,8 @@ export class YearQuizService {
   private readonly cardData = inject(CardDataService);
   private readonly mtg = inject(MtgService);
   private readonly tournaments = inject(TournamentService);
+  private readonly collection = inject(CollectionService);
+  private readonly i18n = inject(I18nService);
 
   readonly available = signal(true);
   readonly view = signal(false);
@@ -208,15 +221,59 @@ export class YearQuizService {
     );
   });
 
-  readonly ranking = computed(() => quizRanking(this.scores()));
+  /** Sieger der Schätzfrage (Gleichstand an der Spitze), sonst null. */
+  readonly tieWinner = computed(() => {
+    const q = this.quiz();
+    return q ? estimateWinner(q.questions, this.answers(), q.revealed) : null;
+  });
+
+  readonly ranking = computed(() => quizRanking(this.scores(), this.tieWinner()));
+
+  /** Punktgleiche auf Platz 1 nach der letzten Frage - die dürfen die Schätzfrage beantworten. */
+  readonly tiedLeaders = computed(() => {
+    const top = this.ranking().filter((r) => r.place === 1);
+    return top.length > 1 ? top.map((r) => r.name) : [];
+  });
+
+  /** Endergebnis mit Gleichstand an der Spitze und noch keine Schätzfrage gestellt. */
+  readonly canTiebreak = computed(() => {
+    const q = this.quiz();
+    return (
+      !!q &&
+      q.status === 'standings' &&
+      q.currentIndex >= q.questions.length &&
+      this.tiedLeaders().length > 1 &&
+      !q.questions.some((x) => x.mode === 'estimate')
+    );
+  });
+
+  /** Tipps der Schätzfrage, die gerade offen ist; Abstand und Sieger erst nach dem Auflösen. */
+  readonly estimateRows = computed(() => {
+    const quiz = this.quiz();
+    const q = quiz?.questions[quiz.currentIndex];
+    if (!quiz || q?.mode !== 'estimate') return [];
+    const truth = quiz.revealed[quiz.currentIndex] ?? null;
+    const winner = truth === null ? null : this.tieWinner();
+    return (q.players ?? []).map((name) => {
+      const a = this.answers().find(
+        (x) => x.participant === name && x.questionIndex === quiz.currentIndex,
+      );
+      const guess = a?.choice ?? null;
+      return {
+        name,
+        guess,
+        diff: truth !== null && guess !== null ? Math.abs(guess - truth) : null,
+        winner: name === winner,
+      };
+    });
+  });
 
   /** Ich habe das Quiz gewonnen (bei Gleichstand alle Ersten) - erst nach der letzten Frage. */
   readonly iAmWinner = computed(() => {
     const q = this.quiz();
     const me = this.me();
-    const top = this.ranking()[0];
-    if (!q || !me || !top || !['pods', 'ceremony'].includes(q.status)) return false;
-    return (this.scores().get(me.name) ?? -1) === top.points;
+    if (!q || !me || !['pods', 'ceremony'].includes(q.status)) return false;
+    return this.ranking().some((r) => r.place === 1 && r.name === me.name);
   });
 
   /** Festgelegte Pods, sonst der Vorschlag aus der Rangliste (Schlangenmuster). */
@@ -674,8 +731,8 @@ export class YearQuizService {
   /**
    * Bilder einmal beim Anlegen auflösen und mitspeichern, damit nicht jedes Gerät sie nachschlägt:
    * bei Decks das im Deck eingestellte Commander-Artwork (deck_cards.image_url), sonst das
-   * Kartenbild zum Namen (Nacht-Cache, Rest Scryfall). Artwork-Rätsel bekommen den Bildausschnitt
-   * ohne Kartennamen (Scryfalls art_crop; eigene Bilder schneidet der Fernseher selbst zu).
+   * Kartenbild zum Namen (Nacht-Cache, Rest Scryfall). Das Karten-Rätsel bekommt die ganze Karte
+   * (gezeigt beim Auflösen, den Bildausschnitt fürs Aufdecken macht der Fernseher daraus).
    */
   private async withImages(drafts: readonly QuizQuestionDraft[]): Promise<QuizQuestionDraft[]> {
     const targets: { card?: string; deckId?: string }[] = [];
@@ -726,8 +783,83 @@ export class YearQuizService {
       options: d.options.map((o: QuizOption) =>
         o.card || o.deckId ? { ...o, image: imageOf(o) } : o,
       ),
-      secret: d.secret ? { ...d.secret, image: artCrop(imageOf(d.secret)) } : undefined,
+      secret: d.secret ? { ...d.secret, image: imageOf(d.secret) } : undefined,
     }));
+  }
+
+  /**
+   * Karten-Rätsel (Wunsch des Users, 07.12.2026): bekannte Karten aus den Decks, die die
+   * Mitspieler im Jahr gespielt haben (pickQuizCards()), Teile aus dem Nacht-Cache scryfall_cards.
+   * Karten, die der Cache nicht kennt, fallen weg - dafür werden ein paar mehr gezogen.
+   */
+  async cardQuestions(
+    history: readonly Match[],
+    year: number,
+    players: readonly string[],
+    count: number,
+  ): Promise<QuizQuestionDraft[]> {
+    if (count <= 0) return [];
+    const owners = quizDeckOwners(history, year, players);
+    const cards: QuizDeckCard[] = [];
+    // Seitenweise: PostgREST liefert höchstens 1000 Zeilen je Anfrage
+    for (const ids of chunk([...owners.keys()], 20)) {
+      for (let from = 0; ; from += 1000) {
+        const { data, error } = await supabase
+          .from('deck_cards')
+          .select('deck_id, card_name, type_line, is_maybeboard, is_token')
+          .in('deck_id', ids)
+          .order('id')
+          .range(from, from + 999);
+        if (error) {
+          console.error('Konnte Deckkarten fürs Karten-Rätsel nicht laden:', error);
+          return [];
+        }
+        const rows = (data ?? []) as {
+          deck_id: string;
+          card_name: string;
+          type_line: string | null;
+          is_maybeboard: boolean | null;
+          is_token: boolean | null;
+        }[];
+        for (const row of rows) {
+          if (row.is_maybeboard || row.is_token) continue;
+          cards.push({ deckId: row.deck_id, card: row.card_name, typeLine: row.type_line });
+        }
+        if (rows.length < 1000) break;
+      }
+    }
+    const names = pickQuizCards(cards, owners, count + 5);
+    if (names.length === 0) return [];
+    // Über den indizierten Vorderseiten-Schlüssel wie CardDataService; `name` hat keinen Index
+    const keyOf = (name: string) => normalizeCardName(name.split(' // ')[0].trim());
+    const { data, error } = await supabase
+      .from('scryfall_cards')
+      .select('front_name_normalized, mana_cost, type_line, oracle_text, power, toughness')
+      .in('front_name_normalized', [...new Set(names.map(keyOf))]);
+    if (error) {
+      console.error('Konnte Kartendaten fürs Karten-Rätsel nicht laden:', error);
+      return [];
+    }
+    const byKey = new Map(
+      ((data ?? []) as Record<string, string | null>[]).map((row) => [
+        row['front_name_normalized'],
+        row,
+      ]),
+    );
+    const found: QuizCardData[] = [];
+    for (const name of names) {
+      const row = byKey.get(keyOf(name));
+      if (!row || found.length >= count) continue;
+      found.push({
+        name,
+        manaCost: row['mana_cost'],
+        typeLine: row['type_line'],
+        oracleText: row['oracle_text'],
+        power: row['power'],
+        toughness: row['toughness'],
+      });
+    }
+    return cardRounds(found);
   }
 
   // --- Quizmaster: Ablauf ---
@@ -779,16 +911,28 @@ export class YearQuizService {
     const uid = this.auth.currentUser()?.id;
     const name = this.mtg.myPlayerName();
     if (!quiz || !uid || !this.isHost() || !name || this.hostName() === name) return true;
+    if (this.hostEntryPending) return true;
+    this.hostEntryPending = true;
+    try {
+      return await this.writeHostEntry(quiz.id, uid, name);
+    } finally {
+      this.hostEntryPending = false;
+    }
+  }
+
+  private hostEntryPending = false;
+
+  private async writeHostEntry(quizId: string, uid: string, name: string): Promise<boolean> {
     // Hatte der Quizmaster selbst einen Namen beansprucht, wird der frei
     const { error: freeError } = await supabase
       .from('year_quiz_participants')
       .update({ user_id: null })
-      .eq('quiz_id', quiz.id)
+      .eq('quiz_id', quizId)
       .eq('user_id', uid);
     if (this.fail(freeError)) return false;
     const { error } = await supabase
       .from('year_quiz_participants')
-      .upsert({ quiz_id: quiz.id, name, user_id: uid }, { onConflict: 'quiz_id,name' });
+      .upsert({ quiz_id: quizId, name, user_id: uid }, { onConflict: 'quiz_id,name' });
     if (this.fail(error)) return false;
     this.hostName.set(name);
     this.participants.update((list) => list.filter((p) => p.name !== name));
@@ -806,7 +950,8 @@ export class YearQuizService {
     const i = quiz.currentIndex;
     const q = quiz.questions[i];
     if (quiz.revealed[i] === null || quiz.revealed[i] === undefined) {
-      const revealed = this.revealedWith(i, q?.mode ? 0 : (this.solutions()[i] ?? null));
+      const buzzer = q?.mode === 'whoami' || q?.mode === 'artwork';
+      const revealed = this.revealedWith(i, buzzer ? 0 : (this.solutions()[i] ?? null));
       const patch: Record<string, unknown> = { revealed };
       if (quiz.round && !quiz.round.pausedAt) patch['round'] = pauseRound(quiz.round, Date.now());
       return this.update(patch);
@@ -815,6 +960,73 @@ export class YearQuizService {
       return this.update({ status: 'standings', current_index: i + 1, stage: 0, round: null });
     }
     return this.update({ current_index: i + 1, stage: 0, round: null });
+  }
+
+  /**
+   * Gleichstand an der Spitze: Schätzfrage anhängen (Wunsch des Users, 07.12.2026). Gefragt
+   * wird nach dem Wert der Sammlung des Quizmasters - gerechnet hier auf seinem Gerät, mit dem
+   * Cardmarket-Durchschnitt der letzten 7 Tage, in ganzen Euro. Die Lösung steht wie bei jeder
+   * Frage in year_quiz_solutions, die nur der Quizmaster liest.
+   */
+  async startTiebreak(): Promise<void> {
+    const quiz = this.quiz();
+    const players = this.tiedLeaders();
+    if (!quiz || !this.canTiebreak()) return;
+    this.error.set(null);
+    const value = await this.collectionValue();
+    if (value === null) {
+      this.error.set(this.i18n.t('quiz.estimate.noCollection'));
+      return;
+    }
+    const index = quiz.questions.length;
+    const question: QuizQuestion = {
+      key: 'quiz.estimate.question',
+      vars: { name: this.hostName() ?? '' },
+      mode: 'estimate',
+      players,
+      options: [],
+    };
+    const solutions = [...quiz.questions.map((_, i) => this.solutions()[i] ?? 0), value];
+    const secrets = [...quiz.questions.map((_, i) => this.secrets()[i] ?? null), null];
+    const { error } = await supabase
+      .from('year_quiz_solutions')
+      .update({ solutions, secrets })
+      .eq('quiz_id', quiz.id);
+    if (this.fail(error)) return;
+    this.solutions.set(solutions);
+    this.secrets.set(secrets);
+    await this.update({
+      questions: [...quiz.questions, question],
+      revealed: [...quiz.questions.map((_, i) => quiz.revealed[i] ?? null), null],
+      status: 'question',
+      current_index: index,
+      stage: 0,
+      round: null,
+    });
+  }
+
+  /** Betrag der Schätzfrage (ganze Euro) für die Anzeige. */
+  euro(value: number | null | undefined): string {
+    if (value === null || value === undefined) return '—';
+    return value.toLocaleString(this.i18n.lang() === 'de' ? 'de-DE' : 'en-US', {
+      style: 'currency',
+      currency: 'EUR',
+      maximumFractionDigits: 0,
+    });
+  }
+
+  /** Wert der eigenen Sammlung in ganzen Euro (Ø 7 Tage), null = keine Sammlung. */
+  private async collectionValue(): Promise<number | null> {
+    await this.collection.ensureLoaded();
+    const entries = this.collection.entries();
+    if (!entries?.length) return null;
+    const prints = await this.collection.storedPrintInfo(entries.map((e) => e.scryfallId));
+    let sum = 0;
+    for (const e of entries) {
+      const { price } = entryPrice(prints.get(e.scryfallId), e.foil, e.condition, 'avg7');
+      sum += (price ?? 0) * e.quantity;
+    }
+    return Math.round(sum);
   }
 
   /** Vom Zwischenstand in die nächste Runde, nach dem Endergebnis zu den Pods. */
@@ -861,12 +1073,19 @@ export class YearQuizService {
     return this.update({ stage, round: quiz.round ?? { startedAt: Date.now() } });
   }
 
-  /** Artwork-Rätsel: Pixelung starten, Buzzer frei. */
+  /** Karten-Rätsel: Punkte nach den beim Buzz aufgedeckten Teilen (die Uhr steht seit dem Buzz). */
+  private cardPointsNow(): number {
+    const quiz = this.quiz()!;
+    const total = cardSteps(this.secrets()[quiz.currentIndex]?.face).length;
+    return cardPoints(cardStep(quiz.round, Date.now(), total), total);
+  }
+
+  /** Karten-Rätsel: Aufdecken starten, Buzzer frei. */
   startArtwork(): Promise<void> {
     return this.update({ round: { startedAt: Date.now(), pausedAt: null, pausedMs: 0 } });
   }
 
-  /** Ein Buzz ist eingegangen: Pixelung anhalten (nur das Pult ruft das). */
+  /** Ein Buzz ist eingegangen: Aufdecken anhalten (nur das Pult ruft das). */
   pauseForBuzz(): Promise<void> {
     const quiz = this.quiz();
     if (!quiz?.round || quiz.round.pausedAt) return Promise.resolve();
@@ -874,8 +1093,9 @@ export class YearQuizService {
   }
 
   /**
-   * Urteil über den Buzz, der gerade dran ist. Richtig: Punkte (Hinweise bzw. Pixelstufe beim
-   * Buzz) und auflösen. Falsch: der Spieler ist in dieser Frage raus, die Pixelung läuft weiter.
+   * Urteil über den Buzz, der gerade dran ist. Richtig: Punkte (Hinweise bzw. aufgedeckte
+   * Kartenteile beim Buzz) und auflösen. Falsch: der Spieler ist in dieser Frage raus, das
+   * Aufdecken läuft weiter.
    */
   async judge(ok: boolean): Promise<void> {
     const quiz = this.quiz();
@@ -886,7 +1106,7 @@ export class YearQuizService {
       ? null
       : q?.mode === 'whoami'
         ? whoamiPoints(quiz.stage)
-        : artworkPoints(artworkStep(quiz.round, Date.now()));
+        : this.cardPointsNow();
     this.buzzes.update((list) => list.map((b) => (b === buzz ? { ...b, verdict: ok, points } : b)));
     const { error } = await supabase
       .from('year_quiz_buzzes')

@@ -30,7 +30,6 @@ import {
 import {
   AWARD_VOTE_PRESETS,
   QuizAward,
-  generateArtworkRounds,
   generateWhoAmI,
   isBlockEnd,
   orderBlocks,
@@ -56,7 +55,7 @@ interface DraftRow {
  * Quizmaster ist. Der Fernseher ist eine eigene Komponente (year-quiz-screen/), die Abstimmung der
  * Awards ebenfalls (year-quiz-awards/, Reiter "Awards", jederzeit erreichbar).
  * Ablauf: Spieler wählen → Fragen → Lobby → Multiple Choice → Zwischenstand → Wer bin ich →
- * Zwischenstand → Artwork → Endergebnis → Pods → Turnier (3 Runden) → Siegerehrung.
+ * Zwischenstand → Karten-Rätsel → Endergebnis → Pods → Turnier (3 Runden) → Siegerehrung.
  */
 @Component({
   selector: 'app-year-quiz-view',
@@ -105,6 +104,9 @@ export class YearQuizView {
   readonly countOptions = [10, 15, 20, 25, 30];
   readonly whoamiCount = signal(4);
   readonly artworkCount = signal(5);
+  /** Laufende Auswahl der Karten fürs Karten-Rätsel (Deckkarten laden), danach erst Fragen setzen. */
+  readonly loadingCards = signal(false);
+  private generation = 0;
   readonly roundCountOptions = [0, 2, 3, 4, 5, 6, 8];
   readonly votePresets = AWARD_VOTE_PRESETS;
   readonly chosenPresets = signal<ReadonlySet<string>>(new Set(AWARD_VOTE_PRESETS));
@@ -147,7 +149,7 @@ export class YearQuizView {
       }
     });
     effect(() => {
-      // Pult: geht ein Buzz ein, hält die Pixelung an (der Fernseher rechnet mit derselben Uhr)
+      // Pult: geht ein Buzz ein, hält das Aufdecken an (der Fernseher rechnet mit derselben Uhr)
       const quiz = this.quizService.quiz();
       const pending = this.quizService.pendingBuzz();
       if (this.quizService.isHost() && pending && quiz?.round && !quiz.round.pausedAt) {
@@ -155,11 +157,12 @@ export class YearQuizView {
       }
     });
     effect(() => {
-      // Quizmaster ab dem Start bei Awards und Pods mit seinem Spielernamen (auch bei Quizzen,
-      // die schon liefen, als er noch selbst mitgespielt hat)
+      // Quizmaster schon in der Lobby mit seinem Spielernamen eintragen: Er steht dann nicht als
+      // Mitspieler in der Liste und ist bei Awards und Pods dabei (Rückmeldung des Users,
+      // 07.12.2026 - vorher erst beim Start, in der Lobby stand er noch als Teilnehmer)
       const quiz = this.quizService.quiz();
       const name = this.mtg.myPlayerName();
-      if (this.quizService.isHost() && quiz && quiz.status !== 'lobby' && name)
+      if (this.quizService.isHost() && quiz && name)
         if (this.quizService.hostName() !== name)
           untracked(() => void this.quizService.ensureHostEntry());
     });
@@ -223,11 +226,12 @@ export class YearQuizView {
       ];
       this.deckColors = await this.decks.getColorIdentities(ids);
     });
-    this.regenerate();
+    void this.regenerate();
     this.setupStep.set('questions');
   }
 
-  regenerate(): void {
+  async regenerate(): Promise<void> {
+    const run = ++this.generation;
     const year = this.year();
     const history = this.mtg.history();
     const players = this.groupPlayers().filter((n) => this.selectedPlayers().has(n));
@@ -242,8 +246,13 @@ export class YearQuizView {
         this.deckColors,
       ),
       ...generateWhoAmI(history, year, players, this.whoamiCount(), Math.random, this.deckColors),
-      ...generateArtworkRounds(history, year, players, this.artworkCount()),
     ];
+    this.loadingCards.set(true);
+    const cards = await this.quizService
+      .cardQuestions(history, year, players, this.artworkCount())
+      .finally(() => this.loadingCards.set(false));
+    if (run !== this.generation) return;
+    generated.push(...cards);
     const custom = this.rows().filter((r) => r.question.kind === 'custom');
     this.rows.set([...generated.map((question) => ({ question, include: true })), ...custom]);
     this.statAwardList.set(statAwards(history, year, players));
@@ -431,6 +440,27 @@ export class YearQuizView {
     );
   });
 
+  /** Schätzfrage: ich gehöre zu den Punktgleichen und es ist noch nicht aufgelöst. */
+  readonly canEstimate = computed(() => {
+    const quiz = this.quizService.quiz();
+    const me = this.quizService.me();
+    const q = quiz?.questions[quiz.currentIndex];
+    return !!me && q?.mode === 'estimate' && !this.isRevealed() && !!q.players?.includes(me.name);
+  });
+
+  readonly estimateInput = signal('');
+
+  /** Eingabe als ganze Euro, null = keine gültige Zahl. */
+  readonly estimateValue = computed(() => {
+    const value = Math.round(Number(String(this.estimateInput()).replace(',', '.')));
+    return this.estimateInput() !== '' && Number.isFinite(value) && value >= 0 ? value : null;
+  });
+
+  sendEstimate(): void {
+    const value = this.estimateValue();
+    if (value !== null) this.answer(value);
+  }
+
   readonly lastOfBlock = computed(() => {
     const quiz = this.quizService.quiz();
     return !!quiz && isBlockEnd(quiz.questions, quiz.currentIndex);
@@ -588,7 +618,10 @@ export class YearQuizView {
       }
       // Draft nach dem Quiz: ohne Zeitlimit (Wunsch des Users), Runde 1 nach den Pods
       await this.tournaments.removeTimeLimit(id);
-      this.tournaments.setRound1Pods(id, this.quizService.pods());
+      // Der Quizsieger (bei Gleichstand alle Ersten) sitzt in Runde 1 am reinen Tisch seines Pods
+      const ranking = this.quizService.ranking();
+      const leads = ranking.filter((r) => r.place === 1).map((r) => r.name);
+      this.tournaments.setRound1Pods(id, this.quizService.pods(), leads);
       await this.quizService.confirmPods(true);
       await this.quizService.loadTournament();
     });

@@ -718,3 +718,20 @@ section h4 {
     opacity: 0.4;
   }
 }
+
+// Schätzfrage bei Gleichstand
+.estimate-form {
+  display: flex;
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
+
+  input {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+.ranking li.best {
+  background: rgba(80, 200, 120, 0.25);
+  font-weight: 700;
+}

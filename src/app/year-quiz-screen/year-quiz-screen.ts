@@ -1,6 +1,5 @@
 import {
   Component,
-  ElementRef,
   HostListener,
   OnDestroy,
   OnInit,
@@ -9,7 +8,6 @@ import {
   inject,
   signal,
   untracked,
-  viewChild,
 } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { I18nService } from '../i18n.service';
@@ -25,7 +23,8 @@ import {
   questionText,
   sinceText,
 } from '../year-quiz';
-import { ARTWORK_CELLS, QuizAward, artworkStep, voteWinners } from '../year-quiz-rounds';
+import { QuizAward, cardStep, cardSteps, voteWinners } from '../year-quiz-rounds';
+import { YearQuizCard } from '../year-quiz-card/year-quiz-card';
 import { ManaSymbol } from '../ui/mana-symbol/mana-symbol';
 import { Icon } from '../ui/icon/icon';
 import { QuizMusic, QuizSound } from '../year-quiz-sound';
@@ -33,14 +32,14 @@ import { QuizMusic, QuizSound } from '../year-quiz-sound';
 /**
  * Fernseher des Jahresquiz (Wunsch des Users, 04.12.2026): eigenes Fenster (`?quizscreen`), das
  * der Quizmaster vom Pult aus öffnet und auf den Fernseher zieht. Läuft mit dem Konto des
- * Quizmasters und kennt deshalb Hinweise und Artwork, zeigt aber nur, was gerade dran ist.
+ * Quizmasters und kennt deshalb Hinweise und Karten, zeigt aber nur, was gerade dran ist.
  * Gesteuert wird ausschließlich am Pult (year-quiz-view/) - hier gibt es keinen Knopf außer
  * "Vollbild & Ton" (Browser spielen Töne erst nach einem Klick im Fenster) und dem Lautsprecher.
  * Musik und Töne erzeugt year-quiz-sound.ts.
  */
 @Component({
   selector: 'app-year-quiz-screen',
-  imports: [DecimalPipe, ManaSymbol, Icon],
+  imports: [DecimalPipe, ManaSymbol, Icon, YearQuizCard],
   templateUrl: './year-quiz-screen.html',
   styleUrl: './year-quiz-screen.scss',
 })
@@ -51,15 +50,11 @@ export class YearQuizScreen implements OnInit, OnDestroy {
 
   readonly letters = ['A', 'B', 'C', 'D'];
   readonly started = signal(false);
-  private readonly canvas = viewChild<ElementRef<HTMLCanvasElement>>('pixel');
   private readonly audio = new QuizSound();
   readonly muted = signal(this.audio.muted);
   private timer: ReturnType<typeof setInterval> | null = null;
-  /** Uhr für die Pixelung, tickt nur während eine Artwork-Frage läuft. */
+  /** Uhr fürs Aufdecken, tickt nur während eine Karten-Frage läuft. */
   readonly now = signal(Date.now());
-  private image: HTMLImageElement | null = null;
-  private imageUrl: string | null = null;
-  private drawnKey = '';
 
   readonly quiz = this.quizService.quiz;
   readonly current = this.quizService.current;
@@ -105,7 +100,9 @@ export class YearQuizScreen implements OnInit, OnDestroy {
     () => this.quizService.currentBuzzes().find((b) => b.verdict === true) ?? null,
   );
 
-  readonly step = computed(() => artworkStep(this.quiz()?.round, this.now()));
+  /** Karten-Rätsel: Zahl der Schritte und wie viele aufgedeckt sind. */
+  readonly cardTotal = computed(() => cardSteps(this.secret()?.face).length);
+  readonly step = computed(() => cardStep(this.quiz()?.round, this.now(), this.cardTotal()));
 
   readonly blockPosition = computed(() => {
     const quiz = this.quiz();
@@ -151,22 +148,15 @@ export class YearQuizScreen implements OnInit, OnDestroy {
 
   constructor() {
     effect(() => {
-      // Pixelung: Bild laden, Uhr nur laufen lassen, solange die Artwork-Frage offen ist
+      // Uhr nur laufen lassen, solange die Karten-Frage offen ist
       const q = this.current();
       const quiz = this.quiz();
-      const url = q?.mode === 'artwork' ? (this.secret()?.image ?? null) : null;
-      untracked(() => this.loadImage(url));
-      const running = !!quiz?.round && !quiz.round.pausedAt && !this.revealed() && !!url;
+      const running =
+        q?.mode === 'artwork' && !!quiz?.round && !quiz.round.pausedAt && !this.revealed();
       untracked(() => this.setTicking(running));
     });
-    effect(() => {
-      this.step();
-      this.revealed();
-      this.canvas();
-      untracked(() => this.draw());
-    });
-    // Musik je Lage: Lobby/Pods fröhlich, MC tickende Uhr, Wer bin ich geheimnisvoll, Artwork
-    // Spannung, die mit jeder Pixelstufe steigt. Beim Buzz leise, nach dem Auflösen still.
+    // Musik je Lage: Lobby/Pods fröhlich, MC tickende Uhr, Wer bin ich geheimnisvoll, Karten-
+    // Rätsel Spannung, die mit jedem aufgedeckten Teil steigt. Beim Buzz leise, nach dem Auflösen still.
     effect(() => {
       const quiz = this.quiz();
       const q = this.current();
@@ -175,11 +165,11 @@ export class YearQuizScreen implements OnInit, OnDestroy {
       let intensity = 0;
       if (quiz?.status === 'lobby' || quiz?.status === 'pods') music = 'lobby';
       else if (quiz?.status === 'question' && q && !this.revealed() && !this.winnerBuzz()) {
-        if (!q.mode) music = 'think';
+        if (!q.mode || q.mode === 'estimate') music = 'think';
         else if (q.mode === 'whoami') music = 'mystery';
         else if (quiz.round) {
           music = 'artwork';
-          intensity = this.step() / Math.max(1, ARTWORK_CELLS.length - 1);
+          intensity = Math.max(0, this.step() - 1) / Math.max(1, this.cardTotal() - 1);
         }
       }
       untracked(() => {
@@ -209,14 +199,16 @@ export class YearQuizScreen implements OnInit, OnDestroy {
     effect(() => {
       const quiz = this.quiz();
       const q = this.current();
-      const key = quiz && !q?.mode && this.revealed() ? `${quiz.id}|${quiz.currentIndex}` : '';
+      const plain = !q?.mode || q.mode === 'estimate';
+      const key = quiz && plain && this.revealed() ? `${quiz.id}|${quiz.currentIndex}` : '';
       if (key && key !== lastRevealed) untracked(() => this.audio.sting('reveal'));
       lastRevealed = key;
     });
     effect(() => {
       const quiz = this.quiz();
-      const stage =
-        quiz?.status === 'question' && this.current()?.mode === 'whoami' ? quiz.stage : -1;
+      // Neuer Hinweis bzw. neu aufgedeckter Kartenteil
+      const mode = quiz?.status === 'question' ? this.current()?.mode : undefined;
+      const stage = mode === 'whoami' ? quiz!.stage : mode === 'artwork' ? this.step() : -1;
       if (stage > 0 && stage > lastStage && lastStage >= 0) {
         untracked(() => this.audio.sting('hint'));
       }
@@ -273,67 +265,6 @@ export class YearQuizScreen implements OnInit, OnDestroy {
       this.timer = null;
       this.now.set(Date.now());
     }
-  }
-
-  private loadImage(url: string | null): void {
-    if (url === this.imageUrl) return;
-    this.imageUrl = url;
-    this.image = null;
-    this.drawnKey = '';
-    if (!url) return;
-    const img = new Image();
-    img.onload = () => {
-      if (this.imageUrl !== url) return;
-      this.image = img;
-      this.drawnKey = '';
-      this.draw();
-    };
-    img.src = url;
-  }
-
-  /**
-   * Artwork verpixelt zeichnen: klein auf eine Hilfsfläche, dann ohne Glättung groß. Kein
-   * getImageData - das fremde Bild darf das Canvas "vergiften", es wird nie ausgelesen.
-   * Scryfalls art_crop ist schon der Bildausschnitt, andere Bilder (eigene Deck-Bilder) sind ganze
-   * Karten: dann nur die Bildfläche, sonst stünde der Kartenname mit drauf.
-   */
-  private draw(): void {
-    const el = this.canvas()?.nativeElement;
-    const img = this.image;
-    if (!el || !img) return;
-    const sharp = this.revealed() || this.step() >= ARTWORK_CELLS.length;
-    const key = `${this.imageUrl}|${sharp ? 'sharp' : this.step()}`;
-    if (key === this.drawnKey) return;
-    this.drawnKey = key;
-    const crop = this.imageUrl?.includes('/art_crop/')
-      ? { x: 0, y: 0, w: img.naturalWidth, h: img.naturalHeight }
-      : {
-          x: img.naturalWidth * 0.08,
-          y: img.naturalHeight * 0.11,
-          w: img.naturalWidth * 0.84,
-          h: img.naturalHeight * 0.45,
-        };
-    const width = 1200;
-    const height = Math.round((width * crop.h) / crop.w);
-    el.width = width;
-    el.height = height;
-    const ctx = el.getContext('2d');
-    if (!ctx) return;
-    if (sharp) {
-      ctx.imageSmoothingEnabled = true;
-      ctx.drawImage(img, crop.x, crop.y, crop.w, crop.h, 0, 0, width, height);
-      return;
-    }
-    const cells = ARTWORK_CELLS[this.step()];
-    const rows = Math.max(1, Math.round((cells * height) / width));
-    const small = document.createElement('canvas');
-    small.width = cells;
-    small.height = rows;
-    const sctx = small.getContext('2d');
-    if (!sctx) return;
-    sctx.drawImage(img, crop.x, crop.y, crop.w, crop.h, 0, 0, cells, rows);
-    ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(small, 0, 0, cells, rows, 0, 0, width, height);
   }
 
   toggleMute(): void {

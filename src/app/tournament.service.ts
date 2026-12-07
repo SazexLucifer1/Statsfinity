@@ -10,6 +10,7 @@ import { DialogService } from './dialog.service';
 import { I18nService } from './i18n.service';
 import { chunk } from './array-utils';
 import { TournamentRealtime } from './tournament-realtime';
+import { meetingCounts, podTables, spreadTables } from './year-quiz-rounds';
 import {
   ParticipantStatus,
   RoundCountMode,
@@ -826,7 +827,8 @@ export class TournamentService {
       nextRoundNumber === 1
         ? (this.generatePodPairings(tournamentId, joined, tournament.tableSize) ??
           this.generateRound1Pairings(joined, tournament.tableSize))
-        : this.generateSwissPairings(joined, tournament.tableSize);
+        : (this.generateSpreadPairings(tournamentId, joined, tournament.tableSize) ??
+          this.generateSwissPairings(joined, tournament.tableSize));
 
     const deadlineAt = new Date(Date.now() + tournament.roundLengthMinutes * 60_000).toISOString();
 
@@ -1078,16 +1080,21 @@ export class TournamentService {
   /**
    * Vorgegebene Draft-Pods für Runde 1 (Jahresquiz: der Quizsieger teilt ein, der Quizmaster
    * bestätigt). Gemerkt auf dem Gerät des Quizmasters, der das Turnier anlegt und startet.
+   * `leads` (Quizsieger) sitzen am reinen Tisch ihres Pods, siehe podTables().
    */
-  setRound1Pods(tournamentId: string, pods: string[][]): void {
+  setRound1Pods(tournamentId: string, pods: string[][], leads: string[] = []): void {
     try {
       localStorage.setItem(`statsfinity.round1Pods.${tournamentId}`, JSON.stringify(pods));
+      localStorage.setItem(`statsfinity.round1Leads.${tournamentId}`, JSON.stringify(leads));
     } catch {
       // ohne Speicher eben zufällig
     }
   }
 
-  /** Runde 1 nach den Pods: je Pod eigene Tische; wer in keinem Pod steht, kommt dazu. */
+  /**
+   * Runde 1 nach den Pods: volle Tische je Pod, der Rest gemischt, der Quizsieger am reinen Tisch
+   * seines Pods (podTables()); wer in keinem Pod steht, kommt dazu.
+   */
   private generatePodPairings(
     tournamentId: string,
     joined: TournamentParticipant[],
@@ -1114,8 +1121,43 @@ export class TournamentService {
     const filled = groups.filter((g) => g.length > 0);
     // Ein Pod mit nur einer Person hätte keinen Gegner - dann normal auslosen.
     if (filled.some((g) => g.length < 2)) return null;
-    return filled
-      .flatMap((g) => this.generateRound1Pairings(g, tableSize));
+    let leads: string[] = [];
+    try {
+      leads = JSON.parse(localStorage.getItem(`statsfinity.round1Leads.${tournamentId}`) ?? '[]') ?? [];
+    } catch {
+      // ohne Quizsieger eben ohne Vorgabe
+    }
+    return podTables(filled, tableSize, (p) => leads.includes(p.playerName)).map((t) => ({
+      playerIds: t.map((p) => p.playerId),
+    }));
+  }
+
+  /**
+   * Jahresturnier (Runde 1 nach Pods) ab Runde 2: nicht nach Punkten, sondern so, dass sich
+   * möglichst wenige wiedersehen (Wunsch des Users, 07.12.2026), siehe spreadTables().
+   * null = kein Jahresturnier, dann wie gewohnt Swiss.
+   */
+  private generateSpreadPairings(
+    tournamentId: string,
+    joined: TournamentParticipant[],
+    tableSize: TableSize,
+  ): Pairing[] | null {
+    try {
+      if (!localStorage.getItem(`statsfinity.round1Pods.${tournamentId}`)) return null;
+    } catch {
+      return null;
+    }
+    const counts = meetingCounts(
+      this.matches()
+        .filter((m) => !m.isBye)
+        .map((m) => m.participants.map((p) => p.playerId)),
+    );
+    const tables = spreadTables(
+      joined.map((p) => p.playerId),
+      tableSize,
+      counts,
+    ).map((playerIds) => ({ playerIds }));
+    return this.ensureByeFairness(tables);
   }
 
   private generateRound1Pairings(joined: TournamentParticipant[], tableSize: TableSize): Pairing[] {

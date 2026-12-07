@@ -12,6 +12,7 @@ import {
   QUIZ_MIN_PLAYER_GAMES,
   QUIZ_MIN_RECORDED,
   QuizHint,
+  QuizCardFace,
   QuizMode,
   QuizQuestion,
   QuizQuestionDraft,
@@ -27,7 +28,7 @@ import {
 
 /**
  * Jahresquiz als Spielshow (Wunsch des Users, 04.12.2026): die Buzzer-Runden "Wer bin ich" und
- * Artwork-Rätsel, die Jahres-Awards, Punkte und Pixelung. Reine Funktionen - Zustand und
+ * Karten-Rätsel, die Jahres-Awards, Punkte und Aufdecken. Reine Funktionen - Zustand und
  * Datenbank in year-quiz.service.ts, die Fernseher-Ansicht in year-quiz-screen/.
  */
 
@@ -49,13 +50,39 @@ export function isBlockEnd(
   );
 }
 
-/** Fragen in Show-Reihenfolge: erst Multiple Choice, dann "Wer bin ich", dann Artwork. */
+/** Fragen in Show-Reihenfolge: erst Multiple Choice, dann "Wer bin ich", dann Karten-Rätsel. */
 export function orderBlocks<T extends Pick<QuizQuestion, 'mode'>>(questions: readonly T[]): T[] {
-  const rank: Record<QuizBlock, number> = { mc: 0, whoami: 1, artwork: 2 };
+  const rank: Record<QuizBlock, number> = { mc: 0, whoami: 1, artwork: 2, estimate: 3 };
   return questions
     .map((q, i) => ({ q, i }))
     .sort((a, b) => rank[blockOf(a.q)] - rank[blockOf(b.q)] || a.i - b.i)
     .map((x) => x.q);
+}
+
+// --- Schätzfrage bei Gleichstand ---
+
+/**
+ * Sieger der zuletzt aufgelösten Schätzfrage: wer am nächsten am Wert liegt (nur die
+ * zugelassenen Spieler). Liegen zwei gleich nah, bleibt es unentschieden (null).
+ */
+export function estimateWinner(
+  questions: readonly Pick<QuizQuestion, 'mode' | 'players'>[],
+  answers: readonly { participant: string; questionIndex: number; choice: number }[],
+  revealed: readonly (number | null)[],
+): string | null {
+  for (let i = questions.length - 1; i >= 0; i--) {
+    const q = questions[i];
+    if (q.mode !== 'estimate') continue;
+    const truth = revealed[i];
+    if (truth === null || truth === undefined) return null;
+    const players = new Set(q.players ?? []);
+    const guesses = answers.filter((a) => a.questionIndex === i && players.has(a.participant));
+    if (!guesses.length) return null;
+    const best = Math.min(...guesses.map((g) => Math.abs(g.choice - truth)));
+    const closest = guesses.filter((g) => Math.abs(g.choice - truth) === best);
+    return closest.length === 1 ? closest[0].participant : null;
+  }
+  return null;
 }
 
 // --- Punkte ---
@@ -65,20 +92,114 @@ export function whoamiPoints(hintsShown: number): number {
   return Math.max(1, 4 - Math.max(1, hintsShown));
 }
 
-/** Artwork-Rätsel: je früher (gröbere Pixel), desto mehr. */
-export function artworkPoints(step: number): number {
-  if (step < 3) return 3;
-  if (step < 6) return 2;
+/**
+ * Karten-Rätsel: je weniger aufgedeckt, desto mehr - im ersten Drittel der Schritte 3, im zweiten
+ * 2, danach 1.
+ */
+export function cardPoints(shown: number, total: number): number {
+  if (shown <= Math.ceil(total / 3)) return 3;
+  if (shown <= Math.ceil((2 * total) / 3)) return 2;
   return 1;
 }
 
-// --- Pixelung (nur am Fernseher; Pult und Fernseher laufen auf demselben Laptop) ---
+// --- Karten-Rätsel (Wunsch des Users, 07.12.2026, statt des Artwork-Rätsels) ---
+// Am Fernseher steht eine ganze Karte, ihre Teile werden nacheinander aufgedeckt. Pult und
+// Fernseher laufen auf demselben Laptop, die Zeit misst year_quizzes.round.
 
-/** Zellen über die Breite je Stufe; nach der letzten Stufe ist das Bild scharf. */
-export const ARTWORK_CELLS = [4, 6, 8, 11, 15, 20, 28, 40, 56] as const;
-export const ARTWORK_STEP_MS = 5000;
+export const CARD_STEP_MS = 7000;
+/** Höchstens so viele Stellen Regeltext werden aufgedeckt, der Rest erst beim Auflösen. */
+export const CARD_TEXT_STEPS = 3;
 
-/** Zeitmessung der offenen Artwork-Frage (year_quizzes.round), Zeiten in ms nach der Laptop-Uhr. */
+export type CardStepKind = 'types' | 'mana' | 'pt' | 'subtypes' | 'text' | 'art';
+export interface CardStepItem {
+  kind: CardStepKind;
+  /** Bei 'text': welche Stelle. */
+  index?: number;
+}
+
+/**
+ * Reihenfolge des Aufdeckens: Kartentyp, Manakosten, Stärke/Widerstand, erste Textstelle,
+ * Untertypen, weitere Textstellen, zuletzt das Artwork. Ältere Quizze (nur Artwork) haben nur den
+ * letzten Schritt.
+ */
+export function cardSteps(face: QuizCardFace | undefined): CardStepItem[] {
+  if (!face) return [{ kind: 'art' }];
+  const steps: CardStepItem[] = [{ kind: 'types' }];
+  if (face.manaCost) steps.push({ kind: 'mana' });
+  if (face.power != null && face.toughness != null) steps.push({ kind: 'pt' });
+  const texts = Math.min(CARD_TEXT_STEPS, face.text.length);
+  if (texts > 0) steps.push({ kind: 'text', index: 0 });
+  if (face.subtypes) steps.push({ kind: 'subtypes' });
+  for (let i = 1; i < texts; i++) steps.push({ kind: 'text', index: i });
+  steps.push({ kind: 'art' });
+  return steps;
+}
+
+/** Wie viele Schritte aufgedeckt sind: mit dem Start einer, danach alle CARD_STEP_MS einer mehr. */
+export function cardStep(round: QuizRound | null | undefined, now: number, total: number): number {
+  if (!round?.startedAt) return 0;
+  return Math.min(total, 1 + Math.floor(roundElapsed(round, now) / CARD_STEP_MS));
+}
+
+/** Kartendaten, aus denen cardFace() die Rätsel-Teile macht (Nacht-Cache scryfall_cards). */
+export interface QuizCardData {
+  name: string;
+  manaCost?: string | null;
+  typeLine?: string | null;
+  oracleText?: string | null;
+  power?: string | null;
+  toughness?: string | null;
+}
+
+const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/**
+ * Teile der Vorderseite: Typen und Untertypen getrennt, Regeltext ohne Erinnerungstext in Stellen
+ * (Absätze, ein langer einzelner Absatz in Sätze), Kartenname - auch der Kurzname vor dem Komma
+ * ("Thalia") - durch "~" ersetzt, sonst stünde die Lösung im Text.
+ */
+export function cardFace(card: QuizCardData): QuizCardFace {
+  const front = (text: string | null | undefined) => (text ?? '').split(' // ')[0].trim();
+  const name = front(card.name);
+  const [types, subtypes] = front(card.typeLine).split(' — ');
+  const manaCost = front(card.manaCost);
+  const names = [name];
+  const short = name.split(', ')[0];
+  if (short !== name && short.length >= 3) names.push(short);
+  const namePattern = new RegExp(names.map(escapeRegExp).join('|'), 'g');
+  let text = (card.oracleText ?? '')
+    .split(' // ')[0]
+    .replace(/ ?\([^)]*\)/g, '')
+    .replace(namePattern, '~')
+    .split('\n')
+    .map((t) => t.trim())
+    .filter(Boolean);
+  if (text.length === 1 && text[0].length > 120) {
+    text = text[0].split(/(?<=[.!])\s+(?=[A-Z])/);
+  }
+  const colors = ['W', 'U', 'B', 'R', 'G'].filter((c) => manaCost.includes(c)).join('');
+  return {
+    manaCost: manaCost || undefined,
+    types: types?.trim() ?? '',
+    subtypes: subtypes?.trim() || undefined,
+    power: card.power ?? undefined,
+    toughness: card.toughness ?? undefined,
+    text,
+    colors,
+  };
+}
+
+/** Ein Text mit Symbolen ("{T}: Add {G}.") in Text- und Symbolteile für die Anzeige. */
+export function textWithSymbols(text: string): { text?: string; symbol?: string }[] {
+  return text
+    .split(/(\{[^}]+\})/)
+    .filter(Boolean)
+    .map((part) =>
+      part.startsWith('{') && part.endsWith('}') ? { symbol: part.slice(1, -1) } : { text: part },
+    );
+}
+
+/** Zeitmessung der offenen Karten-Frage (year_quizzes.round), Zeiten in ms nach der Laptop-Uhr. */
 export interface QuizRound {
   startedAt: number;
   /** Pausiert, seit jemand gebuzzert hat. */
@@ -91,11 +212,6 @@ export function roundElapsed(round: QuizRound | null | undefined, now: number): 
   if (!round?.startedAt) return 0;
   const end = round.pausedAt ?? now;
   return Math.max(0, end - round.startedAt - (round.pausedMs ?? 0));
-}
-
-/** Pixelstufe 0 … ARTWORK_CELLS.length (= scharf). */
-export function artworkStep(round: QuizRound | null | undefined, now: number): number {
-  return Math.min(ARTWORK_CELLS.length, Math.floor(roundElapsed(round, now) / ARTWORK_STEP_MS));
 }
 
 export function pauseRound(round: QuizRound, now: number): QuizRound {
@@ -246,45 +362,204 @@ export function generateWhoAmI(
 }
 
 /**
- * Artwork-Rätsel: Commander, die die ausgewählten Spieler im Jahr gespielt haben, jeder einmal.
- * Das Bild ist das im Deck eingestellte Artwork (Deck-ID des meistgespielten Decks), aufgelöst
- * beim Anlegen.
+ * Deck → Spieler für das Karten-Rätsel: Decks, die die ausgewählten Spieler im Jahr gespielt
+ * haben (Draft und Cube zählen wie überall im Quiz nicht).
  */
-export function generateArtworkRounds(
+export function quizDeckOwners(
   allMatches: readonly Match[],
   year: number,
   selected: readonly string[],
+): Map<string, string> {
+  const sel = new Set(selected);
+  const out = new Map<string, string>();
+  for (const m of quizMatchesOfYear(allMatches, year).filter(countsForPlayers)) {
+    for (const p of m.players) if (sel.has(p.name) && p.deckId) out.set(p.deckId, p.name);
+  }
+  return out;
+}
+
+/** Eine Karte aus deck_cards. */
+export interface QuizDeckCard {
+  deckId: string;
+  card: string;
+  typeLine?: string | null;
+}
+
+/**
+ * Karten fürs Karten-Rätsel: die in den meisten Decks verschiedener Spieler stecken (Wunsch des
+ * Users: "bekannte Karten, die wir alle öfter spielen"), Commander eingeschlossen, ohne Länder.
+ * Zufällig aus den bekanntesten count × 4 (mindestens 24), damit nicht jedes Jahr Sol Ring kommt.
+ */
+export function pickQuizCards(
+  cards: readonly QuizDeckCard[],
+  owners: ReadonlyMap<string, string>,
   count: number,
   random: () => number = Math.random,
-): QuizQuestionDraft[] {
+): string[] {
   if (count <= 0) return [];
-  const sel = new Set(selected);
-  const decks = new Map<string, Map<string, number>>();
-  const games = new Map<string, number>();
-  for (const m of quizMatchesOfYear(allMatches, year).filter(countsForPlayers)) {
-    for (const p of m.players) {
-      if (!sel.has(p.name) || !p.commander) continue;
-      inc(games, p.commander);
-      if (p.deckId) {
-        const by = decks.get(p.commander) ?? new Map<string, number>();
-        inc(by, p.deckId);
-        decks.set(p.commander, by);
+  const byCard = new Map<string, { players: Set<string>; decks: Set<string> }>();
+  for (const c of cards) {
+    const owner = owners.get(c.deckId);
+    if (!owner || (c.typeLine ?? '').includes('Land')) continue;
+    const entry = byCard.get(c.card) ?? { players: new Set<string>(), decks: new Set<string>() };
+    entry.players.add(owner);
+    entry.decks.add(c.deckId);
+    byCard.set(c.card, entry);
+  }
+  const sorted = [...byCard]
+    .sort(
+      ([a, x], [b, y]) =>
+        y.players.size - x.players.size || y.decks.size - x.decks.size || a.localeCompare(b),
+    )
+    .map(([name]) => name);
+  return shuffle(sorted.slice(0, Math.max(24, count * 4)), random).slice(0, count);
+}
+
+/** Karten-Rätsel als Fragen; die Teile der Karte stehen nur in den Geheimnissen. */
+export function cardRounds(cards: readonly QuizCardData[]): QuizQuestionDraft[] {
+  return cards.map((card) => ({
+    kind: 'card',
+    key: 'quiz.card.question',
+    mode: 'artwork' as const,
+    options: [],
+    correct: 0,
+    secret: { answer: card.name, card: card.name, face: cardFace(card) },
+  }));
+}
+
+// --- Erste Turnierrunde aus den Pods ---
+
+/** Tischgrößen wie beim Auslosen im Turnier: so wenige Tische wie möglich, gleichmäßig gefüllt. */
+export function tableSizesFor(players: number, tableSize: number): number[] {
+  if (players <= 0) return [];
+  const tables = Math.max(1, Math.ceil(players / tableSize));
+  const base = Math.floor(players / tables);
+  return Array.from({ length: tables }, (_, t) => base + (t < players % tables ? 1 : 0));
+}
+
+/** Schlüssel eines Spieler-Paars, unabhängig von der Reihenfolge. */
+export function pairKey(a: string, b: string): string {
+  return a < b ? `${a}::${b}` : `${b}::${a}`;
+}
+
+/** Wie oft jedes Paar schon an einem Tisch saß, aus den Tischen der bisherigen Runden. */
+export function meetingCounts(tables: readonly (readonly string[])[]): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const t of tables) {
+    for (let i = 0; i < t.length; i++) {
+      for (let j = i + 1; j < t.length; j++) {
+        const key = pairKey(t[i], t[j]);
+        counts.set(key, (counts.get(key) ?? 0) + 1);
       }
     }
   }
-  return shuffle([...games.keys()], random)
-    .slice(0, count)
-    .map((commander) => {
-      const deckId = ranked(decks.get(commander) ?? new Map())[0]?.[0];
-      return {
-        kind: 'artwork',
-        key: 'quiz.artwork.question',
-        mode: 'artwork' as const,
-        options: [],
-        correct: 0,
-        secret: { answer: commander, card: commander, deckId },
-      };
-    });
+  return counts;
+}
+
+/** Strafe für eine Tischaufteilung: je Paar am selben Tisch (bisherige Treffen)³. */
+function spreadCost(tables: readonly string[][], counts: Map<string, number>): number {
+  let cost = 0;
+  for (const t of tables) {
+    for (let i = 0; i < t.length; i++) {
+      for (let j = i + 1; j < t.length; j++) cost += (counts.get(pairKey(t[i], t[j])) ?? 0) ** 3;
+    }
+  }
+  return cost;
+}
+
+/**
+ * Tische ab Runde 2 des Jahresturniers (Wunsch des User, 07.12.2026): unabhängig von Sieg und
+ * Niederlage so, dass sich möglichst wenige wiedersehen. Gesucht wird mit vielen zufälligen
+ * Starts und Tauschen zwischen Tischen; die Strafe wächst mit der dritten Potenz der bisherigen
+ * Treffen, damit lieber mehrere Paare ein zweites Mal als ein Paar ein drittes Mal
+ * zusammensitzen. Bei 12 Spielern an Vierertischen erreicht das die Grenze: in Runde 2 an jedem
+ * Tisch genau ein bekanntes Paar, in Runde 3 genau zwei, niemand ein drittes Mal.
+ */
+export function spreadTables(
+  players: readonly string[],
+  tableSize: number,
+  counts: Map<string, number>,
+  random: () => number = Math.random,
+  restarts = 200,
+): string[][] {
+  const sizes = tableSizesFor(players.length, tableSize);
+  let best: string[][] = [];
+  let bestCost = Infinity;
+  for (let r = 0; r < restarts && bestCost > 0; r++) {
+    const pool = [...players];
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    const tables = sizes.map((size) => pool.splice(0, size));
+    let cost = spreadCost(tables, counts);
+    let improved = true;
+    while (improved && cost > 0) {
+      improved = false;
+      for (let a = 0; a < tables.length; a++) {
+        for (let b = a + 1; b < tables.length; b++) {
+          for (let i = 0; i < tables[a].length; i++) {
+            for (let j = 0; j < tables[b].length; j++) {
+              [tables[a][i], tables[b][j]] = [tables[b][j], tables[a][i]];
+              const next = spreadCost(tables, counts);
+              if (next < cost) {
+                cost = next;
+                improved = true;
+              } else {
+                [tables[a][i], tables[b][j]] = [tables[b][j], tables[a][i]];
+              }
+            }
+          }
+        }
+      }
+    }
+    if (cost < bestCost) {
+      bestCost = cost;
+      best = tables.map((t) => [...t]);
+    }
+  }
+  return best;
+}
+
+/**
+ * Tische der ersten Runde aus den Draft-Pods (Wunsch des Users, 07.12.2026): Volle Tische bleiben
+ * innerhalb eines Pods, was übrig bleibt, sitzt gemischt zusammen - bei 2 Pods à 6 also 4 aus
+ * Pod 1, 4 aus Pod 2 und 2 + 2 gemischt. Der Quizsieger (`isLead`) sitzt am reinen Tisch seines
+ * Pods: sein Pod bekommt den ersten Tisch, er selbst steht dort vorn.
+ */
+export function podTables<T>(
+  pods: readonly (readonly T[])[],
+  tableSize: number,
+  isLead: (player: T) => boolean = () => false,
+  random: () => number = Math.random,
+): T[][] {
+  const queues = pods.map((pod) => {
+    const mixed = shuffle([...pod], random);
+    return [...mixed.filter(isLead), ...mixed.filter((p) => !isLead(p))];
+  });
+  const total = queues.reduce((n, q) => n + q.length, 0);
+  const sizes = tableSizesFor(total, tableSize).sort((a, b) => b - a);
+  const tables: T[][] = [];
+  const mixedSizes: number[] = [];
+  for (const size of sizes) {
+    const fitting = queues.filter((q) => q.length >= size);
+    const queue =
+      fitting.find((q) => q.length > 0 && isLead(q[0])) ??
+      fitting.sort((a, b) => b.length - a.length)[0];
+    if (queue) tables.push(queue.splice(0, size));
+    else mixedSizes.push(size);
+  }
+  // Gemischte Tische: reihum aus dem Pod mit den meisten Übrigen
+  for (const size of mixedSizes) {
+    const table: T[] = [];
+    while (table.length < size) {
+      const queue = queues.reduce((a, b) => (b.length > a.length ? b : a));
+      if (queue.length === 0) break;
+      table.push(queue.shift()!);
+    }
+    tables.push(table);
+  }
+  return tables.filter((t) => t.length > 0);
 }
 
 // --- Jahres-Awards ---
