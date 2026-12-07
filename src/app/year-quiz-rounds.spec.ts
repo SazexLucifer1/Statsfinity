@@ -3,6 +3,8 @@ import { Match } from './models';
 import { generateYearQuiz, quizRanking, quizScores, recordedSince, sinceText } from './year-quiz';
 import {
   CARD_STEP_MS,
+  meetingCounts,
+  spreadTables,
   estimateWinner,
   cardFace,
   cardPoints,
@@ -261,5 +263,26 @@ describe('Schätzfrage bei Gleichstand', () => {
       ['Anna', 2],
       ['Cem', 3],
     ]);
+  });
+});
+
+describe('Turnier ab Runde 2: möglichst wenig Wiedersehen', () => {
+  it('12 Spieler an Vierertischen erreichen die Grenzen', () => {
+    let seed = 7;
+    const random = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+    const players = Array.from({ length: 12 }, (_, i) => `P${i}`);
+    const history: string[][] = [players.slice(0, 4), players.slice(4, 8), players.slice(8)];
+    const unmet = () => 66 - meetingCounts(history).size;
+    const maxMeet = () => Math.max(...meetingCounts(history).values());
+    for (let round = 2; round <= 4; round++) {
+      const tables = spreadTables(players, 4, meetingCounts(history), random);
+      expect(tables.map((t) => t.length)).toEqual([4, 4, 4]);
+      expect(new Set(tables.flat()).size).toBe(12);
+      history.push(...tables);
+      if (round === 2) expect(unmet()).toBe(33);
+      if (round === 3) expect(unmet()).toBe(21);
+      if (round === 4) expect(unmet()).toBe(12);
+      expect(maxMeet()).toBe(2);
+    }
   });
 });

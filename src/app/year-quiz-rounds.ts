@@ -437,6 +437,90 @@ export function tableSizesFor(players: number, tableSize: number): number[] {
   return Array.from({ length: tables }, (_, t) => base + (t < players % tables ? 1 : 0));
 }
 
+/** Schlüssel eines Spieler-Paars, unabhängig von der Reihenfolge. */
+export function pairKey(a: string, b: string): string {
+  return a < b ? `${a}::${b}` : `${b}::${a}`;
+}
+
+/** Wie oft jedes Paar schon an einem Tisch saß, aus den Tischen der bisherigen Runden. */
+export function meetingCounts(tables: readonly (readonly string[])[]): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const t of tables) {
+    for (let i = 0; i < t.length; i++) {
+      for (let j = i + 1; j < t.length; j++) {
+        const key = pairKey(t[i], t[j]);
+        counts.set(key, (counts.get(key) ?? 0) + 1);
+      }
+    }
+  }
+  return counts;
+}
+
+/** Strafe für eine Tischaufteilung: je Paar am selben Tisch (bisherige Treffen)³. */
+function spreadCost(tables: readonly string[][], counts: Map<string, number>): number {
+  let cost = 0;
+  for (const t of tables) {
+    for (let i = 0; i < t.length; i++) {
+      for (let j = i + 1; j < t.length; j++) cost += (counts.get(pairKey(t[i], t[j])) ?? 0) ** 3;
+    }
+  }
+  return cost;
+}
+
+/**
+ * Tische ab Runde 2 des Jahresturniers (Wunsch des User, 07.12.2026): unabhängig von Sieg und
+ * Niederlage so, dass sich möglichst wenige wiedersehen. Gesucht wird mit vielen zufälligen
+ * Starts und Tauschen zwischen Tischen; die Strafe wächst mit der dritten Potenz der bisherigen
+ * Treffen, damit lieber mehrere Paare ein zweites Mal als ein Paar ein drittes Mal
+ * zusammensitzen. Bei 12 Spielern an Vierertischen erreicht das die Grenze: in Runde 2 an jedem
+ * Tisch genau ein bekanntes Paar, in Runde 3 genau zwei, niemand ein drittes Mal.
+ */
+export function spreadTables(
+  players: readonly string[],
+  tableSize: number,
+  counts: Map<string, number>,
+  random: () => number = Math.random,
+  restarts = 200,
+): string[][] {
+  const sizes = tableSizesFor(players.length, tableSize);
+  let best: string[][] = [];
+  let bestCost = Infinity;
+  for (let r = 0; r < restarts && bestCost > 0; r++) {
+    const pool = [...players];
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    const tables = sizes.map((size) => pool.splice(0, size));
+    let cost = spreadCost(tables, counts);
+    let improved = true;
+    while (improved && cost > 0) {
+      improved = false;
+      for (let a = 0; a < tables.length; a++) {
+        for (let b = a + 1; b < tables.length; b++) {
+          for (let i = 0; i < tables[a].length; i++) {
+            for (let j = 0; j < tables[b].length; j++) {
+              [tables[a][i], tables[b][j]] = [tables[b][j], tables[a][i]];
+              const next = spreadCost(tables, counts);
+              if (next < cost) {
+                cost = next;
+                improved = true;
+              } else {
+                [tables[a][i], tables[b][j]] = [tables[b][j], tables[a][i]];
+              }
+            }
+          }
+        }
+      }
+    }
+    if (cost < bestCost) {
+      bestCost = cost;
+      best = tables.map((t) => [...t]);
+    }
+  }
+  return best;
+}
+
 /**
  * Tische der ersten Runde aus den Draft-Pods (Wunsch des Users, 07.12.2026): Volle Tische bleiben
  * innerhalb eines Pods, was übrig bleibt, sitzt gemischt zusammen - bei 2 Pods à 6 also 4 aus

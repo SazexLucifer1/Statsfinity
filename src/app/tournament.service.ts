@@ -10,7 +10,7 @@ import { DialogService } from './dialog.service';
 import { I18nService } from './i18n.service';
 import { chunk } from './array-utils';
 import { TournamentRealtime } from './tournament-realtime';
-import { podTables } from './year-quiz-rounds';
+import { meetingCounts, podTables, spreadTables } from './year-quiz-rounds';
 import {
   ParticipantStatus,
   RoundCountMode,
@@ -827,7 +827,8 @@ export class TournamentService {
       nextRoundNumber === 1
         ? (this.generatePodPairings(tournamentId, joined, tournament.tableSize) ??
           this.generateRound1Pairings(joined, tournament.tableSize))
-        : this.generateSwissPairings(joined, tournament.tableSize);
+        : (this.generateSpreadPairings(tournamentId, joined, tournament.tableSize) ??
+          this.generateSwissPairings(joined, tournament.tableSize));
 
     const deadlineAt = new Date(Date.now() + tournament.roundLengthMinutes * 60_000).toISOString();
 
@@ -1129,6 +1130,34 @@ export class TournamentService {
     return podTables(filled, tableSize, (p) => leads.includes(p.playerName)).map((t) => ({
       playerIds: t.map((p) => p.playerId),
     }));
+  }
+
+  /**
+   * Jahresturnier (Runde 1 nach Pods) ab Runde 2: nicht nach Punkten, sondern so, dass sich
+   * möglichst wenige wiedersehen (Wunsch des Users, 07.12.2026), siehe spreadTables().
+   * null = kein Jahresturnier, dann wie gewohnt Swiss.
+   */
+  private generateSpreadPairings(
+    tournamentId: string,
+    joined: TournamentParticipant[],
+    tableSize: TableSize,
+  ): Pairing[] | null {
+    try {
+      if (!localStorage.getItem(`statsfinity.round1Pods.${tournamentId}`)) return null;
+    } catch {
+      return null;
+    }
+    const counts = meetingCounts(
+      this.matches()
+        .filter((m) => !m.isBye)
+        .map((m) => m.participants.map((p) => p.playerId)),
+    );
+    const tables = spreadTables(
+      joined.map((p) => p.playerId),
+      tableSize,
+      counts,
+    ).map((playerIds) => ({ playerIds }));
+    return this.ensureByeFairness(tables);
   }
 
   private generateRound1Pairings(joined: TournamentParticipant[], tableSize: TableSize): Pairing[] {
