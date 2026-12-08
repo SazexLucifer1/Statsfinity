@@ -5,7 +5,8 @@
 --
 -- Weg sollen: alle Konten, deren Profilname oder E-Mail mit "claude" beginnt, und zwei
 -- eigene Testkonten des Users. "Testboy" (fabianhofsfake@googlemail.com) bleibt bewusst
--- (Wunsch des Users, 08.12.2026) - er ist Mitglied der echten Gruppe "MTG Runde". Vorher angesehen mit sql/konten-uebersicht-2026-09-23.sql
+-- (Wunsch des Users, 08.12.2026) - er ist Mitglied der echten Gruppe "MTG Runde".
+-- Vorher angesehen mit sql/konten-uebersicht-2026-09-23.sql
 -- (23.09.2026: 33 Konten, 5 Gruppen ohne ein einziges bleibendes Mitglied).
 --
 -- Warum nicht einfach im Dashboard löschen: decks.user_id ist ON DELETE CASCADE, sieben
@@ -61,7 +62,7 @@ begin
   -- Sicherheitsprüfungen: echte Daten dürfen nicht mitgerissen werden.
   if exists (select 1 from auth.users where id = any (weg)
               and email in ('fabianhofs@googlemail.com', 'fabianhofsfake@googlemail.com')) then
-    raise exception 'Abbruch: das Hauptkonto steht auf der Löschliste';
+    raise exception 'Abbruch: das Hauptkonto oder Testboy steht auf der Löschliste';
   end if;
   if exists (select 1 from public.group_members
               where user_id = any (weg) and group_id <> all (gruppen)) then
