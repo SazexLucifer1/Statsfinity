@@ -16,6 +16,7 @@ import { DeckService } from './deck.service';
 import type { QuizPlanData } from './year-quiz-plan';
 import { sortColors } from './color-combo-names';
 import { countsForPlayers } from './match-utils';
+import { matchesOfStatYear, yearRecords, yearRevealOrder, yearSummary } from './stat-years';
 import {
   QuizOption,
   QuizQuestion,
@@ -54,7 +55,9 @@ import {
  *              (= Fragenzahl: Endergebnis)
  *   pods       Quizsieger teilt ein, Quizmaster bestätigt (`pods_confirmed`), dann das Turnier
  *   ceremony   Siegerehrung, `ceremony_step`: je Award zwei Schritte (2k Titel, 2k+1 Sieger), dann
- *              Turniersieger (2N), dann Jahresrangliste (2N+1)
+ *              Turniersieger (2N), Jahresvergleich mit dem Vorjahr (2N+1), je Spieler ab 10
+ *              Partien ein Schritt vom letzten zum ersten Platz (2N+2 …), zuletzt die
+ *              Jahresrangliste (ceremonyLastStep)
  * Ältere Quizze können noch 'reveal', 'review' oder 'finished' haben.
  */
 export type QuizStatus =
@@ -198,7 +201,7 @@ export class YearQuizService {
   readonly running = computed(() => {
     const q = this.quiz();
     if (!q || q.status === 'finished') return false;
-    return !(q.status === 'ceremony' && q.ceremonyStep >= 2 * q.awards.length + 1);
+    return !(q.status === 'ceremony' && q.ceremonyStep >= this.ceremonyLastStep());
   });
 
   readonly current = computed(() => {
@@ -293,6 +296,48 @@ export class YearQuizService {
   });
 
   readonly standings = computed(() => yearStandings(this.mtg.history(), this.quizYear()));
+
+  /**
+   * Jahresvergleich der Siegerehrung (Wunsch des Users, 08.12.2026): Kennzahlen des Quizjahres
+   * gegen das Vorjahr, dann die Spieler ab 10 Partien vom letzten zum ersten Platz. Nach
+   * Statistik-Jahren wie die Meister-Krone, damit der letzte Aufgedeckte auch die Krone trägt.
+   */
+  readonly yearCompare = computed(() => {
+    const year = this.quizYear();
+    const years = this.mtg.statYears();
+    const history = this.mtg.history();
+    const current = matchesOfStatYear(history, year, years);
+    const previous = matchesOfStatYear(history, year - 1, years);
+    return {
+      year,
+      current: yearSummary(current),
+      previous: yearSummary(previous),
+      players: yearRevealOrder(yearRecords(current), yearRecords(previous)),
+    };
+  });
+
+  /** Letzter Schritt der Siegerehrung: die Jahresrangliste. */
+  readonly ceremonyLastStep = computed(
+    () => 2 * (this.quiz()?.awards.length ?? 0) + 2 + this.yearCompare().players.length,
+  );
+
+  /** Was die Siegerehrung bei einem Schritt zeigt - Pult, Handy und Fernseher teilen das. */
+  ceremonyPhase(
+    step: number,
+  ):
+    | { kind: 'award'; index: number; revealed: boolean }
+    | { kind: 'tournament' }
+    | { kind: 'compare' }
+    | { kind: 'player'; index: number }
+    | { kind: 'year' } {
+    const awards = this.quiz()?.awards.length ?? 0;
+    if (step < 2 * awards)
+      return { kind: 'award', index: Math.floor(step / 2), revealed: step % 2 === 1 };
+    if (step === 2 * awards) return { kind: 'tournament' };
+    if (step === 2 * awards + 1) return { kind: 'compare' };
+    if (step < this.ceremonyLastStep()) return { kind: 'player', index: step - 2 * awards - 2 };
+    return { kind: 'year' };
+  }
 
   /** Das erste Turnier der Gruppe, das nach diesem Quiz angelegt wurde. */
   readonly tournament = signal<Tournament | null>(null);
@@ -1250,7 +1295,7 @@ export class YearQuizService {
     if (!quiz) return Promise.resolve();
     const step = quiz.ceremonyStep + delta;
     if (step < 0) return this.update({ status: 'pods', ceremony_step: -1 });
-    return this.update({ ceremony_step: Math.min(step, 2 * quiz.awards.length + 1) });
+    return this.update({ ceremony_step: Math.min(step, this.ceremonyLastStep()) });
   }
 
   /**

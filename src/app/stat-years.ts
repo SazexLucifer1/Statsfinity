@@ -165,3 +165,53 @@ export function yearSummary(matches: readonly Match[]): YearSummary {
     topCommander: top ? { name: top[0], games: top[1] } : null,
   };
 }
+
+/** Ein Spieler im Jahresvergleich der Siegerehrung. */
+export interface YearRevealEntry {
+  name: string;
+  /** Platz im neuen Jahr unter allen ab CHAMPION_MIN_GAMES Partien. */
+  place: number;
+  current: YearRecord;
+  /** Bilanz im Vorjahr, null ohne Partien. */
+  previous: YearRecord | null;
+  /** Platz im Vorjahr, null ohne Wertung (unter CHAMPION_MIN_GAMES Partien). */
+  previousPlace: number | null;
+}
+
+/**
+ * Reihenfolge, in der die Siegerehrung die Spieler aufdeckt (Wunsch des Users, 08.12.2026): alle ab
+ * CHAMPION_MIN_GAMES Partien im neuen Jahr, vom letzten Platz zum ersten - der letzte Eintrag ist
+ * der neue Meister. Dieselbe Sortierung wie yearRecords(), damit Platz 1 auch die Krone trägt.
+ */
+export function yearRevealOrder(
+  current: readonly YearRecord[],
+  previous: readonly YearRecord[],
+): YearRevealEntry[] {
+  const ranked = current.filter((r) => r.games >= CHAMPION_MIN_GAMES);
+  const prevRanked = previous.filter((r) => r.games >= CHAMPION_MIN_GAMES);
+  return ranked
+    .map((r, i) => {
+      const prevIndex = prevRanked.findIndex((p) => p.name === r.name);
+      return {
+        name: r.name,
+        place: i + 1,
+        current: r,
+        previous: previous.find((p) => p.name === r.name) ?? null,
+        previousPlace: prevIndex >= 0 ? prevIndex + 1 : null,
+      };
+    })
+    .reverse();
+}
+
+/** Veränderung zum Vorjahr: Winrate in ganzen Prozentpunkten, Plätze (positiv = nach oben). */
+export function revealDelta(entry: YearRevealEntry): {
+  points: number | null;
+  places: number | null;
+} {
+  return {
+    points: entry.previous
+      ? Math.round(entry.current.winRate) - Math.round(entry.previous.winRate)
+      : null,
+    places: entry.previousPlace !== null ? entry.previousPlace - entry.place : null,
+  };
+}
