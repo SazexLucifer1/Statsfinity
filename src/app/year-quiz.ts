@@ -37,6 +37,11 @@ export interface QuizOption {
   image?: string | null;
   /** Farbkombination ("WU", "" = farblos) - Text und Manasymbole kommen daraus. */
   colors?: string;
+  /**
+   * Gleichstand: weitere Antworten, die genauso richtig sind - angezeigt als eine Antwort
+   * ("Sol Ring & Arcane Signet"). Nur im festen Quiz 2026 (year-quiz-plan.ts).
+   */
+  tied?: QuizOption[];
 }
 
 /** Frage, wie die Teilnehmer sie sehen (ohne Lösung). Ältere Quizze haben nur `text` und Strings. */
@@ -128,7 +133,21 @@ function resolveVars(vars: QuizVars | undefined, t: QuizTranslate): QuizVars | u
   if (!vars) return undefined;
   const out: QuizVars = { ...vars };
   for (const [k, v] of Object.entries(vars)) {
-    if (k.endsWith('Key') && typeof v === 'string') out[k.slice(0, -3)] = t(v);
+    if (typeof v !== 'string') continue;
+    if (k.endsWith('Key')) out[k.slice(0, -3)] = t(v);
+    // Gleichstand in Hinweisen: mehrere Schlüssel bzw. Farbkombinationen, mit "|" getrennt
+    // ("-" = farblos), werden einzeln übersetzt und mit " & " verbunden
+    else if (k.endsWith('Keys'))
+      out[k.slice(0, -4)] = v
+        .split('|')
+        .map((x) => t(x))
+        .join(' & ');
+    else if (k.endsWith('Combos')) {
+      out[k.slice(0, -6)] = v
+        .split('|')
+        .map((c) => colorComboText(c === '-' ? '' : c, t))
+        .join(' & ');
+    }
   }
   return out;
 }
@@ -151,6 +170,9 @@ export function colorComboText(colors: string, t: QuizTranslate): string {
 
 export function optionText(o: QuizOption | string, t: QuizTranslate): string {
   if (typeof o === 'string') return o;
+  if (o.tied?.length) {
+    return [o, ...o.tied].map((x) => optionText({ ...x, tied: undefined }, t)).join(' & ');
+  }
   if (o.key) return t(o.key, resolveVars(o.vars, t));
   if (o.colors !== undefined) return colorComboText(o.colors, t);
   return o.label;
@@ -158,7 +180,7 @@ export function optionText(o: QuizOption | string, t: QuizTranslate): string {
 
 /** Manasymbole einer Antwort ("C" für farblos), sonst null. */
 export function optionColors(o: QuizOption | string): string[] | null {
-  if (typeof o === 'string' || o.colors === undefined) return null;
+  if (typeof o === 'string' || o.colors === undefined || o.tied?.length) return null;
   return o.colors ? o.colors.split('') : ['C'];
 }
 
@@ -183,8 +205,11 @@ const MIN_GAMES_FOR_DECK = 3;
  */
 export const QUIZ_MIN_RECORDED = 15;
 const MIN_RECORDED = QUIZ_MIN_RECORDED;
-/** Draft und Cube sind für die Fragen nicht relevant - da spielt niemand sein Deck. */
-const QUIZ_EXCLUDED_MODES = new Set(['Draft', 'Cube']);
+/**
+ * Draft ist für die Fragen nicht relevant - da spielt niemand sein Deck. Cube zählt seit
+ * 08.12.2026 mit (Entscheidung des Users: Cube-Commander sind echte Commander-Partien).
+ */
+const QUIZ_EXCLUDED_MODES = new Set(['Draft']);
 
 /** Partien eines Jahres, die in die Statistik zählen. */
 export function matchesOfYear(matches: readonly Match[], year: number): Match[] {
@@ -193,7 +218,7 @@ export function matchesOfYear(matches: readonly Match[], year: number): Match[] 
   );
 }
 
-/** Partien eines Jahres, aus denen Fragen entstehen: ohne Draft und Cube. */
+/** Partien eines Jahres, aus denen Fragen entstehen: ohne Draft. */
 export function quizMatchesOfYear(matches: readonly Match[], year: number): Match[] {
   return matchesOfYear(matches, year).filter((m) => !QUIZ_EXCLUDED_MODES.has(m.mode));
 }
@@ -241,7 +266,7 @@ export function quizYears(matches: readonly Match[]): number[] {
     .sort((a, b) => b - a);
 }
 
-/** Partien je Spieler im Jahr (ohne Draft/Cube), meiste zuerst. */
+/** Partien je Spieler im Jahr (ohne Draft), meiste zuerst. */
 export function quizPlayerGames(matches: readonly Match[], year: number): Map<string, number> {
   const games = new Map<string, number>();
   for (const m of quizMatchesOfYear(matches, year).filter(countsForPlayers)) {
@@ -278,11 +303,11 @@ function only(map: Map<string, number>, keys: ReadonlySet<string>): Map<string, 
 }
 
 /** Wie aus einer Antwort-Bezeichnung eine Option wird (Bild, Übersetzung). */
-type OptionOf = (label: string) => QuizOption;
-const plain: OptionOf = (label) => ({ label });
-const asCard: OptionOf = (label) => ({ label, card: label });
+export type OptionOf = (label: string) => QuizOption;
+export const plain: OptionOf = (label) => ({ label });
+export const asCard: OptionOf = (label) => ({ label, card: label });
 
-interface QuestionHead {
+export interface QuestionHead {
   kind: string;
   key: string;
   vars?: QuizVars;
@@ -316,7 +341,7 @@ function choiceQuestion(
 }
 
 /** Zahlenfrage: richtige Zahl plus drei plausible Nachbarn. */
-function numberQuestion(
+export function numberQuestion(
   head: QuestionHead,
   value: number,
   random: () => number,
@@ -336,7 +361,7 @@ function numberQuestion(
 }
 
 /** Eine Frage mit fester richtiger Antwort und vorgegebenen Ablenkern. */
-function fixedQuestion(
+export function fixedQuestion(
   head: QuestionHead,
   answer: QuizOption,
   distractors: readonly QuizOption[],
@@ -383,7 +408,7 @@ function deckKeyOf(p: MatchPlayer): string | null {
  *
  * Bewusst NICHT gefragt wird nach der Winrate einer Person: die Jahresrangliste wird erst nach dem
  * Turnier enthüllt. Spieler mit weniger als QUIZ_MIN_PLAYER_GAMES Partien sind kein Thema einer
- * Frage (zu zufällig), Decks dürfen weniger haben. Draft und Cube zählen gar nicht.
+ * Frage (zu zufällig), Decks dürfen weniger haben. Draft zählt gar nicht.
  */
 export function generateYearQuiz(
   allMatches: readonly Match[],

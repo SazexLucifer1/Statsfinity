@@ -342,6 +342,21 @@ export const quiz = {
     'quiz.hint.kills': 'Hat {{n}} Spieler aus Partien geworfen.',
     'quiz.hint.nemesis': 'Verliert am häufigsten gegen {{name}}.',
     'quiz.hint.topCommander': 'Spielt am liebsten {{commander}}.',
+    'quiz.hint.plan.flopColor': 'Spielt am seltensten {{color}}.',
+    'quiz.hint.plan.topCombo': 'Lieblings-Farbkombination: {{combo}}.',
+    'quiz.hint.plan.longestGame': 'Hat die längste Partie des Jahres gewonnen.',
+    'quiz.hint.plan.preconGames': 'Hat {{n}} von {{total}} Partien mit Precons gespielt.',
+    'quiz.hint.plan.commanderCount': 'Hat {{n}} verschiedene Commander gespielt.',
+    'quiz.hint.plan.topCards': 'Meistgespielte Karten: {{cards}}.',
+    'quiz.hint.plan.bestDeck': 'Bestes Deck (ab {{min}} Partien): {{deck}}.',
+    'quiz.q.plan.commanderGames':
+      'Wie viele Commander-Partien haben wir {{year}} gespielt (Cube mitgezählt)? Kleiner Tipp: {{prevYear}} waren es {{prev}}.',
+    'quiz.q.plan.topDeck': 'Welches Deck kam {{year}} am häufigsten auf den Tisch?',
+    'quiz.q.plan.flopColor': 'Welche Farbe kam bei uns {{year}} am seltensten auf den Tisch?',
+    'quiz.q.plan.topBracket': 'In welchem Bracket haben wir {{year}} am häufigsten gespielt?',
+    'quiz.plan.bracket': 'Bracket {{n}}',
+    'quiz.setup.planned':
+      'Das Quiz {{year}} ist fest geplant: 15 Fragen, 6 × Wer bin ich und 6 Karten. Die Antworten rechnet die App aus euren Partien.',
     'quiz.awards.title': 'Jahres-Awards',
     'quiz.awards.infoAria': 'Wie die Abstimmung funktioniert',
     'quiz.awards.info':
@@ -701,6 +716,21 @@ export const quiz = {
     'quiz.hint.kills': 'Knocked {{n}} players out of games.',
     'quiz.hint.nemesis': 'Loses most often to {{name}}.',
     'quiz.hint.topCommander': 'Likes to play {{commander}} the most.',
+    'quiz.hint.plan.flopColor': 'Plays {{color}} the least.',
+    'quiz.hint.plan.topCombo': 'Favorite color combination: {{combo}}.',
+    'quiz.hint.plan.longestGame': 'Won the longest game of the year.',
+    'quiz.hint.plan.preconGames': 'Played {{n}} of {{total}} games with precons.',
+    'quiz.hint.plan.commanderCount': 'Played {{n}} different commanders.',
+    'quiz.hint.plan.topCards': 'Most played cards: {{cards}}.',
+    'quiz.hint.plan.bestDeck': 'Best deck (at least {{min}} games): {{deck}}.',
+    'quiz.q.plan.commanderGames':
+      'How many commander games did we play in {{year}} (cube included)? Hint: in {{prevYear}} it was {{prev}}.',
+    'quiz.q.plan.topDeck': 'Which deck hit the table most often in {{year}}?',
+    'quiz.q.plan.flopColor': 'Which color hit our table least often in {{year}}?',
+    'quiz.q.plan.topBracket': 'Which bracket did we play most often in {{year}}?',
+    'quiz.plan.bracket': 'Bracket {{n}}',
+    'quiz.setup.planned':
+      'The {{year}} quiz is planned: 15 questions, 6 × Who am I and 6 cards. The app computes the answers from your games.',
     'quiz.awards.title': 'Year awards',
     'quiz.awards.infoAria': 'How voting works',
     'quiz.awards.info':

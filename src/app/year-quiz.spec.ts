@@ -68,7 +68,7 @@ describe('year-quiz', () => {
     expect(wins.options.map((o) => o.label)).not.toContain('Anna');
   });
 
-  it('lässt Spieler unter der Mindestzahl, Draft/Cube und Winrate-Fragen zu Personen weg', () => {
+  it('lässt Spieler unter der Mindestzahl, Draft und Winrate-Fragen zu Personen weg', () => {
     const draft = {
       ...match('2026-05-01T20:00:00Z', 'Dora', [
         ['Dora', 'X'],

@@ -37,6 +37,13 @@ import {
   voteAwards,
   voteWinners,
 } from '../year-quiz-rounds';
+import {
+  PLANNED_CARDS_2026,
+  PLANNED_QUIZ_YEAR,
+  QuizPlanData,
+  plannedQuestions,
+  plannedWhoAmI,
+} from '../year-quiz-plan';
 import { InfoToggle } from '../ui/info-toggle/info-toggle';
 import { Podium, PodiumEntry } from '../ui/podium/podium';
 import { Icon } from '../ui/icon/icon';
@@ -79,6 +86,8 @@ export class YearQuizView {
   private readonly decks = inject(DeckService);
   /** Farbidentität je Deck-ID für die Farbfragen, geladen beim Erstellen. */
   private deckColors: ReadonlyMap<string, readonly string[]> = new Map();
+  /** Daten fürs feste Quiz 2026 (year-quiz-plan.ts), geladen beim Erstellen. */
+  private planData: QuizPlanData | null = null;
   private readonly profiles = inject(ProfileService);
   private readonly dialog = inject(DialogService);
   private readonly tournaments = inject(TournamentService);
@@ -104,6 +113,8 @@ export class YearQuizView {
   readonly countOptions = [10, 15, 20, 25, 30];
   readonly whoamiCount = signal(4);
   readonly artworkCount = signal(5);
+  /** Für dieses Jahr stehen Fragen, Personen und Karten fest (year-quiz-plan.ts). */
+  readonly planned = computed(() => this.year() === PLANNED_QUIZ_YEAR);
   /** Laufende Auswahl der Karten fürs Karten-Rätsel (Deckkarten laden), danach erst Fragen setzen. */
   readonly loadingCards = signal(false);
   private generation = 0;
@@ -225,6 +236,9 @@ export class YearQuizView {
         ),
       ];
       this.deckColors = await this.decks.getColorIdentities(ids);
+      this.planData = this.planned()
+        ? await this.quizService.planData(this.mtg.history(), this.year())
+        : null;
     });
     void this.regenerate();
     this.setupStep.set('questions');
@@ -235,6 +249,24 @@ export class YearQuizView {
     const year = this.year();
     const history = this.mtg.history();
     const players = this.groupPlayers().filter((n) => this.selectedPlayers().has(n));
+    if (year === PLANNED_QUIZ_YEAR && this.planData) {
+      const plan = [
+        ...plannedQuestions(history, year, this.planData),
+        ...plannedWhoAmI(history, year, this.planData),
+      ];
+      this.loadingCards.set(true);
+      const cards = await this.quizService
+        .cardQuestionsFor(PLANNED_CARDS_2026)
+        .finally(() => this.loadingCards.set(false));
+      if (run !== this.generation) return;
+      const custom = this.rows().filter((r) => r.question.kind === 'custom');
+      this.rows.set(
+        [...plan, ...cards].map((question) => ({ question, include: true })).concat(custom),
+      );
+      this.statAwardList.set(statAwards(history, year, players));
+      this.title.set(this.i18n.t('quiz.setup.defaultTitle', { year }));
+      return;
+    }
     const generated = [
       ...generateYearQuiz(
         history,
