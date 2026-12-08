@@ -205,7 +205,7 @@ export class StatsTab {
   private readonly deletedDeckIds = signal<Set<string>>(new Set());
 
   /** Deck-ID -> Farbidentität, für die gruppenweite Lieblingsfarben-/Farbkombinations-Statistik
-   * (siehe groupColorAndComboStats()) - nur für Nicht-Precon-Decks geladen, siehe Effect unten. */
+   * (siehe groupColorAndComboStats()), Precons eingeschlossen. */
   private readonly deckColorIdentities = signal<Map<string, string[]>>(new Map());
 
   constructor() {
@@ -236,12 +236,13 @@ export class StatsTab {
     });
 
     effect(() => {
-      // Ohne Precons (nicht selbst gebaut), aus viewedFilteredMatches() (lokal gewählte Gruppe).
+      // Aus viewedFilteredMatches() (lokal gewählte Gruppe). Precons zählen mit - sie werden
+      // genauso gespielt (Wunsch des Users, 08.12.2026).
       const deckIds = [
         ...new Set(
           this.viewedFilteredMatches().flatMap((m) =>
             m.players
-              .filter((p) => p.deckId && p.deckIsPrecon !== true)
+              .filter((p) => p.deckId)
               .map((p) => p.deckId as string),
           ),
         ),
@@ -857,7 +858,7 @@ export class StatsTab {
     this.colorStatsWeightMode() === 'games' ? entry.gameCount : entry.deckCount;
 
   /**
-   * Farben und Farbkombinationen aller (Nicht-Precon-)Decks der betrachteten Gruppe in den
+   * Farben und Farbkombinationen aller Decks (auch Precons) der betrachteten Gruppe in den
    * gefilterten Matches, nach Partien und nach Decks gezählt. Ohne eigene DB-Abfrage: die
    * Farbidentität kommt aus deckColorIdentities(); nicht lesbare (private) Decks fehlen.
    */
@@ -874,7 +875,7 @@ export class StatsTab {
 
     for (const match of this.viewedFilteredMatches()) {
       for (const p of match.players) {
-        if (!p.deckId || p.deckIsPrecon === true) continue;
+        if (!p.deckId) continue;
         const identity = identities.get(p.deckId);
         if (identity === undefined) continue;
 

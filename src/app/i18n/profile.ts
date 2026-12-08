@@ -94,13 +94,13 @@ export const profile = {
     'profile.statsWeightByGames': 'Nach Partien',
     'profile.statsWeightByDecks': 'Nach Decks',
     'profile.mostUsedCardsTitle': 'Meistgespielte Karten',
-    'profile.mostUsedCardsHint': 'Top 5, ohne Länder - Precons zählen nicht mit.',
+    'profile.mostUsedCardsHint': 'Top 5, ohne Länder - Precons zählen mit.',
     'profile.colorRankingTitle': 'Lieblingsfarben',
     'profile.colorRankingHint':
-      'Je weiter außen, desto häufiger steckt die Farbe in deinen Decks. Farblose Decks zählen auf der sechsten Achse, nicht auf eine Farbe - Precons zählen gar nicht mit.',
+      'Je weiter außen, desto häufiger steckt die Farbe in deinen Decks. Farblose Decks zählen auf der sechsten Achse, nicht auf eine Farbe - Precons zählen mit.',
     'profile.colorComboRankingTitle': 'Farbkombinationen',
     'profile.colorComboRankingHint':
-      'Wie oft welche Farbkombination in deinen Decks vorkommt - Precons zählen nicht mit.',
+      'Wie oft welche Farbkombination in deinen Decks vorkommt - Precons zählen mit.',
     'profile.autofillFavoriteCommanders': 'Meistgespielte automatisch übernehmen',
     'profile.removeAria': 'Entfernen',
     'profile.searchCardPlaceholder': 'Kartenname suchen …',
@@ -629,13 +629,13 @@ export const profile = {
     'profile.statsWeightByGames': 'By games',
     'profile.statsWeightByDecks': 'By decks',
     'profile.mostUsedCardsTitle': 'Most played cards',
-    'profile.mostUsedCardsHint': 'Top 5, excluding lands - precons are excluded.',
+    'profile.mostUsedCardsHint': 'Top 5, excluding lands - precons are included.',
     'profile.colorRankingTitle': 'Favorite colors',
     'profile.colorRankingHint':
-      'The further out, the more often that color is in your decks. Colorless decks count on the sixth axis, not towards a color - precons are excluded entirely.',
+      'The further out, the more often that color is in your decks. Colorless decks count on the sixth axis, not towards a color - precons are included.',
     'profile.colorComboRankingTitle': 'Color combinations',
     'profile.colorComboRankingHint':
-      'How often each color combination appears in your decks - precons are excluded.',
+      'How often each color combination appears in your decks - precons are included.',
     'profile.autofillFavoriteCommanders': 'Auto-fill most played',
     'profile.removeAria': 'Remove',
     'profile.searchCardPlaceholder': 'Search card name …',
