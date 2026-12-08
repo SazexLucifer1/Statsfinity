@@ -217,6 +217,9 @@ export const stats = {
     // --- Stats-Tab: Gruppenweite Lieblingsfarben & Farbkombinationen ---
     'stats.colorStatsWeightByGames': 'Nach Partien',
     'stats.colorStatsWeightByDecks': 'Nach Decks',
+    'stats.mostUsedCardsTitle': 'Meistgespielte Karten der Gruppe',
+    'stats.mostUsedCardsHint':
+      'Top 10 über alle Decks der Gruppe, ohne Länder - eine Karte zählt je Deck einmal, Precons zählen mit.',
     'stats.colorRankingTitle': 'Lieblingsfarben der Gruppe',
     'stats.colorRankingHint':
       'Je weiter außen, desto häufiger steckt die Farbe in den Decks der Gruppe. Farblose Decks zählen auf der sechsten Achse, nicht auf eine Farbe - Precons zählen mit.',
@@ -505,6 +508,9 @@ export const stats = {
     // --- Stats tab: group-wide favorite colors & color combinations ---
     'stats.colorStatsWeightByGames': 'By games',
     'stats.colorStatsWeightByDecks': 'By decks',
+    'stats.mostUsedCardsTitle': 'Most played cards of the group',
+    'stats.mostUsedCardsHint':
+      'Top 10 across all decks of the group, excluding lands - a card counts once per deck, precons included.',
     'stats.colorRankingTitle': 'Favorite colors of the group',
     'stats.colorRankingHint':
       'The further out, the more often that color is in the group’s decks. Colorless decks count on the sixth axis, not towards a color - precons are included.',
