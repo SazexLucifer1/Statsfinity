@@ -522,17 +522,24 @@
       @for (year of statYearList(); track year) {
       <li>
         <span class="player-name">{{ year }}</span>
-        <div class="chip-row">
-          <button type="button" class="glass-chip small" [class.active]="isYearReleased(year)" (click)="toggleYearReleased(year)">
-            {{ isYearReleased(year) ? i18n.t('group.statYears.released') : i18n.t('group.statYears.locked') }}
+        <div class="segmented" role="group" [attr.aria-label]="i18n.t('group.statYears.visibility', { year })">
+          <button type="button" [class.active]="isYearReleased(year)" (click)="setYearReleased(year, true)">
+            {{ i18n.t('group.statYears.released') }}
           </button>
-          @if (yearClosedAt(year); as closed) {
+          <button type="button" [class.active]="!isYearReleased(year)" (click)="setYearReleased(year, false)">
+            {{ i18n.t('group.statYears.locked') }}
+          </button>
+        </div>
+        @if (yearClosedAt(year); as closed) {
+          <div class="chip-row">
             <span class="hint">{{ i18n.t('group.statYears.closedAt', { date: (closed | date: 'dd.MM.yyyy HH:mm') ?? '' }) }}</span>
             <button type="button" class="glass-chip small" (click)="reopenYear(year)">{{ i18n.t('group.statYears.reopen') }}</button>
-          } @else {
-            <button type="button" class="glass-chip small" (click)="closeYear(year)">{{ i18n.t('group.statYears.close') }}</button>
-          }
-        </div>
+          </div>
+        } @else if (year === currentStatYear()) {
+          <button type="button" class="glass-button" (click)="closeYear(year)">
+            {{ i18n.t('group.statYears.close', { year, next: year + 1 }) }}
+          </button>
+        }
       </li>
       }
     </ul>

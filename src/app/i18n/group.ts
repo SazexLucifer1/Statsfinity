@@ -21,9 +21,10 @@ export const group = {
     'group.statYears.title': 'Statistik-Jahre',
     'group.statYears.hint':
       'Ein Statistik-Jahr endet mit dem Jahresabschluss-Turnier: Partien danach zählen zum nächsten Jahr. Gesperrte Jahre sehen nur, wer die Sichtbarkeit verwalten darf, und der Developer. Meister (Krone) ist, wer im zuletzt abgeschlossenen, freigegebenen Jahr ab 10 Partien die beste Winrate hatte.',
-    'group.statYears.released': 'Freigegeben',
+    'group.statYears.released': 'Sichtbar',
     'group.statYears.locked': 'Gesperrt',
-    'group.statYears.close': 'Jetzt abschließen',
+    'group.statYears.close': 'Turnier vorbei: {{year}} abschließen, ab jetzt zählt {{next}}',
+    'group.statYears.visibility': 'Sichtbarkeit {{year}}',
     'group.statYears.reopen': 'Abschluss zurücknehmen',
     'group.statYears.closedAt': 'abgeschlossen {{date}}',
     'group.statYears.closeConfirm':
@@ -193,9 +194,10 @@ export const group = {
     'group.statYears.title': 'Stat years',
     'group.statYears.hint':
       'A stat year ends with the year-end tournament: games after it count for the next year. Locked years are only visible to members who manage visibility and to the developer. The champion (crown) is whoever had the best winrate with at least 10 games in the latest closed, released year.',
-    'group.statYears.released': 'Released',
+    'group.statYears.released': 'Visible',
     'group.statYears.locked': 'Locked',
-    'group.statYears.close': 'Close now',
+    'group.statYears.close': 'Tournament over: close {{year}}, {{next}} counts from now',
+    'group.statYears.visibility': 'Visibility {{year}}',
     'group.statYears.reopen': 'Undo closing',
     'group.statYears.closedAt': 'closed {{date}}',
     'group.statYears.closeConfirm':
