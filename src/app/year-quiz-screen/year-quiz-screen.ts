@@ -13,6 +13,7 @@ import { DecimalPipe } from '@angular/common';
 import { I18nService } from '../i18n.service';
 import { AuthService } from '../auth.service';
 import { YearQuizService } from '../year-quiz.service';
+import { YearRevealEntry, revealDelta } from '../stat-years';
 import {
   QuizHint,
   QuizOption,
@@ -27,7 +28,7 @@ import { QuizAward, cardStep, cardSteps, voteWinners } from '../year-quiz-rounds
 import { YearQuizCard } from '../year-quiz-card/year-quiz-card';
 import { ManaSymbol } from '../ui/mana-symbol/mana-symbol';
 import { Icon } from '../ui/icon/icon';
-import { QuizMusic, QuizSound } from '../year-quiz-sound';
+import { QuizMusic, QuizSound, QuizSting } from '../year-quiz-sound';
 
 /**
  * Fernseher des Jahresquiz (Wunsch des Users, 04.12.2026): eigenes Fenster (`?quizscreen`), das
@@ -125,9 +126,9 @@ export class YearQuizScreen implements OnInit, OnDestroy {
   readonly ceremony = computed(() => {
     const quiz = this.quiz();
     if (!quiz || quiz.status !== 'ceremony') return null;
-    const step = quiz.ceremonyStep;
-    if (step < 2 * quiz.awards.length) {
-      const index = Math.floor(step / 2);
+    const phase = this.quizService.ceremonyPhase(quiz.ceremonyStep);
+    if (phase.kind === 'award') {
+      const { index, revealed } = phase;
       const award = quiz.awards[index];
       const results = this.quizService.voteResults().get(index) ?? [];
       const winners =
@@ -137,13 +138,22 @@ export class YearQuizScreen implements OnInit, OnDestroy {
         award,
         index,
         total: quiz.awards.length,
-        revealed: step % 2 === 1,
+        revealed,
         winners,
         votes: Math.max(0, ...results.map((r) => r.votes)),
       };
     }
-    if (step === 2 * quiz.awards.length) return { kind: 'tournament' as const };
-    return { kind: 'year' as const };
+    if (phase.kind === 'player') {
+      const players = this.quizService.yearCompare().players;
+      return {
+        kind: 'player' as const,
+        entry: players[phase.index],
+        // bereits aufgedeckt, bester zuerst
+        shown: players.slice(0, phase.index).reverse(),
+        last: phase.index === players.length - 1,
+      };
+    }
+    return { kind: phase.kind };
   });
 
   constructor() {
@@ -232,11 +242,49 @@ export class YearQuizScreen implements OnInit, OnDestroy {
       const quiz = this.quiz();
       const step = quiz?.status === 'ceremony' ? quiz.ceremonyStep : -2;
       if (step !== lastCeremony && step >= 0) {
-        const award = step < 2 * (quiz?.awards.length ?? 0);
-        untracked(() => this.audio.sting(award && step % 2 === 0 ? 'drum' : 'fanfare'));
+        const phase = untracked(() => this.quizService.ceremonyPhase(step));
+        const players = untracked(() => this.quizService.yearCompare().players.length);
+        // Award-Titel: Wirbel. Plätze im Jahresvergleich: kurzer Ton, der Meister Wirbel mit Tusch
+        // (der Name erscheint erst nach dem Wirbel, siehe .champion-reveal).
+        let sting: QuizSting = 'fanfare';
+        if (phase.kind === 'award' && !phase.revealed) sting = 'drum';
+        else if (phase.kind === 'player')
+          sting = phase.index === players - 1 ? 'standings' : 'reveal';
+        untracked(() => this.audio.sting(sting));
       }
       lastCeremony = step;
     });
+  }
+
+  /** Jahresvergleich: Veränderung zum Vorjahr als Text (Winrate, Platz). */
+  revealTexts(entry: YearRevealEntry): {
+    points: string | null;
+    up: boolean;
+    places: string | null;
+  } {
+    const d = revealDelta(entry);
+    const sign = d.points !== null && d.points > 0 ? '+' : '';
+    let places: string | null = null;
+    if (d.places !== null) {
+      places =
+        d.places > 0
+          ? this.i18n.t('quiz.compare.placeUp', { n: d.places })
+          : d.places < 0
+            ? this.i18n.t('quiz.compare.placeDown', { n: -d.places })
+            : this.i18n.t('quiz.compare.placeSame');
+    }
+    return {
+      points: d.points === null ? null : this.i18n.t('quiz.compare.delta', { d: sign + d.points }),
+      up: (d.points ?? 0) >= 0,
+      places,
+    };
+  }
+
+  /** Vorjahr eines Spielers: Platz, "unter 10 Partien" oder "nicht dabei". */
+  previousLabel(entry: YearRevealEntry): string {
+    if (entry.previousPlace !== null)
+      return this.i18n.t('quiz.compare.prevPlace', { n: entry.previousPlace });
+    return this.i18n.t(entry.previous ? 'quiz.compare.prevUnranked' : 'quiz.compare.prevNone');
   }
 
   ngOnInit(): void {

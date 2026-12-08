@@ -543,3 +543,124 @@
     opacity: 0.8;
   }
 }
+
+// --- Jahresvergleich (Siegerehrung) ---
+.vs-table {
+  display: grid;
+  grid-template-columns: auto 1fr 1fr;
+  gap: 2.4vh 4vw;
+  align-items: center;
+  width: min(80vw, 140vh);
+  font-size: 3.2vh;
+
+  .vs-label {
+    text-align: left;
+    opacity: 0.75;
+  }
+}
+
+.vs-year {
+  font-size: 2.6vh;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  opacity: 0.6;
+
+  &.now {
+    color: #ffd45e;
+    opacity: 1;
+  }
+}
+
+.vs-val {
+  font-size: 6vh;
+  font-weight: 800;
+  animation: pop 0.6s ease-out var(--delay, 0s) both;
+
+  &.now {
+    color: #ffd45e;
+  }
+}
+
+.vs-commander {
+  display: flex;
+  flex-direction: column;
+  font-size: 3.4vh;
+
+  small {
+    font-size: 2.2vh;
+    font-weight: 400;
+    opacity: 0.7;
+  }
+}
+
+.reveal {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2vh;
+
+  &.champion-reveal {
+    .reveal-name,
+    .rates,
+    .delta {
+      animation: pop 0.8s ease-out 2.2s both;
+    }
+    .reveal-name {
+      color: #ffd45e;
+    }
+  }
+}
+
+.rates {
+  display: flex;
+  align-items: center;
+  gap: 4vw;
+
+  .arrow {
+    font-size: 6vh;
+    opacity: 0.5;
+  }
+}
+
+.rate-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 22vw;
+  padding: 2vh 2vw;
+  border-radius: 2vh;
+  background: rgba(255, 255, 255, 0.07);
+
+  strong {
+    font-size: 8vh;
+  }
+  small {
+    font-size: 2.4vh;
+    opacity: 0.7;
+  }
+  &.now {
+    background: rgba(255, 212, 94, 0.18);
+  }
+}
+
+.delta {
+  margin: 0;
+  font-size: 3.6vh;
+  font-weight: 700;
+  color: #7dff9b;
+
+  &.down {
+    color: #ff8a8a;
+  }
+}
+
+.shown-list {
+  width: 50vw;
+
+  li,
+  li:first-child {
+    font-size: 2.6vh;
+    padding: 0.6vh 2vw;
+    background: rgba(255, 255, 255, 0.06);
+  }
+}

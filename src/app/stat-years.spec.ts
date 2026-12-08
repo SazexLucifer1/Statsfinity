@@ -8,6 +8,7 @@ import {
   statYearOf,
   statYearsOf,
   yearChampion,
+  yearRevealOrder,
   yearSummary,
 } from './stat-years';
 
@@ -109,5 +110,25 @@ describe('stat-years', () => {
     expect(s.players).toBe(3);
     expect(s.commanders).toBe(3);
     expect(s.topCommander?.name).toBe('Anna-Cmd');
+  });
+});
+
+describe('yearRevealOrder', () => {
+  const rec = (name: string, wins: number, games: number) => ({
+    name,
+    games,
+    wins,
+    winRate: (wins / games) * 100,
+  });
+  it('deckt vom letzten Platz zum ersten auf, nur ab 10 Partien', () => {
+    const current = [rec('A', 6, 10), rec('B', 4, 12), rec('C', 3, 5), rec('D', 1, 10)];
+    const previous = [rec('B', 5, 10), rec('A', 2, 10), rec('D', 1, 4)];
+    const order = yearRevealOrder(current, previous);
+    expect(order.map((e) => e.name)).toEqual(['D', 'B', 'A']);
+    expect(order.map((e) => e.place)).toEqual([3, 2, 1]);
+    expect(order[2].previousPlace).toBe(2);
+    expect(order[1].previousPlace).toBe(1);
+    expect(order[0].previous?.games).toBe(4);
+    expect(order[0].previousPlace).toBeNull();
   });
 });

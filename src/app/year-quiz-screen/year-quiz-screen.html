@@ -282,6 +282,102 @@
                     <p class="sub">{{ i18n.t('quiz.ceremony.noTournament') }}</p>
                   }
                 }
+                @case ('compare') {
+                  @if (quizService.yearCompare(); as cmp) {
+                    <h1 class="huge">
+                      {{ i18n.t('quiz.compare.title', { prev: cmp.year - 1, year: cmp.year }) }}
+                    </h1>
+                    <div class="vs-table">
+                      <span></span>
+                      <span class="vs-year">{{ cmp.year - 1 }}</span>
+                      <span class="vs-year now">{{ cmp.year }}</span>
+                      <span class="vs-label">{{ i18n.t('quiz.compare.games') }}</span>
+                      <span class="vs-val" style="--delay: 0.3s">{{ cmp.previous.games }}</span>
+                      <span class="vs-val now" style="--delay: 0.6s">{{ cmp.current.games }}</span>
+                      <span class="vs-label">{{ i18n.t('quiz.compare.commanders') }}</span>
+                      <span class="vs-val" style="--delay: 1.2s">{{
+                        cmp.previous.commanders
+                      }}</span>
+                      <span class="vs-val now" style="--delay: 1.5s">{{
+                        cmp.current.commanders
+                      }}</span>
+                      <span class="vs-label">{{ i18n.t('quiz.compare.topCommander') }}</span>
+                      @for (
+                        top of [cmp.previous.topCommander, cmp.current.topCommander];
+                        track $index
+                      ) {
+                        <span
+                          class="vs-val vs-commander"
+                          [class.now]="$index === 1"
+                          [style.--delay]="2.1 + $index * 0.6 + 's'"
+                        >
+                          @if (top) {
+                            <strong>{{ top.name }}</strong>
+                            <small>{{ i18n.t('quiz.compare.topGames', { n: top.games }) }}</small>
+                          } @else {
+                            –
+                          }
+                        </span>
+                      }
+                    </div>
+                  }
+                }
+                @case ('player') {
+                  @if (c.entry; as e) {
+                    <div class="reveal" [class.champion-reveal]="c.last">
+                      <p class="sub">
+                        @if (c.last) {
+                          <app-icon name="crown" />
+                          {{ i18n.t('quiz.compare.champion', { year: quizService.quizYear() }) }}
+                        } @else {
+                          {{
+                            i18n.t('quiz.compare.place', {
+                              n: e.place,
+                              total: quizService.yearCompare().players.length,
+                            })
+                          }}
+                        }
+                      </p>
+                      <p class="winner-name reveal-name">{{ e.name }}</p>
+                      <div class="rates">
+                        <div class="rate-box">
+                          <span class="vs-year">{{ quizService.quizYear() - 1 }}</span>
+                          <strong>{{
+                            e.previous ? (e.previous.winRate | number: '1.0-0') + ' %' : '–'
+                          }}</strong>
+                          <small>{{ previousLabel(e) }}</small>
+                        </div>
+                        <span class="arrow">→</span>
+                        <div class="rate-box now">
+                          <span class="vs-year">{{ quizService.quizYear() }}</span>
+                          <strong>{{ e.current.winRate | number: '1.0-0' }} %</strong>
+                          <small>{{
+                            i18n.t('quiz.ceremony.record', {
+                              wins: e.current.wins,
+                              games: e.current.games,
+                            })
+                          }}</small>
+                        </div>
+                      </div>
+                      @if (revealTexts(e); as d) {
+                        <p class="delta" [class.down]="!d.up">
+                          {{ d.points }}{{ d.points && d.places ? ' · ' : '' }}{{ d.places }}
+                        </p>
+                      }
+                    </div>
+                    @if (c.shown.length) {
+                      <ol class="year-list shown-list">
+                        @for (s of c.shown; track s.name) {
+                          <li>
+                            <span class="place">{{ s.place }}.</span>
+                            <span class="name">{{ s.name }}</span>
+                            <span class="rate">{{ s.current.winRate | number: '1.0-0' }} %</span>
+                          </li>
+                        }
+                      </ol>
+                    }
+                  }
+                }
                 @case ('year') {
                   <h1 class="huge">
                     {{ i18n.t('quiz.ceremony.yearTitle', { year: quizService.quizYear() }) }}
