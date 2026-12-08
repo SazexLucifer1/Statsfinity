@@ -1958,6 +1958,50 @@ export class DeckService {
     return result;
   }
 
+  /**
+   * Kartennamen je Deck für die Kartenstatistik der Gruppe (Statistik-Tab): ohne Länder,
+   * Maybeboard und Marken (Commander zählen mit, wie im Profil), Grabsteine über deleted_card_names. Eine Gruppe hat leicht
+   * 15.000 Kartenzeilen - PostgREST liefert höchstens 1000 je Anfrage, deshalb seitenweise und
+   * in Deck-Päckchen (die ID-Liste steht in der Adresse).
+   */
+  async getDeckCardNames(deckIds: string[]): Promise<Map<string, { cardName: string; imageUrl: string | null }[]>> {
+    const result = new Map<string, { cardName: string; imageUrl: string | null }[]>();
+    const PAGE = 1000;
+    for (let i = 0; i < deckIds.length; i += 40) {
+      const chunk = deckIds.slice(i, i + 40);
+      for (let from = 0; ; from += PAGE) {
+        const { data, error } = await supabase
+          .from('deck_cards')
+          .select('id, deck_id, card_name, image_url, type_line, is_maybeboard, is_token')
+          .in('deck_id', chunk)
+          .order('id')
+          .range(from, from + PAGE - 1);
+        if (error) {
+          console.error('Konnte Deckkarten für die Gruppen-Kartenstatistik nicht laden:', error);
+          break;
+        }
+        for (const row of (data ?? []) as any[]) {
+          if (row.is_maybeboard || row.is_token) continue;
+          if (((row.type_line as string | null) ?? '').includes('Land')) continue;
+          const list = result.get(row.deck_id) ?? [];
+          // Je Deck nur einmal, unabhängig von quantity.
+          if (!list.some((c) => c.cardName === row.card_name)) {
+            list.push({ cardName: row.card_name, imageUrl: row.image_url ?? null });
+          }
+          result.set(row.deck_id, list);
+        }
+        if ((data ?? []).length < PAGE) break;
+      }
+    }
+    for (const [id, namen] of await this.geretteteKartennamen(deckIds)) {
+      result.set(
+        id,
+        namen.map((cardName) => ({ cardName, imageUrl: null })),
+      );
+    }
+    return result;
+  }
+
   /** Gerettete Commander-Angaben der Grabsteine; lebende Decks fehlen in der Map. */
   async getDeletedDeckInfos(deckIds: string[]): Promise<Map<string, { name: string | null; imageUrl: string | null }>> {
     const result = new Map<string, { name: string | null; imageUrl: string | null }>();

@@ -634,7 +634,7 @@
 </section>
 }
 
-@if (rankedGroupColorCombos().length > 0) {
+@if (rankedGroupColorCombos().length > 0 || groupCardsPodium().length > 0) {
 <div class="segmented sort-toggle">
   <button [class.active]="colorStatsWeightMode() === 'games'" (click)="setColorStatsWeightMode('games')">
     {{ i18n.t('stats.colorStatsWeightByGames') }}
@@ -643,6 +643,33 @@
     {{ i18n.t('stats.colorStatsWeightByDecks') }}
   </button>
 </div>
+
+<!-- Meistgespielte Karten der Gruppe (Wunsch des Users, 08.12.2026), wie im Profil; der
+     Umschalter Partien/Decks darüber gilt auch hier. Volle Breite wie die Farben: Treppchen links,
+     Plätze 4-10 rechts. -->
+@if (groupCardsPodium().length > 0) {
+<section class="glass-card combo-section">
+  <div class="colors-layout">
+  <div>
+  <h2>{{ i18n.t('stats.mostUsedCardsTitle') }}</h2>
+  <p class="hint">{{ i18n.t('stats.mostUsedCardsHint') }}</p>
+  <app-podium [entries]="groupCardsPodium()" (entrySelect)="openGroupCard($event)" />
+  </div>
+  <ul class="stat-list">
+    @for (card of groupCardsRest(); track card.cardName; let i = $index) {
+      <li class="stat-list-row">
+        <app-card-thumb [name]="card.cardName" [imageUrl]="card.imageUrl" />
+        <div class="stat-list-main">
+          <span class="stat-list-name">{{ i + 4 }}. {{ card.cardName }}</span>
+          <app-meter [value]="colorCountFor(card)" [max]="maxGroupCardCount()" />
+        </div>
+        <span class="stat-list-value">{{ colorCountFor(card) }}×</span>
+      </li>
+    }
+  </ul>
+  </div>
+</section>
+}
 
 <!-- Lieblingsfarben und Farbkombinationen in einem Kasten über die ganze Breite (Rückmeldung des
      Users, 21.10.2026): das Radar allein nahm nur eine halbe Zeile ein und ließ daneben Leere. -->

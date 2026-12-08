@@ -47,6 +47,7 @@ import {
   podiumRestOffset,
 } from '../rank-sort';
 import { Podium, PodiumEntry } from '../ui/podium/podium';
+import { CardThumb } from '../ui/card-thumb/card-thumb';
 import { GlobalStats } from '../global-stats/global-stats';
 import { Icon } from '../ui/icon/icon';
 import { YearQuizService } from '../year-quiz.service';
@@ -114,6 +115,7 @@ interface CombinedRankEntry {
     ManaSymbol,
     MultiSelect,
     Podium,
+    CardThumb,
     GlobalStats,
     FriendsStats,
    Icon],
@@ -208,6 +210,11 @@ export class StatsTab {
    * (siehe groupColorAndComboStats()), Precons eingeschlossen. */
   private readonly deckColorIdentities = signal<Map<string, string[]>>(new Map());
 
+  /** Deck-ID -> Kartennamen (ohne Länder), für groupMostUsedCards(); private Decks fehlen. */
+  private readonly deckCardNames = signal<Map<string, { cardName: string; imageUrl: string | null }[]>>(
+    new Map(),
+  );
+
   constructor() {
     effect(() => {
       if (!this.navigation.personalStatsRequested()) return;
@@ -249,6 +256,17 @@ export class StatsTab {
       ];
       if (deckIds.length === 0) return;
       this.deckService.getColorIdentities(deckIds).then((map) => this.deckColorIdentities.set(map));
+
+      // Kartenlisten für "Meistgespielte Karten der Gruppe": nur Decks, die noch fehlen - beim
+      // Filtern (Jahr, Modus) kommen sonst jedes Mal tausende Zeilen neu.
+      const known = untracked(() => this.deckCardNames());
+      const missing = deckIds.filter((id) => !known.has(id));
+      if (missing.length === 0) return;
+      this.deckService.getDeckCardNames(missing).then((map) => {
+        const next = new Map(this.deckCardNames());
+        for (const id of missing) next.set(id, map.get(id) ?? []);
+        this.deckCardNames.set(next);
+      });
     });
 
     effect(() => {
@@ -920,6 +938,70 @@ export class StatsTab {
 
     return { colorRanking, colorComboRanking };
   });
+
+  /**
+   * Meistgespielte Karten der Gruppe (Wunsch des Users, 08.12.2026): wie im Profil, aber über alle
+   * Decks der gefilterten Partien. Eine Karte zählt je Deck einmal; "Nach Partien" gewichtet mit
+   * den Partien dieses Decks, "Nach Decks" zählt die Decks. Precons zählen mit.
+   */
+  private readonly groupCardCounts = computed(() => {
+    const cards = this.deckCardNames();
+    const gamesPerDeck = new Map<string, number>();
+    for (const match of this.viewedFilteredMatches()) {
+      for (const p of match.players) {
+        if (p.deckId) gamesPerDeck.set(p.deckId, (gamesPerDeck.get(p.deckId) ?? 0) + 1);
+      }
+    }
+    const counts = new Map<string, { cardName: string; imageUrl: string | null; gameCount: number; deckCount: number }>();
+    for (const [deckId, games] of gamesPerDeck) {
+      for (const card of cards.get(deckId) ?? []) {
+        const entry = counts.get(card.cardName) ?? {
+          cardName: card.cardName,
+          imageUrl: null,
+          gameCount: 0,
+          deckCount: 0,
+        };
+        entry.gameCount += games;
+        entry.deckCount += 1;
+        entry.imageUrl ??= card.imageUrl;
+        counts.set(card.cardName, entry);
+      }
+    }
+    return [...counts.values()];
+  });
+
+  /** Top 10 nach gewähltem Modus; bei Gleichstand der andere Wert, dann alphabetisch. */
+  private readonly rankedGroupCards = computed(() => {
+    const other = (e: { gameCount: number; deckCount: number }) =>
+      this.colorStatsWeightMode() === 'games' ? e.deckCount : e.gameCount;
+    return [...this.groupCardCounts()]
+      .sort(
+        (a, b) =>
+          this.colorCountFor(b) - this.colorCountFor(a) ||
+          other(b) - other(a) ||
+          a.cardName.localeCompare(b.cardName),
+      )
+      .slice(0, 10);
+  });
+
+  private readonly groupCardsSplit = computed(() => splitPodium(this.rankedGroupCards(), 0));
+  readonly groupCardsRest = computed(() => this.groupCardsSplit().rest);
+  readonly groupCardsPodium = computed<PodiumEntry[]>(() =>
+    this.groupCardsSplit().podium.map((c) => ({
+      key: c.cardName,
+      name: c.cardName,
+      detail: '',
+      value: `${this.colorCountFor(c)}×`,
+      imageUrl: c.imageUrl,
+    })),
+  );
+  readonly maxGroupCardCount = computed(() =>
+    Math.max(1, ...this.rankedGroupCards().map((c) => this.colorCountFor(c))),
+  );
+
+  openGroupCard(entry: PodiumEntry): void {
+    if (entry.imageUrl) this.cardPreview.open(entry.imageUrl, null, entry.name);
+  }
 
   /** Farbverteilung als Netzdiagramm - feste Achsenreihenfolge, siehe COLOR_AXES. */
   readonly groupColorRadarChart = computed<RadarChartDatum[]>(() =>
