@@ -363,7 +363,7 @@ export function generateWhoAmI(
 
 /**
  * Deck → Spieler für das Karten-Rätsel: Decks, die die ausgewählten Spieler im Jahr gespielt
- * haben (Draft und Cube zählen wie überall im Quiz nicht).
+ * haben (Draft zählt wie überall im Quiz nicht).
  */
 export function quizDeckOwners(
   allMatches: readonly Match[],

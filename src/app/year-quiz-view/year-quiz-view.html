@@ -73,42 +73,44 @@
             }
           </select>
         </label>
-        <label>
-          <span>{{ i18n.t('quiz.setup.count') }}</span>
-          <select
-            class="glass-input"
-            [ngModel]="questionCount()"
-            (ngModelChange)="questionCount.set(+$event)"
-          >
-            @for (n of countOptions; track n) {
-              <option [value]="n">{{ n }}</option>
-            }
-          </select>
-        </label>
-        <label>
-          <span>{{ i18n.t('quiz.setup.whoamiCount') }}</span>
-          <select
-            class="glass-input"
-            [ngModel]="whoamiCount()"
-            (ngModelChange)="whoamiCount.set(+$event)"
-          >
-            @for (n of roundCountOptions; track n) {
-              <option [value]="n">{{ n }}</option>
-            }
-          </select>
-        </label>
-        <label>
-          <span>{{ i18n.t('quiz.setup.artworkCount') }}</span>
-          <select
-            class="glass-input"
-            [ngModel]="artworkCount()"
-            (ngModelChange)="artworkCount.set(+$event)"
-          >
-            @for (n of roundCountOptions; track n) {
-              <option [value]="n">{{ n }}</option>
-            }
-          </select>
-        </label>
+        @if (!planned()) {
+          <label>
+            <span>{{ i18n.t('quiz.setup.count') }}</span>
+            <select
+              class="glass-input"
+              [ngModel]="questionCount()"
+              (ngModelChange)="questionCount.set(+$event)"
+            >
+              @for (n of countOptions; track n) {
+                <option [value]="n">{{ n }}</option>
+              }
+            </select>
+          </label>
+          <label>
+            <span>{{ i18n.t('quiz.setup.whoamiCount') }}</span>
+            <select
+              class="glass-input"
+              [ngModel]="whoamiCount()"
+              (ngModelChange)="whoamiCount.set(+$event)"
+            >
+              @for (n of roundCountOptions; track n) {
+                <option [value]="n">{{ n }}</option>
+              }
+            </select>
+          </label>
+          <label>
+            <span>{{ i18n.t('quiz.setup.artworkCount') }}</span>
+            <select
+              class="glass-input"
+              [ngModel]="artworkCount()"
+              (ngModelChange)="artworkCount.set(+$event)"
+            >
+              @for (n of roundCountOptions; track n) {
+                <option [value]="n">{{ n }}</option>
+              }
+            </select>
+          </label>
+        }
         <label class="grow">
           <span>{{ i18n.t('quiz.setup.quizTitle') }}</span>
           <input
@@ -120,6 +122,9 @@
           />
         </label>
       </div>
+      @if (planned()) {
+        <p class="hint">{{ i18n.t('quiz.setup.planned', { year: year() }) }}</p>
+      }
     </section>
 
     @if (setupStep() === 'players') {

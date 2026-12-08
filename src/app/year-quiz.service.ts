@@ -12,12 +12,17 @@ import { Match } from './models';
 import { chunk, normalizeCardName } from './array-utils';
 import { CollectionService, entryPrice } from './collection.service';
 import { I18nService } from './i18n.service';
+import { DeckService } from './deck.service';
+import type { QuizPlanData } from './year-quiz-plan';
+import { sortColors } from './color-combo-names';
+import { countsForPlayers } from './match-utils';
 import {
   QuizOption,
   QuizQuestion,
   QuizQuestionDraft,
   QuizSecret,
   draftPods,
+  quizMatchesOfYear,
   quizRanking,
   quizScores,
   yearStandings,
@@ -135,6 +140,7 @@ export class YearQuizService {
   private readonly tournaments = inject(TournamentService);
   private readonly collection = inject(CollectionService);
   private readonly i18n = inject(I18nService);
+  private readonly deckService = inject(DeckService);
 
   readonly available = signal(true);
   readonly view = signal(false);
@@ -829,6 +835,17 @@ export class YearQuizService {
       }
     }
     const names = pickQuizCards(cards, owners, count + 5);
+    return this.cardQuestionsFor(names, count);
+  }
+
+  /**
+   * Karten-Rätsel zu festen Kartennamen (festes Quiz 2026, PLANNED_CARDS_2026), in dieser
+   * Reihenfolge; Karten, die der Nacht-Cache nicht kennt, entfallen.
+   */
+  async cardQuestionsFor(
+    names: readonly string[],
+    count = names.length,
+  ): Promise<QuizQuestionDraft[]> {
     if (names.length === 0) return [];
     // Über den indizierten Vorderseiten-Schlüssel wie CardDataService; `name` hat keinen Index
     const keyOf = (name: string) => normalizeCardName(name.split(' // ')[0].trim());
@@ -860,6 +877,78 @@ export class YearQuizService {
       });
     }
     return cardRounds(found);
+  }
+
+  /**
+   * Was das feste Quiz 2026 zusätzlich braucht (year-quiz-plan.ts): Farben je Commander, Bracket
+   * je Deck, Kartenlisten der Decks und welche Karten als Mana-Artefakt nicht zählen.
+   */
+  async planData(history: readonly Match[], year: number): Promise<QuizPlanData> {
+    // Erst hier geladen: der Service steckt im Startpaket, das an seiner Grenze steht
+    const { WHOAMI_PLAN_2026, isManaRock, topCardsOf } = await import('./year-quiz-plan');
+    const ofYear = history.filter((m) => new Date(m.date).getFullYear() === year);
+    const commanders = new Set<string>();
+    const deckIds = new Set<string>();
+    for (const m of ofYear) {
+      for (const p of m.players) {
+        if (p.commander) commanders.add(p.commander);
+        if (p.partnerCommander) commanders.add(p.partnerCommander);
+        if (p.deckId) deckIds.add(p.deckId);
+      }
+    }
+    const commanderCards = await this.cardData.findCardsBulk([...commanders]);
+    const commanderColors = new Map<string, string>();
+    for (const name of commanders) {
+      // findCardsBulk() legt die Karten unter dem kleingeschriebenen Namen ab
+      const card = commanderCards.get(name.toLowerCase());
+      if (!card) continue;
+      const identity = (card.colorIdentity ?? []).filter((c) => 'WUBRG'.includes(c));
+      commanderColors.set(name, sortColors(identity).join(''));
+    }
+
+    const deckBrackets = new Map<string, number>();
+    for (const ids of chunk([...deckIds], 100)) {
+      const { data, error } = await supabase
+        .from('decks')
+        .select('id, bracket, bracket_auto')
+        .in('id', ids);
+      if (error) {
+        console.error('Konnte Brackets fürs Jahresquiz nicht laden:', error);
+        break;
+      }
+      for (const row of (data ?? []) as {
+        id: string;
+        bracket: number | null;
+        bracket_auto: number | null;
+      }[]) {
+        const b = row.bracket ?? row.bracket_auto;
+        if (b) deckBrackets.set(row.id, b);
+      }
+    }
+
+    const cardsByDeck = await this.deckService.getDeckCardNames([...deckIds]);
+    const deckCards = new Map<string, string[]>();
+    for (const [deckId, list] of cardsByDeck) {
+      deckCards.set(deckId, [...new Set(list.map((c) => c.cardName))]);
+    }
+    // Mana-Artefakte nur unter den meistgespielten Karten der "Wer bin ich"-Personen suchen -
+    // nur die können in eine Top 3 kommen
+    const personal = quizMatchesOfYear(history, year).filter(countsForPlayers);
+    const candidates = [
+      ...new Set(
+        WHOAMI_PLAN_2026.flatMap(({ player }) =>
+          topCardsOf(personal, player, deckCards, new Set(), 40),
+        ),
+      ),
+    ];
+    const details = await this.cardData.findCardsBulk(candidates);
+    const excludedCards = new Set(
+      candidates.filter((n) => {
+        const card = details.get(n.toLowerCase());
+        return !!card && isManaRock(card);
+      }),
+    );
+    return { commanderColors, deckBrackets, deckCards, excludedCards };
   }
 
   // --- Quizmaster: Ablauf ---
