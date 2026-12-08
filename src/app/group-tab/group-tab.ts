@@ -339,8 +339,12 @@ export class GroupTab {
     return this.mtg.statYears().get(year)?.closedAt ?? null;
   }
 
-  async toggleYearReleased(year: number): Promise<void> {
-    await this.mtg.setStatYear(year, { released: !this.isYearReleased(year) }, this.statYearList());
+  /** Das laufende Jahr: nur dieses lässt sich abschließen, ältere endeten schon. */
+  readonly currentStatYear = computed(() => this.statYearList()[0] ?? null);
+
+  async setYearReleased(year: number, released: boolean): Promise<void> {
+    if (this.isYearReleased(year) === released) return;
+    await this.mtg.setStatYear(year, { released }, this.statYearList());
   }
 
   /** Jahr jetzt abschließen: Partien ab jetzt zählen zum nächsten Jahr, dieses wird freigegeben. */
