@@ -8,6 +8,7 @@ import { ProfileService } from './profile.service';
 import { PageVisibilityService } from './page-visibility.service';
 import { chunk } from './array-utils';
 import { mapMatchRow } from './match-utils';
+import { StatYear } from './stat-years';
 
 /** Select-Liste für die "matches"-Query, gemeinsam genutzt von loadHistory() (echte aktive Gruppe)
  * und loadMatchesForGroups() (gruppenübergreifende Auswertungen im Stats-Tab). */
@@ -166,6 +167,20 @@ export class MtgService {
   readonly statVisibility = signal<Map<string, Map<GameMode, boolean>>>(new Map());
 
   /**
+   * Statistik-Jahre der Gruppe (stat-years.ts, sql/statistik-jahre-2026-12-08.sql): Ende jedes
+   * Jahres und ob es für Mitglieder freigegeben ist. Leer = alles frei.
+   */
+  readonly statYears = signal<Map<number, StatYear>>(new Map());
+  /** false, solange die Migration fehlt - dann gibt es keine Jahres-Einstellungen. */
+  readonly statYearsAvailable = signal(true);
+  /** Gesperrte Jahre sieht, wer sie verwalten darf, und der Developer. */
+  readonly canSeeLockedYears = computed(
+    () =>
+      this.groupService.hasPermission('stats.visibility') ||
+      this.profileService.profile()?.isDeveloper === true,
+  );
+
+  /**
    * Modus (oder 'Alle') → Mindestspielzahl für die Ranglisten; 0 = keine. Nicht konfiguriert:
    * Default in stats-tab.ts.
    */
@@ -223,6 +238,7 @@ export class MtgService {
         this.loadHistory(groupId);
         this.loadPlayerBackgrounds(groupId);
         this.loadStatVisibility(groupId);
+        this.loadStatYears(groupId);
         this.loadQualificationSettings(groupId);
       } else {
         this.clearGroupData();
@@ -244,6 +260,7 @@ export class MtgService {
       this.loadHistory(groupId);
       this.loadPlayerBackgrounds(groupId);
       this.loadStatVisibility(groupId);
+      this.loadStatYears(groupId);
       this.loadQualificationSettings(groupId);
     });
   }
@@ -259,6 +276,7 @@ export class MtgService {
     this.groupCubeLists.set([]);
     this.playerBackgrounds.set({});
     this.statVisibility.set(new Map());
+    this.statYears.set(new Map());
     this.qualificationSettings.set(new Map());
   }
 
@@ -388,6 +406,76 @@ export class MtgService {
     });
     return true;
   }
+
+  private async loadStatYears(groupId: string): Promise<void> {
+    const { data, error } = await supabase
+      .from('group_stat_years')
+      .select('year, released, closed_at')
+      .eq('group_id', groupId);
+    if (error) {
+      // Migration fehlt: alles bleibt frei, wie vor der Einführung
+      if (error.code === '42P01' || error.code === 'PGRST205') this.statYearsAvailable.set(false);
+      else console.error('Konnte Statistik-Jahre nicht laden:', error);
+      this.statYears.set(new Map());
+      return;
+    }
+    this.statYearsAvailable.set(true);
+    const map = new Map<number, StatYear>();
+    for (const row of (data ?? []) as { year: number; released: boolean; closed_at: string | null }[]) {
+      map.set(row.year, { year: row.year, released: row.released, closedAt: row.closed_at });
+    }
+    this.statYears.set(map);
+  }
+
+  /**
+   * Freigabe bzw. Abschluss eines Statistik-Jahres setzen (Recht "stats.visibility"). Ohne jeden
+   * Eintrag gilt alles als frei; damit der erste Eintrag nicht still alle übrigen Jahre sperrt,
+   * werden `knownYears` dann zuerst als freigegeben gespeichert.
+   */
+  async setStatYear(
+    year: number,
+    patch: { released?: boolean; closedAt?: string | null },
+    knownYears: readonly number[] = [],
+  ): Promise<boolean> {
+    const groupId = this.groupService.groupId();
+    if (!groupId || !this.groupService.hasPermission('stats.visibility')) return false;
+    if (this.statYears().size === 0 && knownYears.length > 0) {
+      const { error } = await supabase.from('group_stat_years').upsert(
+        knownYears.map((y) => ({ group_id: groupId, year: y, released: true })),
+        { onConflict: 'group_id,year' },
+      );
+      if (error) {
+        console.error('Konnte Statistik-Jahre nicht anlegen:', error);
+        return false;
+      }
+      this.statYears.set(
+        new Map(knownYears.map((y) => [y, { year: y, released: true, closedAt: null }])),
+      );
+    }
+    const current = this.statYears().get(year) ?? { year, released: false, closedAt: null };
+    const next: StatYear = {
+      year,
+      released: patch.released ?? current.released,
+      closedAt: patch.closedAt !== undefined ? patch.closedAt : current.closedAt,
+    };
+    const { error } = await supabase.from('group_stat_years').upsert(
+      {
+        group_id: groupId,
+        year,
+        released: next.released,
+        closed_at: next.closedAt,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: 'group_id,year' },
+    );
+    if (error) {
+      console.error('Konnte Statistik-Jahr nicht speichern:', error);
+      return false;
+    }
+    this.statYears.update((map) => new Map(map).set(year, next));
+    return true;
+  }
+
   private async loadPlayerBackgrounds(groupId: string): Promise<void> {
     const { data, error } = await supabase
       .from('player_backgrounds')

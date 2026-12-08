@@ -57,6 +57,9 @@
                 }
                 @if (groupService.hasPermissionFor(group.id, 'stats.visibility')) {
                   <button class="glass-button" (click)="openVisibilityDialog(group.id)">{{ i18n.t('group.visibility') }}</button>
+                  @if (mtg.statYearsAvailable()) {
+                    <button class="glass-button" (click)="openStatYearsDialog(group.id)">{{ i18n.t('group.statYears.title') }}</button>
+                  }
                 }
                 @if (groupService.hasPermissionFor(group.id, 'stats.qualificationThreshold')) {
                   <button class="glass-button" (click)="openQualificationDialog(group.id)">{{ i18n.t('group.qualification') }}</button>
@@ -315,8 +318,13 @@
             <app-player-avatar [url]="mtg.playerAvatars()[player] ?? null" />
             <span
               class="player-name clickable"
+              [class.champion]="champion()?.name === player"
               (click)="isPlayerLinked(player) ? openProfileView(mtg.playerUserIds()[player]!) : openNpcProfileView(player)"
-              >{{ player }}</span
+              >@if (champion()?.name === player) {<app-icon
+                  name="crown"
+                  class="champion-crown"
+                  [attr.aria-label]="i18n.t('group.champion', { year: champion()!.year })"
+                />}{{ player }}</span
             >
             <!-- Unverknüpfte Spieler sind sonst nicht von echten Accounts zu unterscheiden. Bis eben
                  war der -Knopf der einzige Hinweis, und der steckt jetzt im ⋮-Menü. Gleiches
@@ -501,6 +509,37 @@
       }
     </ul>
     <button class="glass-button" (click)="closeVisibilityDialog()">{{ i18n.t('group.close') }}</button>
+  </div>
+</div>
+}
+
+@if (showStatYearsDialog()) {
+<div class="options-menu-overlay" (click)="showStatYearsDialog.set(false)">
+  <div class="options-menu-sheet choice-sheet" (click)="$event.stopPropagation()">
+    <h3>{{ i18n.t('group.statYears.title') }}</h3>
+    <p class="hint">{{ i18n.t('group.statYears.hint') }}</p>
+    <ul class="visibility-list choice-candidate-list">
+      @for (year of statYearList(); track year) {
+      <li>
+        <span class="player-name">{{ year }}</span>
+        <div class="chip-row">
+          <button type="button" class="glass-chip small" [class.active]="isYearReleased(year)" (click)="toggleYearReleased(year)">
+            {{ isYearReleased(year) ? i18n.t('group.statYears.released') : i18n.t('group.statYears.locked') }}
+          </button>
+          @if (yearClosedAt(year); as closed) {
+            <span class="hint">{{ i18n.t('group.statYears.closedAt', { date: (closed | date: 'dd.MM.yyyy HH:mm') ?? '' }) }}</span>
+            <button type="button" class="glass-chip small" (click)="reopenYear(year)">{{ i18n.t('group.statYears.reopen') }}</button>
+          } @else {
+            <button type="button" class="glass-chip small" (click)="closeYear(year)">{{ i18n.t('group.statYears.close') }}</button>
+          }
+        </div>
+      </li>
+      }
+    </ul>
+    @if (champion(); as c) {
+      <p class="hint">{{ i18n.t('group.statYears.champion', { name: c.name, year: c.year }) }}</p>
+    }
+    <button class="glass-button" (click)="showStatYearsDialog.set(false)">{{ i18n.t('group.close') }}</button>
   </div>
 </div>
 }

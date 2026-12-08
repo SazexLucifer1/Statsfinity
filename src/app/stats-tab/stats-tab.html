@@ -110,7 +110,7 @@
   >
     <option [ngValue]="'Alle'">{{ i18n.t('stats.allTime') }}</option>
     @for (year of availableYears(); track year) {
-    <option [ngValue]="year">{{ year }}</option>
+    <option [ngValue]="year">{{ isYearLocked(year) ? i18n.t('stats.yearLockedOption', { year }) : year }}</option>
     }
   </select>
   <!-- [ngModel]/[ngValue] statt [value]/(change) wie beim Jahr-Feld daneben: bei [value] setzt
@@ -138,6 +138,12 @@
   />
 </section>
 
+@if (!mtg.canSeeLockedYears() && lockedYears().length > 0) {
+<section class="glass-card">
+  <p class="hint">{{ i18n.t('stats.lockedYearsHint', { years: lockedYears().join(', ') }) }}</p>
+</section>
+}
+
 @if (blockedModes().length > 0) {
 <section class="glass-card">
   <p class="hint">
@@ -153,6 +159,18 @@
   <p class="hint">{{ i18n.t('stats.chooseModeHint') }}</p>
 </section>
 } @else {
+
+<!-- Zwei Statistik-Jahre nebeneinander, nachgeladen: das Startpaket steht an seiner Grenze -->
+@defer (on viewport) {
+<app-stats-year-compare
+  [matches]="compareMatches()"
+  [years]="availableYears()"
+  [statYears]="mtg.statYears()"
+  [lockedYears]="lockedYears()"
+/>
+} @placeholder {
+<section class="glass-card"></section>
+}
 
 <section class="glass-card" data-tutorial="stats-player-details">
   <h2>{{ i18n.t('stats.playerDetails') }}</h2>

@@ -1,4 +1,6 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { isYearReleased, statYearOf, statYearsOf } from '../stat-years';
+import { StatsYearCompare } from '../stats-year-compare/stats-year-compare';
 import { DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MtgService } from '../mtg.service';
@@ -118,6 +120,7 @@ interface CombinedRankEntry {
     CardThumb,
     GlobalStats,
     FriendsStats,
+    StatsYearCompare,
    Icon],
   templateUrl: './stats-tab.html',
   styleUrl: './stats-tab.scss',
@@ -372,14 +375,45 @@ export class StatsTab {
    * aktuelle Saison, die Gesamtübersicht holt man sich gezielt über den Filter. */
   readonly selectedYear = signal<number | 'Alle'>(new Date().getFullYear());
 
-  readonly availableYears = computed<number[]>(() => {
-    // Das laufende Jahr steht immer zur Auswahl, auch bevor darin das erste Match gespielt wurde -
-    // sonst zeigte das Feld beim Öffnen eine Vorauswahl, die es in der Liste gar nicht gibt.
-    const years = new Set<number>([new Date().getFullYear()]);
-    for (const m of this.mtg.history()) {
-      years.add(new Date(m.date).getFullYear());
-    }
-    return [...years].sort((a, b) => b - a);
+  /**
+   * Statistik-Jahre (stat-years.ts): enden mit dem Jahresabschluss-Turnier, nicht am 31.12.
+   * Das laufende Jahr steht immer zur Auswahl, auch bevor darin das erste Match gespielt wurde.
+   * Gesperrte Jahre sieht nur, wer sie verwalten darf, und der Developer.
+   */
+  readonly allStatYears = computed<number[]>(() =>
+    statYearsOf(this.mtg.history(), this.mtg.statYears()),
+  );
+
+  readonly availableYears = computed<number[]>(() =>
+    this.allStatYears().filter((y) => this.isYearVisible(y)),
+  );
+
+  /** Für normale Mitglieder gesperrte Jahre (Hinweis; wer sie sehen darf, sieht sie markiert). */
+  readonly lockedYears = computed<number[]>(() =>
+    this.allStatYears().filter((y) => !isYearReleased(y, this.mtg.statYears())),
+  );
+
+  /** Für den Jahresvergleich: Modus und Format gefiltert, das Jahr nicht. */
+  readonly compareMatches = computed<Match[]>(() =>
+    this.applyFormatFilter(
+      this.applyModeFilter(this.viewedMatches().filter((m) => m.countsInGeneralStats !== false)),
+    ),
+  );
+
+  isYearVisible(year: number): boolean {
+    return this.mtg.canSeeLockedYears() || isYearReleased(year, this.mtg.statYears());
+  }
+
+  isYearLocked(year: number): boolean {
+    return !isYearReleased(year, this.mtg.statYears());
+  }
+
+  /** Steht das gewählte Jahr nicht (mehr) zur Auswahl, aufs neueste sichtbare springen. */
+  private readonly keepYearVisible = effect(() => {
+    const year = this.selectedYear();
+    const years = this.availableYears();
+    if (year === 'Alle' || years.includes(year)) return;
+    untracked(() => this.selectedYear.set(years[0] ?? 'Alle'));
   });
 
   setSelectedYear(year: number | 'Alle'): void {
@@ -394,7 +428,12 @@ export class StatsTab {
     // countsInGeneralStats=false (Turnier-Einstellung) blendet ein Match hier aus allen Stats-Tab-
     // Aggregaten aus - im normalen Match-Verlauf (match-tab.ts visibleHistory) bleibt es trotzdem sichtbar.
     const base = matches.filter((m) => m.countsInGeneralStats !== false);
-    return year === 'Alle' ? base : base.filter((m) => new Date(m.date).getFullYear() === year);
+    const years = this.mtg.statYears();
+    if (year === 'Alle') {
+      // "Alle Zeit" heißt: alle Jahre, die man sehen darf
+      return base.filter((m) => this.isYearVisible(statYearOf(m.date, years)));
+    }
+    return base.filter((m) => statYearOf(m.date, years) === year);
   }
 
   private readonly yearFilteredMatches = computed<Match[]>(() =>

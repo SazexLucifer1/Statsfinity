@@ -1,4 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { GroupService } from '../group.service';
 import { MtgService } from '../mtg.service';
@@ -12,10 +13,11 @@ import { GAME_MODES, GameMode } from '../models';
 import { GROUP_PERMISSION_CATEGORIES, GroupPermission, GroupRole } from '../group-permissions';
 import { OverflowMenu } from '../ui/overflow-menu/overflow-menu';
 import { Icon } from '../ui/icon/icon';
+import { championYear, isYearReleased, statYearsOf, yearChampion } from '../stat-years';
 
 @Component({
   selector: 'app-group-tab',
-  imports: [FormsModule, PlayerAvatar, OverflowMenu, Icon],
+  imports: [FormsModule, DatePipe, PlayerAvatar, OverflowMenu, Icon],
   templateUrl: './group-tab.html',
   styleUrl: './group-tab.scss',
 })
@@ -298,6 +300,64 @@ export class GroupTab {
   readonly editingPlayer = signal<string | null>(null);
   readonly editName = signal('');
   readonly playerErrorMessage = signal('');
+
+  /**
+   * Amtierender Meister (stat-years.ts): beste Winrate ab 10 Partien im zuletzt abgeschlossenen,
+   * freigegebenen Statistik-Jahr - gold mit Krone in der Spielerliste.
+   */
+  readonly champion = computed<{ name: string; year: number } | null>(() => {
+    const history = this.mtg.history();
+    const years = this.mtg.statYears();
+    const year = championYear(history, years);
+    if (year === null) return null;
+    const best = yearChampion(history, year, years);
+    return best ? { name: best.name, year } : null;
+  });
+
+  // --- Statistik-Jahre (Recht "stats.visibility"): Freigabe und Jahresabschluss ---
+
+  readonly showStatYearsDialog = signal(false);
+
+  /** Alle Jahre mit Partien, das laufende und die schon eingestellten; neuestes zuerst. */
+  readonly statYearList = computed<number[]>(() => {
+    const years = this.mtg.statYears();
+    return [...new Set([...statYearsOf(this.mtg.history(), years), ...years.keys()])].sort(
+      (a, b) => b - a,
+    );
+  });
+
+  openStatYearsDialog(groupId: string): void {
+    if (this.groupService.groupId() !== groupId) this.selectGroup(groupId);
+    this.showStatYearsDialog.set(true);
+  }
+
+  isYearReleased(year: number): boolean {
+    return isYearReleased(year, this.mtg.statYears());
+  }
+
+  yearClosedAt(year: number): string | null {
+    return this.mtg.statYears().get(year)?.closedAt ?? null;
+  }
+
+  async toggleYearReleased(year: number): Promise<void> {
+    await this.mtg.setStatYear(year, { released: !this.isYearReleased(year) }, this.statYearList());
+  }
+
+  /** Jahr jetzt abschließen: Partien ab jetzt zählen zum nächsten Jahr, dieses wird freigegeben. */
+  async closeYear(year: number): Promise<void> {
+    const ok = await this.dialog.confirm(
+      this.i18n.t('group.statYears.closeConfirm', { year, next: year + 1 }),
+    );
+    if (!ok) return;
+    const known = this.statYearList();
+    await this.mtg.setStatYear(year, { released: true, closedAt: new Date().toISOString() }, known);
+    // Das neue Jahr ausdrücklich sperren, bis es selbst abgeschlossen wird
+    if (!this.mtg.statYears().has(year + 1)) await this.mtg.setStatYear(year + 1, { released: false });
+  }
+
+  async reopenYear(year: number): Promise<void> {
+    await this.mtg.setStatYear(year, { closedAt: null });
+  }
 
   readonly gamesPerPlayer = computed(() => {
     const counts = new Map<string, number>();

@@ -118,8 +118,13 @@
   <p class="hint">{{ i18n.t('collection.loading') }}</p>
   }
   } @else if (cubeService.view()) {
-  <!-- Cube-Builder, ebenfalls eine eigene Seite (cube-view/). -->
+  <!-- Cube-Builder, ebenfalls eine eigene Seite (cube-view/), wie die Sammlung erst beim Öffnen
+       geladen (@defer): ~40 kB, die sonst im Startpaket an der 2,5-MB-Grenze liegen (08.12.2026). -->
+  @defer {
   <app-cube-view />
+  } @loading (after 150ms) {
+  <p class="hint">{{ i18n.t('cube.loading') }}</p>
+  }
   } @else if (ideas.view()) {
   <!-- Commander-Ideen, eigene Seite, damit sie im Profil keinen Platz nimmt. -->
   <app-commander-ideas-view />

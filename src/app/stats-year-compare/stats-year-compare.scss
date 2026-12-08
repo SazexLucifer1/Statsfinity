@@ -1,0 +1,63 @@
+:host {
+  display: block;
+}
+
+.year-pickers {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin: var(--sp-3) 0;
+
+  select {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+h3 {
+  margin: var(--sp-4) 0 var(--sp-2);
+  font-size: 1rem;
+}
+
+.compare-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+
+  th,
+  td {
+    padding: var(--sp-2) var(--sp-1);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    text-align: right;
+    vertical-align: top;
+  }
+
+  th:first-child {
+    text-align: left;
+    font-weight: 500;
+    // Beschriftungen nur zwischen Wörtern umbrechen, lange Wörter mit Trennstrich
+    overflow-wrap: break-word;
+    hyphens: auto;
+  }
+
+  thead th {
+    font-size: 0.8rem;
+    opacity: 0.7;
+  }
+
+  td {
+    overflow-wrap: anywhere;
+  }
+
+  small {
+    opacity: 0.6;
+  }
+
+  .up {
+    color: var(--success);
+  }
+
+  .down {
+    color: var(--danger);
+  }
+}
