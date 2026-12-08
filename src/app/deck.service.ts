@@ -2352,7 +2352,8 @@ export class DeckService {
   /**
    * Meistgespielte Karten (ohne Länder), Farben (5 + farblos) und Farbkombinationen über alle
    * Gruppen, je Eintrag gameCount (nach Partien gewichtet) und deckCount. Eine Karte zählt je Deck
-   * einmal; Länder per Typzeile; Precons zählen nicht. year wie bei getCrossGroupPersonalStats().
+   * einmal; Länder per Typzeile; Precons zählen mit (sie werden genauso gespielt, Wunsch des Users
+   * 08.12.2026). year wie bei getCrossGroupPersonalStats().
    */
   async getCardAndColorStats(owner: DeckOwner, year?: number): Promise<CardAndColorStats> {
     const empty: CardAndColorStats = { mostUsedCards: [], colorRanking: [], colorComboRanking: [] };
@@ -2385,14 +2386,13 @@ export class DeckService {
 
     const { data: deckRows, error: deckError } = await supabase
       .from('decks')
-      .select('id, color_identity, is_precon')
+      .select('id, color_identity')
       .in('id', allDeckIds);
 
     if (deckError) console.error('Konnte Deck-Metadaten für die Karten-/Farbstatistik nicht laden:', deckError);
 
-    // Precon-Decks bewusst ausgeschlossen - siehe Doc-Kommentar oben.
-    const nonPreconDeckRows = ((deckRows ?? []) as any[]).filter((d) => !d.is_precon);
-    const deckIds = nonPreconDeckRows.map((d) => d.id as string);
+    const readableDeckRows = (deckRows ?? []) as any[];
+    const deckIds = readableDeckRows.map((d) => d.id as string);
     if (deckIds.length === 0) return empty;
 
     const { data: cardRows, error: cardError } = await supabase
@@ -2410,7 +2410,7 @@ export class DeckService {
      */
     const colorCounts = new Map<string, { gameCount: number; deckCount: number }>();
     const comboCounts = new Map<string, { colors: string[]; gameCount: number; deckCount: number }>();
-    for (const row of nonPreconDeckRows) {
+    for (const row of readableDeckRows) {
       const games = gamesPerDeck.get(row.id) ?? 0;
       if (games === 0) continue;
 

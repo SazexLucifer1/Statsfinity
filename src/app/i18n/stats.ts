@@ -219,10 +219,10 @@ export const stats = {
     'stats.colorStatsWeightByDecks': 'Nach Decks',
     'stats.colorRankingTitle': 'Lieblingsfarben der Gruppe',
     'stats.colorRankingHint':
-      'Je weiter außen, desto häufiger steckt die Farbe in den Decks der Gruppe. Farblose Decks zählen auf der sechsten Achse, nicht auf eine Farbe - Precons zählen gar nicht mit.',
+      'Je weiter außen, desto häufiger steckt die Farbe in den Decks der Gruppe. Farblose Decks zählen auf der sechsten Achse, nicht auf eine Farbe - Precons zählen mit.',
     'stats.colorComboRankingTitle': 'Farbkombinationen der Gruppe',
     'stats.colorComboRankingHint':
-      'Wie oft welche Farbkombination in den Decks der Gruppe vorkommt - Precons zählen nicht mit.',
+      'Wie oft welche Farbkombination in den Decks der Gruppe vorkommt - Precons zählen mit.',
 
     // --- Stats-Tab: Global-Ansicht & lokaler Gruppen-Wechsler ---
     'stats.viewScopeGroup': 'Gruppe',
@@ -507,10 +507,10 @@ export const stats = {
     'stats.colorStatsWeightByDecks': 'By decks',
     'stats.colorRankingTitle': 'Favorite colors of the group',
     'stats.colorRankingHint':
-      'The further out, the more often that color is in the group’s decks. Colorless decks count on the sixth axis, not towards a color - precons are excluded entirely.',
+      'The further out, the more often that color is in the group’s decks. Colorless decks count on the sixth axis, not towards a color - precons are included.',
     'stats.colorComboRankingTitle': 'Color combinations of the group',
     'stats.colorComboRankingHint':
-      'How often each color combination appears in the group’s decks - precons are excluded.',
+      'How often each color combination appears in the group’s decks - precons are included.',
 
     // --- Stats tab: global view & local group switcher ---
     'stats.viewScopeGroup': 'Group',
