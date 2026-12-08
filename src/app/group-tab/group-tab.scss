@@ -101,6 +101,17 @@
     flex: 1;
     font-weight: 600;
 
+    // Amtierender Meister: gold mit Krone
+    &.champion {
+      color: var(--gold);
+      text-shadow: 0 0 12px rgba(255, 209, 102, 0.45);
+    }
+
+    .champion-crown {
+      margin-right: 0.3em;
+      vertical-align: -0.1em;
+    }
+
     // Springt bei Klick zum Profil des Spielers, wenn er mit einem echten Account verknüpft ist.
     &.clickable {
       cursor: pointer;

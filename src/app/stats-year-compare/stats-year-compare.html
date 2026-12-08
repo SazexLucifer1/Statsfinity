@@ -1,0 +1,139 @@
+<section class="glass-card year-compare">
+  <app-info-toggle [label]="i18n.t('stats.compare.infoAria')">
+    <button
+      info-title
+      type="button"
+      class="stat-disclosure"
+      [attr.aria-expanded]="expanded()"
+      (click)="expanded.set(!expanded())"
+    >
+      <span class="stat-disclosure-chevron" aria-hidden="true"></span>
+      <span class="stat-disclosure-title">{{ i18n.t('stats.compare.title') }}</span>
+      @if (yearA() !== null && yearB() !== null) {
+        <span class="stat-disclosure-meta">{{ yearA() }} ↔ {{ yearB() }}</span>
+      }
+    </button>
+    <p class="hint">{{ i18n.t('stats.compare.info', { min: minGames }) }}</p>
+  </app-info-toggle>
+
+  @if (expanded()) {
+    @if (years().length < 2) {
+      <p class="hint">{{ i18n.t('stats.compare.needTwo') }}</p>
+    } @else {
+      <div class="year-pickers">
+        <select
+          class="glass-input"
+          [attr.aria-label]="i18n.t('stats.compare.yearA')"
+          [ngModel]="yearA()"
+          (ngModelChange)="yearA.set($event)"
+        >
+          @for (y of years(); track y) {
+            <option [ngValue]="y">{{ yearLabel(y) }}</option>
+          }
+        </select>
+        <span aria-hidden="true">↔</span>
+        <select
+          class="glass-input"
+          [attr.aria-label]="i18n.t('stats.compare.yearB')"
+          [ngModel]="yearB()"
+          (ngModelChange)="yearB.set($event)"
+        >
+          @for (y of years(); track y) {
+            <option [ngValue]="y">{{ yearLabel(y) }}</option>
+          }
+        </select>
+      </div>
+
+      <table class="compare-table">
+        <thead>
+          <tr>
+            <th></th>
+            <th>{{ yearA() }}</th>
+            <th>{{ yearB() }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th>{{ i18n.t('stats.compare.games') }}</th>
+            <td>{{ summaryA().games }}</td>
+            <td>{{ summaryB().games }}</td>
+          </tr>
+          <tr>
+            <th>{{ i18n.t('stats.compare.players') }}</th>
+            <td>{{ summaryA().players }}</td>
+            <td>{{ summaryB().players }}</td>
+          </tr>
+          <tr>
+            <th>{{ i18n.t('stats.compare.decks') }}</th>
+            <td>{{ summaryA().decks }}</td>
+            <td>{{ summaryB().decks }}</td>
+          </tr>
+          <tr>
+            <th>{{ i18n.t('stats.compare.commanders') }}</th>
+            <td>{{ summaryA().commanders }}</td>
+            <td>{{ summaryB().commanders }}</td>
+          </tr>
+          <tr>
+            <th>{{ i18n.t('stats.compare.avgWinTurn') }}</th>
+            <td>
+              {{ summaryA().avgWinTurn === null ? '—' : (summaryA().avgWinTurn | number: '1.1-1') }}
+            </td>
+            <td>
+              {{ summaryB().avgWinTurn === null ? '—' : (summaryB().avgWinTurn | number: '1.1-1') }}
+            </td>
+          </tr>
+          <tr>
+            <th>{{ i18n.t('stats.compare.topCommander') }}</th>
+            <td>{{ summaryA().topCommander?.name ?? '—' }}</td>
+            <td>{{ summaryB().topCommander?.name ?? '—' }}</td>
+          </tr>
+          <tr>
+            <th>{{ i18n.t('stats.compare.champion', { min: minGames }) }}</th>
+            <td>{{ championA()?.name ?? '—' }}</td>
+            <td>{{ championB()?.name ?? '—' }}</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3>{{ i18n.t('stats.compare.playersTitle') }}</h3>
+      <table class="compare-table players">
+        <thead>
+          <tr>
+            <th></th>
+            <th>{{ yearA() }}</th>
+            <th>{{ yearB() }}</th>
+            <th>±</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of rows(); track row.name) {
+            <tr>
+              <th>{{ row.name }}</th>
+              <td>
+                @if (row.a; as a) {
+                  {{ a.winRate | number: '1.0-0' }} % <small>({{ a.games }})</small>
+                } @else {
+                  —
+                }
+              </td>
+              <td>
+                @if (row.b; as b) {
+                  {{ b.winRate | number: '1.0-0' }} % <small>({{ b.games }})</small>
+                } @else {
+                  —
+                }
+              </td>
+              <td [class.up]="(delta(row) ?? 0) > 0" [class.down]="(delta(row) ?? 0) < 0">
+                @if (delta(row); as d) {
+                  {{ d > 0 ? '+' : '' }}{{ d }}
+                } @else {
+                  {{ delta(row) === 0 ? '0' : '—' }}
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  }
+</section>
