@@ -489,12 +489,16 @@ export class StatsTab {
   }
 
   /**
-   * Format-Filter als reine Funktion. Matches ohne Format (Spezialevent) zählen nur unter "Alle".
+   * Format-Filter als reine Funktion. Matches ohne Format (Spezialevent) zählen unter jedem Format:
+   * Sie haben keins, nach dem man sie aussortieren könnte, und ausblenden lassen sie sich über den
+   * Modus-Filter. Früher zählten sie nur unter "Alle" - dann fehlte in der Standardansicht
+   * (Commander) das Jahresabschluss-Event, und die Rangliste 2025 zeigte einen anderen Ersten als
+   * die Meister-Krone (Rückmeldung des Users, 08.12.2026).
    */
   private applyFormatFilter(matches: Match[]): Match[] {
     const format = this.selectedFormat();
     if (format === 'Alle') return matches;
-    return matches.filter((m) => m.format === format);
+    return matches.filter((m) => m.format === format || m.format === null);
   }
 
   /**

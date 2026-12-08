@@ -172,7 +172,7 @@ export class PersonalStats {
       (m) =>
         m.countsInGeneralStats !== false &&
         (year === 'Alle' || new Date(m.date).getFullYear() === year) &&
-        (format === 'Alle' || m.format === format),
+        (format === 'Alle' || m.format === format || m.format === null),
     );
   });
 
