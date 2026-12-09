@@ -179,6 +179,13 @@ export class YearQuizService {
   /** Steht die Realtime-Verbindung? Ohne sie fragt der Poll öfter nach. */
   readonly live = signal(false);
 
+  /**
+   * Ein Quiz anlegen darf nur der Gruppenadmin (Besitzer der Gruppe, Wunsch des Users,
+   * 09.12.2026), alle anderen treten nur bei. Serverseitig über
+   * sql/jahresquiz-nur-admin-2026-12-09.sql.
+   */
+  readonly canCreate = computed(() => this.groups.isOwner());
+
   readonly isHost = computed(() => {
     const uid = this.auth.currentUser()?.id;
     return !!uid && this.quiz()?.createdBy === uid;
@@ -795,7 +802,7 @@ export class YearQuizService {
     awards: readonly QuizAward[],
   ): Promise<boolean> {
     const groupId = this.groups.groupId();
-    if (!groupId || drafts.length === 0) return false;
+    if (!groupId || drafts.length === 0 || !this.canCreate()) return false;
     this.error.set(null);
     const resolved = await this.withImages(drafts);
     const { data, error } = await supabase

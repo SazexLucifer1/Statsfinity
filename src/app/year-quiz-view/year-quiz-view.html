@@ -57,6 +57,9 @@
     <p class="glass-card hint">{{ i18n.t('quiz.noGroup') }}</p>
   } @else if (quizService.loading()) {
     <p class="hint">{{ i18n.t('quiz.loading') }}</p>
+  } @else if (!quizService.quiz() && !quizService.canCreate()) {
+    <!-- Anlegen nur der Gruppenadmin, alle anderen warten aufs Beitreten -->
+    <p class="glass-card hint">{{ i18n.t('quiz.onlyAdmin') }}</p>
   } @else if (showSetup()) {
     <!-- ===== Erstellen, Schritt 1: Spieler ===== -->
     <section class="glass-card">
@@ -1118,7 +1121,7 @@
               >
                 {{ i18n.t('quiz.ceremony.next') }}
               </button>
-            } @else {
+            } @else if (quizService.canCreate()) {
               <button type="button" class="glass-button primary" (click)="newQuiz()">
                 {{ i18n.t('quiz.result.newQuiz') }}
               </button>
@@ -1135,9 +1138,11 @@
             <button type="button" class="glass-button" (click)="restart()">
               <app-icon name="refresh" /> {{ i18n.t('quiz.restart') }}
             </button>
-            <button type="button" class="glass-button primary" (click)="newQuiz()">
-              {{ i18n.t('quiz.result.newQuiz') }}
-            </button>
+            @if (quizService.canCreate()) {
+              <button type="button" class="glass-button primary" (click)="newQuiz()">
+                {{ i18n.t('quiz.result.newQuiz') }}
+              </button>
+            }
           </div>
         }
       }

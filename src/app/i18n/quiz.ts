@@ -13,6 +13,8 @@ export const quiz = {
       'Namen übernehmen geht erst nach der Ergänzung am Ende von sql/jahresquiz-2026-11-28.sql.',
     'quiz.loading': 'Quiz wird geladen …',
     'quiz.noGroup': 'Für das Quiz brauchst du eine aktive Gruppe.',
+    'quiz.onlyAdmin':
+      'Noch läuft kein Jahresquiz. Starten kann es nur der Gruppenadmin – sobald es offen ist, trittst du hier bei.',
     'quiz.seat': '{{n}}. in der Zugreihenfolge',
     'quiz.seats': 'Platz {{list}} in der Zugreihenfolge',
     'quiz.and': 'und',
@@ -442,6 +444,8 @@ export const quiz = {
       'Claiming a name needs the addition at the end of sql/jahresquiz-2026-11-28.sql.',
     'quiz.loading': 'Loading quiz …',
     'quiz.noGroup': 'You need an active group for the quiz.',
+    'quiz.onlyAdmin':
+      'No year quiz is running yet. Only the group admin can start one – once it is open, you join here.',
     'quiz.seat': 'Seat {{n}} in turn order',
     'quiz.seats': 'Seats {{list}} in turn order',
     'quiz.and': 'and',
