@@ -146,7 +146,7 @@ export class YearQuizView {
 
   readonly showSetup = computed(() => {
     const quiz = this.quizService.quiz();
-    return !quiz || this.creating();
+    return this.quizService.canCreate() && (!quiz || this.creating());
   });
 
   // --- Mitmachen ---
@@ -769,6 +769,7 @@ export class YearQuizView {
   }
 
   newQuiz(): void {
+    if (!this.quizService.canCreate()) return;
     this.creating.set(true);
     this.setupStep.set('players');
   }
