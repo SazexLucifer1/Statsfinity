@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Match } from './models';
 import {
+  optionText,
   draftPods,
   generateYearQuiz,
   isLiveTracked,
@@ -252,5 +253,21 @@ describe('year-quiz', () => {
     expect(pods.map((p) => p.length)).toEqual([6, 6]);
     expect(pods[0]).toEqual(['P1', 'P4', 'P5', 'P8', 'P9', 'P12']);
     expect(pods[1]).toEqual(['P2', 'P3', 'P6', 'P7', 'P10', 'P11']);
+  });
+
+  it('nennt gleichauf liegende Plätze der Zugreihenfolge zusammen', () => {
+    const tr = (k: string, v?: Record<string, string | number>) =>
+      k === 'quiz.and'
+        ? 'und'
+        : k === 'quiz.seats'
+          ? `Platz ${v?.['list']} in der Zugreihenfolge`
+          : k;
+    const seat = (n: string) => ({ label: n, key: 'quiz.seat', vars: { n } });
+    expect(optionText({ ...seat('1'), tied: [seat('4')] }, tr)).toBe(
+      'Platz 1 und 4 in der Zugreihenfolge',
+    );
+    expect(optionText({ ...seat('1'), tied: [seat('2'), seat('4')] }, tr)).toBe(
+      'Platz 1, 2 und 4 in der Zugreihenfolge',
+    );
   });
 });

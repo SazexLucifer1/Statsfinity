@@ -14,6 +14,8 @@ export const quiz = {
     'quiz.loading': 'Quiz wird geladen …',
     'quiz.noGroup': 'Für das Quiz brauchst du eine aktive Gruppe.',
     'quiz.seat': '{{n}}. in der Zugreihenfolge',
+    'quiz.seats': 'Platz {{list}} in der Zugreihenfolge',
+    'quiz.and': 'und',
     'quiz.even': 'Gleich oft',
 
     // Erstellen
@@ -419,6 +421,8 @@ export const quiz = {
     'quiz.loading': 'Loading quiz …',
     'quiz.noGroup': 'You need an active group for the quiz.',
     'quiz.seat': 'Seat {{n}} in turn order',
+    'quiz.seats': 'Seats {{list}} in turn order',
+    'quiz.and': 'and',
     'quiz.even': 'Equally often',
 
     'quiz.setup.title': 'Create a new quiz',
