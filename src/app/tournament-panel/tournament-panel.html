@@ -149,7 +149,7 @@
               <p>{{ i18n.t('tournament.byeMessage') }}</p>
             } @else {
               <p>{{ i18n.t('tournament.vsLabel', { name: othersLabelFor(myMatch) }) }}</p>
-              @if (myMatch.participants.length === 2) {
+              @if (tournament.isBestOfThree(myMatch)) {
                 <p class="hint">{{ myMatch.participants[0].gamesWon }} : {{ myMatch.participants[1].gamesWon }}</p>
               }
               @if (myMatch.isDraw) {
@@ -178,7 +178,7 @@
               } @else {
                 <span class="pairing-names">
                   {{ participantNamesFor(m) }}
-                  @if (m.participants.length === 2) {
+                  @if (tournament.isBestOfThree(m)) {
                     ({{ m.participants[0].gamesWon }}:{{ m.participants[1].gamesWon }})
                   }
                 </span>
@@ -213,7 +213,7 @@
                         }
                       </div>
                     }
-                  } @else if (m.participants.length === 2) {
+                  } @else if (tournament.isBestOfThree(m)) {
                     <span class="hint">{{ i18n.t('tournament.enterFinalScore') }}</span>
                     @for (p of m.participants; track p.playerId) {
                       <div class="game-correction-row">

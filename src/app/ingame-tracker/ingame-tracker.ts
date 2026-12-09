@@ -82,7 +82,7 @@ export class IngameTracker implements AfterViewInit, OnDestroy {
     const matchId = this.session.activeTournamentMatchId();
     if (!matchId) return null;
     const match = this.tournament.matches().find((m) => m.id === matchId);
-    if (!match || match.participants.length !== 2) return null;
+    if (!match || !this.tournament.isBestOfThree(match)) return null;
     const [a, b] = match.participants;
     return { p1: a.playerName, s1: a.gamesWon, p2: b.playerName, s2: b.gamesWon };
   });
