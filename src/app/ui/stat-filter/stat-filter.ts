@@ -30,6 +30,7 @@ export function statFilterQuery(
     class: 'chip-row',
     role: 'group',
     '[attr.aria-label]': 'label()',
+    '[class.stacked]': 'stacked()',
   },
   templateUrl: './stat-filter.html',
   styleUrl: './stat-filter.scss',
@@ -38,6 +39,11 @@ export class StatFilter {
   readonly i18n = inject(I18nService);
 
   readonly value = model.required<ReadonlySet<number>>();
+  /**
+   * Beschriftung in eigener Zeile, darunter 0–7+ gleichmäßig in einer Reihe (Wunsch des Users,
+   * 09.12.2026) - sonst stehen die Chips je nach Länge des Worts verschieden weit eingerückt.
+   */
+  readonly stacked = input(false);
   /** Beschriftung vor den Chips, z. B. "Stärke". */
   readonly label = input.required<string>();
 

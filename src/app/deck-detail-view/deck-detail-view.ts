@@ -41,7 +41,9 @@ import { BracketBadge } from '../ui/bracket-badge/bracket-badge';
 import { ManaSymbol } from '../ui/mana-symbol/mana-symbol';
 import { Icon } from '../ui/icon/icon';
 import { EffectFilter } from '../ui/effect-filter/effect-filter';
-import { CARD_EFFECT_FILTERS, EffectSelection } from '../card-effect-filters';
+import { CARD_EFFECT_FILTERS, EMPTY_EFFECT_SELECTION, EffectSelection } from '../card-effect-filters';
+import { EMPTY_COLOR_SELECTION } from '../color-filter-match';
+import { EMPTY_PRINT_SEARCH } from '../scryfall.service';
 import { DeckSocial } from '../deck-social/deck-social';
 import { BanlistService } from '../banlist.service';
 import { DeckViewerState } from '../deck-viewer-state.service';
@@ -54,6 +56,7 @@ import { DeckViewerState } from '../deck-viewer-state.service';
     './deck-detail-view.scss',
     './deck-detail-view.bracket.scss',
     './deck-detail-view.artwork.scss',
+    './deck-detail-view.add-card.scss',
   ],
 })
 export class DeckDetailView {
@@ -171,6 +174,41 @@ export class DeckDetailView {
    */
   comboCardEntries(combo: AnalysisCombo): GameChangerEntry[] {
     return combo.cardNames.map((cardName) => ({ cardName, quantity: 1 }));
+  }
+
+  /** Filter der Kartensuche aufgeklappt? Standard zu - aufgeklappt wirkte das Panel überladen. */
+  readonly addCardFiltersOpen = signal(false);
+
+  /** Wie viele Filter der Kartensuche gerade greifen - steht als Zahl am Filter-Knopf. */
+  readonly addCardFilterCount = computed(() => {
+    const e = this.viewer.edit;
+    const print = e.addCardPrintSearch();
+    return [
+      e.addCardTypeFilter().size > 0,
+      e.addCardCreatureTypeFilter().trim() !== '',
+      e.addCardCmcFilter() !== 'all',
+      e.addCardColorFilter().colors.length > 0,
+      e.addCardRarityFilter().size > 0,
+      e.addCardPowerFilter().size > 0,
+      e.addCardToughnessFilter().size > 0,
+      e.addCardEffectFilter().keys.size > 0,
+      e.addCardKeywordFilter() !== 'all',
+      Object.values(print).some((v) => !!v?.trim()),
+    ].filter(Boolean).length;
+  });
+
+  resetAddCardFilters(): void {
+    const e = this.viewer.edit;
+    e.setAddCardTypeFilter(new Set());
+    e.onAddCardCreatureTypeInput('');
+    e.setAddCardCmcFilter('all');
+    e.setAddCardColorFilter(EMPTY_COLOR_SELECTION);
+    e.setAddCardRarityFilter(new Set());
+    e.setAddCardPowerFilter(new Set());
+    e.setAddCardToughnessFilter(new Set());
+    e.setAddCardEffectFilter(EMPTY_EFFECT_SELECTION);
+    e.setAddCardKeywordFilter('all');
+    e.onAddCardPrintSearchInput(EMPTY_PRINT_SEARCH);
   }
 
   /**

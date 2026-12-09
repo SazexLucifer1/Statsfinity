@@ -52,8 +52,8 @@ Die Shell `src/app/app.ts` / `app.html` schaltet per `@if` zwischen rund 22 Komp
 | Sonstige Bausteine | `card-image/`, `partner-card-image/`, `comment-inbox/`, `deck-comments/`, `deck-primer/`, `deck-social/`, `deck-steckbrief/`, `deck-list/`, `commander-stat-list/`, `deck-check/`, `deck-manual-record/`, `deck-matchups/`, `deck-performance/`, `favorite-commander-editor/`, `friend-status/`, `friends-panel/`, `friends-stats/`, `personal-stats/`, `match-insights/`, `performance-stats/`, `player-avatar/`, `precon-browser/`, `public-card-search/`, `public-deck-browser/`, `tournament-history/`, `player-match-history/`, `legal-footer/`, `login-required/`, `global-stats/`, `stats-year-compare/` |
 
 Jede Komponente ist ein Trio `name/name.ts` + `name.html` + `name.scss`. Zwei Ausnahmen, beide
-wegen des harten Style-Budgets von 12 kB: `deck-detail-view` hat zwei weitere Stylesheets,
-`deck-detail-view.bracket.scss` (alles zum Bracket) und `deck-detail-view.artwork.scss` (Artwork-Auswahl mit Suchfeld), `ingame-tracker` ein zweites
+wegen des harten Style-Budgets von 12 kB: `deck-detail-view` hat drei weitere Stylesheets,
+`deck-detail-view.bracket.scss` (alles zum Bracket), `deck-detail-view.artwork.scss` (Artwork-Auswahl mit Suchfeld) und `deck-detail-view.add-card.scss` (Kopf der Kartensuche: Umschalter, Filter-Knopf, aufklappbare Filtergruppen), `ingame-tracker` ein zweites
 `ingame-tracker.overlays.scss` (Sieger-Dialog, Hintergrundwahl, Auslosung, Spieler-Sheet).
 
 ### Wiederverwendbare UI-Bausteine — hier zuerst nachsehen
@@ -209,7 +209,7 @@ Bei diesen Dateien grundsätzlich `grep`/`Glob` vor `Read`; wenn doch gelesen we
 | 1537   | `src/app/game-session.service.ts`                |
 | 1332   | `src/app/match-tab/match-tab.ts`                 |
 | 1122   | `src/app/profile-tab/profile-tab.ts`             |
-| 1901   | `src/app/deck-detail-view/deck-detail-view.html` |
+| 2093   | `src/app/deck-detail-view/deck-detail-view.html` |
 | 1150   | `src/app/scryfall.service.ts`                    |
 | 1006   | `src/app/i18n/deck-view.ts`                      |
 | 1274   | `src/app/card-scan.service.ts`                   |

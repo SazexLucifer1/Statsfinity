@@ -246,7 +246,7 @@ export const tutorial = {
       'Wähle, wohin neue Karten wandern: ins Deck oder ins Maybeboard - Karten, die du nur in Erwägung ziehst. Das Maybeboard zählt nicht zum Deck.',
     'tutorial.deckBuild.filters.title': 'Filter für die Kartensuche',
     'tutorial.deckBuild.filters.text':
-      'Grenze die Suche nach Typ, Kreaturtyp, Manawert, Farbe, Effekt oder Fähigkeit ein. Es erscheinen nur Karten innerhalb der Farbidentität deines Commanders.',
+      'Über „Filter“ grenzt du die Suche nach Typ, Kreaturtyp, Manawert, Farbe, Effekt oder Fähigkeit ein - die Zahl am Knopf zeigt, wie viele gerade greifen. Es erscheinen nur Karten innerhalb der Farbidentität deines Commanders.',
     'tutorial.deckBuild.edhrec.title': 'EDHREC-Vorschläge',
     'tutorial.deckBuild.edhrec.text':
       'Die Vorschläge sind nach Kategorie gruppiert (z.B. Rampe, Entfernung). Karten, die schon im Deck sind, haben einen Haken, mit dem Plus fügst du neue hinzu.',
@@ -540,7 +540,7 @@ export const tutorial = {
       "Choose where new cards go: into the deck or the maybeboard - cards you're only considering. The maybeboard doesn't count towards the deck.",
     'tutorial.deckBuild.filters.title': 'Card search filters',
     'tutorial.deckBuild.filters.text':
-      "Narrow the search by type, creature type, mana value, colour, effect or ability. Only cards within your commander's colour identity appear.",
+      "Use “Filters” to narrow the search by type, creature type, mana value, colour, effect or ability - the number on the button shows how many are active. Only cards within your commander's colour identity appear.",
     'tutorial.deckBuild.edhrec.title': 'EDHREC suggestions',
     'tutorial.deckBuild.edhrec.text':
       'Suggestions are grouped by category (e.g. ramp, removal). Cards already in the deck have a check mark, the plus adds new ones.',

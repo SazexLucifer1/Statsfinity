@@ -45,6 +45,7 @@ export class Icon {
 export type IconName =
   | 'archive'
   | 'brush'
+  | 'filter'
   | 'bolt'
   | 'bug'
   | 'camera'
