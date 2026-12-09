@@ -112,6 +112,11 @@ export interface QuizCardFace {
   text: string[];
   /** Farben der Karte (Rahmenfarbe), "" = farblos. */
   colors: string;
+  /**
+   * Stichpunkte, was die Karte macht (Übersetzungs-Schlüssel), vor dem ganzen Regeltext aufgedeckt
+   * (Wunsch des Users, 09.12.2026). Ohne Stichpunkte wird der Text stellenweise aufgedeckt.
+   */
+  bullets?: string[];
 }
 
 /** Eine Frage samt Lösung - so baut der Quizmaster sie, gespeichert wird die Lösung getrennt. */
