@@ -18,7 +18,7 @@ export const onRequestGet = async (context: { request: Request }): Promise<Respo
     return new Response('Ungültige URL', { status: 400 });
   }
 
-  if (parsed.hostname !== 'cards.scryfall.io') {
+  if (parsed.protocol !== 'https:' || parsed.hostname !== 'cards.scryfall.io') {
     return new Response('Nur Scryfall-Kartenbilder erlaubt', { status: 403 });
   }
 
@@ -34,10 +34,18 @@ export const onRequestGet = async (context: { request: Request }): Promise<Respo
     return new Response('Bild nicht gefunden', { status: upstream.status });
   }
 
+  // Nur Bilder durchreichen - sonst könnte eine Antwort mit anderem Typ unter unserer Adresse
+  // ausgeliefert werden.
+  const contentType = upstream.headers.get('Content-Type') ?? 'image/jpeg';
+  if (!contentType.startsWith('image/') || contentType.includes('svg')) {
+    return new Response('Kein Kartenbild', { status: 415 });
+  }
+
   return new Response(upstream.body, {
     status: 200,
     headers: {
-      'Content-Type': upstream.headers.get('Content-Type') ?? 'image/jpeg',
+      'Content-Type': contentType,
+      'X-Content-Type-Options': 'nosniff',
       'Cache-Control': 'public, max-age=31536000, immutable',
     },
   });
