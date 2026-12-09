@@ -431,6 +431,7 @@
     // Farbkombinationen über die ganze Breite, zwei je Reihe (Rückmeldung des Users, 21.10.2026).
     > section.combo-section,
     > section.overview-card,
+    > section.ranking-wide,
     > section.quiz-entry,
     > section[data-tutorial='stats-player-details'],
     > section[data-tutorial='stats-filters'],
@@ -492,12 +493,36 @@
 }
 
 // Lieblingsfarben (Radar) links, Farbkombinationen rechts - ab Desktop nebeneinander.
+// Die beiden Ranglisten genauso: Treppchen links, Plätze ab 4 rechts, über die ganze Breite statt
+// neben einem halb leeren Nachbarkasten (Rückmeldung des Users, 09.12.2026).
 @include bp.up(lg) {
-  .colors-layout {
+  .colors-layout,
+  .ranking-layout {
     display: grid;
     grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
     gap: var(--sp-7);
     align-items: start;
+  }
+
+  // Farben: Radar schmaler und mitlaufend, die Kombinationen in drei Spalten - mit zweien war die
+  // Liste dreimal so hoch wie das Radar, darunter stand nur Leere.
+  .colors-wide {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+
+    .radar-column {
+      position: sticky;
+      top: var(--sp-7);
+    }
+
+    .combo-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  // Treppchen läuft neben einer langen Liste mit, statt oben links vor Leere zu stehen.
+  .ranking-layout > :first-child {
+    position: sticky;
+    top: var(--sp-7);
   }
 }
 

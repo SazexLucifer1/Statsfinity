@@ -1283,6 +1283,21 @@ h3 {
     margin: var(--sp-3);
     padding: 14px 16px;
   }
+  // Performance über die ganze Breite: Kennzahlen, Schnitte und Siegarten stehen dann nebeneinander
+  // (ui/performance-summary) - halb breit war der Kasten neben der Rangliste zur Hälfte leer
+  // (Rückmeldung des Users, 09.12.2026).
+  app-stats-tab section[data-tutorial='stats-performance'],
+  app-personal-stats section[data-tutorial='stats-performance'] {
+    grid-column: 1 / -1;
+  }
+}
+
+// Siegarten in ui/performance-summary: im breiten Kasten über die ganze rechte Spalte statt bei
+// 620px zu enden (Rückmeldung des Users, 09.12.2026). Global, weil die Fläche zu ui/bar-chart gehört.
+@container (min-width: 820px) {
+  app-performance-summary .part-conditions .bar-chart {
+    max-width: none;
+  }
 }
 
 // Kopf der Effekt-Kacheln in der Deck-Analyse: Titel links, "Kacheln anpassen" rechts. Hier statt

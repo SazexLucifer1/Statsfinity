@@ -1,5 +1,42 @@
 :host {
   display: block;
+  container-type: inline-size;
+}
+
+// Breit (Statistik-Dashboard über die ganze Breite, Deck-Ansicht am Desktop): Kennzahlen,
+// Schnitte und Siegarten nebeneinander statt untereinander - untereinander blieb rechts die halbe
+// Fläche leer (Rückmeldung des Users, 09.12.2026).
+@container (min-width: 820px) {
+  // Links Spiele und Schnitte als eine Spalte untereinander, rechts die Siegarten über die ganze
+  // restliche Breite (Rückmeldung des Users, 09.12.2026: vorher drei Spalten, rechts blieb Leere).
+  .ps {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: var(--sp-7);
+    align-items: start;
+  }
+
+  .part-counts,
+  .part-facts {
+    grid-column: 1;
+  }
+
+  .part-conditions {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+
+  .part-facts .facts-info {
+    margin-top: var(--sp-4);
+  }
+
+  .part-conditions .stat-list-title {
+    margin-top: 0;
+  }
+
+  .part-counts .headline {
+    padding-top: 0;
+  }
 }
 
 // --- 1. Kopfzeile: Winrate, Spiele, Siege ---

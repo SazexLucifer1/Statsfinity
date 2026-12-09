@@ -1,69 +1,82 @@
-<!-- 1. Wichtigste Zahlen: eine Zeile, keine Kästen. -->
-@if (summary(); as s) {
-  @if (showCounts()) {
-    <div class="headline">
-      <div class="headline-item primary">
-        <span class="headline-value">{{ rate() }}</span>
-        <span class="headline-label">{{ i18n.t('stats.performance.winRate') }}</span>
+<!-- Ab genügend Breite stehen die drei Teile nebeneinander (Container-Abfrage in der .scss). -->
+<div class="ps">
+  <div class="part part-counts">
+    <!-- 1. Wichtigste Zahlen: eine Zeile, keine Kästen. -->
+    @if (summary(); as s) {
+      @if (showCounts()) {
+        <div class="headline">
+          <div class="headline-item primary">
+            <span class="headline-value">{{ rate() }}</span>
+            <span class="headline-label">{{ i18n.t('stats.performance.winRate') }}</span>
+          </div>
+          <div class="headline-item">
+            <span class="headline-value">{{ s.games }}</span>
+            <span class="headline-label">{{ i18n.t('stats.performance.games') }}</span>
+          </div>
+          <div class="headline-item">
+            <span class="headline-value">{{ s.wins }}</span>
+            <span class="headline-label">{{ i18n.t('stats.performance.wins') }}</span>
+          </div>
+        </div>
+      }
+    } @else if (overall(); as o) {
+      <div class="headline">
+        <div class="headline-item primary">
+          <span class="headline-value">{{ o.games }}</span>
+          <span class="headline-label">{{ i18n.t('stats.performance.games') }}</span>
+        </div>
       </div>
-      <div class="headline-item">
-        <span class="headline-value">{{ s.games }}</span>
-        <span class="headline-label">{{ i18n.t('stats.performance.games') }}</span>
-      </div>
-      <div class="headline-item">
-        <span class="headline-value">{{ s.wins }}</span>
-        <span class="headline-label">{{ i18n.t('stats.performance.wins') }}</span>
-      </div>
-    </div>
-  }
-} @else if (overall(); as o) {
-  <div class="headline">
-    <div class="headline-item primary">
-      <span class="headline-value">{{ o.games }}</span>
-      <span class="headline-label">{{ i18n.t('stats.performance.games') }}</span>
-    </div>
+    }
   </div>
-}
 
-<!-- 2. Schnitte: Liste mit Grundlage, fehlende Werte als "—" / "Keine Daten". -->
-@if (facts().length > 0) {
-  <!-- Wie viele Partien hinter einem Schnitt stehen, steht nicht mehr darunter (Wunsch des Users,
+  <!-- 2. Schnitte: Liste mit Grundlage, fehlende Werte als "—" / "Keine Daten". -->
+  @if (facts().length > 0) {
+    <div class="part part-facts">
+      <!-- Wie viele Partien hinter einem Schnitt stehen, steht nicht mehr darunter (Wunsch des Users,
        21.10.2026) - das ⓘ sagt, seit wann der Wert überhaupt erfasst wird. -->
-  <app-info-toggle class="facts-info" [label]="i18n.t('stats.performance.infoAria')">
-    <h3 info-title class="stat-list-title">{{ i18n.t('stats.performance.averagesTitle') }}</h3>
-    @if (since().length > 0) {
-      <ul class="since-list">
-        @for (x of since(); track x.label) {
-          <li>{{ i18n.t('stats.performance.trackedSince', { label: x.label, date: x.date }) }}</li>
+      <app-info-toggle class="facts-info" [label]="i18n.t('stats.performance.infoAria')">
+        <h3 info-title class="stat-list-title">{{ i18n.t('stats.performance.averagesTitle') }}</h3>
+        @if (since().length > 0) {
+          <ul class="since-list">
+            @for (x of since(); track x.label) {
+              <li>
+                {{ i18n.t('stats.performance.trackedSince', { label: x.label, date: x.date }) }}
+              </li>
+            }
+          </ul>
         }
-      </ul>
-    }
-    <p class="hint">{{ i18n.t('stats.performance.averagesInfo') }}</p>
-  </app-info-toggle>
-  <!-- Dieselben Kacheln wie die Kennzahlen oben (Rückmeldung des Users, 21.10.2026: vorher eine
+        <p class="hint">{{ i18n.t('stats.performance.averagesInfo') }}</p>
+      </app-info-toggle>
+      <!-- Dieselben Kacheln wie die Kennzahlen oben (Rückmeldung des Users, 21.10.2026: vorher eine
        Liste in einer Schriftgröße, die wie hingeklatscht wirkte). -->
-  <div class="headline facts">
-    @for (f of facts(); track f.label) {
-      <div class="headline-item" [class.missing]="f.missing">
-        <span class="headline-value">{{ f.value }}</span>
-        <span class="headline-label">{{ f.label }}</span>
-        @if (f.missing) {
-          <span class="fact-basis">{{ f.basis }}</span>
+      <div class="headline facts">
+        @for (f of facts(); track f.label) {
+          <div class="headline-item" [class.missing]="f.missing">
+            <span class="headline-value">{{ f.value }}</span>
+            <span class="headline-label">{{ f.label }}</span>
+            @if (f.missing) {
+              <span class="fact-basis">{{ f.basis }}</span>
+            }
+          </div>
         }
       </div>
-    }
-  </div>
-}
-
-<!-- 3. Siegarten: schlichte Liste mit dünnem Balken. -->
-@if (winConditions()) {
-  <app-info-toggle [label]="i18n.t('stats.performance.infoAria')">
-    <h3 info-title class="stat-list-title">{{ i18n.t('stats.performance.winConditionsTitle') }}</h3>
-    <p class="hint">{{ i18n.t('stats.performance.winConditionsInfo') }}</p>
-  </app-info-toggle>
-  @if (conditions().length === 0) {
-    <p class="empty">{{ i18n.t('stats.performance.noData') }}</p>
-  } @else {
-    <app-bar-chart [data]="conditionChart()" labelWidth="130px" />
+    </div>
   }
-}
+
+  <!-- 3. Siegarten: schlichte Liste mit dünnem Balken. -->
+  @if (winConditions()) {
+    <div class="part part-conditions">
+      <app-info-toggle [label]="i18n.t('stats.performance.infoAria')">
+        <h3 info-title class="stat-list-title">
+          {{ i18n.t('stats.performance.winConditionsTitle') }}
+        </h3>
+        <p class="hint">{{ i18n.t('stats.performance.winConditionsInfo') }}</p>
+      </app-info-toggle>
+      @if (conditions().length === 0) {
+        <p class="empty">{{ i18n.t('stats.performance.noData') }}</p>
+      } @else {
+        <app-bar-chart [data]="conditionChart()" labelWidth="130px" />
+      }
+    </div>
+  }
+</div>
