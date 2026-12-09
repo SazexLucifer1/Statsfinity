@@ -899,6 +899,26 @@ export class TournamentService {
     return true;
   }
 
+  /**
+   * Noch eine Runde über die geplante Rundenzahl hinaus (Wunsch des Users, 09.12.2026: beim
+   * Jahresturnier so lange weiterspielen, wie Zeit ist). Hebt die Rundenzahl um eins und lost aus.
+   */
+  async startExtraRound(tournamentId: string): Promise<boolean> {
+    const tournament = this.activeTournament();
+    if (!tournament || tournament.id !== tournamentId || !this.isOrganizer()) return false;
+    const roundCount = tournament.currentRound + 1;
+    const { error } = await supabase
+      .from('tournaments')
+      .update({ round_count: roundCount, round_count_mode: 'manual', manual_round_count: roundCount })
+      .eq('id', tournamentId);
+    if (error) {
+      console.error('Konnte Rundenzahl nicht erhöhen:', error);
+      return false;
+    }
+    await this.loadForGroup(tournament.groupId);
+    return this.startNextRound(tournamentId);
+  }
+
   async endTournament(tournamentId: string): Promise<boolean> {
     const tournament = this.activeTournament();
     if (!tournament || tournament.id !== tournamentId || !this.isOrganizer()) return false;
