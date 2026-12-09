@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Match } from './models';
 import {
   optionText,
+  hintExtras,
   draftPods,
   generateYearQuiz,
   isLiveTracked,
@@ -269,5 +270,26 @@ describe('year-quiz', () => {
     expect(optionText({ ...seat('1'), tied: [seat('2'), seat('4')] }, tr)).toBe(
       'Platz 1, 2 und 4 in der Zugreihenfolge',
     );
+  });
+
+  it('Hinweis-Extras: Farbsymbole und Kartenbilder', () => {
+    expect(hintExtras({ key: 'x', vars: { colorKeys: 'pip.R|pip.G' } })).toEqual({
+      colors: [['R'], ['G']],
+      cards: [],
+    });
+    expect(hintExtras({ key: 'x', vars: { comboCombos: 'BRG|-' } }).colors).toEqual([
+      ['B', 'R', 'G'],
+      ['C'],
+    ]);
+    expect(
+      hintExtras({
+        key: 'x',
+        vars: {
+          cards: 'Tayam, Luminous Enigma, Sol Ring',
+          cardList: 'Tayam, Luminous Enigma|Sol Ring',
+        },
+      }).cards,
+    ).toEqual(['Tayam, Luminous Enigma', 'Sol Ring']);
+    expect(hintExtras({ key: 'x', vars: { commander: 'A & B' } }).cards).toEqual(['A', 'B']);
   });
 });

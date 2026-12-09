@@ -139,6 +139,22 @@
                                 <small class="since">{{ s }}</small>
                               }
                             </span>
+                            @if (extras(h); as x) {
+                              @if (x.colors.length || x.cards.length) {
+                                <span class="hint-extras">
+                                  @for (group of x.colors; track $index) {
+                                    <span class="hint-pips">
+                                      @for (c of group; track $index) {
+                                        <app-mana-symbol [symbol]="c" />
+                                      }
+                                    </span>
+                                  }
+                                  @for (card of x.cards; track card) {
+                                    <app-card-thumb class="hint-card" [name]="card" />
+                                  }
+                                </span>
+                              }
+                            }
                           </li>
                         }
                       }
