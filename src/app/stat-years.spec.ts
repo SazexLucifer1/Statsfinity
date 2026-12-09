@@ -8,6 +8,7 @@ import {
   statYearOf,
   statYearsOf,
   yearChampion,
+  yearRecords,
   yearRevealOrder,
   yearSummary,
 } from './stat-years';
@@ -110,6 +111,14 @@ describe('stat-years', () => {
     expect(s.players).toBe(3);
     expect(s.commanders).toBe(3);
     expect(s.topCommander?.name).toBe('Anna-Cmd');
+    expect(s.commanderNames[0]).toBe('Anna-Cmd');
+    expect(s.commanderNames).toHaveLength(3);
+  });
+
+  it('kennt den meistgespielten Commander je Person', () => {
+    const records = yearRecords(matchesOfStatYear(games, 2025, new Map()));
+    const anna = records.find((r) => r.name === 'Anna');
+    expect(anna?.topCommander?.name).toBe('Anna-Cmd');
   });
 });
 
@@ -119,6 +128,7 @@ describe('yearRevealOrder', () => {
     games,
     wins,
     winRate: (wins / games) * 100,
+    topCommander: null,
   });
   it('deckt vom letzten Platz zum ersten auf, nur ab 10 Partien', () => {
     const current = [rec('A', 6, 10), rec('B', 4, 12), rec('C', 3, 5), rec('D', 1, 10)];

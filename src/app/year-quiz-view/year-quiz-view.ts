@@ -9,7 +9,6 @@ import { DialogService } from '../dialog.service';
 import { GroupService } from '../group.service';
 import { NavigationService } from '../navigation.service';
 import { YearQuizService } from '../year-quiz.service';
-import { YearRevealEntry, revealDelta } from '../stat-years';
 import { TournamentService } from '../tournament.service';
 import {
   QUIZ_DEFAULT_COUNT,
@@ -708,47 +707,18 @@ export class YearQuizView {
           : 0;
       return { kind: 'award' as const, award, index, revealed, winners, votes };
     }
+    if (phase.kind === 'compare') return { kind: 'compare' as const, sub: phase.sub };
     if (phase.kind === 'player') {
       const players = this.quizService.yearCompare().players;
       return {
         kind: 'player' as const,
+        sub: phase.sub,
         entry: players[phase.index],
         shown: players.slice(0, phase.index + 1),
       };
     }
     return { kind: phase.kind };
   });
-
-  /** Jahresvergleich: Veränderung zum Vorjahr als Text (Winrate, Platz). */
-  revealTexts(entry: YearRevealEntry): {
-    points: string | null;
-    up: boolean;
-    places: string | null;
-  } {
-    const d = revealDelta(entry);
-    const sign = d.points !== null && d.points > 0 ? '+' : '';
-    let places: string | null = null;
-    if (d.places !== null) {
-      places =
-        d.places > 0
-          ? this.i18n.t('quiz.compare.placeUp', { n: d.places })
-          : d.places < 0
-            ? this.i18n.t('quiz.compare.placeDown', { n: -d.places })
-            : this.i18n.t('quiz.compare.placeSame');
-    }
-    return {
-      points: d.points === null ? null : this.i18n.t('quiz.compare.delta', { d: sign + d.points }),
-      up: (d.points ?? 0) >= 0,
-      places,
-    };
-  }
-
-  /** Vorjahr eines Spielers: Platz, "unter 10 Partien" oder "nicht dabei". */
-  previousLabel(entry: YearRevealEntry): string {
-    if (entry.previousPlace !== null)
-      return this.i18n.t('quiz.compare.prevPlace', { n: entry.previousPlace });
-    return this.i18n.t(entry.previous ? 'quiz.compare.prevUnranked' : 'quiz.compare.prevNone');
-  }
 
   readonly podium = computed<PodiumEntry[]>(() =>
     this.quizService

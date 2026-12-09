@@ -55,9 +55,9 @@ import {
  *              (= Fragenzahl: Endergebnis)
  *   pods       Quizsieger teilt ein, Quizmaster bestätigt (`pods_confirmed`), dann das Turnier
  *   ceremony   Siegerehrung, `ceremony_step`: je Award zwei Schritte (2k Titel, 2k+1 Sieger), dann
- *              Turniersieger (2N), Jahresvergleich mit dem Vorjahr (2N+1), je Spieler ab 10
- *              Partien ein Schritt vom letzten zum ersten Platz (2N+2 …), zuletzt die
- *              Jahresrangliste (ceremonyLastStep)
+ *              Turniersieger (2N), Jahresvergleich mit dem Vorjahr (2N+1 …, COMPARE_STEPS Klicks),
+ *              je Spieler ab 10 Partien PLAYER_STEPS Klicks vom letzten zum ersten Platz,
+ *              zuletzt die Jahresrangliste (ceremonyLastStep)
  * Ältere Quizze können noch 'reveal', 'review' oder 'finished' haben.
  */
 export type QuizStatus =
@@ -133,6 +133,15 @@ const RESUBSCRIBE_MS = 3000;
  * Teilnehmer antworten bzw. buzzern am eigenen Handy. Fehlt eine Migration, schaltet sich alles
  * beim ersten Fehler ab (`available`).
  */
+/**
+ * Klicks im Jahresvergleich der Siegerehrung (Wunsch des Users, 09.12.2026, damit man über jede
+ * Zahl reden kann): Partien Vorjahr, Partien Jahr, Commander Vorjahr, Commander Jahr (je mit
+ * Collage), meistgespielter Commander Vorjahr, dann Jahr.
+ */
+export const COMPARE_STEPS = 6;
+/** Klicks je Spieler: Name, Winrate Vorjahr, Winrate Jahr, Top-Commander Vorjahr, dann Jahr. */
+export const PLAYER_STEPS = 5;
+
 @Injectable({ providedIn: 'root' })
 export class YearQuizService {
   private readonly auth = inject(AuthService);
@@ -318,7 +327,11 @@ export class YearQuizService {
 
   /** Letzter Schritt der Siegerehrung: die Jahresrangliste. */
   readonly ceremonyLastStep = computed(
-    () => 2 * (this.quiz()?.awards.length ?? 0) + 2 + this.yearCompare().players.length,
+    () =>
+      2 * (this.quiz()?.awards.length ?? 0) +
+      1 +
+      COMPARE_STEPS +
+      PLAYER_STEPS * this.yearCompare().players.length,
   );
 
   /** Was die Siegerehrung bei einem Schritt zeigt - Pult, Handy und Fernseher teilen das. */
@@ -327,15 +340,19 @@ export class YearQuizService {
   ):
     | { kind: 'award'; index: number; revealed: boolean }
     | { kind: 'tournament' }
-    | { kind: 'compare' }
-    | { kind: 'player'; index: number }
+    | { kind: 'compare'; sub: number }
+    | { kind: 'player'; index: number; sub: number }
     | { kind: 'year' } {
     const awards = this.quiz()?.awards.length ?? 0;
     if (step < 2 * awards)
       return { kind: 'award', index: Math.floor(step / 2), revealed: step % 2 === 1 };
     if (step === 2 * awards) return { kind: 'tournament' };
-    if (step === 2 * awards + 1) return { kind: 'compare' };
-    if (step < this.ceremonyLastStep()) return { kind: 'player', index: step - 2 * awards - 2 };
+    const compare = step - 2 * awards - 1;
+    if (compare < COMPARE_STEPS) return { kind: 'compare', sub: compare };
+    if (step < this.ceremonyLastStep()) {
+      const n = compare - COMPARE_STEPS;
+      return { kind: 'player', index: Math.floor(n / PLAYER_STEPS), sub: n % PLAYER_STEPS };
+    }
     return { kind: 'year' };
   }
 
