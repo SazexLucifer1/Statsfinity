@@ -1,4 +1,5 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
+import { I18nService } from '../i18n.service';
 import { QuizCardFace } from '../year-quiz';
 import { CardStepItem, cardSteps, textWithSymbols } from '../year-quiz-rounds';
 import { artCrop } from '../year-quiz.service';
@@ -6,7 +7,7 @@ import { ManaSymbol } from '../ui/mana-symbol/mana-symbol';
 
 /**
  * Karten-Rätsel am Fernseher (Wunsch des Users, 07.12.2026, statt des Artwork-Rätsels): eine
- * nachgebaute Karte, deren Teile nacheinander aufgedeckt werden (Reihenfolge in cardSteps()).
+ * nachgebaute Karte, deren Teile der Quizmaster einzeln freigibt (Teile in cardSteps()).
  * Verdeckte Teile sind graue Balken, der Name bleibt bis zur Auflösung "?". Aufgelöst steht das
  * echte Kartenbild da. Ältere Quizze ohne Kartenteile zeigen nur das Artwork.
  */
@@ -19,15 +20,19 @@ import { ManaSymbol } from '../ui/mana-symbol/mana-symbol';
 export class YearQuizCard {
   readonly face = input<QuizCardFace | undefined>(undefined);
   readonly image = input<string | null | undefined>(null);
-  /** Zahl der aufgedeckten Schritte. */
-  readonly shown = input(0);
+  readonly i18n = inject(I18nService);
+  /** Aufgedeckte Schritte (Nummern in cardSteps()), vom Quizmaster freigegeben. */
+  readonly shown = input<readonly number[]>([]);
   readonly solved = input(false);
   readonly started = input(false);
 
   readonly steps = computed(() => cardSteps(this.face()));
   readonly art = computed(() => artCrop(this.image() ?? null));
 
-  private readonly open = computed(() => this.steps().slice(0, this.shown()));
+  private readonly open = computed(() => {
+    const shown = new Set(this.shown());
+    return this.steps().filter((_, i) => shown.has(i));
+  });
 
   isOpen(kind: CardStepItem['kind'], index?: number): boolean {
     return this.open().some((s) => s.kind === kind && (index === undefined || s.index === index));

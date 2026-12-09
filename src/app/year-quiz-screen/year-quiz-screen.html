@@ -167,7 +167,7 @@
                       <app-year-quiz-card
                         [face]="secret()?.face"
                         [image]="secret()?.image"
-                        [shown]="revealed() ? cardTotal() : step()"
+                        [shown]="shownSteps()"
                         [solved]="revealed()"
                         [started]="!!quiz.round"
                       />

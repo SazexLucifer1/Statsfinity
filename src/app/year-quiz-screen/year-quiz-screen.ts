@@ -25,7 +25,7 @@ import {
   questionText,
   sinceText,
 } from '../year-quiz';
-import { QuizAward, cardStep, cardSteps, voteWinners } from '../year-quiz-rounds';
+import { QuizAward, cardSteps, shownCardSteps, voteWinners } from '../year-quiz-rounds';
 import { YearQuizCard } from '../year-quiz-card/year-quiz-card';
 import { ManaSymbol } from '../ui/mana-symbol/mana-symbol';
 import { CardThumb } from '../ui/card-thumb/card-thumb';
@@ -105,7 +105,12 @@ export class YearQuizScreen implements OnInit, OnDestroy {
 
   /** Karten-Rätsel: Zahl der Schritte und wie viele aufgedeckt sind. */
   readonly cardTotal = computed(() => cardSteps(this.secret()?.face).length);
-  readonly step = computed(() => cardStep(this.quiz()?.round, this.now(), this.cardTotal()));
+  readonly shownSteps = computed(() =>
+    this.revealed()
+      ? Array.from({ length: this.cardTotal() }, (_, i) => i)
+      : shownCardSteps(this.quiz()?.round, this.now(), this.cardTotal()),
+  );
+  readonly step = computed(() => this.shownSteps().length);
 
   readonly blockPosition = computed(() => {
     const quiz = this.quiz();
@@ -164,7 +169,11 @@ export class YearQuizScreen implements OnInit, OnDestroy {
       const q = this.current();
       const quiz = this.quiz();
       const running =
-        q?.mode === 'artwork' && !!quiz?.round && !quiz.round.pausedAt && !this.revealed();
+        q?.mode === 'artwork' &&
+        !!quiz?.round &&
+        !quiz.round.shown &&
+        !quiz.round.pausedAt &&
+        !this.revealed();
       untracked(() => this.setTicking(running));
     });
     // Musik je Lage: Lobby/Pods fröhlich, MC tickende Uhr, Wer bin ich geheimnisvoll, Karten-

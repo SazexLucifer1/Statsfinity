@@ -30,7 +30,9 @@ import {
 } from '../year-quiz';
 import {
   AWARD_VOTE_PRESETS,
+  CardStepItem,
   QuizAward,
+  cardSteps,
   generateWhoAmI,
   isBlockEnd,
   orderBlocks,
@@ -373,6 +375,22 @@ export class YearQuizView {
   qSince(q: QuizQuestion | QuizHint | QuizAward): string {
     this.i18n.lang();
     return sinceText(q.vars, this.tr);
+  }
+
+  /** Karten-Rätsel: Teile der Karte, die das Pult einzeln freigibt. */
+  readonly cardStepList = computed(() => cardSteps(this.currentSecret()?.face));
+  readonly cardShown = computed(() => this.quizService.quiz()?.round?.shown ?? []);
+
+  cardStepLabel(st: CardStepItem): string {
+    const face = this.currentSecret()?.face;
+    switch (st.kind) {
+      case 'bullet':
+        return `${st.index! + 1}. ${this.i18n.t(face?.bullets?.[st.index!] ?? '')}`;
+      case 'text':
+        return this.i18n.t('quiz.cardStep.text', { n: st.index! + 1 });
+      default:
+        return this.i18n.t(`quiz.cardStep.${st.kind}`);
+    }
   }
 
   hintText(h: QuizHint): string {

@@ -101,12 +101,27 @@ export const CARD_STEP_MS = 7000;
 /** Höchstens so viele Stellen Regeltext werden aufgedeckt, der Rest erst beim Auflösen. */
 export const CARD_TEXT_STEPS = 3;
 
-export type CardStepKind = 'types' | 'mana' | 'pt' | 'subtypes' | 'text' | 'art';
+export type CardStepKind =
+  'types' | 'mana' | 'pt' | 'subtypes' | 'text' | 'bullet' | 'fulltext' | 'art';
 export interface CardStepItem {
   kind: CardStepKind;
-  /** Bei 'text': welche Stelle. */
+  /** Bei 'text' bzw. 'bullet': welche Stelle. */
   index?: number;
 }
+
+/**
+ * Stichpunkte, was eine Karte macht, für die Karten des festen Quiz 2026 (Wunsch des Users,
+ * 09.12.2026): erst die Stichpunkte, dann der ganze Text. Texte in i18n/quiz.ts
+ * (`quiz.card.bullet.<karte>.<n>`).
+ */
+export const CARD_BULLETS: Readonly<Record<string, readonly string[]>> = {
+  'Sol Ring': ['solRing.1', 'solRing.2', 'solRing.3'],
+  'Swords to Plowshares': ['swords.1', 'swords.2', 'swords.3'],
+  Cultivate: ['cultivate.1', 'cultivate.2', 'cultivate.3'],
+  'Blasphemous Act': ['blasphemous.1', 'blasphemous.2', 'blasphemous.3'],
+  'Rhystic Study': ['rhystic.1', 'rhystic.2', 'rhystic.3'],
+  'Toxic Deluge': ['deluge.1', 'deluge.2', 'deluge.3'],
+};
 
 /**
  * Reihenfolge des Aufdeckens: Kartentyp, Manakosten, Stärke/Widerstand, erste Textstelle,
@@ -118,12 +133,32 @@ export function cardSteps(face: QuizCardFace | undefined): CardStepItem[] {
   const steps: CardStepItem[] = [{ kind: 'types' }];
   if (face.manaCost) steps.push({ kind: 'mana' });
   if (face.power != null && face.toughness != null) steps.push({ kind: 'pt' });
-  const texts = Math.min(CARD_TEXT_STEPS, face.text.length);
-  if (texts > 0) steps.push({ kind: 'text', index: 0 });
-  if (face.subtypes) steps.push({ kind: 'subtypes' });
-  for (let i = 1; i < texts; i++) steps.push({ kind: 'text', index: i });
+  if (face.bullets?.length) {
+    // Stichpunkte, dann der ganze Text (Wunsch des Users, 09.12.2026)
+    if (face.subtypes) steps.push({ kind: 'subtypes' });
+    face.bullets.forEach((_, index) => steps.push({ kind: 'bullet', index }));
+    steps.push({ kind: 'fulltext' });
+  } else {
+    const texts = Math.min(CARD_TEXT_STEPS, face.text.length);
+    if (texts > 0) steps.push({ kind: 'text', index: 0 });
+    if (face.subtypes) steps.push({ kind: 'subtypes' });
+    for (let i = 1; i < texts; i++) steps.push({ kind: 'text', index: i });
+  }
   steps.push({ kind: 'art' });
   return steps;
+}
+
+/**
+ * Welche Teile aufgedeckt sind (Nummern in cardSteps()). Seit 09.12.2026 gibt der Quizmaster jedes
+ * Teil einzeln frei (`round.shown`, Wunsch des Users); ältere Quizze deckten nach Zeit auf.
+ */
+export function shownCardSteps(
+  round: QuizRound | null | undefined,
+  now: number,
+  total: number,
+): number[] {
+  if (round?.shown) return round.shown.filter((i) => i < total);
+  return Array.from({ length: cardStep(round, now, total) }, (_, i) => i);
 }
 
 /** Wie viele Schritte aufgedeckt sind: mit dem Start einer, danach alle CARD_STEP_MS einer mehr. */
@@ -140,6 +175,8 @@ export interface QuizCardData {
   oracleText?: string | null;
   power?: string | null;
   toughness?: string | null;
+  /** Kartenbild des ersten Drucks (Original-Artwork, keine Neuauflage). */
+  firstPrintImage?: string | null;
 }
 
 const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -197,6 +234,8 @@ export interface QuizRound {
   pausedAt?: number | null;
   /** Summe aller beendeten Pausen. */
   pausedMs?: number;
+  /** Karten-Rätsel: vom Quizmaster freigegebene Teile (Nummern in cardSteps()). */
+  shown?: number[];
 }
 
 export function roundElapsed(round: QuizRound | null | undefined, now: number): number {
@@ -408,14 +447,20 @@ export function pickQuizCards(
 
 /** Karten-Rätsel als Fragen; die Teile der Karte stehen nur in den Geheimnissen. */
 export function cardRounds(cards: readonly QuizCardData[]): QuizQuestionDraft[] {
-  return cards.map((card) => ({
-    kind: 'card',
-    key: 'quiz.card.question',
-    mode: 'artwork' as const,
-    options: [],
-    correct: 0,
-    secret: { answer: card.name, card: card.name, face: cardFace(card) },
-  }));
+  return cards.map((card) => {
+    const face = cardFace(card);
+    const bullets = CARD_BULLETS[card.name];
+    if (bullets) face.bullets = bullets.map((b) => `quiz.card.bullet.${b}`);
+    return {
+      kind: 'card',
+      key: 'quiz.card.question',
+      mode: 'artwork' as const,
+      options: [],
+      correct: 0,
+      // Bild des Erstdrucks, wenn beim Anlegen gefunden (cardQuestionsFor())
+      secret: { answer: card.name, card: card.name, face, image: card.firstPrintImage },
+    };
+  });
 }
 
 // --- Erste Turnierrunde aus den Pods ---

@@ -669,6 +669,23 @@
                       <li [class.shown]="hi < quiz.stage">{{ hintText(h) }}</li>
                     }
                   </ol>
+                } @else if (secret.face) {
+                  <div class="card-steps">
+                    @for (st of cardStepList(); track $index; let si = $index) {
+                      <button
+                        type="button"
+                        class="glass-chip"
+                        [class.active]="cardShown().includes(si)"
+                        [disabled]="busy() || isRevealed()"
+                        (click)="run(() => quizService.toggleCardStep(si))"
+                      >
+                        {{ cardStepLabel(st) }}
+                      </button>
+                    }
+                  </div>
+                  @if (secret.image) {
+                    <img class="pult-art" [src]="secret.image" alt="" />
+                  }
                 } @else if (secret.image) {
                   <img class="pult-art" [src]="secret.image" alt="" />
                 }

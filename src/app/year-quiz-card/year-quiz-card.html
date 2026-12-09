@@ -38,19 +38,31 @@
         }
       </div>
       <div class="text">
-        @for (t of f.text; track $index; let i = $index) {
-          @if (isOpen('text', i)) {
-            <p>
-              @for (p of parts(t); track $index) {
-                @if (p.symbol) {
-                  <app-mana-symbol [symbol]="p.symbol" />
-                } @else {
-                  {{ p.text }}
-                }
+        @if (f.bullets?.length && !isOpen('fulltext')) {
+          <ul class="bullets">
+            @for (b of f.bullets; track $index; let i = $index) {
+              @if (isOpen('bullet', i)) {
+                <li>{{ i18n.t(b) }}</li>
+              } @else {
+                <li class="hide line"></li>
               }
-            </p>
-          } @else {
-            <p class="hide line" [style.width.%]="barWidth(t)"></p>
+            }
+          </ul>
+        } @else {
+          @for (t of f.text; track $index; let i = $index) {
+            @if (isOpen('text', i) || isOpen('fulltext')) {
+              <p>
+                @for (p of parts(t); track $index) {
+                  @if (p.symbol) {
+                    <app-mana-symbol [symbol]="p.symbol" />
+                  } @else {
+                    {{ p.text }}
+                  }
+                }
+              </p>
+            } @else {
+              <p class="hide line" [style.width.%]="barWidth(t)"></p>
+            }
           }
         }
       </div>

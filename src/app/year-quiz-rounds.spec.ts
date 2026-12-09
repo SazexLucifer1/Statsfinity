@@ -8,7 +8,9 @@ import {
   estimateWinner,
   cardFace,
   cardStep,
+  cardRounds,
   cardSteps,
+  shownCardSteps,
   pickQuizCards,
   podTables,
   quizDeckOwners,
@@ -114,6 +116,33 @@ describe('year-quiz-rounds', () => {
       { text: '.' },
     ]);
     expect(cardSteps(undefined)).toEqual([{ kind: 'art' }]);
+  });
+
+  it('Karten-Rätsel: Stichpunkte vor dem ganzen Text, Teile gibt der Quizmaster frei', () => {
+    const [round] = cardRounds([
+      {
+        name: 'Swords to Plowshares',
+        manaCost: '{W}',
+        typeLine: 'Instant',
+        oracleText: 'Exile target creature. Its controller gains life equal to its power.',
+        firstPrintImage: 'https://cards.scryfall.io/normal/front/lea.jpg',
+      },
+    ]);
+    const face = round.secret!.face!;
+    expect(face.bullets).toHaveLength(3);
+    expect(cardSteps(face).map((x) => x.kind)).toEqual([
+      'types',
+      'mana',
+      'bullet',
+      'bullet',
+      'bullet',
+      'fulltext',
+      'art',
+    ]);
+    expect(round.secret!.image).toContain('lea');
+    expect(shownCardSteps({ startedAt: 1, shown: [6, 2] }, 99999, 7)).toEqual([6, 2]);
+    // Ältere Quizze: nach Zeit
+    expect(shownCardSteps({ startedAt: 1 }, 1, 7)).toEqual([0]);
   });
 
   it('Karten-Rätsel nimmt Karten aus den Decks mehrerer Spieler, ohne Länder', () => {

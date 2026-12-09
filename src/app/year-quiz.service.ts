@@ -831,7 +831,8 @@ export class YearQuizService {
       options: d.options.map((o: QuizOption) =>
         o.card || o.deckId ? { ...o, image: imageOf(o) } : o,
       ),
-      secret: d.secret ? { ...d.secret, image: imageOf(d.secret) } : undefined,
+      // Karten-Rätsel: das schon gefundene Bild des Erstdrucks bleibt
+      secret: d.secret ? { ...d.secret, image: d.secret.image ?? imageOf(d.secret) } : undefined,
     }));
   }
 
@@ -918,7 +919,37 @@ export class YearQuizService {
         toughness: row['toughness'],
       });
     }
+    for (const card of found) card.firstPrintImage = await this.firstPrintImage(card.name);
     return cardRounds(found);
+  }
+
+  /**
+   * Kartenbild des ersten Drucks (Wunsch des Users, 09.12.2026: das Original-Artwork, keine
+   * Neuauflage). Erst ohne Promos, sonst mit; ohne Treffer null (dann das übliche Bild).
+   */
+  private async firstPrintImage(name: string): Promise<string | null> {
+    const safe = name.split(' // ')[0].replace(/"/g, '');
+    for (const extra of [' -is:promo', '']) {
+      const q = encodeURIComponent(`!"${safe}" -is:digital${extra}`);
+      try {
+        const res = await fetch(
+          `https://api.scryfall.com/cards/search?q=${q}&unique=prints&order=released&dir=asc`,
+        );
+        if (!res.ok) continue;
+        const data = (await res.json()) as {
+          data?: {
+            image_uris?: { normal?: string };
+            card_faces?: { image_uris?: { normal?: string } }[];
+          }[];
+        };
+        const first = data.data?.[0];
+        const url = first?.image_uris?.normal ?? first?.card_faces?.[0]?.image_uris?.normal;
+        if (url) return url;
+      } catch (error) {
+        console.error('Konnte den Erstdruck nicht laden:', name, error);
+      }
+    }
+    return null;
   }
 
   /**
@@ -1184,9 +1215,25 @@ export class YearQuizService {
     return this.update({ stage, round: quiz.round ?? { startedAt: Date.now() } });
   }
 
-  /** Karten-Rätsel: Aufdecken starten, Buzzer frei. */
+  /** Karten-Rätsel: Buzzer frei, noch nichts aufgedeckt. */
   startArtwork(): Promise<void> {
-    return this.update({ round: { startedAt: Date.now(), pausedAt: null, pausedMs: 0 } });
+    return this.update({
+      round: { startedAt: Date.now(), pausedAt: null, pausedMs: 0, shown: [] },
+    });
+  }
+
+  /**
+   * Karten-Rätsel: ein Teil (Nummer in cardSteps()) freigeben bzw. wieder verdecken - der
+   * Quizmaster bestimmt, was wann kommt (Wunsch des Users, 09.12.2026). Das erste gibt auch den
+   * Buzzer frei.
+   */
+  toggleCardStep(index: number): Promise<void> {
+    const quiz = this.quiz();
+    if (!quiz) return Promise.resolve();
+    const round = quiz.round ?? { startedAt: Date.now(), pausedAt: null, pausedMs: 0 };
+    const shown = round.shown ?? [];
+    const next = shown.includes(index) ? shown.filter((i) => i !== index) : [...shown, index];
+    return this.update({ round: { ...round, shown: next } });
   }
 
   /** Ein Buzz ist eingegangen: Aufdecken anhalten (nur das Pult ruft das). */
