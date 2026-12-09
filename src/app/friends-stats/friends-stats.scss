@@ -21,25 +21,17 @@
 
 .ranking li {
   display: grid;
-  grid-template-columns: 28px 1fr auto;
+  // Bilanz gegen je einen Freund - keine Rangfolge, deshalb ohne Platzziffer.
+  grid-template-columns: 1fr auto;
   grid-template-areas:
-    'pos name rate'
-    'pos detail detail'
-    'pos bar bar';
+    'name rate'
+    'detail detail'
+    'bar bar';
   column-gap: var(--sp-3);
   row-gap: 2px;
   align-items: center;
   padding: var(--sp-3) 0;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-
-  &.me .name {
-    font-weight: 700;
-  }
-
-  .pos {
-    grid-area: pos;
-    opacity: 0.7;
-  }
 
   .name {
     grid-area: name;

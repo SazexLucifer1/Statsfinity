@@ -6,7 +6,7 @@ import { I18nService } from '../i18n.service';
 import { DialogService } from '../dialog.service';
 import { ProfileService } from '../profile.service';
 import { NavigationService } from '../navigation.service';
-import { FriendActivity, FriendOverall, FriendsService, ProfileHit } from '../friends.service';
+import { FriendActivity, FriendHeadToHead, FriendsService, ProfileHit } from '../friends.service';
 import { gameModeLabel } from '../match-utils';
 import { DeckFormat, GameMode } from '../models';
 import { PlayerAvatar } from '../player-avatar/player-avatar';
@@ -18,7 +18,7 @@ type FriendsTab = 'friends' | 'news' | 'ranking';
 
 /**
  * Freunde im eigenen Profil: hinzufügen (Profilsuche), Anfragen, Liste, Neuigkeiten und die
- * Freunde-Rangliste. Fremde Profile zeigen stattdessen app-friend-status.
+ * Bilanz gegen jeden Freund (nur gemeinsame Partien, keine Gesamt-Winrate der Freunde). Fremde Profile zeigen stattdessen app-friend-status.
  */
 @Component({
   selector: 'app-friends-panel',
@@ -74,20 +74,17 @@ export class FriendsPanel {
   readonly activity = signal<FriendActivity[]>([]);
   readonly activityLoaded = signal(false);
 
-  // --- Rangliste ---
-  readonly overall = signal<FriendOverall[]>([]);
-  readonly overallLoaded = signal(false);
+  // --- Bilanz gegen jeden Freund ---
+  readonly records = signal<FriendHeadToHead[]>([]);
+  readonly recordsLoaded = signal(false);
 
-  /** Ab so vielen Partien steht jemand in der Winrate-Liste (wie die Qualifikation im Stats-Tab). */
-  readonly MIN_GAMES = 5;
-
-  readonly winRateRanking = computed(() =>
-    this.overall()
-      .filter((o) => o.games >= this.MIN_GAMES)
-      .map((o) => ({ ...o, winRate: (o.wins / o.games) * 100 }))
-      .sort((a, b) => b.winRate - a.winRate || b.games - a.games),
+  /** Nur Freunde mit gemeinsamen Partien; meiste Partien zuerst. Winrate = meine gegen sie. */
+  readonly versusList = computed(() =>
+    this.records()
+      .filter((r) => r.games > 0)
+      .map((r) => ({ ...r, winRate: (r.myWins / r.games) * 100 }))
+      .sort((a, b) => b.games - a.games || b.winRate - a.winRate),
   );
-  readonly belowMin = computed(() => this.overall().filter((o) => o.games < this.MIN_GAMES));
 
   constructor() {
     effect(() => {
@@ -98,10 +95,10 @@ export class FriendsPanel {
           this.activityLoaded.set(true);
         });
       }
-      if (tab === 'ranking' && !this.overallLoaded()) {
-        this.friends.overallStats().then((o) => {
-          this.overall.set(o);
-          this.overallLoaded.set(true);
+      if (tab === 'ranking' && !this.recordsLoaded()) {
+        this.friends.headToHeadAll().then((r) => {
+          this.records.set(r);
+          this.recordsLoaded.set(true);
         });
       }
     });

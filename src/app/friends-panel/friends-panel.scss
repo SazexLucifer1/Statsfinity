@@ -221,6 +221,15 @@ h3 {
   app-meter {
     grid-area: bar;
   }
+
+  // Bilanz gegen einen Freund: ohne Platzziffer - die Liste ist keine Rangfolge.
+  &.versus-row {
+    grid-template-columns: 1fr auto;
+    grid-template-areas:
+      'name rate'
+      'detail detail'
+      'bar bar';
+  }
 }
 
 // Volle Breite im Profil-Raster. Die Regel `.span-full` des Profils erreicht diese Komponente

@@ -164,18 +164,6 @@ export class StatsTab {
     window.scrollTo(0, 0);
   }
 
-  /** Aus der Freunde-Ansicht: eine Person mit Konto, die in meiner Gruppe evtl. anders heißt. */
-  openFriendStats(person: { userId: string; name: string; avatarUrl: string | null }): void {
-    if (person.userId === this.myPerson()?.userId) {
-      this.setViewScope('personal');
-      return;
-    }
-    const groupName =
-      Object.entries(this.mtg.playerUserIds()).find(([, uid]) => uid === person.userId)?.[0] ?? null;
-    this.personTarget.set({ ...person, groupName });
-    window.scrollTo(0, 0);
-  }
-
   /** Gerade geöffnete fremde Person (null = Liste der gewählten Ansicht). */
   readonly personTarget = signal<StatsPerson | null>(null);
 

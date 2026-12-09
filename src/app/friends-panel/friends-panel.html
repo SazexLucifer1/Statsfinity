@@ -209,44 +209,33 @@
       }
 
       @case ('ranking') {
-        @if (!overallLoaded()) {
+        @if (!recordsLoaded()) {
           <p class="hint">{{ i18n.t('profile.friends.loading') }}</p>
         } @else {
           <app-info-toggle [label]="i18n.t('profile.friends.rankingInfoAria')">
-            <h3 info-title>{{ i18n.t('profile.friends.rankingWinRate') }}</h3>
-            <p class="hint">
-              {{ i18n.t('profile.friends.rankingWinRateHint', { min: MIN_GAMES }) }}
-            </p>
+            <h3 info-title>{{ i18n.t('profile.friends.versusTitle') }}</h3>
+            <p class="hint">{{ i18n.t('profile.friends.versusHint') }}</p>
           </app-info-toggle>
-          @if (winRateRanking().length === 0) {
-            <p class="hint">{{ i18n.t('profile.friends.rankingEmpty') }}</p>
+          @if (versusList().length === 0) {
+            <p class="hint">{{ i18n.t('profile.friends.versusEmpty') }}</p>
           }
           <ol class="ranking">
-            @for (r of winRateRanking(); track r.userId; let i = $index) {
-              <li>
-                <span class="pos">{{ i + 1 }}.</span>
+            @for (r of versusList(); track r.userId) {
+              <li class="versus-row">
                 <button class="person" (click)="openProfile(r.userId)">
                   <app-player-avatar [url]="r.avatarUrl" /> {{ r.displayName }}
                 </button>
-                <span class="rate">{{ r.winRate.toFixed(0) }} %</span>
+                <span class="rate">{{ r.myWins }} : {{ r.theirWins }}</span>
                 <span class="detail">{{
-                  i18n.t('profile.friends.winsOfGames', { wins: r.wins, games: r.games })
+                  i18n.t('profile.friends.versusDetail', {
+                    rate: r.winRate.toFixed(0),
+                    games: r.games,
+                  })
                 }}</span>
                 <app-meter [value]="r.winRate" />
               </li>
             }
           </ol>
-          @if (belowMin().length > 0) {
-            <p class="hint">
-              {{
-                i18n.t('profile.friends.belowMin', {
-                  names: belowMin()
-                    .map((b) => b.displayName)
-                    .join(', '),
-                })
-              }}
-            </p>
-          }
         }
       }
     }

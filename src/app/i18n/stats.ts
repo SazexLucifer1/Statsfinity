@@ -263,21 +263,22 @@ export const stats = {
     'stats.friends.filterTitle': 'Zeitraum & Format',
     'stats.friends.unavailable': 'Die Freunde-Funktion ist gerade nicht verfügbar.',
     'stats.friends.noFriends':
-      'Noch keine Freunde. Im Profil unter „Freunde“ findest du Spieler und schickst Anfragen - danach vergleichst du dich hier mit ihnen über alle Gruppen hinweg.',
+      'Noch keine Freunde. Im Profil unter „Freunde“ findest du Spieler und schickst Anfragen - danach siehst du hier deine Bilanz gegen sie.',
     'stats.friends.loading': 'Partien aus allen Gruppen werden geladen …',
     'stats.friends.infoAria': 'Was zählt hier?',
-    'stats.friends.rankingTitle': 'Rangliste mit Freunden',
-    'stats.friends.rankingInfo':
-      'Du und deine Freunde über alle Partien aus allen Gruppen und Freundesspielen. Dieselbe Partie zählt nur einmal, auch wenn mehrere von euch dabei waren. In der Liste steht, wer mindestens {{min}} Partien hat.',
-    'stats.friends.rankingEmpty': 'Noch niemand mit mindestens {{min}} Partien in diesem Zeitraum.',
-    'stats.friends.belowMin': 'Unter {{min}} Partien: {{names}}',
+    'stats.friends.versusListTitle': 'Du gegen deine Freunde',
+    'stats.friends.versusListInfo':
+      'Gezählt werden nur Partien, in denen du und mindestens ein Freund mitgespielt habt - aus allen Gruppen und Freundesspielen. Links deine Siege, rechts die des Freundes; die Prozentzahl ist deine Winrate gegen ihn. Wie jemand in Gruppen ohne dich abschneidet, steht hier bewusst nicht.',
+    'stats.friends.versusListEmpty':
+      'In diesem Zeitraum hast du mit keinem Freund zusammen gespielt.',
+    'stats.friends.versusListDetail': 'Du gewinnst {{rate}} % · {{games}} gemeinsame Partien',
     'stats.friends.winsOfGames': '{{wins}} Siege aus {{games}} Partien',
-    'stats.friends.choosePerson': 'Wähle dich oder einen Freund für Details.',
+    'stats.friends.choosePerson': 'Wähle einen Freund für Details zu euren gemeinsamen Partien.',
     'stats.friends.vsTitle': 'Du gegen {{name}}',
     'stats.friends.vsNone': 'Ihr habt in diesem Zeitraum noch nicht zusammen gespielt.',
     'stats.friends.vsGames':
       '{{games}} gemeinsame Partien, {{other}} davon hat jemand anderes gewonnen',
-    'stats.friends.commandersTitle': 'Meistgespielte Commander',
+    'stats.friends.commandersTitle': 'Seine Commander in euren Partien',
     'stats.friends.commandersEmpty': 'Keine Partien mit Commander in diesem Zeitraum.',
     'stats.groupSwitcherHint':
       'Gruppe wählen – gilt für die ganze Statistik und auch für neue Matches.',
@@ -570,20 +571,20 @@ export const stats = {
     'stats.friends.filterTitle': 'Period & format',
     'stats.friends.unavailable': 'The friends feature is currently unavailable.',
     'stats.friends.noFriends':
-      'No friends yet. Under “Friends” in your profile you can find players and send requests - then compare yourself with them here across all groups.',
+      'No friends yet. Under “Friends” in your profile you can find players and send requests - then you see your record against them here.',
     'stats.friends.loading': 'Loading games from all groups …',
     'stats.friends.infoAria': 'What counts here?',
-    'stats.friends.rankingTitle': 'Leaderboard with friends',
-    'stats.friends.rankingInfo':
-      'You and your friends across all games from all groups and friend games. The same game counts only once, even if several of you played in it. Listed is everyone with at least {{min}} games.',
-    'stats.friends.rankingEmpty': 'Nobody with at least {{min}} games in this period yet.',
-    'stats.friends.belowMin': 'Under {{min}} games: {{names}}',
+    'stats.friends.versusListTitle': 'You vs your friends',
+    'stats.friends.versusListInfo':
+      "Only games in which you and at least one friend played - from all groups and friend games. Your wins on the left, the friend's on the right; the percentage is your win rate against them. How someone does in groups without you is deliberately not shown here.",
+    'stats.friends.versusListEmpty': 'You have not played with any friend in this period.',
+    'stats.friends.versusListDetail': 'You win {{rate}} % · {{games}} shared games',
     'stats.friends.winsOfGames': '{{wins}} wins from {{games}} games',
-    'stats.friends.choosePerson': 'Choose yourself or a friend for details.',
+    'stats.friends.choosePerson': 'Choose a friend for details on your shared games.',
     'stats.friends.vsTitle': 'You vs {{name}}',
     'stats.friends.vsNone': 'You have not played together in this period yet.',
     'stats.friends.vsGames': '{{games}} shared games, {{other}} of them won by someone else',
-    'stats.friends.commandersTitle': 'Most played commanders',
+    'stats.friends.commandersTitle': 'Their commanders in your games',
     'stats.friends.commandersEmpty': 'No games with a commander in this period.',
     'stats.groupSwitcherHint': 'Choose a group – applies to all stats and to new matches too.',
     'stats.globalDecksAndCommandersHint':
