@@ -713,124 +713,177 @@
         <!-- Nur ab --bp-lg: Varianten in drei einzeln scrollbaren Fenstern vergleichen und bearbeiten. -->
         <app-deck-variant-compare [open]="canCompareVariants() && variantCompareOpen()" />
 
+        <!-- Aufbau (Wunsch des Users, 09.12.2026: vorher alle Filter offen untereinander, wirkte
+             überladen): Kopf, zwei Umschalter, eine Zeile Filter-Knopf + Sortierung, darunter
+             aufklappbar die Filter in beschrifteten Gruppen. Das Namensfeld bleibt das letzte
+             Element - direkt über den Treffern, damit sie beim Tippen auf dem Handy sichtbar sind. -->
         <div class="add-card-panel">
-          <h4 class="deck-section-title">{{ viewer.i18n.t('deckView.addCardTitle') }}</h4>
-          <div class="chip-row" data-tutorial="deck-add-card-mode">
-            <button class="glass-chip small" [class.active]="viewer.edhrecPanel.addCardMode() === 'search'" (click)="viewer.edhrecPanel.setAddCardMode('search')">
-              {{ viewer.i18n.t('deckView.search') }}
-            </button>
-            @if (viewer.edhrecPanel.edhrecEnabled()) {
-              <button class="glass-chip small" [class.active]="viewer.edhrecPanel.addCardMode() === 'edhrec'" (click)="viewer.edhrecPanel.setAddCardMode('edhrec')">
-                {{ viewer.i18n.t('deckView.edhrec') }}
-              </button>
-            }
+          <div class="add-card-head">
+            <h4 class="deck-section-title">{{ viewer.i18n.t('deckView.addCardTitle') }}</h4>
             <!-- Günstigster Druck je Treffer, dieselbe Einstellung wie "Preise" an der Kartenliste. -->
             <button class="glass-chip small" [class.active]="viewer.showCardPrices()" (click)="viewer.toggleCardPrices()">
               {{ viewer.i18n.t('deckView.cardPrices') }}
             </button>
           </div>
 
-          <div class="chip-row" data-tutorial="deck-add-card-destination">
-            <button
-              class="glass-chip small"
-              [class.active]="!viewer.edit.addCardToMaybeboard()"
-              (click)="viewer.edit.toggleAddCardToMaybeboard(false)"
-            >
-              {{ viewer.i18n.t('deckView.addDestinationDeck') }}
-            </button>
-            <button
-              class="glass-chip small"
-              [class.active]="viewer.edit.addCardToMaybeboard()"
-              (click)="viewer.edit.toggleAddCardToMaybeboard(true)"
-            >
-              {{ viewer.i18n.t('deckView.addDestinationMaybeboard') }}
-            </button>
+          <div class="add-card-switches">
+            @if (viewer.edhrecPanel.edhrecEnabled()) {
+              <div class="segmented" data-tutorial="deck-add-card-mode">
+                <button type="button" [class.active]="viewer.edhrecPanel.addCardMode() === 'search'" (click)="viewer.edhrecPanel.setAddCardMode('search')">
+                  {{ viewer.i18n.t('deckView.search') }}
+                </button>
+                <button type="button" [class.active]="viewer.edhrecPanel.addCardMode() === 'edhrec'" (click)="viewer.edhrecPanel.setAddCardMode('edhrec')">
+                  {{ viewer.i18n.t('deckView.edhrec') }}
+                </button>
+              </div>
+            }
+            <div class="add-card-target" data-tutorial="deck-add-card-destination">
+              <span class="add-card-label">{{ viewer.i18n.t('deckView.addCardTarget') }}</span>
+              <div class="segmented">
+                <button type="button" [class.active]="!viewer.edit.addCardToMaybeboard()" (click)="viewer.edit.toggleAddCardToMaybeboard(false)">
+                  {{ viewer.i18n.t('deckView.addCardTargetDeck') }}
+                </button>
+                <button type="button" [class.active]="viewer.edit.addCardToMaybeboard()" (click)="viewer.edit.toggleAddCardToMaybeboard(true)">
+                  {{ viewer.i18n.t('deckView.addCardTargetMaybeboard') }}
+                </button>
+              </div>
+            </div>
           </div>
 
           @if (viewer.edhrecPanel.addCardMode() === 'search') {
-          @if (!viewer.state.deckColorIdentitySubset()) {
-            <p class="hint">{{ viewer.i18n.t('deckView.searchAllCommanderLegal') }}</p>
-          } @else if (viewer.state.deckColorIdentitySubset()!.length > 0) {
-            <p class="hint">
-              {{ viewer.i18n.t('deckView.onlyWithinColorIdentity', { colors: viewer.state.deckColorIdentitySubset()!.join('/') }) }}
-            </p>
-          } @else {
-            <p class="hint">{{ viewer.i18n.t('deckView.onlyColorless') }}</p>
+          <div class="add-card-toolbar">
+            <button
+              type="button"
+              class="glass-button small add-card-filter-toggle"
+              data-tutorial="deck-add-card-filters"
+              [class.has-filters]="addCardFilterCount() > 0"
+              [attr.aria-expanded]="addCardFiltersOpen()"
+              (click)="addCardFiltersOpen.set(!addCardFiltersOpen())"
+            >
+              <app-icon name="filter" />
+              {{ viewer.i18n.t('deckView.addCardFilters') }}
+              @if (addCardFilterCount() > 0) {
+                <span class="add-card-filter-count">{{ addCardFilterCount() }}</span>
+              }
+              <span class="add-card-chevron">{{ addCardFiltersOpen() ? '▾' : '▸' }}</span>
+            </button>
+            <div class="add-card-sort">
+              <span class="add-card-label">{{ viewer.i18n.t('deckView.addCardSort') }}</span>
+              <div class="segmented compact">
+                <button type="button" [class.active]="viewer.edit.addCardSortMode() === 'name'" (click)="viewer.edit.setAddCardSortMode('name')">
+                  {{ viewer.i18n.t('deckView.sortByName') }}
+                </button>
+                <button type="button" [class.active]="viewer.edit.addCardSortMode() === 'cmc'" (click)="viewer.edit.setAddCardSortMode('cmc')">
+                  {{ viewer.i18n.t('deckView.sortByCmc') }}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          @if (addCardFiltersOpen()) {
+            <div class="add-card-filters">
+              <div class="add-card-filter-group">
+                <span class="add-card-label">{{ viewer.i18n.t('deckView.filterGroupType') }}</span>
+                <app-type-filter
+                  [value]="viewer.edit.addCardTypeFilter()"
+                  (valueChange)="viewer.edit.setAddCardTypeFilter($event)"
+                />
+                <input
+                  class="glass-input small"
+                  type="text"
+                  [placeholder]="viewer.i18n.t('deckView.creatureTypePlaceholder')"
+                  [ngModel]="viewer.edit.addCardCreatureTypeFilter()"
+                  (ngModelChange)="viewer.edit.onAddCardCreatureTypeInput($event)"
+                />
+              </div>
+              <div class="add-card-filter-group">
+                <span class="add-card-label">{{ viewer.i18n.t('deckView.filterGroupColorCost') }}</span>
+                <app-color-filter
+                  [value]="viewer.edit.addCardColorFilter()"
+                  (valueChange)="viewer.edit.setAddCardColorFilter($event)"
+                />
+                <app-cmc-filter
+                  [value]="viewer.edit.addCardCmcFilter()"
+                  (valueChange)="viewer.edit.setAddCardCmcFilter($event)"
+                />
+              </div>
+              <div class="add-card-filter-group">
+                <span class="add-card-label">{{ viewer.i18n.t('deckView.filterGroupEffect') }}</span>
+                <div class="add-card-filter-pair">
+                  <app-effect-filter
+                    [value]="viewer.edit.addCardEffectFilter()"
+                    [options]="scryfallEffectFilters"
+                    (valueChange)="viewer.edit.setAddCardEffectFilter($event)"
+                  />
+                  <select
+                    class="glass-input small"
+                    [attr.aria-label]="viewer.i18n.t('deckView.abilityAll')"
+                    [ngModel]="viewer.edit.addCardKeywordFilter()"
+                    (ngModelChange)="viewer.edit.setAddCardKeywordFilter($event)"
+                  >
+                    <option [ngValue]="'all'">{{ viewer.i18n.t('deckView.abilityAll') }}</option>
+                    @for (k of viewer.effects.keywordFilters; track k.value) {
+                      <option [ngValue]="k.value">{{ viewer.effects.keywordFilterLabel(k.value) }}</option>
+                    }
+                  </select>
+                </div>
+              </div>
+              <div class="add-card-filter-group">
+                <span class="add-card-label">{{ viewer.i18n.t('deckView.filterGroupRarity') }}</span>
+                <app-rarity-filter
+                  [value]="viewer.edit.addCardRarityFilter()"
+                  (valueChange)="viewer.edit.setAddCardRarityFilter($event)"
+                />
+              </div>
+              <div class="add-card-filter-group">
+                <span class="add-card-label">{{ viewer.i18n.t('deckView.filterGroupStats') }}</span>
+                <app-stat-filter
+                  [label]="viewer.i18n.t('search.powerFilter')"
+                  [value]="viewer.edit.addCardPowerFilter()"
+                  (valueChange)="viewer.edit.setAddCardPowerFilter($event)"
+                />
+                <app-stat-filter
+                  [label]="viewer.i18n.t('search.toughnessFilter')"
+                  [value]="viewer.edit.addCardToughnessFilter()"
+                  (valueChange)="viewer.edit.setAddCardToughnessFilter($event)"
+                />
+              </div>
+              <div class="add-card-filter-group">
+                <app-print-search
+                  [value]="viewer.edit.addCardPrintSearch()"
+                  (valueChange)="viewer.edit.onAddCardPrintSearchInput($event)"
+                />
+              </div>
+              <div class="add-card-filter-actions">
+                @if (addCardFilterCount() > 0) {
+                  <button type="button" class="glass-button small" (click)="resetAddCardFilters()">
+                    {{ viewer.i18n.t('deckView.addCardFiltersReset') }}
+                  </button>
+                }
+                <button type="button" class="glass-button small primary" (click)="addCardFiltersOpen.set(false)">
+                  {{ viewer.i18n.t('deckView.addCardFiltersDone') }}
+                </button>
+              </div>
+            </div>
           }
 
-          <!-- Filter, Sortierung und erst danach das Namensfeld: Auf dem Telefon stand das Suchfeld
-               vorher ganz oben und darunter rund 250 px Filterfelder - beim Tippen lagen die ersten
-               Treffer damit unter dem Bildschirmrand bzw. hinter der Tastatur. Als letztes Element
-               des Kastens grenzt das Namensfeld direkt an die Ergebnisliste. -->
-          <div class="chip-row card-filter-row" data-tutorial="deck-add-card-filters">
-            <app-type-filter
-              [value]="viewer.edit.addCardTypeFilter()"
-              (valueChange)="viewer.edit.setAddCardTypeFilter($event)"
-            />
-            <input
-              class="glass-input small"
-              type="text"
-              [placeholder]="viewer.i18n.t('deckView.creatureTypePlaceholder')"
-              [ngModel]="viewer.edit.addCardCreatureTypeFilter()"
-              (ngModelChange)="viewer.edit.onAddCardCreatureTypeInput($event)"
-            />
-            <app-cmc-filter
-              [value]="viewer.edit.addCardCmcFilter()"
-              (valueChange)="viewer.edit.setAddCardCmcFilter($event)"
-            />
-            <app-stat-filter
-              [label]="viewer.i18n.t('search.powerFilter')"
-              [value]="viewer.edit.addCardPowerFilter()"
-              (valueChange)="viewer.edit.setAddCardPowerFilter($event)"
-            />
-            <app-stat-filter
-              [label]="viewer.i18n.t('search.toughnessFilter')"
-              [value]="viewer.edit.addCardToughnessFilter()"
-              (valueChange)="viewer.edit.setAddCardToughnessFilter($event)"
-            />
-            <app-rarity-filter
-              [value]="viewer.edit.addCardRarityFilter()"
-              (valueChange)="viewer.edit.setAddCardRarityFilter($event)"
-            />
-            <app-color-filter
-              [value]="viewer.edit.addCardColorFilter()"
-              (valueChange)="viewer.edit.setAddCardColorFilter($event)"
-            />
-            <app-effect-filter
-              [value]="viewer.edit.addCardEffectFilter()"
-              [options]="scryfallEffectFilters"
-              (valueChange)="viewer.edit.setAddCardEffectFilter($event)"
-            />
-            <select
-              class="glass-input small"
-              [ngModel]="viewer.edit.addCardKeywordFilter()"
-              (ngModelChange)="viewer.edit.setAddCardKeywordFilter($event)"
-            >
-              <option [ngValue]="'all'">{{ viewer.i18n.t('deckView.abilityAll') }}</option>
-              @for (k of viewer.effects.keywordFilters; track k.value) {
-                <option [ngValue]="k.value">{{ viewer.effects.keywordFilterLabel(k.value) }}</option>
-              }
-            </select>
-            <app-print-search
-              [value]="viewer.edit.addCardPrintSearch()"
-              (valueChange)="viewer.edit.onAddCardPrintSearchInput($event)"
-            />
-          </div>
-          <div class="chip-row">
-            <button class="glass-chip small" [class.active]="viewer.edit.addCardSortMode() === 'name'" (click)="viewer.edit.setAddCardSortMode('name')">
-              {{ viewer.i18n.t('deckView.sortByName') }}
-            </button>
-            <button class="glass-chip small" [class.active]="viewer.edit.addCardSortMode() === 'cmc'" (click)="viewer.edit.setAddCardSortMode('cmc')">
-              {{ viewer.i18n.t('deckView.sortByCmc') }}
-            </button>
-          </div>
           <input
             class="glass-input card-name-search"
-            type="text"
+            type="search"
+            enterkeyhint="search"
             [placeholder]="viewer.i18n.t('deckView.cardNamePlaceholder')"
             [ngModel]="viewer.edit.addCardQuery()"
             (ngModelChange)="viewer.edit.onAddCardSearchInput($event)"
           />
+          @if (!viewer.state.deckColorIdentitySubset()) {
+            <p class="hint add-card-scope">{{ viewer.i18n.t('deckView.searchAllCommanderLegal') }}</p>
+          } @else if (viewer.state.deckColorIdentitySubset()!.length > 0) {
+            <p class="hint add-card-scope">
+              {{ viewer.i18n.t('deckView.onlyWithinColorIdentity', { colors: viewer.state.deckColorIdentitySubset()!.join('/') }) }}
+            </p>
+          } @else {
+            <p class="hint add-card-scope">{{ viewer.i18n.t('deckView.onlyColorless') }}</p>
+          }
           }
 
           @if (viewer.edhrecPanel.addCardMode() === 'edhrec') {
