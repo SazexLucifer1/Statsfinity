@@ -227,7 +227,7 @@ export class TournamentService {
       if (groupId) await this.loadForGroup(groupId);
 
       const match = this.matches().find((m) => m.id === tournamentMatchId);
-      const decided = !match || match.participants.length !== 2 || !!match.winnerPlayerId || match.isDraw;
+      const decided = !match || !this.isBestOfThree(match) || !!match.winnerPlayerId || match.isDraw;
       if (decided || !match) {
         this.openPanel();
         return;
@@ -1327,7 +1327,7 @@ export class TournamentService {
         opponents.get(id)?.push(...ids.filter((otherId) => otherId !== id));
       }
 
-      if (m.participants.length === 2) {
+      if (m.participants.length === 2 && tableSize === 2) {
         const [a, b] = m.participants;
         const gamesAtTable = a.gamesWon + b.gamesWon;
         bump(gamesWon, a.playerId, a.gamesWon);
@@ -1335,7 +1335,7 @@ export class TournamentService {
         bump(gamesPlayed, a.playerId, gamesAtTable);
         bump(gamesPlayed, b.playerId, gamesAtTable);
       } else {
-        // Pod: ein Tisch = ein Einzelspiel (kein Best-of-3), Unentschieden zählt als von niemandem gewonnenes Spiel.
+        // Pod (auch ein Zweiertisch im Pod-Turnier): ein Tisch = ein Einzelspiel (kein Best-of-3), Unentschieden zählt als von niemandem gewonnenes Spiel.
         for (const id of ids) bump(gamesPlayed, id);
         if (m.winnerPlayerId) bump(gamesWon, m.winnerPlayerId);
       }
@@ -1540,7 +1540,7 @@ export class TournamentService {
   /** Korrigiert den Sieger eines einzelnen BO3-Spiels und rechnet Stand und Tisch-Sieger neu. */
   async correctGameWinner(tournamentMatchId: string, gameRowId: string, newWinnerName: string): Promise<boolean> {
     const match = this.matches().find((m) => m.id === tournamentMatchId);
-    if (!match || match.participants.length !== 2) return false;
+    if (!match || !this.isBestOfThree(match)) return false;
 
     const { error } = await supabase.from('matches').update({ winner_name: newWinnerName }).eq('id', gameRowId);
     if (error) {
@@ -1552,6 +1552,15 @@ export class TournamentService {
     await this.deleteLiveSessionForTable(tournamentMatchId);
     await this.loadRoundsAndMatches(match.tournamentId);
     return ok;
+  }
+
+  /**
+   * Best of 3 nur im 1-gegen-1-Turnier (Tischgröße 2). Ein Zweiertisch in einem Pod-Turnier (der
+   * Rest, wenn die Spieler nicht aufgehen) ist wie jeder Pod ein einziges Spiel (Wunsch des Users,
+   * 09.12.2026: dort wurde vorher ein Best of 3 daraus).
+   */
+  isBestOfThree(match: TournamentMatch): boolean {
+    return match.participants.length === 2 && this.activeTournament()?.tableSize === 2;
   }
 
   /** Trägt ein fertig gespieltes Einzelspiel ein und meldet zurück, ob der Tisch damit entschieden ist (BO3 erst ab 2 Siegen, Pods sofort) - siehe handleGameFinished(). */
@@ -1574,7 +1583,7 @@ export class TournamentService {
     const isDraw = winnerName === this.session.DRAW;
     let decided = false;
 
-    if (match.participants.length === 2) {
+    if (this.isBestOfThree(match)) {
       // 1v1 Best-of-3: ein Unentschieden-Einzelspiel zählt für keine Seite, Tisch bleibt offen.
       // Das ist kein Fehler, sondern ein gültiges Ergebnis - die Sperre bleibt deshalb bestehen.
       if (isDraw) return { decided: false, ok: true };
@@ -1649,7 +1658,7 @@ export class TournamentService {
       // Aus dem frisch geladenen Tisch abgeleitet - konsistent mit der Sperre in
       // startGameForMatch().
       const match = this.matches().find((m) => m.id === tournamentMatchId);
-      const decided = !match || match.participants.length !== 2 || !!match.winnerPlayerId || match.isDraw;
+      const decided = !match || !this.isBestOfThree(match) || !!match.winnerPlayerId || match.isDraw;
 
       if (decided || !match) {
         this.openPanel();
@@ -1760,7 +1769,7 @@ export class TournamentService {
    */
   async setManualScore(tournamentMatchId: string, winnerPlayerId: string, loserWins: 0 | 1): Promise<boolean> {
     const match = this.matches().find((m) => m.id === tournamentMatchId);
-    if (!match || match.isBye || match.participants.length !== 2) return false;
+    if (!match || match.isBye || !this.isBestOfThree(match)) return false;
 
     const winnerEntry = match.participants.find((p) => p.playerId === winnerPlayerId);
     const otherEntry = match.participants.find((p) => p.playerId !== winnerPlayerId);
@@ -1827,7 +1836,7 @@ export class TournamentService {
     if (!matchRowId) return;
 
     const gameNumber =
-      match.participants.length === 2
+      this.isBestOfThree(match)
         ? match.participants.reduce((sum, p) => sum + p.gamesWon, 0) + 1
         : 1;
     const { error: gameNumberError } = await supabase

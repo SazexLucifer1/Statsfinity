@@ -9,7 +9,6 @@ import { DialogService } from '../dialog.service';
 import { GroupService } from '../group.service';
 import { NavigationService } from '../navigation.service';
 import { YearQuizService } from '../year-quiz.service';
-import { YearRevealEntry, revealDelta } from '../stat-years';
 import { TournamentService } from '../tournament.service';
 import {
   QUIZ_DEFAULT_COUNT,
@@ -30,11 +29,12 @@ import {
 } from '../year-quiz';
 import {
   AWARD_VOTE_PRESETS,
+  CardStepItem,
   QuizAward,
+  cardSteps,
   generateWhoAmI,
   isBlockEnd,
   orderBlocks,
-  statAwards,
   voteAwards,
   voteWinners,
 } from '../year-quiz-rounds';
@@ -134,7 +134,6 @@ export class YearQuizView {
     return [...active.filter((n) => this.mtg.allPlayers().includes(n)), ...rest];
   });
   readonly rows = signal<DraftRow[]>([]);
-  readonly statAwardList = signal<QuizAward[]>([]);
   /** true = Quizmaster will trotz vorhandenem Quiz ein neues anlegen. */
   readonly creating = signal(false);
   readonly busy = signal(false);
@@ -264,7 +263,6 @@ export class YearQuizView {
       this.rows.set(
         [...plan, ...cards].map((question) => ({ question, include: true })).concat(custom),
       );
-      this.statAwardList.set(statAwards(history, year, players));
       this.title.set(this.i18n.t('quiz.setup.defaultTitle', { year }));
       return;
     }
@@ -288,7 +286,6 @@ export class YearQuizView {
     generated.push(...cards);
     const custom = this.rows().filter((r) => r.question.kind === 'custom');
     this.rows.set([...generated.map((question) => ({ question, include: true })), ...custom]);
-    this.statAwardList.set(statAwards(history, year, players));
     this.title.set(this.i18n.t('quiz.setup.defaultTitle', { year }));
   }
 
@@ -345,7 +342,6 @@ export class YearQuizView {
     try {
       const players = this.groupPlayers().filter((n) => this.selectedPlayers().has(n));
       const awards = [
-        ...this.statAwardList(),
         ...voteAwards(
           this.votePresets.filter((k) => this.chosenPresets().has(k)),
           this.customAwards(),
@@ -378,6 +374,22 @@ export class YearQuizView {
   qSince(q: QuizQuestion | QuizHint | QuizAward): string {
     this.i18n.lang();
     return sinceText(q.vars, this.tr);
+  }
+
+  /** Karten-Rätsel: Teile der Karte, die das Pult einzeln freigibt. */
+  readonly cardStepList = computed(() => cardSteps(this.currentSecret()?.face));
+  readonly cardShown = computed(() => this.quizService.quiz()?.round?.shown ?? []);
+
+  cardStepLabel(st: CardStepItem): string {
+    const face = this.currentSecret()?.face;
+    switch (st.kind) {
+      case 'bullet':
+        return `${st.index! + 1}. ${this.i18n.t(face?.bullets?.[st.index!] ?? '')}`;
+      case 'text':
+        return this.i18n.t('quiz.cardStep.text', { n: st.index! + 1 });
+      default:
+        return this.i18n.t(`quiz.cardStep.${st.kind}`);
+    }
   }
 
   hintText(h: QuizHint): string {
@@ -708,47 +720,18 @@ export class YearQuizView {
           : 0;
       return { kind: 'award' as const, award, index, revealed, winners, votes };
     }
+    if (phase.kind === 'compare') return { kind: 'compare' as const, sub: phase.sub };
     if (phase.kind === 'player') {
       const players = this.quizService.yearCompare().players;
       return {
         kind: 'player' as const,
+        sub: phase.sub,
         entry: players[phase.index],
         shown: players.slice(0, phase.index + 1),
       };
     }
     return { kind: phase.kind };
   });
-
-  /** Jahresvergleich: Veränderung zum Vorjahr als Text (Winrate, Platz). */
-  revealTexts(entry: YearRevealEntry): {
-    points: string | null;
-    up: boolean;
-    places: string | null;
-  } {
-    const d = revealDelta(entry);
-    const sign = d.points !== null && d.points > 0 ? '+' : '';
-    let places: string | null = null;
-    if (d.places !== null) {
-      places =
-        d.places > 0
-          ? this.i18n.t('quiz.compare.placeUp', { n: d.places })
-          : d.places < 0
-            ? this.i18n.t('quiz.compare.placeDown', { n: -d.places })
-            : this.i18n.t('quiz.compare.placeSame');
-    }
-    return {
-      points: d.points === null ? null : this.i18n.t('quiz.compare.delta', { d: sign + d.points }),
-      up: (d.points ?? 0) >= 0,
-      places,
-    };
-  }
-
-  /** Vorjahr eines Spielers: Platz, "unter 10 Partien" oder "nicht dabei". */
-  previousLabel(entry: YearRevealEntry): string {
-    if (entry.previousPlace !== null)
-      return this.i18n.t('quiz.compare.prevPlace', { n: entry.previousPlace });
-    return this.i18n.t(entry.previous ? 'quiz.compare.prevUnranked' : 'quiz.compare.prevNone');
-  }
 
   readonly podium = computed<PodiumEntry[]>(() =>
     this.quizService

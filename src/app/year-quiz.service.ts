@@ -33,17 +33,14 @@ import {
   QuizRound,
   QuizCardData,
   QuizDeckCard,
-  cardPoints,
   cardRounds,
-  cardStep,
-  cardSteps,
+  BUZZ_POINTS,
   estimateWinner,
   isBlockEnd,
   pickQuizCards,
   quizDeckOwners,
   pauseRound,
   resumeRound,
-  whoamiPoints,
 } from './year-quiz-rounds';
 
 /**
@@ -55,9 +52,9 @@ import {
  *              (= Fragenzahl: Endergebnis)
  *   pods       Quizsieger teilt ein, Quizmaster bestätigt (`pods_confirmed`), dann das Turnier
  *   ceremony   Siegerehrung, `ceremony_step`: je Award zwei Schritte (2k Titel, 2k+1 Sieger), dann
- *              Turniersieger (2N), Jahresvergleich mit dem Vorjahr (2N+1), je Spieler ab 10
- *              Partien ein Schritt vom letzten zum ersten Platz (2N+2 …), zuletzt die
- *              Jahresrangliste (ceremonyLastStep)
+ *              Turniersieger (2N), Jahresvergleich mit dem Vorjahr (2N+1 …, COMPARE_STEPS Klicks),
+ *              je Spieler ab 10 Partien PLAYER_STEPS Klicks vom letzten zum ersten Platz,
+ *              zuletzt die Jahresrangliste (ceremonyLastStep)
  * Ältere Quizze können noch 'reveal', 'review' oder 'finished' haben.
  */
 export type QuizStatus =
@@ -133,6 +130,15 @@ const RESUBSCRIBE_MS = 3000;
  * Teilnehmer antworten bzw. buzzern am eigenen Handy. Fehlt eine Migration, schaltet sich alles
  * beim ersten Fehler ab (`available`).
  */
+/**
+ * Klicks im Jahresvergleich der Siegerehrung (Wunsch des Users, 09.12.2026, damit man über jede
+ * Zahl reden kann): Partien Vorjahr, Partien Jahr, Commander Vorjahr, Commander Jahr (je mit
+ * Collage), meistgespielter Commander Vorjahr, dann Jahr.
+ */
+export const COMPARE_STEPS = 6;
+/** Klicks je Spieler: Name, Winrate Vorjahr, Winrate Jahr, Top-Commander Vorjahr, dann Jahr. */
+export const PLAYER_STEPS = 5;
+
 @Injectable({ providedIn: 'root' })
 export class YearQuizService {
   private readonly auth = inject(AuthService);
@@ -318,7 +324,11 @@ export class YearQuizService {
 
   /** Letzter Schritt der Siegerehrung: die Jahresrangliste. */
   readonly ceremonyLastStep = computed(
-    () => 2 * (this.quiz()?.awards.length ?? 0) + 2 + this.yearCompare().players.length,
+    () =>
+      2 * (this.quiz()?.awards.length ?? 0) +
+      1 +
+      COMPARE_STEPS +
+      PLAYER_STEPS * this.yearCompare().players.length,
   );
 
   /** Was die Siegerehrung bei einem Schritt zeigt - Pult, Handy und Fernseher teilen das. */
@@ -327,21 +337,34 @@ export class YearQuizService {
   ):
     | { kind: 'award'; index: number; revealed: boolean }
     | { kind: 'tournament' }
-    | { kind: 'compare' }
-    | { kind: 'player'; index: number }
+    | { kind: 'compare'; sub: number }
+    | { kind: 'player'; index: number; sub: number }
     | { kind: 'year' } {
     const awards = this.quiz()?.awards.length ?? 0;
     if (step < 2 * awards)
       return { kind: 'award', index: Math.floor(step / 2), revealed: step % 2 === 1 };
     if (step === 2 * awards) return { kind: 'tournament' };
-    if (step === 2 * awards + 1) return { kind: 'compare' };
-    if (step < this.ceremonyLastStep()) return { kind: 'player', index: step - 2 * awards - 2 };
+    const compare = step - 2 * awards - 1;
+    if (compare < COMPARE_STEPS) return { kind: 'compare', sub: compare };
+    if (step < this.ceremonyLastStep()) {
+      const n = compare - COMPARE_STEPS;
+      return { kind: 'player', index: Math.floor(n / PLAYER_STEPS), sub: n % PLAYER_STEPS };
+    }
     return { kind: 'year' };
   }
 
   /** Das erste Turnier der Gruppe, das nach diesem Quiz angelegt wurde. */
   readonly tournament = signal<Tournament | null>(null);
   readonly tournamentWinner = signal<{ name: string; points: number; wins: number } | null>(null);
+  /**
+   * Stand des Turniers für den Fernseher (Wunsch des Users, 09.12.2026): Tische der laufenden
+   * Runde und die Rangliste, nach dem Turnier das Endergebnis.
+   */
+  readonly tournamentDetail = signal<{
+    round: number;
+    tables: { table: number; names: string[]; winner: string | null; draw: boolean }[];
+    standings: { name: string; points: number; wins: number; losses: number }[];
+  } | null>(null);
 
   /** Wer gerade dran ist (ältester unbewerteter Buzz). */
   readonly pendingBuzz = computed(
@@ -725,8 +748,34 @@ export class YearQuizService {
       .sort((a, b) => a.createdAt.localeCompare(b.createdAt))[0];
     if (JSON.stringify(after ?? null) !== JSON.stringify(this.tournament()))
       this.tournament.set(after ?? null);
-    if (after?.status === 'completed') {
-      const detail = await this.tournaments.loadTournamentDetail(after.id, after.tableSize);
+    const detail = after
+      ? await this.tournaments.loadTournamentDetail(after.id, after.tableSize)
+      : null;
+    const round = Math.max(0, ...(detail?.matches.map((m) => m.roundNumber) ?? []));
+    const view = detail
+      ? {
+          round,
+          tables: detail.matches
+            .filter((m) => m.roundNumber === round)
+            .sort((a, b) => a.tableNumber - b.tableNumber)
+            .map((m) => ({
+              table: m.tableNumber,
+              names: m.participants.map((p) => p.playerName),
+              winner:
+                m.participants.find((p) => p.playerId === m.winnerPlayerId)?.playerName ?? null,
+              draw: m.isDraw,
+            })),
+          standings: detail.standings.map((r) => ({
+            name: r.playerName,
+            points: r.points,
+            wins: r.wins,
+            losses: r.losses,
+          })),
+        }
+      : null;
+    if (JSON.stringify(view) !== JSON.stringify(this.tournamentDetail()))
+      this.tournamentDetail.set(view);
+    if (after?.status === 'completed' && detail) {
       const top = detail.standings[0];
       const winner = top ? { name: top.playerName, points: top.points, wins: top.wins } : null;
       if (JSON.stringify(winner) !== JSON.stringify(this.tournamentWinner()))
@@ -834,7 +883,8 @@ export class YearQuizService {
       options: d.options.map((o: QuizOption) =>
         o.card || o.deckId ? { ...o, image: imageOf(o) } : o,
       ),
-      secret: d.secret ? { ...d.secret, image: imageOf(d.secret) } : undefined,
+      // Karten-Rätsel: das schon gefundene Bild des Erstdrucks bleibt
+      secret: d.secret ? { ...d.secret, image: d.secret.image ?? imageOf(d.secret) } : undefined,
     }));
   }
 
@@ -921,12 +971,42 @@ export class YearQuizService {
         toughness: row['toughness'],
       });
     }
+    for (const card of found) card.firstPrintImage = await this.firstPrintImage(card.name);
     return cardRounds(found);
   }
 
   /**
-   * Was das feste Quiz 2026 zusätzlich braucht (year-quiz-plan.ts): Farben je Commander, Bracket
-   * je Deck, Kartenlisten der Decks und welche Karten als Mana-Artefakt nicht zählen.
+   * Kartenbild des ersten Drucks (Wunsch des Users, 09.12.2026: das Original-Artwork, keine
+   * Neuauflage). Erst ohne Promos, sonst mit; ohne Treffer null (dann das übliche Bild).
+   */
+  private async firstPrintImage(name: string): Promise<string | null> {
+    const safe = name.split(' // ')[0].replace(/"/g, '');
+    for (const extra of [' -is:promo', '']) {
+      const q = encodeURIComponent(`!"${safe}" -is:digital${extra}`);
+      try {
+        const res = await fetch(
+          `https://api.scryfall.com/cards/search?q=${q}&unique=prints&order=released&dir=asc`,
+        );
+        if (!res.ok) continue;
+        const data = (await res.json()) as {
+          data?: {
+            image_uris?: { normal?: string };
+            card_faces?: { image_uris?: { normal?: string } }[];
+          }[];
+        };
+        const first = data.data?.[0];
+        const url = first?.image_uris?.normal ?? first?.card_faces?.[0]?.image_uris?.normal;
+        if (url) return url;
+      } catch (error) {
+        console.error('Konnte den Erstdruck nicht laden:', name, error);
+      }
+    }
+    return null;
+  }
+
+  /**
+   * Was das feste Quiz 2026 zusätzlich braucht (year-quiz-plan.ts): Farben je Commander,
+   * Kartenlisten der Decks und welche Karten als Mana-Artefakt nicht zählen.
    */
   async planData(history: readonly Match[], year: number): Promise<QuizPlanData> {
     // Erst hier geladen: der Service steckt im Startpaket, das an seiner Grenze steht
@@ -951,26 +1031,6 @@ export class YearQuizService {
       commanderColors.set(name, sortColors(identity).join(''));
     }
 
-    const deckBrackets = new Map<string, number>();
-    for (const ids of chunk([...deckIds], 100)) {
-      const { data, error } = await supabase
-        .from('decks')
-        .select('id, bracket, bracket_auto')
-        .in('id', ids);
-      if (error) {
-        console.error('Konnte Brackets fürs Jahresquiz nicht laden:', error);
-        break;
-      }
-      for (const row of (data ?? []) as {
-        id: string;
-        bracket: number | null;
-        bracket_auto: number | null;
-      }[]) {
-        const b = row.bracket ?? row.bracket_auto;
-        if (b) deckBrackets.set(row.id, b);
-      }
-    }
-
     const cardsByDeck = await this.deckService.getDeckCardNames([...deckIds]);
     const deckCards = new Map<string, string[]>();
     for (const [deckId, list] of cardsByDeck) {
@@ -993,7 +1053,7 @@ export class YearQuizService {
         return !!card && isManaRock(card);
       }),
     );
-    return { commanderColors, deckBrackets, deckCards, excludedCards };
+    return { commanderColors, deckCards, excludedCards };
   }
 
   // --- Quizmaster: Ablauf ---
@@ -1207,16 +1267,25 @@ export class YearQuizService {
     return this.update({ stage, round: quiz.round ?? { startedAt: Date.now() } });
   }
 
-  /** Karten-Rätsel: Punkte nach den beim Buzz aufgedeckten Teilen (die Uhr steht seit dem Buzz). */
-  private cardPointsNow(): number {
-    const quiz = this.quiz()!;
-    const total = cardSteps(this.secrets()[quiz.currentIndex]?.face).length;
-    return cardPoints(cardStep(quiz.round, Date.now(), total), total);
+  /** Karten-Rätsel: Buzzer frei, noch nichts aufgedeckt. */
+  startArtwork(): Promise<void> {
+    return this.update({
+      round: { startedAt: Date.now(), pausedAt: null, pausedMs: 0, shown: [] },
+    });
   }
 
-  /** Karten-Rätsel: Aufdecken starten, Buzzer frei. */
-  startArtwork(): Promise<void> {
-    return this.update({ round: { startedAt: Date.now(), pausedAt: null, pausedMs: 0 } });
+  /**
+   * Karten-Rätsel: ein Teil (Nummer in cardSteps()) freigeben bzw. wieder verdecken - der
+   * Quizmaster bestimmt, was wann kommt (Wunsch des Users, 09.12.2026). Das erste gibt auch den
+   * Buzzer frei.
+   */
+  toggleCardStep(index: number): Promise<void> {
+    const quiz = this.quiz();
+    if (!quiz) return Promise.resolve();
+    const round = quiz.round ?? { startedAt: Date.now(), pausedAt: null, pausedMs: 0 };
+    const shown = round.shown ?? [];
+    const next = shown.includes(index) ? shown.filter((i) => i !== index) : [...shown, index];
+    return this.update({ round: { ...round, shown: next } });
   }
 
   /** Ein Buzz ist eingegangen: Aufdecken anhalten (nur das Pult ruft das). */
@@ -1227,20 +1296,14 @@ export class YearQuizService {
   }
 
   /**
-   * Urteil über den Buzz, der gerade dran ist. Richtig: Punkte (Hinweise bzw. aufgedeckte
-   * Kartenteile beim Buzz) und auflösen. Falsch: der Spieler ist in dieser Frage raus, das
+   * Urteil über den Buzz, der gerade dran ist. Richtig: immer BUZZ_POINTS und auflösen. Falsch: der Spieler ist in dieser Frage raus, das
    * Aufdecken läuft weiter.
    */
   async judge(ok: boolean): Promise<void> {
     const quiz = this.quiz();
     const buzz = this.pendingBuzz();
     if (!quiz || !buzz) return;
-    const q = quiz.questions[quiz.currentIndex];
-    const points = !ok
-      ? null
-      : q?.mode === 'whoami'
-        ? whoamiPoints(quiz.stage)
-        : this.cardPointsNow();
+    const points = ok ? BUZZ_POINTS : null;
     this.buzzes.update((list) => list.map((b) => (b === buzz ? { ...b, verdict: ok, points } : b)));
     const { error } = await supabase
       .from('year_quiz_buzzes')

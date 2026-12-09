@@ -292,19 +292,6 @@
           <h3 info-title>{{ i18n.t('quiz.awards.setupTitle') }}</h3>
           <p class="hint">{{ i18n.t('quiz.awards.setupInfo') }}</p>
         </app-info-toggle>
-        <h4>{{ i18n.t('quiz.awards.statTitle', { n: statAwardList().length }) }}</h4>
-        <ul class="draft-options">
-          @for (a of statAwardList(); track $index) {
-            <li>
-              <strong>{{ awardTitle(a) }}</strong
-              >: {{ a.winner }} ·
-              {{ i18n.t(a.key + 'Detail', a.vars) }}
-              @if (qSince(a); as since) {
-                <small class="since">{{ since }}</small>
-              }
-            </li>
-          }
-        </ul>
         <h4>{{ i18n.t('quiz.awards.voteTitle') }}</h4>
         <div class="player-chips">
           @for (k of votePresets; track k) {
@@ -682,6 +669,23 @@
                       <li [class.shown]="hi < quiz.stage">{{ hintText(h) }}</li>
                     }
                   </ol>
+                } @else if (secret.face) {
+                  <div class="card-steps">
+                    @for (st of cardStepList(); track $index; let si = $index) {
+                      <button
+                        type="button"
+                        class="glass-chip"
+                        [class.active]="cardShown().includes(si)"
+                        [disabled]="busy() || isRevealed()"
+                        (click)="run(() => quizService.toggleCardStep(si))"
+                      >
+                        {{ cardStepLabel(st) }}
+                      </button>
+                    }
+                  </div>
+                  @if (secret.image) {
+                    <img class="pult-art" [src]="secret.image" alt="" />
+                  }
                 } @else if (secret.image) {
                   <img class="pult-art" [src]="secret.image" alt="" />
                 }
@@ -1023,24 +1027,28 @@
                   <h4>
                     {{ i18n.t('quiz.compare.title', { prev: cmp.year - 1, year: cmp.year }) }}
                   </h4>
+                  <!-- wie am Fernseher Klick für Klick: je Zeile erst das Vorjahr, dann das Jahr -->
                   <ul class="ranking">
-                    <li>
-                      <span class="name">{{ i18n.t('quiz.compare.games') }}</span>
-                      <span class="pts">{{ cmp.previous.games }} → {{ cmp.current.games }}</span>
-                    </li>
-                    <li>
-                      <span class="name">{{ i18n.t('quiz.compare.commanders') }}</span>
-                      <span class="pts"
-                        >{{ cmp.previous.commanders }} → {{ cmp.current.commanders }}</span
-                      >
-                    </li>
-                    <li>
-                      <span class="name">{{ i18n.t('quiz.compare.topCommander') }}</span>
-                      <span class="pts"
-                        >{{ cmp.previous.topCommander?.name ?? '–' }} →
-                        {{ cmp.current.topCommander?.name ?? '–' }}</span
-                      >
-                    </li>
+                    @for (
+                      row of [
+                        ['games', cmp.previous.games, cmp.current.games],
+                        ['commanders', cmp.previous.commanders, cmp.current.commanders],
+                        [
+                          'topCommander',
+                          cmp.previous.topCommander?.name ?? '–',
+                          cmp.current.topCommander?.name ?? '–',
+                        ],
+                      ];
+                      track $index;
+                      let i = $index
+                    ) {
+                      @if (c.sub >= 2 * i) {
+                        <li>
+                          <span class="name">{{ i18n.t('quiz.compare.' + row[0]) }}</span>
+                          <span class="pts">{{ row[1] }} → {{ c.sub > 2 * i ? row[2] : '?' }}</span>
+                        </li>
+                      }
+                    }
                   </ul>
                   @if (!cmp.players.length) {
                     <p class="hint">{{ i18n.t('quiz.compare.none') }}</p>
@@ -1057,17 +1065,16 @@
                       })
                     }}</span>
                     <span class="winner-name">{{ e.name }}</span>
-                    <span class="hint"
-                      >{{ quizService.quizYear() - 1 }}:
-                      {{ e.previous ? (e.previous.winRate | number: '1.0-0') + ' %' : '–' }} ({{
-                        previousLabel(e)
-                      }}) → {{ quizService.quizYear() }}:
-                      {{ e.current.winRate | number: '1.0-0' }} %</span
-                    >
-                    @if (revealTexts(e); as d) {
-                      <span class="hint"
-                        >{{ d.points }}{{ d.points && d.places ? ' · ' : '' }}{{ d.places }}</span
-                      >
+                    @for (rec of [e.previous, e.current]; track $index; let now = $last) {
+                      @if (c.sub >= (now ? 2 : 1)) {
+                        <span class="hint"
+                          >{{ now ? quizService.quizYear() : quizService.quizYear() - 1 }}:
+                          {{ rec ? (rec.winRate | number: '1.0-0') + ' %' : '–' }}
+                          @if (c.sub >= (now ? 4 : 3) && rec?.topCommander; as top) {
+                            · {{ top.name }}
+                          }
+                        </span>
+                      }
                     }
                   </div>
                 }

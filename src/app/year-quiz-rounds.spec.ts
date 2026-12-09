@@ -7,9 +7,10 @@ import {
   spreadTables,
   estimateWinner,
   cardFace,
-  cardPoints,
   cardStep,
+  cardRounds,
   cardSteps,
+  shownCardSteps,
   pickQuizCards,
   podTables,
   quizDeckOwners,
@@ -19,11 +20,9 @@ import {
   orderBlocks,
   pauseRound,
   resumeRound,
-  statAwards,
   voteAwards,
   voteWinners,
   whoamiHints,
-  whoamiPoints,
 } from './year-quiz-rounds';
 
 const PEOPLE: [string, string][] = [
@@ -58,11 +57,6 @@ function games(n: number, extra: Partial<Match> = {}, eliminate = false): Match[
 const t = (key: string, vars?: Record<string, unknown>) => key + (vars ? JSON.stringify(vars) : '');
 
 describe('year-quiz-rounds', () => {
-  it('vergibt 3/2/1 Punkte nach Hinweisen bzw. aufgedeckten Kartenteilen', () => {
-    expect([0, 1, 2, 3, 4, 9].map(whoamiPoints)).toEqual([3, 3, 2, 1, 1, 1]);
-    expect([1, 3, 4, 5, 6, 7].map((n) => cardPoints(n, 7))).toEqual([3, 3, 2, 2, 1, 1]);
-  });
-
   it('deckt mit dem Start einen Kartenteil auf, je Schritt einen mehr, Pausen zählen nicht', () => {
     const s = 1_700_000_000_000;
     let round = { startedAt: s };
@@ -124,6 +118,33 @@ describe('year-quiz-rounds', () => {
     expect(cardSteps(undefined)).toEqual([{ kind: 'art' }]);
   });
 
+  it('Karten-Rätsel: Stichpunkte vor dem ganzen Text, Teile gibt der Quizmaster frei', () => {
+    const [round] = cardRounds([
+      {
+        name: 'Swords to Plowshares',
+        manaCost: '{W}',
+        typeLine: 'Instant',
+        oracleText: 'Exile target creature. Its controller gains life equal to its power.',
+        firstPrintImage: 'https://cards.scryfall.io/normal/front/lea.jpg',
+      },
+    ]);
+    const face = round.secret!.face!;
+    expect(face.bullets).toHaveLength(3);
+    expect(cardSteps(face).map((x) => x.kind)).toEqual([
+      'types',
+      'mana',
+      'bullet',
+      'bullet',
+      'bullet',
+      'fulltext',
+      'art',
+    ]);
+    expect(round.secret!.image).toContain('lea');
+    expect(shownCardSteps({ startedAt: 1, shown: [6, 2] }, 99999, 7)).toEqual([6, 2]);
+    // Ältere Quizze: nach Zeit
+    expect(shownCardSteps({ startedAt: 1 }, 1, 7)).toEqual([0]);
+  });
+
   it('Karten-Rätsel nimmt Karten aus den Decks mehrerer Spieler, ohne Länder', () => {
     const owners = quizDeckOwners(games(10), 2026, ['Anna', 'Ben']);
     expect([...owners.values()].sort()).toEqual(['Anna', 'Ben']);
@@ -174,26 +195,11 @@ describe('year-quiz-rounds', () => {
   });
 
   it('erfasste Werte erst ab 15 Partien, dann mit "erfasst seit"', () => {
-    const few = statAwards(games(14, { winTurn: 7 }, true), 2026, ['Anna', 'Ben', 'Cem'], 1);
-    expect(few.map((a) => a.key)).not.toContain('quiz.award.blitz');
-    expect(few.map((a) => a.key)).not.toContain('quiz.award.executioner');
     expect(whoamiHints('Anna', games(14, {}, true), 2026).map((h) => h.key)).not.toContain(
       'quiz.hint.kills',
     );
-
-    const many = statAwards(games(15, { winTurn: 7 }, true), 2026, ['Anna', 'Ben', 'Cem'], 1);
-    const exec = many.find((a) => a.key === 'quiz.award.executioner');
-    expect(exec?.winner).toBe('Anna');
-    expect(exec?.vars?.['since']).toBe('2026-08');
-    expect(sinceText(exec?.vars, t)).toContain('quiz.month.8');
     expect(recordedSince(games(3), () => true)).toBe('2026-08');
-  });
-
-  it('kein Statistik-Award bei Gleichstand', () => {
-    // Alle haben gleich viele Partien und je ein Deck
-    const awards = statAwards(games(5), 2026, ['Anna', 'Ben', 'Cem'], 1);
-    expect(awards.map((a) => a.key)).not.toContain('quiz.award.marathon');
-    expect(awards.map((a) => a.key)).not.toContain('quiz.award.deckCollector');
+    expect(sinceText({ since: '2026-08' }, t)).toContain('quiz.month.8');
   });
 
   it('MC-Fragen mit Siegart nur ab 15 erfassten Partien', () => {

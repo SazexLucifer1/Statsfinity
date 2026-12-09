@@ -49,11 +49,6 @@ const commanderColors = new Map([
 
 const data: QuizPlanData = {
   commanderColors,
-  deckBrackets: new Map([
-    ['d-atraxa', 4],
-    ['d-krenko', 2],
-    ['d-edgar', 4],
-  ]),
   deckCards: new Map([
     ['d-atraxa', ['Atraxa', 'Sol Ring', 'Cultivate', 'Swords to Plowshares']],
     ['d-krenko', ['Krenko', 'Sol Ring', 'Lightning Bolt']],
@@ -187,8 +182,9 @@ describe('year-quiz-plan', () => {
     // (Atraxa, Krenko ohne Deck) - Krenko und Atraxa ohne Deck sind eigene Einträge
     const decks = qs.find((q) => q.kind === 'plan.deckCount')!;
     expect(decks.options[decks.correct].label).toBe('7');
-    const bracket = qs.find((q) => q.kind === 'plan.topBracket')!;
-    expect(bracket.options[bracket.correct].vars).toEqual({ n: '4' });
+    // Sol Ring steckt in allen drei Decks, zählt also in jeder Partie mit Deck
+    const card = qs.find((q) => q.kind === 'plan.topCard')!;
+    expect(card.options[card.correct].label).toBe('Sol Ring');
     const precons = qs.find((q) => q.kind === 'plan.preconCount')!;
     expect(precons.options[precons.correct].label).toBe('1');
   });
@@ -210,6 +206,9 @@ describe('year-quiz-plan', () => {
     ]);
     // Bene verliert zweimal gegen Fabian, einmal gegen Maik
     expect(hints[4].vars?.['name']).toBe('Fabian');
+    const victim = plannedHints('Fabian', ['victim'], games, 2026, data);
+    expect(victim[0]?.key).toBe('quiz.hint.victim');
+    expect(victim[0]?.vars?.['name']).toBeTruthy();
     const precon = plannedHints('Bene', ['preconGames', 'flopColor'], games, 2026, data);
     expect(precon[0].vars).toEqual({ n: 1, total: 4 });
     // Blau und Grün je einmal (nur Atraxa), Weiß, Schwarz und Rot je zweimal

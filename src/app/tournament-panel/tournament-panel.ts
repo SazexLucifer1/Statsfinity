@@ -320,7 +320,7 @@ export class TournamentPanel {
   /** Öffnet die Sieger-Auswahl - bei bereits entschiedenen BO3-Tischen werden stattdessen die Einzelspiele zum gezielten Korrigieren geladen. */
   async openWinnerPicker(match: TournamentMatch): Promise<void> {
     this.winnerPickerFor.set(match.id);
-    if (match.participants.length === 2 && (match.winnerPlayerId || match.isDraw)) {
+    if (this.tournament.isBestOfThree(match) && (match.winnerPlayerId || match.isDraw)) {
       this.gamesForCorrection.set(await this.tournament.fetchGamesFor(match.id));
     } else {
       this.gamesForCorrection.set([]);

@@ -112,6 +112,11 @@ export interface QuizCardFace {
   text: string[];
   /** Farben der Karte (Rahmenfarbe), "" = farblos. */
   colors: string;
+  /**
+   * Stichpunkte, was die Karte macht (Übersetzungs-Schlüssel), vor dem ganzen Regeltext aufgedeckt
+   * (Wunsch des Users, 09.12.2026). Ohne Stichpunkte wird der Text stellenweise aufgedeckt.
+   */
+  bullets?: string[];
 }
 
 /** Eine Frage samt Lösung - so baut der Quizmaster sie, gespeichert wird die Lösung getrennt. */
@@ -171,11 +176,52 @@ export function colorComboText(colors: string, t: QuizTranslate): string {
 export function optionText(o: QuizOption | string, t: QuizTranslate): string {
   if (typeof o === 'string') return o;
   if (o.tied?.length) {
+    const all = [o, ...o.tied];
+    // Plätze in der Zugreihenfolge zusammen nennen: "Platz 1 und 4 in der Zugreihenfolge".
+    if (all.every((x) => x.key === 'quiz.seat')) {
+      const ns = all.map((x) => String(x.vars?.['n'] ?? x.label));
+      const list = ns.slice(0, -1).join(', ') + ` ${t('quiz.and')} ` + ns[ns.length - 1];
+      return t('quiz.seats', { list });
+    }
     return [o, ...o.tied].map((x) => optionText({ ...x, tied: undefined }, t)).join(' & ');
   }
   if (o.key) return t(o.key, resolveVars(o.vars, t));
   if (o.colors !== undefined) return colorComboText(o.colors, t);
   return o.label;
+}
+
+/**
+ * Was ein Hinweis bei "Wer bin ich" zusätzlich zum Text zeigt (Wunsch des Users, 09.12.2026):
+ * Manasymbole zu genannten Farben bzw. Farbkombinationen (je Gruppe eine Liste) und die
+ * Kartenbilder zu genannten Karten. Karten kommen aus `cardList` ("|"-getrennt, Kartennamen
+ * enthalten oft Kommas), bei älteren Hinweisen aus dem Commander-Namen.
+ */
+export function hintExtras(h: { key: string; vars?: QuizVars }): {
+  colors: string[][];
+  cards: string[];
+} {
+  const colors: string[][] = [];
+  const pip = (v: string) => (v.startsWith('pip.') ? v.slice(4) : null);
+  for (const [k, v] of Object.entries(h.vars ?? {})) {
+    if (typeof v !== 'string') continue;
+    if (k.endsWith('Keys') || k.endsWith('Key')) {
+      for (const x of k.endsWith('Keys') ? v.split('|') : [v]) {
+        const c = pip(x);
+        if (c) colors.push([c]);
+      }
+    } else if (k.endsWith('Combos')) {
+      for (const c of v.split('|')) colors.push(c === '-' || c === '' ? ['C'] : c.split(''));
+    }
+  }
+  const list = h.vars?.['cardList'];
+  const commander = h.vars?.['commander'];
+  const cards =
+    typeof list === 'string' && list
+      ? list.split('|')
+      : typeof commander === 'string' && commander
+        ? commander.split(' & ')
+        : [];
+  return { colors, cards };
 }
 
 /** Manasymbole einer Antwort ("C" für farblos), sonst null. */

@@ -645,6 +645,13 @@ section h4 {
   }
 }
 
+.card-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-3);
+}
+
 .pult-art {
   max-width: 220px;
   border-radius: var(--r-md, 12px);

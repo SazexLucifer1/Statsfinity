@@ -56,6 +56,7 @@ export type WhoAmIHintKind =
   | 'topCombo'
   | 'topCommander'
   | 'nemesis'
+  | 'victim'
   | 'longestGameWinner'
   | 'preconGames'
   | 'commanderCount'
@@ -67,7 +68,7 @@ export type WhoAmIHintKind =
 export const WHOAMI_PLAN_2026: { player: string; hints: WhoAmIHintKind[] }[] = [
   {
     player: 'Adrian',
-    hints: ['nemesis', 'topColor', 'games', 'longestGameWinner', 'topCommander'],
+    hints: ['victim', 'topColor', 'games', 'longestGameWinner', 'topCommander'],
   },
   { player: 'Michi', hints: ['games', 'topColor', 'topCombo', 'topCommander', 'preconGames'] },
   {
@@ -88,8 +89,6 @@ export const PLAN_COMMANDER_RATE_MIN = 5;
 export interface QuizPlanData {
   /** Commander-Name → Farbidentität (nur WUBRG, sortiert; "" = farblos). */
   commanderColors: ReadonlyMap<string, string>;
-  /** Deck-ID → Bracket (selbst gewählt, sonst automatisch). */
-  deckBrackets: ReadonlyMap<string, number>;
   /** Deck-ID → Kartennamen (ohne Länder, Maybeboard und Marken, je Karte einmal, mit Commander). */
   deckCards: ReadonlyMap<string, readonly string[]>;
   /** Karten, die bei "meistgespielte Karten" nicht zählen (Mana-Artefakte wie Sol Ring). */
@@ -315,7 +314,10 @@ export function plannedHints(
       case 'topCommander': {
         const top = topTied(ranked(s.commanders));
         if (top.length) {
-          hints.push({ key: 'quiz.hint.topCommander', vars: { commander: joinNames(top) } });
+          hints.push({
+            key: 'quiz.hint.topCommander',
+            vars: { commander: joinNames(top), cardList: top.join('|') },
+          });
         }
         break;
       }
@@ -325,6 +327,16 @@ export function plannedHints(
         );
         const top = topTied(ranked(lost));
         if (top.length) hints.push({ key: 'quiz.hint.nemesis', vars: { name: joinNames(top) } });
+        break;
+      }
+      case 'victim': {
+        // Statt der Nemesis bei Adrian: er verliert gegen sechs Leute gleich oft (Rückmeldung des
+        // Users, 09.12.2026)
+        const beat = new Map(
+          opponentStats(personal, player).map((o) => [o.name, o.beat] as [string, number]),
+        );
+        const top = topTied(ranked(beat));
+        if (top.length) hints.push({ key: 'quiz.hint.victim', vars: { name: joinNames(top) } });
         break;
       }
       case 'longestGameWinner': {
@@ -352,7 +364,10 @@ export function plannedHints(
       case 'topCards': {
         const cards = topCardsOf(personal, player, data.deckCards, data.excludedCards);
         if (cards.length) {
-          hints.push({ key: 'quiz.hint.plan.topCards', vars: { cards: cards.join(', ') } });
+          hints.push({
+            key: 'quiz.hint.plan.topCards',
+            vars: { cards: cards.join(', '), cardList: cards.join('|') },
+          });
         }
         break;
       }
@@ -366,7 +381,15 @@ export function plannedHints(
         if (top.length) {
           hints.push({
             key: 'quiz.hint.plan.bestDeck',
-            vars: { deck: joinNames(top), min: PLAN_BEST_DECK_MIN },
+            vars: {
+              deck: joinNames(top),
+              min: PLAN_BEST_DECK_MIN,
+              // Commander der genannten Decks, fürs Bild am Fernseher
+              cardList: [...s.decks.values()]
+                .filter((d) => top.includes(d.label) && d.card)
+                .map((d) => d.card!)
+                .join('|'),
+            },
           });
         }
         break;
@@ -683,21 +706,21 @@ export function plannedQuestions(
     );
   }
 
-  // 15. Meistgespieltes Bracket (nur Partien mit verknüpftem Deck)
-  const brackets = new Map<string, number>();
+  // 15. Karte in den meisten Decks, gewichtet nach Partien (Wunsch des Users, 09.12.2026, statt
+  // des meistgespielten Brackets): jede Karte zählt einmal je Partie, in der ein Deck mit ihr lief
+  const cardGames = new Map<string, number>();
   for (const m of personal) {
     for (const p of m.players) {
-      const b = p.deckId ? data.deckBrackets.get(p.deckId) : undefined;
-      if (b) inc(brackets, String(b));
+      for (const card of p.deckId ? (data.deckCards.get(p.deckId) ?? []) : []) inc(cardGames, card);
     }
   }
   out.push(
     planChoice(
-      { kind: 'plan.topBracket', key: 'quiz.q.plan.topBracket', vars: y },
-      ranked(brackets),
+      { kind: 'plan.topCard', key: 'quiz.q.plan.topCard', vars: y },
+      ranked(cardGames),
       random,
-      ['1', '2', '3', '4', '5'],
-      (n) => ({ label: n, key: 'quiz.plan.bracket', vars: { n } }),
+      [],
+      asCard,
     ),
   );
 

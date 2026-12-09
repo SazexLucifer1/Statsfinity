@@ -139,6 +139,22 @@
                                 <small class="since">{{ s }}</small>
                               }
                             </span>
+                            @if (extras(h); as x) {
+                              @if (x.colors.length || x.cards.length) {
+                                <span class="hint-extras">
+                                  @for (group of x.colors; track $index) {
+                                    <span class="hint-pips">
+                                      @for (c of group; track $index) {
+                                        <app-mana-symbol [symbol]="c" />
+                                      }
+                                    </span>
+                                  }
+                                  @for (card of x.cards; track card) {
+                                    <app-card-thumb class="hint-card" [name]="card" />
+                                  }
+                                </span>
+                              }
+                            }
                           </li>
                         }
                       }
@@ -151,7 +167,7 @@
                       <app-year-quiz-card
                         [face]="secret()?.face"
                         [image]="secret()?.image"
-                        [shown]="revealed() ? cardTotal() : step()"
+                        [shown]="shownSteps()"
                         [solved]="revealed()"
                         [started]="!!quiz.round"
                       />
@@ -212,38 +228,79 @@
         }
 
         @case ('pods') {
-          <div class="center">
-            <h1 class="huge">{{ i18n.t('quiz.pods.title') }}</h1>
-            <p class="sub">
-              {{
-                quiz.podsConfirmed
-                  ? i18n.t('quiz.pods.confirmed')
-                  : i18n.t('quiz.pods.waitingWinner', {
-                      name: quizService.ranking()[0]?.name ?? '',
-                    })
-              }}
-            </p>
-            <div class="pods">
-              @for (pod of quizService.pods(); track $index; let pi = $index) {
-                <div class="pod" [class.final]="quiz.podsConfirmed">
-                  <h2>{{ i18n.t('quiz.pods.pod', { n: pi + 1 }) }}</h2>
-                  @for (name of pod; track name) {
-                    <span class="name-tile on">{{ name }}</span>
+          @if (quizService.tournament(); as t) {
+            @if (quizService.tournamentDetail(); as d) {
+              <div class="center">
+                <h1 class="huge">{{ t.name }}</h1>
+                <p class="sub">
+                  {{
+                    t.status === 'completed'
+                      ? i18n.t('quiz.screen.tournament.final')
+                      : i18n.t('quiz.screen.tournament.round', { n: d.round })
+                  }}
+                </p>
+                <div class="tour">
+                  @if (t.status !== 'completed') {
+                    <div class="tour-tables">
+                      @for (tb of d.tables; track tb.table) {
+                        <div class="pod" [class.final]="!!tb.winner || tb.draw">
+                          <h2>{{ i18n.t('quiz.screen.tournament.table', { n: tb.table }) }}</h2>
+                          @for (name of tb.names; track name) {
+                            <span class="name-tile" [class.on]="tb.winner === name">{{
+                              name
+                            }}</span>
+                          }
+                        </div>
+                      }
+                    </div>
                   }
+                  <ol class="tour-standings">
+                    @for (r of d.standings; track r.name; let ri = $index) {
+                      <li [class.top]="ri === 0 && t.status === 'completed'">
+                        <span>{{ ri + 1 }}.</span>
+                        <span>{{ r.name }}</span>
+                        <span>{{ i18n.t('quiz.screen.tournament.points', { n: r.points }) }}</span>
+                        <span>{{ r.wins }}–{{ r.losses }}</span>
+                      </li>
+                    }
+                  </ol>
                 </div>
-              }
-            </div>
-            @if (quizService.tournament(); as t) {
+              </div>
+            }
+          } @else {
+            <div class="center">
+              <h1 class="huge">{{ i18n.t('quiz.pods.title') }}</h1>
               <p class="sub">
                 {{
-                  i18n.t(
-                    t.status === 'completed' ? 'quiz.tournament.done' : 'quiz.tournament.running',
-                    { name: t.name }
-                  )
+                  quiz.podsConfirmed
+                    ? i18n.t('quiz.pods.confirmed')
+                    : i18n.t('quiz.pods.waitingWinner', {
+                        name: quizService.ranking()[0]?.name ?? '',
+                      })
                 }}
               </p>
-            }
-          </div>
+              <div class="pods">
+                @for (pod of quizService.pods(); track $index; let pi = $index) {
+                  <div class="pod" [class.final]="quiz.podsConfirmed">
+                    <h2>{{ i18n.t('quiz.pods.pod', { n: pi + 1 }) }}</h2>
+                    @for (name of pod; track name) {
+                      <span class="name-tile on">{{ name }}</span>
+                    }
+                  </div>
+                }
+              </div>
+              @if (quizService.tournament(); as t) {
+                <p class="sub">
+                  {{
+                    i18n.t(
+                      t.status === 'completed' ? 'quiz.tournament.done' : 'quiz.tournament.running',
+                      { name: t.name }
+                    )
+                  }}
+                </p>
+              }
+            </div>
+          }
         }
 
         @case ('ceremony') {
@@ -287,37 +344,47 @@
                     <h1 class="huge">
                       {{ i18n.t('quiz.compare.title', { prev: cmp.year - 1, year: cmp.year }) }}
                     </h1>
-                    <div class="vs-table">
-                      <span></span>
-                      <span class="vs-year">{{ cmp.year - 1 }}</span>
-                      <span class="vs-year now">{{ cmp.year }}</span>
-                      <span class="vs-label">{{ i18n.t('quiz.compare.games') }}</span>
-                      <span class="vs-val" style="--delay: 0.3s">{{ cmp.previous.games }}</span>
-                      <span class="vs-val now" style="--delay: 0.6s">{{ cmp.current.games }}</span>
-                      <span class="vs-label">{{ i18n.t('quiz.compare.commanders') }}</span>
-                      <span class="vs-val" style="--delay: 1.2s">{{
-                        cmp.previous.commanders
-                      }}</span>
-                      <span class="vs-val now" style="--delay: 1.5s">{{
-                        cmp.current.commanders
-                      }}</span>
-                      <span class="vs-label">{{ i18n.t('quiz.compare.topCommander') }}</span>
-                      @for (
-                        top of [cmp.previous.topCommander, cmp.current.topCommander];
-                        track $index
-                      ) {
-                        <span
-                          class="vs-val vs-commander"
-                          [class.now]="$index === 1"
-                          [style.--delay]="2.1 + $index * 0.6 + 's'"
-                        >
-                          @if (top) {
-                            <strong>{{ top.name }}</strong>
-                            <small>{{ i18n.t('quiz.compare.topGames', { n: top.games }) }}</small>
+                    <!-- je Thema zwei Klicks: erst das Vorjahr, dann daneben das Jahr -->
+                    @let topic = c.sub < 2 ? 'games' : c.sub < 4 ? 'commanders' : 'top';
+                    <p class="sub">
+                      {{ i18n.t('quiz.compare.' + (topic === 'top' ? 'topCommander' : topic)) }}
+                    </p>
+                    <div class="vs-pair">
+                      @for (side of [cmp.previous, cmp.current]; track $index; let now = $last) {
+                        <div class="vs-side" [class.now]="now">
+                          <span class="vs-year" [class.now]="now">{{
+                            now ? cmp.year : cmp.year - 1
+                          }}</span>
+                          @if (!now || c.sub % 2 === 1) {
+                            @if (topic === 'games') {
+                              <span class="vs-val">{{ side.games }}</span>
+                            } @else if (topic === 'commanders') {
+                              <span class="vs-val">{{ side.commanders }}</span>
+                              <div
+                                class="collage"
+                                [style.--cols]="collageCols(side.commanderNames.length)"
+                              >
+                                @for (name of side.commanderNames; track name) {
+                                  @if (art(name); as url) {
+                                    <img [src]="url" [alt]="name" />
+                                  } @else {
+                                    <span></span>
+                                  }
+                                }
+                              </div>
+                            } @else if (side.topCommander; as top) {
+                              @if (cardImage(top.name); as url) {
+                                <img class="vs-card" [src]="url" [alt]="top.name" />
+                              }
+                              <strong class="vs-name">{{ top.name }}</strong>
+                              <small>{{ i18n.t('quiz.compare.topGames', { n: top.games }) }}</small>
+                            } @else {
+                              <span class="vs-val">–</span>
+                            }
                           } @else {
-                            –
+                            <span class="vs-val hidden">?</span>
                           }
-                        </span>
+                        </div>
                       }
                     </div>
                   }
@@ -339,31 +406,33 @@
                         }
                       </p>
                       <p class="winner-name reveal-name">{{ e.name }}</p>
+                      <!-- Klicks: Winrate Vorjahr, Winrate Jahr, Top-Commander Vorjahr, dann Jahr -->
                       <div class="rates">
-                        <div class="rate-box">
-                          <span class="vs-year">{{ quizService.quizYear() - 1 }}</span>
-                          <strong>{{
-                            e.previous ? (e.previous.winRate | number: '1.0-0') + ' %' : '–'
-                          }}</strong>
-                          <small>{{ previousLabel(e) }}</small>
-                        </div>
-                        <span class="arrow">→</span>
-                        <div class="rate-box now">
-                          <span class="vs-year">{{ quizService.quizYear() }}</span>
-                          <strong>{{ e.current.winRate | number: '1.0-0' }} %</strong>
-                          <small>{{
-                            i18n.t('quiz.ceremony.record', {
-                              wins: e.current.wins,
-                              games: e.current.games,
-                            })
-                          }}</small>
-                        </div>
+                        @for (rec of [e.previous, e.current]; track $index; let now = $last) {
+                          <div class="rate-box" [class.now]="now">
+                            <span class="vs-year">{{
+                              now ? quizService.quizYear() : quizService.quizYear() - 1
+                            }}</span>
+                            @if (c.sub >= (now ? 2 : 1)) {
+                              <strong class="pop">{{
+                                rec ? (rec.winRate | number: '1.0-0') + ' %' : '–'
+                              }}</strong>
+                            } @else {
+                              <strong class="hidden">?</strong>
+                            }
+                            @if (c.sub >= (now ? 4 : 3)) {
+                              @if (rec?.topCommander; as top) {
+                                @if (cardImage(top.name); as url) {
+                                  <img class="vs-card pop" [src]="url" [alt]="top.name" />
+                                }
+                                <small class="pop">{{ top.name }}</small>
+                              } @else {
+                                <small class="pop">–</small>
+                              }
+                            }
+                          </div>
+                        }
                       </div>
-                      @if (revealTexts(e); as d) {
-                        <p class="delta" [class.down]="!d.up">
-                          {{ d.points }}{{ d.points && d.places ? ' · ' : '' }}{{ d.places }}
-                        </p>
-                      }
                     </div>
                     @if (c.shown.length) {
                       <ol class="year-list shown-list">
