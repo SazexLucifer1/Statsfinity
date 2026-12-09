@@ -1,0 +1,69 @@
+@use '../../styles/breakpoints' as bp;
+
+// Kopf der Deck-Ansicht am Desktop. Untereinander liefen Name, Format und Tag als drei Felder über
+// die ganze Breite, und drei Kennzahlen-Kacheln füllten je ein Drittel davon - viel Fläche für
+// wenig Inhalt (Rückmeldung des Users, 09.12.2026). Eigene Datei, weil deck-detail-view.scss am
+// 12-kB-Stilbudget steht.
+@include bp.up(lg) {
+  // Name, Format und Tag in einer Zeile; Speichern/Verwerfen darunter.
+  .deck-info-edit {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+
+    > .deck-name-input {
+      flex: 2 1 320px;
+    }
+
+    > select {
+      flex: 1 1 180px;
+    }
+
+    > .hint,
+    > .chip-row {
+      flex: 1 1 100%;
+    }
+  }
+
+  // Meine/Alle Spiele, die drei Zahlen und das ⓘ in einer Zeile, die Zahlen als schmale Leiste.
+  .deck-game-stats {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-3) var(--sp-5);
+
+    .stat-tiles {
+      flex: 0 1 520px;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--sp-3);
+    }
+
+    .stat-tile {
+      flex-direction: row;
+      justify-content: center;
+      align-items: baseline;
+      gap: var(--sp-2);
+      padding: 8px var(--sp-3);
+    }
+
+    .stat-value {
+      font-size: 1.25rem;
+    }
+
+    .deck-stats-info-toggle {
+      position: static;
+    }
+
+    > .hint {
+      flex: 1 1 100%;
+      margin: 0;
+    }
+  }
+}
+
+// Das ⓘ direkt neben „Bracket festlegen“ statt am anderen Ende der Zeile.
+@include bp.up(lg) {
+  .bracket-select-row > .bracket-select-field {
+    flex: 0 1 auto;
+  }
+}

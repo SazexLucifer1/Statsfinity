@@ -287,12 +287,13 @@ a {
   margin: 0 auto;
 }
 
-// Desktop: Gruppen als schmale Spalte links, die Spieler der aktiven Gruppe daneben.
+// Desktop: Gruppen oben als Kacheln über die ganze Breite, die Spieler darunter. Vorher standen die
+// Gruppen als schmale Spalte links neben der langen Spielerliste, darunter nur Leere (Rückmeldung
+// des Users, 09.12.2026).
 @include bp.up(lg) {
-  :host {
+  .group-list {
     display: grid;
-    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-    align-items: start;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
   }
 }
 
@@ -311,11 +312,29 @@ a {
     gap: var(--sp-5);
 
     li {
+      // Eine Zeile: bei vier Spalten brach sonst der ⋮-Knopf unter den Namen.
+      flex-wrap: nowrap;
       padding: var(--sp-5);
+
+      .player-name {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
       border-bottom: none;
       border-radius: var(--r-lg);
       background: rgba(255, 255, 255, 0.05);
       border: 1px solid var(--glass-border);
     }
+  }
+}
+
+// Steht nach dem md-Block, damit es ihn überschreibt. Drei Spalten: bei vier wurden Namen neben
+// „NPC“ und der Spielzahl abgeschnitten.
+@include bp.up(lg) {
+  .player-list.player-grid {
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
   }
 }

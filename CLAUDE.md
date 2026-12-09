@@ -52,8 +52,8 @@ Die Shell `src/app/app.ts` / `app.html` schaltet per `@if` zwischen rund 22 Komp
 | Sonstige Bausteine | `card-image/`, `partner-card-image/`, `comment-inbox/`, `deck-comments/`, `deck-primer/`, `deck-social/`, `deck-steckbrief/`, `deck-list/`, `commander-stat-list/`, `deck-check/`, `deck-manual-record/`, `deck-matchups/`, `deck-performance/`, `favorite-commander-editor/`, `friend-status/`, `friends-panel/`, `friends-stats/`, `personal-stats/`, `match-insights/`, `performance-stats/`, `player-avatar/`, `precon-browser/`, `public-card-search/`, `public-deck-browser/`, `tournament-history/`, `player-match-history/`, `legal-footer/`, `login-required/`, `global-stats/`, `stats-year-compare/` |
 
 Jede Komponente ist ein Trio `name/name.ts` + `name.html` + `name.scss`. Zwei Ausnahmen, beide
-wegen des harten Style-Budgets von 12 kB: `deck-detail-view` hat drei weitere Stylesheets,
-`deck-detail-view.bracket.scss` (alles zum Bracket), `deck-detail-view.artwork.scss` (Artwork-Auswahl mit Suchfeld) und `deck-detail-view.add-card.scss` (Kopf der Kartensuche: Umschalter, Filter-Knopf, aufklappbare Filtergruppen), `ingame-tracker` ein zweites
+wegen des harten Style-Budgets von 12 kB: `deck-detail-view` hat vier weitere Stylesheets,
+`deck-detail-view.bracket.scss` (alles zum Bracket), `deck-detail-view.artwork.scss` (Artwork-Auswahl mit Suchfeld) `deck-detail-view.add-card.scss` (Kopf der Kartensuche: Umschalter, Filter-Knopf, aufklappbare Filtergruppen) und `deck-detail-view.head.scss` (Kopf der Ansicht am Desktop: Name/Format/Tag in einer Zeile, Kennzahlen als Leiste), `ingame-tracker` ein zweites
 `ingame-tracker.overlays.scss` (Sieger-Dialog, Hintergrundwahl, Auslosung, Spieler-Sheet).
 
 ### Wiederverwendbare UI-Bausteine — hier zuerst nachsehen

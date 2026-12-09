@@ -138,8 +138,16 @@ h3 {
   display: grid;
   gap: var(--sp-3);
 
+  // minmax(0, …) und min-width: 0, sonst gibt die Spalte nicht nach, und ein Diagramm mit zwölf
+  // Monaten ragt rechts aus dem Kasten (Rückmeldung des Users, 09.12.2026).
+  > * {
+    min-width: 0;
+  }
+
+  // Nebeneinander nur, wenn jedes Diagramm Platz für zwölf Monate hat - im halb breiten Kasten am
+  // Desktop stehen sie untereinander, sonst überlappen die Werte.
   @include bp.up(md) {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
     gap: var(--sp-5);
   }
 }

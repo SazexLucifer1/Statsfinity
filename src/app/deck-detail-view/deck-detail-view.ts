@@ -58,6 +58,7 @@ import { DeckViewerState } from '../deck-viewer-state.service';
     './deck-detail-view.bracket.scss',
     './deck-detail-view.artwork.scss',
     './deck-detail-view.add-card.scss',
+    './deck-detail-view.head.scss',
   ],
 })
 export class DeckDetailView {

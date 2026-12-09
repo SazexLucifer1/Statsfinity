@@ -1,5 +1,31 @@
 :host {
   display: block;
+  container-type: inline-size;
+}
+
+// Breit (Statistik-Dashboard über die ganze Breite, Deck-Ansicht am Desktop): Kennzahlen,
+// Schnitte und Siegarten nebeneinander statt untereinander - untereinander blieb rechts die halbe
+// Fläche leer (Rückmeldung des Users, 09.12.2026).
+@container (min-width: 820px) {
+  .ps {
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr);
+    gap: var(--sp-7);
+    align-items: start;
+  }
+
+  .part-facts .facts-info {
+    margin-top: 0;
+  }
+
+  .part .stat-list-title {
+    margin-top: 0;
+  }
+
+  // Die Siegarten-Überschrift sitzt sonst eine Zeile tiefer als die der Schnitte.
+  .part-counts .headline {
+    padding-top: 0;
+  }
 }
 
 // --- 1. Kopfzeile: Winrate, Spiele, Siege ---
