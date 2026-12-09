@@ -457,3 +457,40 @@
   padding: 4px 8px;
   font-size: 0.8rem;
 }
+
+// Kopf der Karte "Neues Match": Überschrift links, Turnier-Knopf rechts.
+.new-match-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+
+  h2 {
+    margin: 0;
+    white-space: nowrap;
+  }
+
+  .glass-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 36px;
+    margin: 0;
+    padding: 4px var(--sp-3);
+    color: var(--text);
+    font-size: 0.8rem;
+    white-space: nowrap;
+  }
+}
+
+// Spielmodus und Format gleich breit nebeneinander statt zwei verschieden langer Felder.
+.mode-selects {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-2);
+
+  .glass-input {
+    width: 100%;
+    margin: 0;
+  }
+}

@@ -420,18 +420,6 @@
   width: 100%;
 }
 
-.card-filter-row {
-  margin-top: 8px;
-
-  .glass-input.small {
-    flex: 1 1 auto;
-    min-width: 120px;
-    padding: 7px 10px;
-    min-height: 34px;
-    font-size: 0.85rem;
-  }
-}
-
 // Nur noch die Textliste benutzt den Stepper - in der Kachelansicht steht die Menge seit dem
 // freigeräumten Kartenbild in .deck-card-qtybar unter der Karte.
 .deck-card-stepper {

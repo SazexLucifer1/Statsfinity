@@ -40,6 +40,7 @@ import { PrintSearch } from '../ui/print-search/print-search';
 import { BracketBadge } from '../ui/bracket-badge/bracket-badge';
 import { ManaSymbol } from '../ui/mana-symbol/mana-symbol';
 import { Icon } from '../ui/icon/icon';
+import { FilterPanel } from '../ui/filter-panel/filter-panel';
 import { EffectFilter } from '../ui/effect-filter/effect-filter';
 import { CARD_EFFECT_FILTERS, EMPTY_EFFECT_SELECTION, EffectSelection } from '../card-effect-filters';
 import { EMPTY_COLOR_SELECTION } from '../color-filter-match';
@@ -50,7 +51,7 @@ import { DeckViewerState } from '../deck-viewer-state.service';
 
 @Component({
   selector: 'app-deck-detail-view',
-  imports: [CurrencyPipe, DatePipe, DecimalPipe, NgTemplateOutlet, PercentPipe, FormsModule, CardImage, DeckCheck, DeckComments, DeckManualRecord, DeckPerformance, DeckCollection, DeckVariants, DeckVariantCompare, CardThumb, DeckPrimer, DeckSocial, DeckSteckbrief, BarChart, OverflowMenu, ColorFilter, CmcFilter, RarityFilter, TypeFilter, StatFilter, EffectFilter, PrintSearch, BracketBadge, ManaSymbol, Icon],
+  imports: [CurrencyPipe, DatePipe, DecimalPipe, NgTemplateOutlet, PercentPipe, FormsModule, CardImage, DeckCheck, DeckComments, DeckManualRecord, DeckPerformance, DeckCollection, DeckVariants, DeckVariantCompare, CardThumb, DeckPrimer, DeckSocial, DeckSteckbrief, BarChart, OverflowMenu, ColorFilter, CmcFilter, RarityFilter, TypeFilter, StatFilter, EffectFilter, PrintSearch, BracketBadge, ManaSymbol, Icon, FilterPanel],
   templateUrl: './deck-detail-view.html',
   styleUrls: [
     './deck-detail-view.scss',
@@ -174,6 +175,31 @@ export class DeckDetailView {
    */
   comboCardEntries(combo: AnalysisCombo): GameChangerEntry[] {
     return combo.cardNames.map((cardName) => ({ cardName, quantity: 1 }));
+  }
+
+  /** ⓘ am Bracket-Feld: dass die Automatik B1 und B5 nie vergibt. */
+  readonly bracketNoteOpen = signal(false);
+
+  /** Filter der Kartenliste aufgeklappt? (ui/filter-panel) */
+  readonly cardFiltersOpen = signal(false);
+
+  readonly cardFilterCount = computed(() => {
+    const v = this.viewer;
+    return [
+      v.cmcFilter() !== 'all',
+      v.typeFilterValue() !== 'all',
+      v.creatureTypeFilter() !== 'all',
+      v.colorFilter().colors.length > 0,
+      v.keywordFilter() !== 'all',
+      v.effectFilter().keys.size > 0,
+    ].filter(Boolean).length;
+  });
+
+  /** Wie resetCardFilters(), lässt aber den Suchtext stehen - der steht außerhalb der Filter. */
+  resetCardListFilters(): void {
+    const query = this.viewer.cardSearchQuery();
+    this.viewer.resetCardFilters();
+    this.viewer.cardSearchQuery.set(query);
   }
 
   /** Filter der Kartensuche aufgeklappt? Standard zu - aufgeklappt wirkte das Panel überladen. */

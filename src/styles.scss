@@ -1315,3 +1315,57 @@ h3 {
   color: #bfe0ff !important;
   font-style: italic;
 }
+
+// --- Filtergruppen in ui/filter-panel (global: projizierter Inhalt, siehe filter-panel.ts) ---
+.filter-group {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  min-width: 0;
+  padding: var(--sp-3);
+  border-bottom: 1px solid var(--glass-border);
+
+  > .glass-input.small,
+  .filter-group-pair > select.glass-input.small {
+    width: 100%;
+    min-height: 34px;
+    padding: 7px 10px;
+    font-size: 0.85rem;
+  }
+
+  @include bp.up(md) {
+    app-filter-panel:not(.single-column) &:nth-child(odd) {
+      border-right: 1px solid var(--glass-border);
+    }
+  }
+}
+
+// Kleine Überschrift über einem Bedienelement - ruhig, damit sie nicht mit den Knöpfen konkurriert.
+.filter-group-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.6;
+  white-space: nowrap;
+}
+
+.filter-group-pair {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  width: 100%;
+
+  > select.glass-input.small {
+    flex: 1 1 140px;
+    width: auto;
+  }
+}
+
+// Kleinere Fassung des Umschalters, z. B. die Sortierung neben dem Filter-Knopf.
+.segmented.compact button {
+  min-height: 32px;
+  padding: 4px var(--sp-3);
+  font-size: 0.8rem;
+}

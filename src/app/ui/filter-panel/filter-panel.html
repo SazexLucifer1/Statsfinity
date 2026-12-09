@@ -1,0 +1,33 @@
+<div class="filter-panel-bar">
+  <button
+    type="button"
+    class="glass-button small filter-panel-toggle"
+    [class.has-filters]="count() > 0"
+    [attr.aria-expanded]="open()"
+    (click)="open.set(!open())"
+  >
+    <app-icon name="filter" />
+    {{ i18n.t('common.filters') }}
+    @if (count() > 0) {
+      <span class="filter-panel-count">{{ count() }}</span>
+    }
+    <span class="filter-panel-chevron">{{ open() ? '▾' : '▸' }}</span>
+  </button>
+  <ng-content select="[filter-side]" />
+</div>
+
+@if (open()) {
+  <div class="filter-panel-box">
+    <ng-content />
+    <div class="filter-panel-actions">
+      @if (count() > 0) {
+        <button type="button" class="glass-button small" (click)="reset.emit()">
+          {{ i18n.t('common.filtersReset') }}
+        </button>
+      }
+      <button type="button" class="glass-button small primary" (click)="open.set(false)">
+        {{ i18n.t('common.filtersDone') }}
+      </button>
+    </div>
+  </div>
+}

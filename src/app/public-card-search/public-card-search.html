@@ -14,50 +14,71 @@
     />
   </div>
 
-  <div class="chip-row card-filter-row">
-    <app-type-filter [value]="typeFilter()" (valueChange)="setTypeFilter($event)" />
-
-    <input
-      class="glass-input small"
-      type="text"
-      [placeholder]="i18n.t('deckView.creatureTypePlaceholder')"
-      [ngModel]="creatureTypeFilter()"
-      (ngModelChange)="onCreatureTypeInput($event)"
-    />
-
-    <app-cmc-filter [value]="cmcFilter()" (valueChange)="setCmcFilter($event)" />
-
-    <app-stat-filter [label]="i18n.t('search.powerFilter')" [value]="powerFilter()" (valueChange)="setPowerFilter($event)" />
-
-    <app-stat-filter [label]="i18n.t('search.toughnessFilter')" [value]="toughnessFilter()" (valueChange)="setToughnessFilter($event)" />
-
-    <app-rarity-filter [value]="rarityFilter()" (valueChange)="setRarityFilter($event)" />
-
-    <app-color-filter [value]="colorFilter()" (valueChange)="setColorFilter($event)" />
-
-    <app-effect-filter [value]="effectFilter()" [options]="effectFilters" (valueChange)="setEffectFilter($event)" />
-
-    <select class="glass-input small" [ngModel]="keywordFilter()" (ngModelChange)="setKeywordFilter($event)">
-      <option [ngValue]="'all'">{{ i18n.t('deckView.abilityAll') }}</option>
-      @for (k of keywordFilters; track k) {
-        <option [ngValue]="k">{{ keywordFilterLabel(k) }}</option>
-      }
-    </select>
-
-    <app-print-search [value]="printSearch()" (valueChange)="onPrintSearchInput($event)" />
-  </div>
-
-  @if (hasActiveFilters()) {
-    <div class="chip-row">
-      <button class="glass-chip small" [class.active]="sortMode() === 'name'" (click)="setSortMode('name')">
-        {{ i18n.t('deckView.sortByName') }}
-      </button>
-      <button class="glass-chip small" [class.active]="sortMode() === 'cmc'" (click)="setSortMode('cmc')">
-        {{ i18n.t('deckView.sortByCmc') }}
-      </button>
-      <button class="glass-chip small" (click)="resetFilters()">✕ {{ i18n.t('publicSearch.resetFilters') }}</button>
+  <!-- Filter hinter einem Knopf, in beschrifteten Gruppen (Aufräumen 09.12.2026) - wie im
+       Deck-Editor. Am Desktop von Anfang an offen, dort ist die Seitenspalte genau dafür da. -->
+  <app-filter-panel
+    class="public-search-filter-panel"
+    [count]="filterCount()"
+    [(open)]="filtersOpen"
+    [singleColumn]="true"
+    (reset)="resetFilters()"
+  >
+    @if (hasActiveFilters()) {
+      <div class="segmented compact" filter-side>
+        <button type="button" [class.active]="sortMode() === 'name'" (click)="setSortMode('name')">
+          {{ i18n.t('deckView.sortByName') }}
+        </button>
+        <button type="button" [class.active]="sortMode() === 'cmc'" (click)="setSortMode('cmc')">
+          {{ i18n.t('deckView.sortByCmc') }}
+        </button>
+      </div>
+    }
+    <div class="filter-group">
+      <span class="filter-group-label">{{ i18n.t('deckView.filterGroupType') }}</span>
+      <app-type-filter [value]="typeFilter()" (valueChange)="setTypeFilter($event)" />
+      <input
+        class="glass-input small"
+        type="text"
+        [placeholder]="i18n.t('deckView.creatureTypePlaceholder')"
+        [ngModel]="creatureTypeFilter()"
+        (ngModelChange)="onCreatureTypeInput($event)"
+      />
     </div>
-  }
+    <div class="filter-group">
+      <span class="filter-group-label">{{ i18n.t('deckView.filterGroupColorCost') }}</span>
+      <app-color-filter [value]="colorFilter()" (valueChange)="setColorFilter($event)" />
+      <app-cmc-filter [value]="cmcFilter()" (valueChange)="setCmcFilter($event)" />
+    </div>
+    <div class="filter-group">
+      <span class="filter-group-label">{{ i18n.t('deckView.filterGroupEffect') }}</span>
+      <div class="filter-group-pair">
+        <app-effect-filter [value]="effectFilter()" [options]="effectFilters" (valueChange)="setEffectFilter($event)" />
+        <select
+          class="glass-input small"
+          [attr.aria-label]="i18n.t('deckView.abilityAll')"
+          [ngModel]="keywordFilter()"
+          (ngModelChange)="setKeywordFilter($event)"
+        >
+          <option [ngValue]="'all'">{{ i18n.t('deckView.abilityAll') }}</option>
+          @for (k of keywordFilters; track k) {
+            <option [ngValue]="k">{{ keywordFilterLabel(k) }}</option>
+          }
+        </select>
+      </div>
+    </div>
+    <div class="filter-group">
+      <span class="filter-group-label">{{ i18n.t('deckView.filterGroupRarity') }}</span>
+      <app-rarity-filter [value]="rarityFilter()" (valueChange)="setRarityFilter($event)" />
+    </div>
+    <div class="filter-group">
+      <span class="filter-group-label">{{ i18n.t('deckView.filterGroupStats') }}</span>
+      <app-stat-filter [stacked]="true" [label]="i18n.t('search.powerFilter')" [value]="powerFilter()" (valueChange)="setPowerFilter($event)" />
+      <app-stat-filter [stacked]="true" [label]="i18n.t('search.toughnessFilter')" [value]="toughnessFilter()" (valueChange)="setToughnessFilter($event)" />
+    </div>
+    <div class="filter-group">
+      <app-print-search [value]="printSearch()" (valueChange)="onPrintSearchInput($event)" />
+    </div>
+  </app-filter-panel>
 
   </div>
 
