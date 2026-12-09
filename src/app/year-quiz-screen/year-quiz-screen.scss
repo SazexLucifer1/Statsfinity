@@ -277,11 +277,30 @@
     background: rgba(255, 255, 255, 0.08);
     animation: slide-in 0.6s ease-out both;
 
+    align-items: center;
+
     &::before {
       content: counter(hint) '.';
       opacity: 0.6;
     }
   }
+}
+
+// Farbsymbole und Kartenbilder rechts neben dem Hinweis
+.hint-extras {
+  display: flex;
+  align-items: center;
+  gap: 1.4vw;
+  margin-left: auto;
+}
+
+.hint-pips {
+  display: inline-flex;
+  gap: 0.3vw;
+}
+
+.hint-card {
+  width: 6.5vh;
 }
 
 .card-frame {

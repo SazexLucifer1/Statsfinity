@@ -315,7 +315,10 @@ export function plannedHints(
       case 'topCommander': {
         const top = topTied(ranked(s.commanders));
         if (top.length) {
-          hints.push({ key: 'quiz.hint.topCommander', vars: { commander: joinNames(top) } });
+          hints.push({
+            key: 'quiz.hint.topCommander',
+            vars: { commander: joinNames(top), cardList: top.join('|') },
+          });
         }
         break;
       }
@@ -352,7 +355,10 @@ export function plannedHints(
       case 'topCards': {
         const cards = topCardsOf(personal, player, data.deckCards, data.excludedCards);
         if (cards.length) {
-          hints.push({ key: 'quiz.hint.plan.topCards', vars: { cards: cards.join(', ') } });
+          hints.push({
+            key: 'quiz.hint.plan.topCards',
+            vars: { cards: cards.join(', '), cardList: cards.join('|') },
+          });
         }
         break;
       }
@@ -366,7 +372,15 @@ export function plannedHints(
         if (top.length) {
           hints.push({
             key: 'quiz.hint.plan.bestDeck',
-            vars: { deck: joinNames(top), min: PLAN_BEST_DECK_MIN },
+            vars: {
+              deck: joinNames(top),
+              min: PLAN_BEST_DECK_MIN,
+              // Commander der genannten Decks, fürs Bild am Fernseher
+              cardList: [...s.decks.values()]
+                .filter((d) => top.includes(d.label) && d.card)
+                .map((d) => d.card!)
+                .join('|'),
+            },
           });
         }
         break;

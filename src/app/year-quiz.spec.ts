@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Match } from './models';
 import {
+  hintExtras,
   draftPods,
   generateYearQuiz,
   isLiveTracked,
@@ -252,5 +253,26 @@ describe('year-quiz', () => {
     expect(pods.map((p) => p.length)).toEqual([6, 6]);
     expect(pods[0]).toEqual(['P1', 'P4', 'P5', 'P8', 'P9', 'P12']);
     expect(pods[1]).toEqual(['P2', 'P3', 'P6', 'P7', 'P10', 'P11']);
+  });
+
+  it('Hinweis-Extras: Farbsymbole und Kartenbilder', () => {
+    expect(hintExtras({ key: 'x', vars: { colorKeys: 'pip.R|pip.G' } })).toEqual({
+      colors: [['R'], ['G']],
+      cards: [],
+    });
+    expect(hintExtras({ key: 'x', vars: { comboCombos: 'BRG|-' } }).colors).toEqual([
+      ['B', 'R', 'G'],
+      ['C'],
+    ]);
+    expect(
+      hintExtras({
+        key: 'x',
+        vars: {
+          cards: 'Tayam, Luminous Enigma, Sol Ring',
+          cardList: 'Tayam, Luminous Enigma|Sol Ring',
+        },
+      }).cards,
+    ).toEqual(['Tayam, Luminous Enigma', 'Sol Ring']);
+    expect(hintExtras({ key: 'x', vars: { commander: 'A & B' } }).cards).toEqual(['A', 'B']);
   });
 });

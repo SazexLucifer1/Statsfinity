@@ -178,6 +178,40 @@ export function optionText(o: QuizOption | string, t: QuizTranslate): string {
   return o.label;
 }
 
+/**
+ * Was ein Hinweis bei "Wer bin ich" zusätzlich zum Text zeigt (Wunsch des Users, 09.12.2026):
+ * Manasymbole zu genannten Farben bzw. Farbkombinationen (je Gruppe eine Liste) und die
+ * Kartenbilder zu genannten Karten. Karten kommen aus `cardList` ("|"-getrennt, Kartennamen
+ * enthalten oft Kommas), bei älteren Hinweisen aus dem Commander-Namen.
+ */
+export function hintExtras(h: { key: string; vars?: QuizVars }): {
+  colors: string[][];
+  cards: string[];
+} {
+  const colors: string[][] = [];
+  const pip = (v: string) => (v.startsWith('pip.') ? v.slice(4) : null);
+  for (const [k, v] of Object.entries(h.vars ?? {})) {
+    if (typeof v !== 'string') continue;
+    if (k.endsWith('Keys') || k.endsWith('Key')) {
+      for (const x of k.endsWith('Keys') ? v.split('|') : [v]) {
+        const c = pip(x);
+        if (c) colors.push([c]);
+      }
+    } else if (k.endsWith('Combos')) {
+      for (const c of v.split('|')) colors.push(c === '-' || c === '' ? ['C'] : c.split(''));
+    }
+  }
+  const list = h.vars?.['cardList'];
+  const commander = h.vars?.['commander'];
+  const cards =
+    typeof list === 'string' && list
+      ? list.split('|')
+      : typeof commander === 'string' && commander
+        ? commander.split(' & ')
+        : [];
+  return { colors, cards };
+}
+
 /** Manasymbole einer Antwort ("C" für farblos), sonst null. */
 export function optionColors(o: QuizOption | string): string[] | null {
   if (typeof o === 'string' || o.colors === undefined || o.tied?.length) return null;

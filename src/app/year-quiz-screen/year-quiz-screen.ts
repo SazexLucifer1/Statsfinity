@@ -18,6 +18,7 @@ import {
   QuizHint,
   QuizOption,
   QuizQuestion,
+  hintExtras,
   optionColors,
   optionImage,
   optionText,
@@ -27,6 +28,7 @@ import {
 import { QuizAward, cardStep, cardSteps, voteWinners } from '../year-quiz-rounds';
 import { YearQuizCard } from '../year-quiz-card/year-quiz-card';
 import { ManaSymbol } from '../ui/mana-symbol/mana-symbol';
+import { CardThumb } from '../ui/card-thumb/card-thumb';
 import { Icon } from '../ui/icon/icon';
 import { QuizMusic, QuizSound, QuizSting } from '../year-quiz-sound';
 
@@ -40,7 +42,7 @@ import { QuizMusic, QuizSound, QuizSting } from '../year-quiz-sound';
  */
 @Component({
   selector: 'app-year-quiz-screen',
-  imports: [DecimalPipe, ManaSymbol, Icon, YearQuizCard],
+  imports: [DecimalPipe, ManaSymbol, Icon, YearQuizCard, CardThumb],
   templateUrl: './year-quiz-screen.html',
   styleUrl: './year-quiz-screen.scss',
 })
@@ -336,6 +338,10 @@ export class YearQuizScreen implements OnInit, OnDestroy {
   qText(q: QuizQuestion | QuizHint): string {
     this.i18n.lang();
     return questionText(q, this.tr);
+  }
+
+  extras(h: QuizHint) {
+    return hintExtras(h);
   }
 
   since(x: { vars?: Record<string, string | number> }): string {
