@@ -839,11 +839,13 @@
                 <span class="add-card-label">{{ viewer.i18n.t('deckView.filterGroupStats') }}</span>
                 <app-stat-filter
                   [label]="viewer.i18n.t('search.powerFilter')"
+                  [stacked]="true"
                   [value]="viewer.edit.addCardPowerFilter()"
                   (valueChange)="viewer.edit.setAddCardPowerFilter($event)"
                 />
                 <app-stat-filter
                   [label]="viewer.i18n.t('search.toughnessFilter')"
+                  [stacked]="true"
                   [value]="viewer.edit.addCardToughnessFilter()"
                   (valueChange)="viewer.edit.setAddCardToughnessFilter($event)"
                 />
