@@ -34,7 +34,6 @@ import {
   generateWhoAmI,
   isBlockEnd,
   orderBlocks,
-  statAwards,
   voteAwards,
   voteWinners,
 } from '../year-quiz-rounds';
@@ -134,7 +133,6 @@ export class YearQuizView {
     return [...active.filter((n) => this.mtg.allPlayers().includes(n)), ...rest];
   });
   readonly rows = signal<DraftRow[]>([]);
-  readonly statAwardList = signal<QuizAward[]>([]);
   /** true = Quizmaster will trotz vorhandenem Quiz ein neues anlegen. */
   readonly creating = signal(false);
   readonly busy = signal(false);
@@ -264,7 +262,6 @@ export class YearQuizView {
       this.rows.set(
         [...plan, ...cards].map((question) => ({ question, include: true })).concat(custom),
       );
-      this.statAwardList.set(statAwards(history, year, players));
       this.title.set(this.i18n.t('quiz.setup.defaultTitle', { year }));
       return;
     }
@@ -288,7 +285,6 @@ export class YearQuizView {
     generated.push(...cards);
     const custom = this.rows().filter((r) => r.question.kind === 'custom');
     this.rows.set([...generated.map((question) => ({ question, include: true })), ...custom]);
-    this.statAwardList.set(statAwards(history, year, players));
     this.title.set(this.i18n.t('quiz.setup.defaultTitle', { year }));
   }
 
@@ -345,7 +341,6 @@ export class YearQuizView {
     try {
       const players = this.groupPlayers().filter((n) => this.selectedPlayers().has(n));
       const awards = [
-        ...this.statAwardList(),
         ...voteAwards(
           this.votePresets.filter((k) => this.chosenPresets().has(k)),
           this.customAwards(),

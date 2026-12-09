@@ -292,19 +292,6 @@
           <h3 info-title>{{ i18n.t('quiz.awards.setupTitle') }}</h3>
           <p class="hint">{{ i18n.t('quiz.awards.setupInfo') }}</p>
         </app-info-toggle>
-        <h4>{{ i18n.t('quiz.awards.statTitle', { n: statAwardList().length }) }}</h4>
-        <ul class="draft-options">
-          @for (a of statAwardList(); track $index) {
-            <li>
-              <strong>{{ awardTitle(a) }}</strong
-              >: {{ a.winner }} ·
-              {{ i18n.t(a.key + 'Detail', a.vars) }}
-              @if (qSince(a); as since) {
-                <small class="since">{{ since }}</small>
-              }
-            </li>
-          }
-        </ul>
         <h4>{{ i18n.t('quiz.awards.voteTitle') }}</h4>
         <div class="player-chips">
           @for (k of votePresets; track k) {

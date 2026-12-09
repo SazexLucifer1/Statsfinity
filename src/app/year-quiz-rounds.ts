@@ -575,98 +575,11 @@ export interface QuizAward {
   vars?: QuizVars;
 }
 
-export const AWARD_VOTE_PRESETS = [
-  'salty',
-  'trashTalk',
-  'prettiestDeck',
-  'kingmaker',
-  'mulligan',
-] as const;
-
 /**
- * Statistik-Awards des Jahres für die Teilnehmer, nur mit eindeutigem Sieger und - wo ein
- * erfasster Wert drinsteckt - erst ab QUIZ_MIN_RECORDED Partien mit diesem Wert, dann mit `since`.
- * Bewusst ohne Winrate.
+ * Abstimm-Vorschläge. Awards gibt es nur noch per Abstimmung, Statistik-Awards sind entfallen
+ * (Wunsch des Users, 09.12.2026); ältere Quizze können sie noch enthalten (`type: 'stat'`).
  */
-export function statAwards(
-  allMatches: readonly Match[],
-  year: number,
-  selected: readonly string[],
-  minPlayerGames = QUIZ_MIN_PLAYER_GAMES,
-): QuizAward[] {
-  const matches = quizMatchesOfYear(allMatches, year);
-  const personal = matches.filter(countsForPlayers);
-  const games = matches.filter((m) => !isImportLossDuplicate(m));
-  const people = peopleOfYear(personal, new Map());
-  const sel = new Set(selected.filter((n) => (people.get(n)?.games ?? 0) >= minPlayerGames));
-  const only = (m: Map<string, number>) => new Map([...m].filter(([n]) => sel.has(n)));
-  const out: QuizAward[] = [];
-  const add = (key: string, list: [string, number][], vars: (n: number) => QuizVars) => {
-    const top = uniqueTop(list);
-    if (top) out.push({ type: 'stat', key, winner: top[0], vars: vars(top[1]) });
-  };
-
-  add(
-    'quiz.award.marathon',
-    ranked(only(new Map([...people].map(([n, s]) => [n, s.games] as [string, number])))),
-    (n) => ({ n }),
-  );
-  add(
-    'quiz.award.deckCollector',
-    ranked(only(new Map([...people].map(([n, s]) => [n, s.decks.size] as [string, number])))),
-    (n) => ({ n }),
-  );
-
-  const elimGames = games.filter(hasElimination);
-  if (elimGames.length >= QUIZ_MIN_RECORDED) {
-    const since = recordedSince(elimGames, () => true) ?? '';
-    add(
-      'quiz.award.executioner',
-      ranked(
-        only(
-          new Map(eliminationStats(elimGames).map((e) => [e.name, e.kills] as [string, number])),
-        ),
-      ),
-      (n) => ({ n, since }),
-    );
-  }
-
-  const turnGames = games.filter((m) => typeof m.winTurn === 'number' && m.winTurn > 0);
-  if (turnGames.length >= QUIZ_MIN_RECORDED) {
-    const since = recordedSince(turnGames, () => true) ?? '';
-    const fastest = new Map<string, number>();
-    for (const m of turnGames) {
-      for (const p of m.players) {
-        if (!sel.has(p.name) || !didWin(m, p.name)) continue;
-        fastest.set(p.name, Math.min(fastest.get(p.name) ?? Infinity, m.winTurn!));
-      }
-    }
-    // Niedrigster Zug gewinnt: als negative Zahl in die Rangliste
-    const list = ranked(new Map([...fastest].map(([n, t]) => [n, 100 - t] as [string, number])));
-    add('quiz.award.blitz', list, (v) => ({ turn: 100 - v, since }));
-  }
-
-  const tracked = games
-    .filter((m) => isLiveTracked(m))
-    .filter(countsForPlayers)
-    .sort((a, b) => a.date.localeCompare(b.date));
-  if (tracked.length >= QUIZ_MIN_RECORDED) {
-    const since = recordedSince(tracked, () => true) ?? '';
-    const losing = new Map<string, number>();
-    for (const name of sel) {
-      let run = 0;
-      let best = 0;
-      for (const m of tracked) {
-        if (!m.players.some((p) => p.name === name)) continue;
-        run = didWin(m, name) ? 0 : run + 1;
-        best = Math.max(best, run);
-      }
-      if (best >= 3) losing.set(name, best);
-    }
-    add('quiz.award.unlucky', ranked(losing), (n) => ({ n, since }));
-  }
-  return out;
-}
+export const AWARD_VOTE_PRESETS = ['coolestDecks', 'salty', 'goodLoser'] as const;
 
 /** Abstimm-Kategorien: gewählte Vorschläge und eigene Texte. */
 export function voteAwards(presets: readonly string[], custom: readonly string[]): QuizAward[] {
