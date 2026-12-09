@@ -581,7 +581,7 @@ export class DeckEditService {
   /**
    * Karte nur lokal zu pendingChanges hinzufügen. addCardToMaybeboard() gilt nur für neue Karten.
    */
-  addCard(card: ScryfallCard): void {
+  addCard(card: ScryfallCard, toMaybeboard = this.addCardToMaybeboard()): void {
     if (!this.state.canEditViewingDeck()) return;
     const key = card.name.toLowerCase();
     const currentQty =
@@ -604,7 +604,7 @@ export class DeckEditService {
     });
     if (!existingInDeck) {
       this.state.pendingMaybeboardChanges.update((map) =>
-        new Map(map).set(key, this.addCardToMaybeboard()),
+        new Map(map).set(key, toMaybeboard),
       );
     }
     // Sofort in viewingCardDetails übernehmen, damit z. B. die Partner-Prüfung auch ungespeicherte
@@ -624,6 +624,20 @@ export class DeckEditService {
       return;
     }
     this.addCard(found);
+  }
+
+  /**
+   * Karte nach Namen ins Hauptdeck legen - für Stellen außerhalb des Hinzufügen-Panels (Combo-Finder),
+   * deshalb unabhängig vom Deck/Maybeboard-Chip dort. Gibt zurück, ob es geklappt hat.
+   */
+  async addCardByName(cardName: string): Promise<boolean> {
+    const found = await this.cardData.findCard(cardName);
+    if (!found) {
+      this.addCardMessage.set(this.i18n.t('deckViewer.msg.notFoundOnScryfall', { name: cardName }));
+      return false;
+    }
+    this.addCard(found, false);
+    return true;
   }
 
   /** Bearbeitungs-Zustand verwerfen (Wechsel in/aus dem Bearbeitungsmodus, anderes Deck). */

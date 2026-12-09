@@ -57,12 +57,14 @@
 <!-- Zwei Zusätze für den Combo-Finder: "highlightName" umrandet genau eine Karte rot (die, die
      dem Deck fehlt), "rowLayout" stellt die Karten in EINE Reihe statt ins umbrechende Raster,
      damit eine Combo als Einheit lesbar bleibt. Ohne beides verhält sich das Raster wie überall. -->
-<ng-template #analysisCardGrid let-cards let-highlightName="highlightName" let-rowLayout="rowLayout">
+<ng-template #analysisCardGrid let-cards let-highlightName="highlightName" let-rowLayout="rowLayout" let-maybeboardToggle="maybeboardToggle">
   <div class="analysis-card-grid" [class.combo-finder-row]="rowLayout">
     @for (entry of cards; track entry.cardName) {
+      <div class="analysis-card-cell">
       <div
         class="deck-card-tile clickable"
         [class.missing-card]="entry.cardName === highlightName"
+        [class.in-maybeboard]="maybeboardToggle && isCardInMaybeboard(entry.cardName)"
         role="button"
         tabindex="0"
         [attr.aria-label]="viewer.i18n.t('deckView.cardPreviewAria', { name: entry.cardName })"
@@ -83,6 +85,13 @@
         @if (entry.quantity > 1) {
           <span class="deck-card-qty">{{ entry.quantity }}×</span>
         }
+      </div>
+      <!-- Kategorie-Fenster: Karte ins Maybeboard schieben bzw. zurückholen (Wunsch des Users, 09.12.2026). -->
+      @if (maybeboardToggle) {
+        <button type="button" class="glass-button small analysis-maybe-button" (click)="toggleCardMaybeboardByName(entry.cardName)">
+          {{ viewer.i18n.t(isCardInMaybeboard(entry.cardName) ? 'deckView.backToDeck' : 'deckView.toMaybeboard') }}
+        </button>
+      }
       </div>
     }
   </div>
@@ -1698,7 +1707,10 @@
   <div class="options-menu-overlay" (click)="viewer.effects.closeEffectCategoryPopup()">
     <div class="options-menu-sheet" (click)="$event.stopPropagation()">
       <h3>{{ popup.label }}</h3>
-      <ng-container [ngTemplateOutlet]="analysisCardGrid" [ngTemplateOutletContext]="{ $implicit: popup.cards }"></ng-container>
+      <ng-container [ngTemplateOutlet]="analysisCardGrid" [ngTemplateOutletContext]="{ $implicit: popup.cards, maybeboardToggle: viewer.state.canEditViewingDeck() }"></ng-container>
+      @if (viewer.state.editMode() && viewer.edit.pendingMaybeboardChangeDetails().length > 0) {
+        <p class="hint">{{ viewer.i18n.t('deckView.saveInEditBar') }}</p>
+      }
       <button class="glass-button" (click)="viewer.effects.closeEffectCategoryPopup()">
         {{ viewer.i18n.t('deckView.done') }}
       </button>
@@ -1782,6 +1794,17 @@
             <div class="combo-entry">
               <p class="combo-entry-names">{{ suggestion.cardName }}</p>
               <p class="hint">{{ viewer.i18n.t('deckView.comboFinderComboCount', { count: suggestion.comboCount }) }}</p>
+              @if (viewer.state.canEditViewingDeck()) {
+                <button
+                  type="button"
+                  class="glass-button small"
+                  [disabled]="viewer.state.isCardInDeck(suggestion.cardName) || comboAddBusy() !== null"
+                  (click)="addComboCard(suggestion.cardName)"
+                >
+                  <app-icon [name]="viewer.state.isCardInDeck(suggestion.cardName) ? 'check' : 'plus'" />
+                  {{ viewer.i18n.t(viewer.state.isCardInDeck(suggestion.cardName) ? 'deckView.comboFinderAdded' : comboAddBusy() === suggestion.cardName ? 'deckView.searching' : 'deckView.comboFinderAddToDeck') }}
+                </button>
+              }
 
               @for (combo of suggestion.combos; track combo.id) {
                 <div class="combo-finder-combo">
@@ -1816,6 +1839,9 @@
         </div>
         @if (viewer.comboFinder.comboFinderTotal() > viewer.comboFinder.comboFinderSuggestions().length) {
           <p class="hint">{{ viewer.i18n.t('deckView.comboFinderShowing', { shown: viewer.comboFinder.comboFinderSuggestions().length, total: viewer.comboFinder.comboFinderTotal() }) }}</p>
+        }
+        @if (viewer.state.editMode() && viewer.edit.pendingChangeDetails().added.length > 0) {
+          <p class="hint">{{ viewer.i18n.t('deckView.saveInEditBar') }}</p>
         }
         <p class="hint">{{ viewer.i18n.t('deckView.comboFinderSource') }}</p>
       }

@@ -44,6 +44,7 @@ import { EffectFilter } from '../ui/effect-filter/effect-filter';
 import { CARD_EFFECT_FILTERS, EffectSelection } from '../card-effect-filters';
 import { DeckSocial } from '../deck-social/deck-social';
 import { BanlistService } from '../banlist.service';
+import { DeckViewerState } from '../deck-viewer-state.service';
 
 @Component({
   selector: 'app-deck-detail-view',
@@ -170,6 +171,46 @@ export class DeckDetailView {
    */
   comboCardEntries(combo: AnalysisCombo): GameChangerEntry[] {
     return combo.cardNames.map((cardName) => ({ cardName, quantity: 1 }));
+  }
+
+  /**
+   * Änderungen aus Combo-Finder und Kategorie-Fenster landen wie jede Bearbeitung erst in den
+   * ungespeicherten Änderungen - dafür muss der Bearbeiten-Modus an sein. Gespeichert wird wie
+   * immer über die Bearbeiten-Leiste.
+   */
+  private ensureEditMode(): void {
+    if (!this.viewer.state.editMode()) this.viewer.toggleEditMode();
+  }
+
+  /** Fehlende Combo-Karte direkt ins Deck legen (Wunsch des Users, 09.12.2026). */
+  readonly comboAddBusy = signal<string | null>(null);
+
+  async addComboCard(cardName: string): Promise<void> {
+    if (!this.viewer.state.canEditViewingDeck() || this.comboAddBusy()) return;
+    this.ensureEditMode();
+    this.comboAddBusy.set(cardName);
+    await this.viewer.edit.addCardByName(cardName);
+    this.comboAddBusy.set(null);
+  }
+
+  /** Die Deck-Karte zu einem Namen aus dem Kategorie-Fenster (Stand der Bearbeitung). */
+  private editedCard(cardName: string): DeckCard | undefined {
+    const key = DeckViewerState.frontFaceKey(cardName);
+    return this.viewer.state
+      .editedDeckCards()
+      .find((c) => DeckViewerState.frontFaceKey(c.cardName) === key);
+  }
+
+  isCardInMaybeboard(cardName: string): boolean {
+    return this.editedCard(cardName)?.isMaybeboard ?? false;
+  }
+
+  /** Karte aus dem Kategorie-Fenster (z. B. Rampe) ins Maybeboard schieben bzw. zurück ins Deck. */
+  toggleCardMaybeboardByName(cardName: string): void {
+    if (!this.viewer.state.canEditViewingDeck()) return;
+    this.ensureEditMode();
+    const card = this.editedCard(cardName);
+    if (card) this.viewer.edit.toggleCardMaybeboard(card);
   }
 
   /**

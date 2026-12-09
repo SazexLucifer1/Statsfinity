@@ -438,6 +438,11 @@ export const deckView = {
     'deckView.comboFinderMoreCombos': 'Und {{count}} weitere Combos mit dieser Karte.',
     'deckView.comboFinderExtraMana': 'Zusätzlich nötig:',
     'deckView.comboFinderShowSteps': 'Ablauf anzeigen',
+    'deckView.comboFinderAddToDeck': 'Ins Deck',
+    'deckView.comboFinderAdded': 'Im Deck',
+    'deckView.toMaybeboard': 'Ins Maybeboard',
+    'deckView.backToDeck': 'Zurück ins Deck',
+    'deckView.saveInEditBar': 'Noch nicht gespeichert – zum Übernehmen in der Bearbeiten-Leiste speichern.',
     'deckView.comboFinderStepsTitle': 'So läuft die Combo ab',
     'deckView.comboFinderShowing':
       'Zeigt die {{shown}} nützlichsten von {{total}} passenden Karten – zuerst die, die auf einen Schlag die meisten Combos freischalten.',
@@ -948,6 +953,11 @@ export const deckView = {
     'deckView.comboFinderMoreCombos': 'And {{count}} more combos with this card.',
     'deckView.comboFinderExtraMana': 'Additionally needed:',
     'deckView.comboFinderShowSteps': 'Show steps',
+    'deckView.comboFinderAddToDeck': 'Add to deck',
+    'deckView.comboFinderAdded': 'In deck',
+    'deckView.toMaybeboard': 'To maybeboard',
+    'deckView.backToDeck': 'Back to deck',
+    'deckView.saveInEditBar': 'Not saved yet – save in the edit bar to keep the changes.',
     'deckView.comboFinderStepsTitle': 'How the combo works',
     'deckView.comboFinderShowing':
       'Showing the {{shown}} most useful of {{total}} matching cards – the ones unlocking the most combos at once come first.',
