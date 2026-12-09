@@ -925,8 +925,8 @@ export class YearQuizService {
   }
 
   /**
-   * Was das feste Quiz 2026 zusätzlich braucht (year-quiz-plan.ts): Farben je Commander, Bracket
-   * je Deck, Kartenlisten der Decks und welche Karten als Mana-Artefakt nicht zählen.
+   * Was das feste Quiz 2026 zusätzlich braucht (year-quiz-plan.ts): Farben je Commander,
+   * Kartenlisten der Decks und welche Karten als Mana-Artefakt nicht zählen.
    */
   async planData(history: readonly Match[], year: number): Promise<QuizPlanData> {
     // Erst hier geladen: der Service steckt im Startpaket, das an seiner Grenze steht
@@ -951,26 +951,6 @@ export class YearQuizService {
       commanderColors.set(name, sortColors(identity).join(''));
     }
 
-    const deckBrackets = new Map<string, number>();
-    for (const ids of chunk([...deckIds], 100)) {
-      const { data, error } = await supabase
-        .from('decks')
-        .select('id, bracket, bracket_auto')
-        .in('id', ids);
-      if (error) {
-        console.error('Konnte Brackets fürs Jahresquiz nicht laden:', error);
-        break;
-      }
-      for (const row of (data ?? []) as {
-        id: string;
-        bracket: number | null;
-        bracket_auto: number | null;
-      }[]) {
-        const b = row.bracket ?? row.bracket_auto;
-        if (b) deckBrackets.set(row.id, b);
-      }
-    }
-
     const cardsByDeck = await this.deckService.getDeckCardNames([...deckIds]);
     const deckCards = new Map<string, string[]>();
     for (const [deckId, list] of cardsByDeck) {
@@ -993,7 +973,7 @@ export class YearQuizService {
         return !!card && isManaRock(card);
       }),
     );
-    return { commanderColors, deckBrackets, deckCards, excludedCards };
+    return { commanderColors, deckCards, excludedCards };
   }
 
   // --- Quizmaster: Ablauf ---

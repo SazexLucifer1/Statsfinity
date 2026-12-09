@@ -88,8 +88,6 @@ export const PLAN_COMMANDER_RATE_MIN = 5;
 export interface QuizPlanData {
   /** Commander-Name → Farbidentität (nur WUBRG, sortiert; "" = farblos). */
   commanderColors: ReadonlyMap<string, string>;
-  /** Deck-ID → Bracket (selbst gewählt, sonst automatisch). */
-  deckBrackets: ReadonlyMap<string, number>;
   /** Deck-ID → Kartennamen (ohne Länder, Maybeboard und Marken, je Karte einmal, mit Commander). */
   deckCards: ReadonlyMap<string, readonly string[]>;
   /** Karten, die bei "meistgespielte Karten" nicht zählen (Mana-Artefakte wie Sol Ring). */
@@ -683,21 +681,21 @@ export function plannedQuestions(
     );
   }
 
-  // 15. Meistgespieltes Bracket (nur Partien mit verknüpftem Deck)
-  const brackets = new Map<string, number>();
+  // 15. Karte in den meisten Decks, gewichtet nach Partien (Wunsch des Users, 09.12.2026, statt
+  // des meistgespielten Brackets): jede Karte zählt einmal je Partie, in der ein Deck mit ihr lief
+  const cardGames = new Map<string, number>();
   for (const m of personal) {
     for (const p of m.players) {
-      const b = p.deckId ? data.deckBrackets.get(p.deckId) : undefined;
-      if (b) inc(brackets, String(b));
+      for (const card of p.deckId ? (data.deckCards.get(p.deckId) ?? []) : []) inc(cardGames, card);
     }
   }
   out.push(
     planChoice(
-      { kind: 'plan.topBracket', key: 'quiz.q.plan.topBracket', vars: y },
-      ranked(brackets),
+      { kind: 'plan.topCard', key: 'quiz.q.plan.topCard', vars: y },
+      ranked(cardGames),
       random,
-      ['1', '2', '3', '4', '5'],
-      (n) => ({ label: n, key: 'quiz.plan.bracket', vars: { n } }),
+      [],
+      asCard,
     ),
   );
 
