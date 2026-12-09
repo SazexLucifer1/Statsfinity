@@ -176,6 +176,13 @@ export class YearQuizScreen implements OnInit, OnDestroy {
         !this.revealed();
       untracked(() => this.setTicking(running));
     });
+    // Turnier-Stand nachladen, solange das Turnier läuft (Paarungen, Zwischenstand, Endergebnis)
+    effect((onCleanup) => {
+      if (this.quiz()?.status !== 'pods') return;
+      untracked(() => void this.quizService.loadTournament());
+      const timer = setInterval(() => void this.quizService.loadTournament(), 8000);
+      onCleanup(() => clearInterval(timer));
+    });
     // Musik je Lage: Lobby/Pods fröhlich, MC tickende Uhr, Wer bin ich geheimnisvoll, Karten-
     // Rätsel Spannung, die mit jedem aufgedeckten Teil steigt. Beim Buzz leise, nach dem Auflösen still.
     effect(() => {
@@ -184,7 +191,9 @@ export class YearQuizScreen implements OnInit, OnDestroy {
       const pending = !!this.quizService.pendingBuzz();
       let music: QuizMusic = null;
       let intensity = 0;
-      if (quiz?.status === 'lobby' || quiz?.status === 'pods') music = 'lobby';
+      // Im Turnier keine Musik (Wunsch des Users, 09.12.2026), nur beim Verteilen der Pods
+      if (quiz?.status === 'lobby' || (quiz?.status === 'pods' && !this.quizService.tournament()))
+        music = 'lobby';
       else if (quiz?.status === 'question' && q && !this.revealed() && !this.winnerBuzz()) {
         if (!q.mode || q.mode === 'estimate') music = 'think';
         else if (q.mode === 'whoami') music = 'mystery';

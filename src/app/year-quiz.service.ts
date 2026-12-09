@@ -339,6 +339,15 @@ export class YearQuizService {
   /** Das erste Turnier der Gruppe, das nach diesem Quiz angelegt wurde. */
   readonly tournament = signal<Tournament | null>(null);
   readonly tournamentWinner = signal<{ name: string; points: number; wins: number } | null>(null);
+  /**
+   * Stand des Turniers für den Fernseher (Wunsch des Users, 09.12.2026): Tische der laufenden
+   * Runde und die Rangliste, nach dem Turnier das Endergebnis.
+   */
+  readonly tournamentDetail = signal<{
+    round: number;
+    tables: { table: number; names: string[]; winner: string | null; draw: boolean }[];
+    standings: { name: string; points: number; wins: number; losses: number }[];
+  } | null>(null);
 
   /** Wer gerade dran ist (ältester unbewerteter Buzz). */
   readonly pendingBuzz = computed(
@@ -722,8 +731,34 @@ export class YearQuizService {
       .sort((a, b) => a.createdAt.localeCompare(b.createdAt))[0];
     if (JSON.stringify(after ?? null) !== JSON.stringify(this.tournament()))
       this.tournament.set(after ?? null);
-    if (after?.status === 'completed') {
-      const detail = await this.tournaments.loadTournamentDetail(after.id, after.tableSize);
+    const detail = after
+      ? await this.tournaments.loadTournamentDetail(after.id, after.tableSize)
+      : null;
+    const round = Math.max(0, ...(detail?.matches.map((m) => m.roundNumber) ?? []));
+    const view = detail
+      ? {
+          round,
+          tables: detail.matches
+            .filter((m) => m.roundNumber === round)
+            .sort((a, b) => a.tableNumber - b.tableNumber)
+            .map((m) => ({
+              table: m.tableNumber,
+              names: m.participants.map((p) => p.playerName),
+              winner:
+                m.participants.find((p) => p.playerId === m.winnerPlayerId)?.playerName ?? null,
+              draw: m.isDraw,
+            })),
+          standings: detail.standings.map((r) => ({
+            name: r.playerName,
+            points: r.points,
+            wins: r.wins,
+            losses: r.losses,
+          })),
+        }
+      : null;
+    if (JSON.stringify(view) !== JSON.stringify(this.tournamentDetail()))
+      this.tournamentDetail.set(view);
+    if (after?.status === 'completed' && detail) {
       const top = detail.standings[0];
       const winner = top ? { name: top.playerName, points: top.points, wins: top.wins } : null;
       if (JSON.stringify(winner) !== JSON.stringify(this.tournamentWinner()))

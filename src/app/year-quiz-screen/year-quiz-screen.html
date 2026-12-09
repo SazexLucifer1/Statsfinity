@@ -228,38 +228,79 @@
         }
 
         @case ('pods') {
-          <div class="center">
-            <h1 class="huge">{{ i18n.t('quiz.pods.title') }}</h1>
-            <p class="sub">
-              {{
-                quiz.podsConfirmed
-                  ? i18n.t('quiz.pods.confirmed')
-                  : i18n.t('quiz.pods.waitingWinner', {
-                      name: quizService.ranking()[0]?.name ?? '',
-                    })
-              }}
-            </p>
-            <div class="pods">
-              @for (pod of quizService.pods(); track $index; let pi = $index) {
-                <div class="pod" [class.final]="quiz.podsConfirmed">
-                  <h2>{{ i18n.t('quiz.pods.pod', { n: pi + 1 }) }}</h2>
-                  @for (name of pod; track name) {
-                    <span class="name-tile on">{{ name }}</span>
+          @if (quizService.tournament(); as t) {
+            @if (quizService.tournamentDetail(); as d) {
+              <div class="center">
+                <h1 class="huge">{{ t.name }}</h1>
+                <p class="sub">
+                  {{
+                    t.status === 'completed'
+                      ? i18n.t('quiz.screen.tournament.final')
+                      : i18n.t('quiz.screen.tournament.round', { n: d.round })
+                  }}
+                </p>
+                <div class="tour">
+                  @if (t.status !== 'completed') {
+                    <div class="tour-tables">
+                      @for (tb of d.tables; track tb.table) {
+                        <div class="pod" [class.final]="!!tb.winner || tb.draw">
+                          <h2>{{ i18n.t('quiz.screen.tournament.table', { n: tb.table }) }}</h2>
+                          @for (name of tb.names; track name) {
+                            <span class="name-tile" [class.on]="tb.winner === name">{{
+                              name
+                            }}</span>
+                          }
+                        </div>
+                      }
+                    </div>
                   }
+                  <ol class="tour-standings">
+                    @for (r of d.standings; track r.name; let ri = $index) {
+                      <li [class.top]="ri === 0 && t.status === 'completed'">
+                        <span>{{ ri + 1 }}.</span>
+                        <span>{{ r.name }}</span>
+                        <span>{{ i18n.t('quiz.screen.tournament.points', { n: r.points }) }}</span>
+                        <span>{{ r.wins }}–{{ r.losses }}</span>
+                      </li>
+                    }
+                  </ol>
                 </div>
-              }
-            </div>
-            @if (quizService.tournament(); as t) {
+              </div>
+            }
+          } @else {
+            <div class="center">
+              <h1 class="huge">{{ i18n.t('quiz.pods.title') }}</h1>
               <p class="sub">
                 {{
-                  i18n.t(
-                    t.status === 'completed' ? 'quiz.tournament.done' : 'quiz.tournament.running',
-                    { name: t.name }
-                  )
+                  quiz.podsConfirmed
+                    ? i18n.t('quiz.pods.confirmed')
+                    : i18n.t('quiz.pods.waitingWinner', {
+                        name: quizService.ranking()[0]?.name ?? '',
+                      })
                 }}
               </p>
-            }
-          </div>
+              <div class="pods">
+                @for (pod of quizService.pods(); track $index; let pi = $index) {
+                  <div class="pod" [class.final]="quiz.podsConfirmed">
+                    <h2>{{ i18n.t('quiz.pods.pod', { n: pi + 1 }) }}</h2>
+                    @for (name of pod; track name) {
+                      <span class="name-tile on">{{ name }}</span>
+                    }
+                  </div>
+                }
+              </div>
+              @if (quizService.tournament(); as t) {
+                <p class="sub">
+                  {{
+                    i18n.t(
+                      t.status === 'completed' ? 'quiz.tournament.done' : 'quiz.tournament.running',
+                      { name: t.name }
+                    )
+                  }}
+                </p>
+              }
+            </div>
+          }
         }
 
         @case ('ceremony') {

@@ -410,6 +410,39 @@
   gap: 4vw;
 }
 
+// Turnier: Tische der laufenden Runde links, Rangliste rechts
+.tour {
+  display: flex;
+  gap: 4vw;
+  align-items: flex-start;
+}
+
+.tour-tables {
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  gap: 2vh 2vw;
+}
+
+.tour-standings {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 3vh;
+
+  li {
+    display: grid;
+    grid-template-columns: 3em 1fr auto auto;
+    gap: 2vw;
+    padding: 0.6vh 1.5vw;
+    border-radius: 1vh;
+  }
+
+  .top {
+    background: rgba(255, 212, 94, 0.25);
+    font-weight: 700;
+  }
+}
+
 .pod {
   display: flex;
   flex-direction: column;
