@@ -171,6 +171,13 @@ export function colorComboText(colors: string, t: QuizTranslate): string {
 export function optionText(o: QuizOption | string, t: QuizTranslate): string {
   if (typeof o === 'string') return o;
   if (o.tied?.length) {
+    const all = [o, ...o.tied];
+    // Plätze in der Zugreihenfolge zusammen nennen: "Platz 1 und 4 in der Zugreihenfolge".
+    if (all.every((x) => x.key === 'quiz.seat')) {
+      const ns = all.map((x) => String(x.vars?.['n'] ?? x.label));
+      const list = ns.slice(0, -1).join(', ') + ` ${t('quiz.and')} ` + ns[ns.length - 1];
+      return t('quiz.seats', { list });
+    }
     return [o, ...o.tied].map((x) => optionText({ ...x, tied: undefined }, t)).join(' & ');
   }
   if (o.key) return t(o.key, resolveVars(o.vars, t));
