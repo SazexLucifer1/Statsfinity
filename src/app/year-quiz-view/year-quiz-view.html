@@ -1066,11 +1066,11 @@
                     }}</span>
                     <span class="winner-name">{{ e.name }}</span>
                     @for (rec of [e.previous, e.current]; track $index; let now = $last) {
-                      @if (c.sub >= (now ? 2 : 1)) {
+                      @if (c.sub >= (now ? 3 : 1)) {
                         <span class="hint"
                           >{{ now ? quizService.quizYear() : quizService.quizYear() - 1 }}:
                           {{ rec ? (rec.winRate | number: '1.0-0') + ' %' : '–' }}
-                          @if (c.sub >= (now ? 4 : 3) && rec?.topCommander; as top) {
+                          @if (c.sub >= (now ? 4 : 2) && rec?.topCommander; as top) {
                             · {{ top.name }}
                           }
                         </span>

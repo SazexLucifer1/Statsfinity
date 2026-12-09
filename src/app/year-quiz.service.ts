@@ -136,7 +136,7 @@ const RESUBSCRIBE_MS = 3000;
  * Collage), meistgespielter Commander Vorjahr, dann Jahr.
  */
 export const COMPARE_STEPS = 6;
-/** Klicks je Spieler: Name, Winrate Vorjahr, Winrate Jahr, Top-Commander Vorjahr, dann Jahr. */
+/** Klicks je Spieler: Name, Winrate Vorjahr, Top-Commander Vorjahr, Winrate Jahr, Top-Commander Jahr. */
 export const PLAYER_STEPS = 5;
 
 @Injectable({ providedIn: 'root' })

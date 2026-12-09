@@ -132,7 +132,7 @@
                     <ol class="hints">
                       @for (h of secret()?.hints ?? []; track $index; let hi = $index) {
                         @if (hi < quiz.stage || revealed()) {
-                          <li>
+                          <li [attr.data-hint]="hi" [class.awaiting]="spotlight()?.index === hi">
                             <span>
                               {{ qText(h) }}
                               @if (since(h); as s) {
@@ -159,6 +159,22 @@
                         }
                       }
                     </ol>
+                    @if (spotlight(); as sp) {
+                      <div class="spotlight" [class.flying]="spotFlying()">
+                        <div class="spotlight-items">
+                          @for (group of sp.colors; track $index) {
+                            <span class="spot-pips">
+                              @for (c of group; track $index) {
+                                <app-mana-symbol [symbol]="c" />
+                              }
+                            </span>
+                          }
+                          @for (card of sp.cards; track card) {
+                            <app-card-thumb class="spot-card" [name]="card" />
+                          }
+                        </div>
+                      </div>
+                    }
                     @if (quiz.stage === 0 && !revealed()) {
                       <p class="sub">{{ i18n.t('quiz.screen.hintsSoon') }}</p>
                     }
@@ -406,21 +422,21 @@
                         }
                       </p>
                       <p class="winner-name reveal-name">{{ e.name }}</p>
-                      <!-- Klicks: Winrate Vorjahr, Winrate Jahr, Top-Commander Vorjahr, dann Jahr -->
+                      <!-- Klicks: Winrate Vorjahr, Top-Commander Vorjahr, Winrate Jahr, Top-Commander Jahr -->
                       <div class="rates">
                         @for (rec of [e.previous, e.current]; track $index; let now = $last) {
                           <div class="rate-box" [class.now]="now">
                             <span class="vs-year">{{
                               now ? quizService.quizYear() : quizService.quizYear() - 1
                             }}</span>
-                            @if (c.sub >= (now ? 2 : 1)) {
+                            @if (c.sub >= (now ? 3 : 1)) {
                               <strong class="pop">{{
                                 rec ? (rec.winRate | number: '1.0-0') + ' %' : '–'
                               }}</strong>
                             } @else {
                               <strong class="hidden">?</strong>
                             }
-                            @if (c.sub >= (now ? 4 : 3)) {
+                            @if (c.sub >= (now ? 4 : 2)) {
                               @if (rec?.topCommander; as top) {
                                 @if (cardImage(top.name); as url) {
                                   <img class="vs-card pop" [src]="url" [alt]="top.name" />
