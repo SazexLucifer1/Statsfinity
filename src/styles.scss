@@ -1292,6 +1292,14 @@ h3 {
   }
 }
 
+// Siegarten in ui/performance-summary: im breiten Kasten über die ganze rechte Spalte statt bei
+// 620px zu enden (Rückmeldung des Users, 09.12.2026). Global, weil die Fläche zu ui/bar-chart gehört.
+@container (min-width: 820px) {
+  app-performance-summary .part-conditions .bar-chart {
+    max-width: none;
+  }
+}
+
 // Kopf der Effekt-Kacheln in der Deck-Analyse: Titel links, "Kacheln anpassen" rechts. Hier statt
 // in deck-detail-view.scss, weil die Komponentendatei am 12-kB-Stilbudget steht.
 .effect-tiles-head {
