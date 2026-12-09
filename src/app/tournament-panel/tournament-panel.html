@@ -253,6 +253,11 @@
             <button class="glass-button primary" (click)="startNextRound()">
               {{ i18n.t('tournament.nextRoundButton') }}
             </button>
+          } @else {
+            <!-- nach der geplanten letzten Runde: beliebig oft noch eine -->
+            <button class="glass-button primary" (click)="startExtraRound()">
+              {{ i18n.t('tournament.extraRoundButton') }}
+            </button>
           }
           <button class="glass-button" (click)="endTournament()">
             {{ i18n.t('tournament.endTournamentButton') }}

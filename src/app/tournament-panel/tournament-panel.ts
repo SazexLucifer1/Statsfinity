@@ -243,6 +243,15 @@ export class TournamentPanel {
     await this.tournament.startNextRound(t.id);
   }
 
+  async startExtraRound(): Promise<void> {
+    const t = this.tournament.activeTournament();
+    if (!t) return;
+    if (!this.tournament.canAdvanceRound()) {
+      if (!(await this.dialog.confirm(this.i18n.t('tournament.confirmForceNextRound')))) return;
+    }
+    await this.tournament.startExtraRound(t.id);
+  }
+
   async cancelTournament(): Promise<void> {
     const t = this.tournament.activeTournament();
     if (!t) return;

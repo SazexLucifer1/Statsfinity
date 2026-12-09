@@ -59,6 +59,7 @@ export const tournament = {
     'tournament.pointsLabel': '{{points}} Punkte ({{wins}}-{{losses}})',
     'tournament.tiebreakerLabel': 'OMW {{omw}}% · GW {{gw}}% · OGW {{ogw}}%',
     'tournament.nextRoundButton': 'Nächste Runde starten',
+    'tournament.extraRoundButton': 'Noch eine Runde',
     'tournament.endTournamentButton': 'Turnier beenden',
     'tournament.confirmEndEarly':
       'Es sind noch nicht alle Tische dieser Runde fertig. Turnier trotzdem jetzt abschließen und den aktuellen Stand als Endergebnis speichern?',
@@ -180,6 +181,7 @@ export const tournament = {
     'tournament.pointsLabel': '{{points}} points ({{wins}}-{{losses}})',
     'tournament.tiebreakerLabel': 'OMW {{omw}}% · GW {{gw}}% · OGW {{ogw}}%',
     'tournament.nextRoundButton': 'Start next round',
+    'tournament.extraRoundButton': 'One more round',
     'tournament.endTournamentButton': 'End tournament',
     'tournament.confirmEndEarly':
       'Not all tables in this round are finished yet. End the tournament now anyway and save the current standings as the final result?',

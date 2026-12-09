@@ -1,5 +1,6 @@
 import {
   Component,
+  ElementRef,
   HostListener,
   OnDestroy,
   OnInit,
@@ -51,6 +52,15 @@ export class YearQuizScreen implements OnInit, OnDestroy {
   readonly auth = inject(AuthService);
   readonly quizService = inject(YearQuizService);
   private readonly images = inject(CardImageLookupService);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+
+  /**
+   * Neuer "Wer bin ich"-Hinweis mit Karten oder Farben (Wunsch des Users, 09.12.2026): erst groß
+   * über den ganzen Fernseher, dann fliegen sie klein an ihren Platz neben dem Hinweis.
+   */
+  readonly spotlight = signal<{ index: number; colors: string[][]; cards: string[] } | null>(null);
+  readonly spotFlying = signal(false);
+  private spotTimer: ReturnType<typeof setTimeout> | null = null;
 
   readonly letters = ['A', 'B', 'C', 'D'];
   readonly started = signal(false);
@@ -265,6 +275,25 @@ export class YearQuizScreen implements OnInit, OnDestroy {
       }
       lastStage = stage;
     });
+    // Großauftritt neuer Hinweis-Karten (nur wenn der Hinweis gerade erst aufgedeckt wurde)
+    let spotQuestion = -1;
+    let spotStage = -1;
+    effect(() => {
+      const quiz = this.quiz();
+      if (quiz?.status !== 'question' || this.current()?.mode !== 'whoami') {
+        spotQuestion = -1;
+        return;
+      }
+      const stage = quiz.stage;
+      if (quiz.currentIndex === spotQuestion && stage > spotStage && !this.revealed()) {
+        const hint = this.secret()?.hints?.[stage - 1];
+        const x = hint ? hintExtras(hint) : null;
+        if (x && (x.cards.length || x.colors.length))
+          untracked(() => this.showSpotlight(stage - 1, x));
+      }
+      spotQuestion = quiz.currentIndex;
+      spotStage = stage;
+    });
     effect(() => {
       const pending = this.quizService.pendingBuzz();
       const key = pending ? `${pending.questionIndex}|${pending.participant}` : '';
@@ -292,7 +321,7 @@ export class YearQuizScreen implements OnInit, OnDestroy {
         else if (phase.kind === 'compare') sting = 'reveal';
         else if (phase.kind === 'player')
           // der Meister: Wirbel mit Tusch bei seiner Winrate des Jahres
-          sting = phase.index === players - 1 && phase.sub === 2 ? 'standings' : 'reveal';
+          sting = phase.index === players - 1 && phase.sub === 3 ? 'standings' : 'reveal';
         untracked(() => this.audio.sting(sting));
       }
       lastCeremony = step;
@@ -319,7 +348,38 @@ export class YearQuizScreen implements OnInit, OnDestroy {
     void this.quizService.reload();
   }
 
+  private showSpotlight(index: number, x: { colors: string[][]; cards: string[] }): void {
+    if (this.spotTimer) clearTimeout(this.spotTimer);
+    this.spotFlying.set(false);
+    this.spotlight.set({ index, ...x });
+    this.spotTimer = setTimeout(() => this.flySpotlight(index), 2600);
+  }
+
+  /** Die großen Karten auf den Platz neben dem Hinweis schrumpfen lassen (FLIP). */
+  private flySpotlight(index: number): void {
+    this.spotTimer = null;
+    const root = this.host.nativeElement;
+    const from = root.querySelector<HTMLElement>('.spotlight-items');
+    const to = root.querySelector<HTMLElement>(`[data-hint="${index}"] .hint-extras`);
+    if (!from || !to) {
+      this.spotlight.set(null);
+      return;
+    }
+    const a = from.getBoundingClientRect();
+    const b = to.getBoundingClientRect();
+    const scale = Math.min(b.width / a.width, b.height / a.height);
+    const dx = b.left + b.width / 2 - (a.left + a.width / 2);
+    const dy = b.top + b.height / 2 - (a.top + a.height / 2);
+    this.spotFlying.set(true);
+    const flight = from.animate(
+      [{ transform: 'none' }, { transform: `translate(${dx}px, ${dy}px) scale(${scale})` }],
+      { duration: 750, easing: 'cubic-bezier(0.5, 0, 0.3, 1)', fill: 'forwards' },
+    );
+    flight.onfinish = () => this.spotlight.set(null);
+  }
+
   ngOnDestroy(): void {
+    if (this.spotTimer) clearTimeout(this.spotTimer);
     this.quizService.screen.set(false);
     this.setTicking(false);
     this.audio.dispose();
