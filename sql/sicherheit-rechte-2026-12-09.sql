@@ -90,15 +90,23 @@ set file_size_limit = 10485760,
 where id = 'scan-samples';
 
 
--- 4. ZU PRÜFEN - match_players ist ohne Login vollständig lesbar.
---    Live geprüft: anonym kommen alle Zeilen (Spielernamen, Commander, Platzierung, Partie-ID)
---    aller Gruppen zurück, während matches, players und groups gesperrt sind. Die zuständige
---    Policy steht nicht im Repo. Gedacht war das offenbar anders: Für fremde Profile gibt es
---    eigens die Funktion public_player_matches(), die private Decks auslässt.
---    Diese Abfrage zeigt die Lese-Policies; eine mit "using (true)" oder für die Rolle
---    anon/public ist der Grund. Erst ansehen, dann gezielt ändern - die globalen Statistiken
---    laufen über SECURITY-DEFINER-Funktionen und brauchen keine offene Tabelle.
-select policyname, roles, cmd, qual
-from pg_policies
-where schemaname = 'public' and tablename in ('match_players', 'deck_likes')
-order by tablename, policyname;
+-- 4. MITTEL - match_players war ohne Login vollständig lesbar.
+--    Ursache (pg_policies, 09.12.2026): Die Policy "Authenticated users can read deck-linked match
+--    entries" gilt trotz ihres Namens für die Rolle public, also auch ohne Login, und prüft nur
+--    "deck_id is not null". Damit lagen Spielernamen, Commander, Platzierungen und Partie-IDs
+--    aller Gruppen offen, auch von Partien mit privaten Decks.
+--    Gebraucht wird sie nur vom Besitzer eines Decks: deleteDeck() zählt darüber, ob irgendwo
+--    (auch in fremden Gruppen) Partien am Deck hängen - sähe er sie nicht, würde das Deck hart
+--    gelöscht und die Partien verlören ihren Bezug. Alle übrigen Lesezugriffe decken
+--    "group members access match_players", die Freundesspiele-Policy und die
+--    SECURITY-DEFINER-Funktionen (deck_public_stats, public_player_matches) ab.
+drop policy if exists "Authenticated users can read deck-linked match entries" on public.match_players;
+drop policy if exists "Deck owners read match entries of their decks" on public.match_players;
+create policy "Deck owners read match entries of their decks"
+on public.match_players
+for select
+to authenticated
+using (
+  deck_id is not null
+  and exists (select 1 from public.decks d where d.id = match_players.deck_id and d.user_id = auth.uid())
+);
