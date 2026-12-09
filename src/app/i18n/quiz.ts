@@ -369,8 +369,8 @@ export const quiz = {
       'Wie viele Commander-Partien haben wir {{year}} gespielt (Cube mitgezählt)? Kleiner Tipp: {{prevYear}} waren es {{prev}}.',
     'quiz.q.plan.topDeck': 'Welches Deck kam {{year}} am häufigsten auf den Tisch?',
     'quiz.q.plan.flopColor': 'Welche Farbe kam bei uns {{year}} am seltensten auf den Tisch?',
-    'quiz.q.plan.topBracket': 'In welchem Bracket haben wir {{year}} am häufigsten gespielt?',
-    'quiz.plan.bracket': 'Bracket {{n}}',
+    'quiz.q.plan.topCard':
+      'Welche Karte steckte {{year}} in den meisten Decks, gezählt nach Partien?',
     'quiz.setup.planned':
       'Das Quiz {{year}} ist fest geplant: 15 Fragen, 6 × Wer bin ich und 6 Karten. Die Antworten rechnet die App aus euren Partien.',
     'quiz.awards.title': 'Jahres-Awards',
@@ -759,8 +759,7 @@ export const quiz = {
       'How many commander games did we play in {{year}} (cube included)? Hint: in {{prevYear}} it was {{prev}}.',
     'quiz.q.plan.topDeck': 'Which deck hit the table most often in {{year}}?',
     'quiz.q.plan.flopColor': 'Which color hit our table least often in {{year}}?',
-    'quiz.q.plan.topBracket': 'Which bracket did we play most often in {{year}}?',
-    'quiz.plan.bracket': 'Bracket {{n}}',
+    'quiz.q.plan.topCard': 'Which card was in the most decks in {{year}}, counted by games?',
     'quiz.setup.planned':
       'The {{year}} quiz is planned: 15 questions, 6 × Who am I and 6 cards. The app computes the answers from your games.',
     'quiz.awards.title': 'Year awards',
