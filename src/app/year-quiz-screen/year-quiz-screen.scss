@@ -596,18 +596,32 @@
   }
 }
 
-// --- Jahresvergleich (Siegerehrung) ---
-.vs-table {
+// --- Jahresvergleich (Siegerehrung): je Klick eine Seite, Vorjahr links, Jahr rechts ---
+.vs-pair {
   display: grid;
-  grid-template-columns: auto 1fr 1fr;
-  gap: 2.4vh 4vw;
-  align-items: center;
-  width: min(80vw, 140vh);
-  font-size: 3.2vh;
+  grid-template-columns: 1fr 1fr;
+  gap: 4vw;
+  width: min(86vw, 150vh);
+}
 
-  .vs-label {
-    text-align: left;
-    opacity: 0.75;
+.vs-side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.6vh;
+  padding: 2vh 1.5vw;
+  border-radius: 2vh;
+  background: rgba(255, 255, 255, 0.07);
+
+  &.now {
+    background: rgba(255, 212, 94, 0.14);
+  }
+  > :not(.vs-year) {
+    animation: pop 0.6s ease-out both;
+  }
+  small {
+    font-size: 2.4vh;
+    opacity: 0.7;
   }
 }
 
@@ -624,24 +638,39 @@
 }
 
 .vs-val {
-  font-size: 6vh;
+  font-size: 9vh;
   font-weight: 800;
-  animation: pop 0.6s ease-out var(--delay, 0s) both;
-
-  &.now {
-    color: #ffd45e;
-  }
+  line-height: 1;
 }
 
-.vs-commander {
-  display: flex;
-  flex-direction: column;
-  font-size: 3.4vh;
+.hidden {
+  opacity: 0.25;
+}
 
-  small {
-    font-size: 2.2vh;
-    font-weight: 400;
-    opacity: 0.7;
+.vs-name {
+  font-size: 3.4vh;
+}
+
+.vs-card {
+  height: 38vh;
+  border-radius: 1.6vh;
+  box-shadow: 0 1vh 4vh rgba(0, 0, 0, 0.5);
+}
+
+.collage {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), 1fr);
+  gap: 0.3vh;
+  width: 100%;
+  max-height: 40vh;
+  overflow: hidden;
+
+  > * {
+    aspect-ratio: 4 / 3;
+    width: 100%;
+    object-fit: cover;
+    border-radius: 0.4vh;
+    background: rgba(255, 255, 255, 0.08);
   }
 }
 
@@ -651,33 +680,23 @@
   align-items: center;
   gap: 2vh;
 
-  &.champion-reveal {
-    .reveal-name,
-    .rates,
-    .delta {
-      animation: pop 0.8s ease-out 2.2s both;
-    }
-    .reveal-name {
-      color: #ffd45e;
-    }
+  &.champion-reveal .reveal-name {
+    color: #ffd45e;
+    animation: pop 0.8s ease-out 2.2s both;
   }
 }
 
 .rates {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 4vw;
-
-  .arrow {
-    font-size: 6vh;
-    opacity: 0.5;
-  }
 }
 
 .rate-box {
   display: flex;
   flex-direction: column;
   align-items: center;
+  gap: 1vh;
   min-width: 22vw;
   padding: 2vh 2vw;
   border-radius: 2vh;
@@ -687,27 +706,26 @@
     font-size: 8vh;
   }
   small {
-    font-size: 2.4vh;
-    opacity: 0.7;
+    font-size: 2.6vh;
+    font-weight: 700;
+  }
+  .vs-card {
+    height: 30vh;
   }
   &.now {
     background: rgba(255, 212, 94, 0.18);
   }
 }
 
-.delta {
-  margin: 0;
-  font-size: 3.6vh;
-  font-weight: 700;
-  color: #7dff9b;
-
-  &.down {
-    color: #ff8a8a;
-  }
+.pop {
+  animation: pop 0.6s ease-out both;
 }
 
 .shown-list {
-  width: 50vw;
+  flex-flow: row wrap;
+  justify-content: center;
+  gap: 1vh;
+  width: 80vw;
 
   li,
   li:first-child {

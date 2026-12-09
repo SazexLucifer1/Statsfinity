@@ -78,6 +78,14 @@ export interface YearRecord {
   games: number;
   wins: number;
   winRate: number;
+  /** Meistgespielter Commander der Person in diesem Jahr, null ohne. */
+  topCommander: { name: string; games: number } | null;
+}
+
+/** Häufigster Eintrag einer Zählung, bei Gleichstand alphabetisch. */
+function topOf(counts: Map<string, number>): { name: string; games: number } | null {
+  const top = [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0];
+  return top ? { name: top[0], games: top[1] } : null;
 }
 
 /** Partien, die in die Statistik eines Jahres zählen. */
@@ -95,16 +103,23 @@ export function matchesOfStatYear(
 export function yearRecords(matches: readonly Match[]): YearRecord[] {
   const games = new Map<string, number>();
   const wins = new Map<string, number>();
+  const commanders = new Map<string, Map<string, number>>();
   for (const m of matches.filter(countsForPlayers)) {
     for (const p of m.players) {
       games.set(p.name, (games.get(p.name) ?? 0) + 1);
       if (didWin(m, p.name)) wins.set(p.name, (wins.get(p.name) ?? 0) + 1);
+      if (p.commander) {
+        const own = commanders.get(p.name) ?? new Map<string, number>();
+        own.set(p.commander, (own.get(p.commander) ?? 0) + 1);
+        commanders.set(p.name, own);
+      }
     }
   }
   return [...games]
     .map(([name, n]) => {
       const w = wins.get(name) ?? 0;
-      return { name, games: n, wins: w, winRate: (w / n) * 100 };
+      const top = topOf(commanders.get(name) ?? new Map());
+      return { name, games: n, wins: w, winRate: (w / n) * 100, topCommander: top };
     })
     .sort((a, b) => b.winRate - a.winRate || b.games - a.games || a.name.localeCompare(b.name));
 }
@@ -131,6 +146,8 @@ export interface YearSummary {
   /** Ø Siegzug über Partien mit erfasstem Zug, null ohne. */
   avgWinTurn: number | null;
   topCommander: { name: string; games: number } | null;
+  /** Alle gespielten Commander, meistgespielte zuerst (Collage der Siegerehrung). */
+  commanderNames: string[];
 }
 
 export function yearSummary(matches: readonly Match[]): YearSummary {
@@ -155,14 +172,15 @@ export function yearSummary(matches: readonly Match[]): YearSummary {
   const turns = games
     .map((m) => m.winTurn)
     .filter((n): n is number => typeof n === 'number' && n > 0);
-  const top = [...commanders].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0];
+  const sorted = [...commanders].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   return {
     games: games.length,
     players: players.size,
     decks: decks.size,
     commanders: commanders.size,
     avgWinTurn: turns.length ? turns.reduce((a, b) => a + b, 0) / turns.length : null,
-    topCommander: top ? { name: top[0], games: top[1] } : null,
+    topCommander: topOf(commanders),
+    commanderNames: sorted.map(([name]) => name),
   };
 }
 
@@ -201,17 +219,4 @@ export function yearRevealOrder(
       };
     })
     .reverse();
-}
-
-/** Veränderung zum Vorjahr: Winrate in ganzen Prozentpunkten, Plätze (positiv = nach oben). */
-export function revealDelta(entry: YearRevealEntry): {
-  points: number | null;
-  places: number | null;
-} {
-  return {
-    points: entry.previous
-      ? Math.round(entry.current.winRate) - Math.round(entry.previous.winRate)
-      : null,
-    places: entry.previousPlace !== null ? entry.previousPlace - entry.place : null,
-  };
 }

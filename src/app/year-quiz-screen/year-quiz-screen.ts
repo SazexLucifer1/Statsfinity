@@ -12,8 +12,8 @@ import {
 import { DecimalPipe } from '@angular/common';
 import { I18nService } from '../i18n.service';
 import { AuthService } from '../auth.service';
-import { YearQuizService } from '../year-quiz.service';
-import { YearRevealEntry, revealDelta } from '../stat-years';
+import { YearQuizService, artCrop } from '../year-quiz.service';
+import { CardImageLookupService } from '../card-image-lookup.service';
 import {
   QuizHint,
   QuizOption,
@@ -50,6 +50,7 @@ export class YearQuizScreen implements OnInit, OnDestroy {
   readonly i18n = inject(I18nService);
   readonly auth = inject(AuthService);
   readonly quizService = inject(YearQuizService);
+  private readonly images = inject(CardImageLookupService);
 
   readonly letters = ['A', 'B', 'C', 'D'];
   readonly started = signal(false);
@@ -150,10 +151,12 @@ export class YearQuizScreen implements OnInit, OnDestroy {
         votes: Math.max(0, ...results.map((r) => r.votes)),
       };
     }
+    if (phase.kind === 'compare') return { kind: 'compare' as const, sub: phase.sub };
     if (phase.kind === 'player') {
       const players = this.quizService.yearCompare().players;
       return {
         kind: 'player' as const,
+        sub: phase.sub,
         entry: players[phase.index],
         // bereits aufgedeckt, bester zuerst
         shown: players.slice(0, phase.index).reverse(),
@@ -177,8 +180,26 @@ export class YearQuizScreen implements OnInit, OnDestroy {
       untracked(() => this.setTicking(running));
     });
     // Turnier-Stand nachladen, solange das Turnier läuft (Paarungen, Zwischenstand, Endergebnis)
+    // Commander-Bilder des Jahresvergleichs vorab anfordern (Collagen, meistgespielte Commander)
+    effect(() => {
+      if (this.quiz()?.status !== 'ceremony') return;
+      const cmp = this.quizService.yearCompare();
+      const names = [
+        ...cmp.previous.commanderNames,
+        ...cmp.current.commanderNames,
+        ...cmp.players.flatMap((p) => [
+          p.current.topCommander?.name,
+          p.previous?.topCommander?.name,
+        ]),
+      ];
+      untracked(() => {
+        for (const n of names) if (n) this.images.request(n);
+      });
+    });
+    // auch in der Siegerehrung, sonst kennt der Fernseher den Turniersieger nicht
     effect((onCleanup) => {
-      if (this.quiz()?.status !== 'pods') return;
+      const status = this.quiz()?.status;
+      if (status !== 'pods' && status !== 'ceremony') return;
       untracked(() => void this.quizService.loadTournament());
       const timer = setInterval(() => void this.quizService.loadTournament(), 8000);
       onCleanup(() => clearInterval(timer));
@@ -268,43 +289,29 @@ export class YearQuizScreen implements OnInit, OnDestroy {
         // (der Name erscheint erst nach dem Wirbel, siehe .champion-reveal).
         let sting: QuizSting = 'fanfare';
         if (phase.kind === 'award' && !phase.revealed) sting = 'drum';
+        else if (phase.kind === 'compare') sting = 'reveal';
         else if (phase.kind === 'player')
-          sting = phase.index === players - 1 ? 'standings' : 'reveal';
+          // der Meister: Wirbel mit Tusch bei seiner Winrate des Jahres
+          sting = phase.index === players - 1 && phase.sub === 2 ? 'standings' : 'reveal';
         untracked(() => this.audio.sting(sting));
       }
       lastCeremony = step;
     });
   }
 
-  /** Jahresvergleich: Veränderung zum Vorjahr als Text (Winrate, Platz). */
-  revealTexts(entry: YearRevealEntry): {
-    points: string | null;
-    up: boolean;
-    places: string | null;
-  } {
-    const d = revealDelta(entry);
-    const sign = d.points !== null && d.points > 0 ? '+' : '';
-    let places: string | null = null;
-    if (d.places !== null) {
-      places =
-        d.places > 0
-          ? this.i18n.t('quiz.compare.placeUp', { n: d.places })
-          : d.places < 0
-            ? this.i18n.t('quiz.compare.placeDown', { n: -d.places })
-            : this.i18n.t('quiz.compare.placeSame');
-    }
-    return {
-      points: d.points === null ? null : this.i18n.t('quiz.compare.delta', { d: sign + d.points }),
-      up: (d.points ?? 0) >= 0,
-      places,
-    };
+  /** Artwork eines Commanders für Collage und Jahresvergleich, null solange unbekannt. */
+  art(name: string): string | null {
+    return artCrop(this.images.entries().get(CardImageLookupService.key(name))?.imageUrl ?? null);
   }
 
-  /** Vorjahr eines Spielers: Platz, "unter 10 Partien" oder "nicht dabei". */
-  previousLabel(entry: YearRevealEntry): string {
-    if (entry.previousPlace !== null)
-      return this.i18n.t('quiz.compare.prevPlace', { n: entry.previousPlace });
-    return this.i18n.t(entry.previous ? 'quiz.compare.prevUnranked' : 'quiz.compare.prevNone');
+  /** Spalten der Commander-Collage: etwa 3:2 breiter als hoch. */
+  collageCols(n: number): number {
+    return Math.max(1, Math.ceil(Math.sqrt(n * 1.5)));
+  }
+
+  /** Kartenbild eines Commanders. */
+  cardImage(name: string): string | null {
+    return this.images.entries().get(CardImageLookupService.key(name))?.imageUrl ?? null;
   }
 
   ngOnInit(): void {
