@@ -87,20 +87,11 @@ export function estimateWinner(
 
 // --- Punkte ---
 
-/** "Wer bin ich": richtig mit k sichtbaren Hinweisen → 3/2/1. */
-export function whoamiPoints(hintsShown: number): number {
-  return Math.max(1, 4 - Math.max(1, hintsShown));
-}
-
 /**
- * Karten-Rätsel: je weniger aufgedeckt, desto mehr - im ersten Drittel der Schritte 3, im zweiten
- * 2, danach 1.
+ * Punkte für einen richtigen Buzz bei "Wer bin ich" und im Karten-Rätsel: immer 3, egal wie
+ * viele Hinweise bzw. Kartenteile schon zu sehen waren (Wunsch des Users, 09.12.2026).
  */
-export function cardPoints(shown: number, total: number): number {
-  if (shown <= Math.ceil(total / 3)) return 3;
-  if (shown <= Math.ceil((2 * total) / 3)) return 2;
-  return 1;
-}
+export const BUZZ_POINTS = 3;
 
 // --- Karten-Rätsel (Wunsch des Users, 07.12.2026, statt des Artwork-Rätsels) ---
 // Am Fernseher steht eine ganze Karte, ihre Teile werden nacheinander aufgedeckt. Pult und

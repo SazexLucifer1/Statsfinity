@@ -33,17 +33,14 @@ import {
   QuizRound,
   QuizCardData,
   QuizDeckCard,
-  cardPoints,
   cardRounds,
-  cardStep,
-  cardSteps,
+  BUZZ_POINTS,
   estimateWinner,
   isBlockEnd,
   pickQuizCards,
   quizDeckOwners,
   pauseRound,
   resumeRound,
-  whoamiPoints,
 } from './year-quiz-rounds';
 
 /**
@@ -1187,13 +1184,6 @@ export class YearQuizService {
     return this.update({ stage, round: quiz.round ?? { startedAt: Date.now() } });
   }
 
-  /** Karten-Rätsel: Punkte nach den beim Buzz aufgedeckten Teilen (die Uhr steht seit dem Buzz). */
-  private cardPointsNow(): number {
-    const quiz = this.quiz()!;
-    const total = cardSteps(this.secrets()[quiz.currentIndex]?.face).length;
-    return cardPoints(cardStep(quiz.round, Date.now(), total), total);
-  }
-
   /** Karten-Rätsel: Aufdecken starten, Buzzer frei. */
   startArtwork(): Promise<void> {
     return this.update({ round: { startedAt: Date.now(), pausedAt: null, pausedMs: 0 } });
@@ -1207,20 +1197,14 @@ export class YearQuizService {
   }
 
   /**
-   * Urteil über den Buzz, der gerade dran ist. Richtig: Punkte (Hinweise bzw. aufgedeckte
-   * Kartenteile beim Buzz) und auflösen. Falsch: der Spieler ist in dieser Frage raus, das
+   * Urteil über den Buzz, der gerade dran ist. Richtig: immer BUZZ_POINTS und auflösen. Falsch: der Spieler ist in dieser Frage raus, das
    * Aufdecken läuft weiter.
    */
   async judge(ok: boolean): Promise<void> {
     const quiz = this.quiz();
     const buzz = this.pendingBuzz();
     if (!quiz || !buzz) return;
-    const q = quiz.questions[quiz.currentIndex];
-    const points = !ok
-      ? null
-      : q?.mode === 'whoami'
-        ? whoamiPoints(quiz.stage)
-        : this.cardPointsNow();
+    const points = ok ? BUZZ_POINTS : null;
     this.buzzes.update((list) => list.map((b) => (b === buzz ? { ...b, verdict: ok, points } : b)));
     const { error } = await supabase
       .from('year_quiz_buzzes')

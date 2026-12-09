@@ -7,7 +7,6 @@ import {
   spreadTables,
   estimateWinner,
   cardFace,
-  cardPoints,
   cardStep,
   cardSteps,
   pickQuizCards,
@@ -22,7 +21,6 @@ import {
   voteAwards,
   voteWinners,
   whoamiHints,
-  whoamiPoints,
 } from './year-quiz-rounds';
 
 const PEOPLE: [string, string][] = [
@@ -57,11 +55,6 @@ function games(n: number, extra: Partial<Match> = {}, eliminate = false): Match[
 const t = (key: string, vars?: Record<string, unknown>) => key + (vars ? JSON.stringify(vars) : '');
 
 describe('year-quiz-rounds', () => {
-  it('vergibt 3/2/1 Punkte nach Hinweisen bzw. aufgedeckten Kartenteilen', () => {
-    expect([0, 1, 2, 3, 4, 9].map(whoamiPoints)).toEqual([3, 3, 2, 1, 1, 1]);
-    expect([1, 3, 4, 5, 6, 7].map((n) => cardPoints(n, 7))).toEqual([3, 3, 2, 2, 1, 1]);
-  });
-
   it('deckt mit dem Start einen Kartenteil auf, je Schritt einen mehr, Pausen zählen nicht', () => {
     const s = 1_700_000_000_000;
     let round = { startedAt: s };
