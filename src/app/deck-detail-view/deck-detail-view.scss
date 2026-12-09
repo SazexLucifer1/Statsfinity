@@ -692,10 +692,12 @@
   cursor: pointer;
 }
 
+// Unten links statt rechts (Wunsch des Users, 09.12.2026): rechts unten deckte der Knopf Stärke und
+// Widerstandskraft. Der Preis rückt deshalb daneben.
 .card-pick-add-button {
   position: absolute;
   bottom: 6px;
-  right: 6px;
+  left: 6px;
   width: 32px;
   height: 32px;
   min-width: 0;
@@ -723,6 +725,28 @@
     font-weight: 700;
     cursor: default;
   }
+}
+
+.card-pick-image .deck-card-price-badge {
+  left: 44px;
+}
+
+.analysis-card-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.analysis-maybe-button {
+  width: 100%;
+  padding: 4px 2px;
+  font-size: 0.7rem;
+}
+
+// Karte liegt (ungespeichert) im Maybeboard - blass, damit man sieht, was schon verschoben ist.
+.deck-card-tile.in-maybeboard {
+  opacity: 0.45;
 }
 
 .card-pick-stats {
