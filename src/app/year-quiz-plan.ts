@@ -56,6 +56,7 @@ export type WhoAmIHintKind =
   | 'topCombo'
   | 'topCommander'
   | 'nemesis'
+  | 'victim'
   | 'longestGameWinner'
   | 'preconGames'
   | 'commanderCount'
@@ -67,7 +68,7 @@ export type WhoAmIHintKind =
 export const WHOAMI_PLAN_2026: { player: string; hints: WhoAmIHintKind[] }[] = [
   {
     player: 'Adrian',
-    hints: ['nemesis', 'topColor', 'games', 'longestGameWinner', 'topCommander'],
+    hints: ['victim', 'topColor', 'games', 'longestGameWinner', 'topCommander'],
   },
   { player: 'Michi', hints: ['games', 'topColor', 'topCombo', 'topCommander', 'preconGames'] },
   {
@@ -325,6 +326,16 @@ export function plannedHints(
         );
         const top = topTied(ranked(lost));
         if (top.length) hints.push({ key: 'quiz.hint.nemesis', vars: { name: joinNames(top) } });
+        break;
+      }
+      case 'victim': {
+        // Statt der Nemesis bei Adrian: er verliert gegen sechs Leute gleich oft (Rückmeldung des
+        // Users, 09.12.2026)
+        const beat = new Map(
+          opponentStats(personal, player).map((o) => [o.name, o.beat] as [string, number]),
+        );
+        const top = topTied(ranked(beat));
+        if (top.length) hints.push({ key: 'quiz.hint.victim', vars: { name: joinNames(top) } });
         break;
       }
       case 'longestGameWinner': {

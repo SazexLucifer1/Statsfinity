@@ -210,6 +210,9 @@ describe('year-quiz-plan', () => {
     ]);
     // Bene verliert zweimal gegen Fabian, einmal gegen Maik
     expect(hints[4].vars?.['name']).toBe('Fabian');
+    const victim = plannedHints('Fabian', ['victim'], games, 2026, data);
+    expect(victim[0]?.key).toBe('quiz.hint.victim');
+    expect(victim[0]?.vars?.['name']).toBeTruthy();
     const precon = plannedHints('Bene', ['preconGames', 'flopColor'], games, 2026, data);
     expect(precon[0].vars).toEqual({ n: 1, total: 4 });
     // Blau und Grün je einmal (nur Atraxa), Weiß, Schwarz und Rot je zweimal
