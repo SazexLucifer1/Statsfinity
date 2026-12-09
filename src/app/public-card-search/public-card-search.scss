@@ -24,9 +24,6 @@
     position: sticky;
     top: 90px;
 
-    .card-filter-row .glass-input.small {
-      flex-basis: 100%;
-    }
   }
 
   .search-results {
@@ -40,16 +37,8 @@
   margin: var(--sp-4) 0;
 }
 
-.card-filter-row {
-  margin-top: 8px;
-
-  .glass-input.small {
-    flex: 1 1 auto;
-    min-width: 120px;
-    padding: 7px 10px;
-    min-height: 34px;
-    font-size: 0.85rem;
-  }
+.public-search-filter-panel {
+  margin-top: var(--sp-3);
 }
 
 .card-pick-grid {

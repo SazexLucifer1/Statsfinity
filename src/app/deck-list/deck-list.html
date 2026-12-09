@@ -1,15 +1,17 @@
 @if (!readonlyMode()) {
-  <div class="chip-row" data-tutorial="deck-import-buttons">
-    <button class="glass-button small" (click)="openNewDeckDialog()">{{ i18n.t('deck.importDeck') }}</button>
-    <button class="glass-button small" (click)="openPreconDialog()">{{ i18n.t('deck.importPrecon') }}</button>
-    <button class="glass-button small" (click)="openNewEmptyDeckDialog()">{{ i18n.t('deck.newDeck') }}</button>
+  <!-- Drei Anlege-Wege nebeneinander statt je eine Zeile (Aufräumen 09.12.2026). -->
+  <div class="deck-create-row" data-tutorial="deck-import-buttons">
+    <button class="glass-button small" (click)="openNewEmptyDeckDialog()"><app-icon name="plus" /> {{ i18n.t('deck.newDeck') }}</button>
+    <button class="glass-button small" (click)="openNewDeckDialog()"><app-icon name="download" /> {{ i18n.t('deck.importDeck') }}</button>
+    <button class="glass-button small" (click)="openPreconDialog()"><app-icon name="package" /> {{ i18n.t('deck.importPrecon') }}</button>
   </div>
 }
 
 @if (!loading() && decks().length > 0) {
+  <div class="deck-search-row">
   <input
     class="glass-input"
-    type="text"
+    type="search"
     [placeholder]="i18n.t('deck.searchPlaceholder')"
     [ngModel]="searchQuery()"
     (ngModelChange)="setSearchQuery($event)"
@@ -27,6 +29,7 @@
       <option [ngValue]="f">{{ f }}</option>
     }
   </select>
+  </div>
   <div class="chip-row sort-toggle">
     <div class="segmented">
       <button [class.active]="sortMode() === 'alpha' || hideStats()" (click)="setSortMode('alpha')">{{ i18n.t('deck.sortAlpha') }}</button>

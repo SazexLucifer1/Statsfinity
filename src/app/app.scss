@@ -224,6 +224,92 @@
   display: none;
 }
 
+// --- Kopf auf dem Handy in EINER Zeile (Aufräumen 09.12.2026) ---
+// Vorher standen Titel und Versionsnummer oben und die vier Knöpfe als große Kästen in einer
+// zweiten Zeile - rund 100 px auf jedem Bildschirm, bevor überhaupt Inhalt kam. Jetzt: Titel links,
+// kompakte Knöpfe rechts, die Versionsnummer klein unter dem Titel (sie bleibt sichtbar, damit man
+// auf dem iPhone sieht, ob ein Deploy angekommen ist). Ab md wieder wie vorher.
+.app-header {
+  flex-wrap: nowrap;
+  gap: var(--sp-2);
+
+  h1 {
+    flex: 1 1 auto;
+    min-width: 0;
+    flex-wrap: wrap;
+    row-gap: 0;
+    font-size: 1.35rem;
+  }
+
+  .app-version-badge {
+    flex-basis: 100%;
+    width: fit-content;
+    margin: 2px 0 0;
+    padding: 0;
+    background: none;
+    font-size: 0.58rem;
+  }
+}
+
+.header-actions {
+  flex-wrap: nowrap;
+  gap: var(--sp-1);
+}
+
+.help-toggle,
+.feedback-toggle,
+.lang-toggle,
+.logout-btn {
+  min-height: 38px;
+  min-width: 38px;
+  justify-content: center;
+  padding: 0 var(--sp-2);
+  border-radius: var(--r-sm);
+}
+
+.lang-toggle,
+.logout-btn {
+  font-size: 0.8rem;
+}
+
+@include bp.up(md) {
+  .app-header {
+    flex-wrap: wrap;
+    gap: var(--sp-3);
+
+    h1 {
+      flex: 0 1 auto;
+      font-size: 1.5rem;
+    }
+
+    .app-version-badge {
+      flex-basis: auto;
+      margin: 0 0 0 4px;
+      padding: 1px 7px;
+      background: rgba(255, 255, 255, 0.08);
+      font-size: 0.62rem;
+    }
+  }
+
+  .header-actions {
+    gap: var(--sp-3);
+  }
+
+  .help-toggle,
+  .feedback-toggle,
+  .lang-toggle,
+  .logout-btn {
+    min-height: 44px;
+    padding: 0.4rem 0.8rem;
+    border-radius: 6px;
+  }
+
+  .lang-toggle,
+  .logout-btn {
+    font-size: 0.85rem;
+  }
+}
+
 @include bp.up(md) {
   .app-header h1:has(.page-title) .brand {
     display: inline;

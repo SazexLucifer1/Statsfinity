@@ -29,10 +29,21 @@
   }
 }
 
-// Eigene Mindestbreite, damit der Hinweis neben dem Auswahlfeld nicht als zweizeiliger Schnipsel
-// danebenklebt, sondern auf schmalen Geräten ganz unter das Feld rutscht.
+// Feld und ⓘ bleiben in einer Zeile (das Feld gibt nach), der aufgeklappte Hinweis steht darunter.
+.bracket-select-row > .bracket-select-field {
+  // Basis 0: Feld und ⓘ passen immer in eine Zeile, das Feld nimmt den Rest.
+  flex: 1 1 0;
+  flex-wrap: nowrap;
+  min-width: 0;
+  margin-bottom: 0;
+
+  select {
+    min-width: 0;
+  }
+}
+
 .bracket-never-auto {
-  flex: 1 1 260px;
+  flex: 1 1 100%;
 }
 
 // Begründung: zwei Kästen, ab Tablet nebeneinander. Die Einzelurteile sind vier kurze Zeilen und

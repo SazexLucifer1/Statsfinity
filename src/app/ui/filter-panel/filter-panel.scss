@@ -1,0 +1,74 @@
+@use '../../../styles/breakpoints' as bp;
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.filter-panel-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+
+.filter-panel-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 4px var(--sp-4);
+  color: var(--text);
+
+  app-icon {
+    font-size: 1rem;
+  }
+
+  &.has-filters {
+    border-color: var(--accent);
+  }
+}
+
+.filter-panel-count {
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #14102a;
+  font-size: 0.75rem;
+  font-weight: 800;
+  line-height: 20px;
+  text-align: center;
+}
+
+.filter-panel-chevron {
+  opacity: 0.6;
+  font-size: 0.8rem;
+}
+
+.filter-panel-box {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  border-radius: var(--r-md);
+  border: 1px solid var(--glass-border);
+  background: rgba(0, 0, 0, 0.22);
+  overflow: hidden;
+
+  @include bp.up(md) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  :host(.single-column) & {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.filter-panel-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--sp-2);
+  padding: var(--sp-3);
+}

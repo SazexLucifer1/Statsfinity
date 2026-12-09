@@ -111,3 +111,61 @@
     font-size: 0.8rem;
   }
 }
+
+// Anlege-Knöpfe in einer Reihe (auf dem Handy drei gleich breite Spalten, Symbol über dem Text).
+.deck-create-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-3);
+
+  .glass-button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-width: 0;
+    margin: 0;
+    padding: var(--sp-2) var(--sp-1);
+    color: var(--text);
+    font-size: 0.78rem;
+    line-height: 1.2;
+    white-space: normal;
+    text-align: center;
+
+    app-icon {
+      font-size: 1.15rem;
+    }
+  }
+
+  @include bp.up(md) {
+    display: flex;
+    flex-wrap: wrap;
+
+    .glass-button {
+      flex-direction: row;
+      padding: var(--sp-2) var(--sp-4);
+      font-size: 0.85rem;
+    }
+  }
+}
+
+// Suchfeld und Formatwahl in einer Zeile.
+.deck-search-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-2);
+
+  .glass-input {
+    width: 100%;
+    margin: 0;
+  }
+
+  // Weniger Innenabstand rechts, sonst schneidet der Pfeil "Commander" ab.
+  select.glass-input {
+    padding-left: var(--sp-3);
+    padding-right: var(--sp-5);
+    text-overflow: ellipsis;
+  }
+}

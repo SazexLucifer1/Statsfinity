@@ -1,8 +1,17 @@
 <!-- NEU (komplette Datei) -->
 <section class="glass-card">
-  <h2>{{ i18n.t('match.newMatch') }}</h2>
+  <!-- Turnier als Aktion im Kopf der Karte statt zwischen den Umschaltern (Aufräumen 09.12.2026):
+       Es wechselt den ganzen Tab und ist keine weitere Modus-Option. -->
+  <div class="new-match-head">
+    <h2>{{ i18n.t('match.newMatch') }}</h2>
+    <button class="glass-button small" data-tutorial="match-tournament" (click)="openTournamentPanel()">
+      <app-icon name="trophy" />
+      {{ tournament.activeTournament() ? i18n.t('tournament.openPanelButton') : i18n.t('tournament.createButton') }}
+    </button>
+  </div>
 
   <h3>{{ i18n.t('match.gameMode') }}</h3>
+  <div class="mode-selects">
   <select
     class="glass-input"
     data-tutorial="match-mode"
@@ -27,6 +36,7 @@
       }
     </select>
   }
+  </div>
 
   <!-- Mit der Gruppe oder mit Freunden (Partie ohne Gruppe, sql/freunde-2026-10-04.sql). -->
   @if (auth.currentUser() && friends.verfuegbar()) {
@@ -46,12 +56,6 @@
     <button [class.active]="!session.bestOfThree()" (click)="session.bestOfThree.set(false)">{{ i18n.t('match.singleGame') }}</button>
     <button [class.active]="session.bestOfThree()" (click)="session.bestOfThree.set(true)">{{ i18n.t('match.bestOfThree') }}</button>
   </div>
-
-  <!-- Als .glass-chip stand das direkt unter der Spielmodus-Auswahl und sah aus wie eine
-       weitere Modus-Option. Es ist aber eine Aktion, die den ganzen Tab wechselt. -->
-  <button class="glass-button" data-tutorial="match-tournament" (click)="openTournamentPanel()">
-    {{ tournament.activeTournament() ? i18n.t('tournament.openPanelButton') : i18n.t('tournament.createButton') }}
-  </button>
 
   @if (!session.friendMode() && session.otherGroupLiveSessions().length > 0) {
     <h3>{{ i18n.t('match.liveSessionsHeading') }}</h3>

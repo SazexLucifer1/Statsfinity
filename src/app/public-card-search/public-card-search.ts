@@ -1,4 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { FilterPanel } from '../ui/filter-panel/filter-panel';
 import { FormsModule } from '@angular/forms';
 import {
   CardSuggestion,
@@ -38,7 +39,7 @@ import { PrintSearch } from '../ui/print-search/print-search';
  */
 @Component({
   selector: 'app-public-card-search',
-  imports: [FormsModule, CardImage, ColorFilter, CmcFilter, RarityFilter, TypeFilter, StatFilter, EffectFilter, PrintSearch],
+  imports: [FormsModule, CardImage, ColorFilter, CmcFilter, RarityFilter, TypeFilter, StatFilter, EffectFilter, PrintSearch, FilterPanel],
   templateUrl: './public-card-search.html',
   styleUrl: './public-card-search.scss',
 })
@@ -119,6 +120,28 @@ export class PublicCardSearch {
   keywordFilterLabel(value: string): string {
     return this.i18n.t(`keywordFilter.${value}`);
   }
+
+  /** Filter aufgeklappt? Am Desktop stehen sie in der Seitenspalte und sind von Anfang an offen. */
+  readonly filtersOpen = signal(
+    typeof window !== 'undefined' && window.matchMedia('(min-width: 1000px)').matches,
+  );
+
+  /** Zahl der aktiven Filter - steht am Filter-Knopf (ui/filter-panel). */
+  readonly filterCount = computed(
+    () =>
+      [
+        this.typeFilter().size > 0,
+        this.creatureTypeFilter().trim() !== '',
+        this.cmcFilter() !== 'all',
+        this.colorFilter().colors.length > 0,
+        this.rarityFilter().size > 0,
+        this.powerFilter().size > 0,
+        this.toughnessFilter().size > 0,
+        effectSelectionActive(this.effectFilter()),
+        this.keywordFilter() !== 'all',
+        printSearchActive(this.printSearch()),
+      ].filter(Boolean).length,
+  );
 
   hasActiveFilters(): boolean {
     return (
