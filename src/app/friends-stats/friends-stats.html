@@ -43,43 +43,35 @@
   } @else {
     <section class="glass-card">
       <app-info-toggle [label]="i18n.t('stats.friends.infoAria')">
-        <h2 info-title>{{ i18n.t('stats.friends.rankingTitle') }}</h2>
-        <p class="hint">{{ i18n.t('stats.friends.rankingInfo', { min: MIN_GAMES }) }}</p>
+        <h2 info-title>{{ i18n.t('stats.friends.versusListTitle') }}</h2>
+        <p class="hint">{{ i18n.t('stats.friends.versusListInfo') }}</p>
       </app-info-toggle>
-      @if (ranking().length === 0) {
-        <p class="hint">{{ i18n.t('stats.friends.rankingEmpty', { min: MIN_GAMES }) }}</p>
+      @if (versusList().length === 0) {
+        <p class="hint">{{ i18n.t('stats.friends.versusListEmpty') }}</p>
       }
       <ol class="ranking">
-        @for (r of ranking(); track r.name; let i = $index) {
-          <li [class.me]="r.person.isMe">
-            <span class="pos">{{ i + 1 }}.</span>
-            <span class="name"><app-player-avatar [url]="r.person.avatarUrl" /> {{ r.name }}</span>
-            <span class="rate">{{ r.winRate.toFixed(0) }} %</span>
+        @for (r of versusList(); track r.person.userId) {
+          <li class="versus-row">
+            <span class="name"
+              ><app-player-avatar [url]="r.person.avatarUrl" /> {{ r.person.name }}</span
+            >
+            <span class="rate">{{ r.aWins }} : {{ r.bWins }}</span>
             <span class="detail">{{
-              i18n.t('stats.friends.winsOfGames', { wins: r.wins, games: r.games })
+              i18n.t('stats.friends.versusListDetail', {
+                rate: r.winRate.toFixed(0),
+                games: r.games,
+              })
             }}</span>
             <app-meter [value]="r.winRate" />
           </li>
         }
       </ol>
-      @if (belowMin().length > 0) {
-        <p class="hint small">
-          {{
-            i18n.t('stats.friends.belowMin', {
-              min: MIN_GAMES,
-              names: belowMin()
-                .map((b) => b.name + ' (' + b.games + ')')
-                .join(', '),
-            })
-          }}
-        </p>
-      }
     </section>
 
     <section class="glass-card">
       <h2>{{ i18n.t('stats.playerDetails') }}</h2>
       <div class="chip-row">
-        @for (p of people(); track p.userId) {
+        @for (p of friendPeople(); track p.userId) {
           <button
             class="glass-chip avatar-chip"
             [class.active]="selectedPerson() === p.name"
@@ -105,11 +97,6 @@
               }}</span>
             </p>
           }
-        }
-        @if (personByName(name); as person) {
-          <button type="button" class="glass-button small open-person" (click)="openPerson.emit(person)">
-            {{ i18n.t('stats.personal.openFull', { name }) }}
-          </button>
         }
         <h3>{{ i18n.t('stats.friends.commandersTitle') }}</h3>
         @if (commanders().length === 0) {

@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, output, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { I18nService } from '../i18n.service';
 import { AuthService } from '../auth.service';
@@ -11,7 +11,6 @@ import {
   commanderRecords,
   headToHeadRecord,
   mergePeopleMatches,
-  peopleRecords,
 } from '../match-insights';
 import { MatchInsights } from '../match-insights/match-insights';
 import { PlayerAvatar } from '../player-avatar/player-avatar';
@@ -34,6 +33,11 @@ interface Person {
  * Match-Liste im Profil) plus die eigenen Freundesspiele; mergePeopleMatches() legt sie zusammen
  * und benennt jede Person auf ihren Profilnamen um, weil sie in jeder Gruppe anders heißen kann.
  * Keine eigene Tabelle, keine Migration.
+ *
+ * Ausgewertet werden NUR Partien, in denen ich und mindestens ein Freund mitgespielt haben
+ * (Wunsch des Users, 09.12.2026): Die Gesamt-Winrate eines Freundes verriet, wie er in Gruppen
+ * abschneidet, in denen ich gar nicht bin. Deshalb auch keine Rangliste und kein Sprung in die
+ * ganze Statistik eines Freundes, sondern je Freund die Bilanz "Du gegen …".
  */
 @Component({
   selector: 'app-friends-stats',
@@ -47,12 +51,6 @@ export class FriendsStats {
   private readonly profileService = inject(ProfileService);
   readonly friends = inject(FriendsService);
   private readonly mtg = inject(MtgService);
-
-  /** Ab so vielen Partien steht jemand in der Rangliste (wie die Freunde-Rangliste im Profil). */
-  readonly MIN_GAMES = 5;
-
-  /** Ganze Statistik einer Person im Statistik-Tab öffnen (personal-stats/). */
-  readonly openPerson = output<Person>();
 
   readonly loading = signal(true);
   private readonly allMatches = signal<Match[]>([]);
@@ -87,12 +85,12 @@ export class FriendsStats {
   readonly selectedPerson = signal<string | null>(null);
 
   readonly availableYears = computed(() =>
-    [...new Set(this.allMatches().map((m) => m.date.slice(0, 4)))].sort().reverse(),
+    [...new Set(this.sharedMatches().map((m) => m.date.slice(0, 4)))].sort().reverse(),
   );
   readonly availableFormats = computed(() =>
     [
       ...new Set(
-        this.allMatches()
+        this.sharedMatches()
           .map((m) => m.format)
           .filter((f): f is NonNullable<typeof f> => !!f),
       ),
@@ -108,27 +106,36 @@ export class FriendsStats {
     );
   }
 
-  readonly filteredMatches = computed(() => this.filter(this.allMatches()));
-  /** Für den Jahresrückblick: ohne Jahresfilter, er wählt sein Jahr selbst. */
-  readonly allMatchesForReview = computed(() => this.allMatches());
-
-  readonly records = computed(() => {
-    const avatars = new Map(this.people().map((p) => [p.name, p]));
-    return peopleRecords(
-      this.filteredMatches(),
-      this.people().map((p) => p.name),
-    ).map((r) => ({ ...r, person: avatars.get(r.name)! }));
-  });
-  readonly ranking = computed(() =>
-    this.records()
-      .filter((r) => r.games >= this.MIN_GAMES)
-      .sort((a, b) => b.winRate - a.winRate || b.games - a.games),
-  );
-  readonly belowMin = computed(() =>
-    this.records().filter((r) => r.games > 0 && r.games < this.MIN_GAMES),
-  );
-
   readonly myName = computed(() => this.people().find((p) => p.isMe)?.name ?? null);
+  /** Freunde ohne mich - nur sie stehen in der Bilanz und in der Personenauswahl. */
+  readonly friendPeople = computed(() => this.people().filter((p) => !p.isMe));
+
+  /** Nur Partien mit mir UND mindestens einem Freund - keine Partien aus fremden Gruppen. */
+  private readonly sharedMatches = computed(() => {
+    const me = this.myName();
+    if (!me) return [];
+    const friendNames = new Set(this.friendPeople().map((p) => p.name));
+    return this.allMatches().filter(
+      (m) => m.players.some((p) => p.name === me) && m.players.some((p) => friendNames.has(p.name)),
+    );
+  });
+
+  readonly filteredMatches = computed(() => this.filter(this.sharedMatches()));
+  /** Für den Jahresrückblick: ohne Jahresfilter, er wählt sein Jahr selbst. */
+  readonly allMatchesForReview = computed(() => this.sharedMatches());
+
+  /** Bilanz gegen jeden Freund, meiste gemeinsame Partien zuerst; Winrate = meine gegen ihn. */
+  readonly versusList = computed(() => {
+    const me = this.myName();
+    if (!me) return [];
+    return this.friendPeople()
+      .map((person) => {
+        const h = headToHeadRecord(this.filteredMatches(), me, person.name);
+        return { person, ...h, winRate: h.games ? (h.aWins / h.games) * 100 : 0 };
+      })
+      .filter((r) => r.games > 0)
+      .sort((a, b) => b.games - a.games || b.winRate - a.winRate);
+  });
 
   readonly headToHead = computed(() => {
     const me = this.myName();
@@ -169,10 +176,6 @@ export class FriendsStats {
     }));
     this.allMatches.set(mergePeopleMatches(sources, friendGames));
     this.loading.set(false);
-  }
-
-  personByName(name: string): Person | undefined {
-    return this.people().find((p) => p.name === name);
   }
 
   togglePerson(name: string): void {

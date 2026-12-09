@@ -4,7 +4,7 @@ import { AuthService } from './auth.service';
 
 /**
  * Freunde (sql/freunde-2026-10-04.sql): Anfragen, Freundesliste, Profilsuche, Neuigkeiten,
- * Bilanz gegen einen Account und die Gesamtbilanz für die Freunde-Rangliste. Freundesspiele
+ * Bilanz gegen einen Account (auch gesammelt für alle Freunde). Freundesspiele
  * selbst (Partien ohne Gruppe) laufen über MtgService/GameSessionService.
  *
  * Fehlt die Migration, schaltet sich alles beim ersten "Funktion/Tabelle fehlt" still ab
@@ -41,12 +41,14 @@ export interface FriendActivity {
   commander: string | null;
 }
 
-export interface FriendOverall {
+/** Gemeinsame Partien mit einem Freund: wer davon wie oft gewonnen hat. */
+export interface FriendHeadToHead {
   userId: string;
   displayName: string;
   avatarUrl: string | null;
   games: number;
-  wins: number;
+  myWins: number;
+  theirWins: number;
 }
 
 const FEHLT = new Set(['PGRST202', '42883', '42P01', 'PGRST205']);
@@ -215,19 +217,20 @@ export class FriendsService {
     return row ? { games: row.games, myWins: row.my_wins, theirWins: row.their_wins } : null;
   }
 
-  async overallStats(): Promise<FriendOverall[]> {
-    if (!this.verfuegbar()) return [];
-    const { data, error } = await supabase.rpc('friends_overall_stats');
-    if (error) {
-      if (!this.fehlt(error)) console.error('Konnte Freunde-Rangliste nicht laden:', error);
-      return [];
-    }
-    return ((data ?? []) as any[]).map((r) => ({
-      userId: r.user_id,
-      displayName: r.display_name ?? '?',
-      avatarUrl: r.avatar_url ?? null,
-      games: r.games,
-      wins: r.wins,
+  /**
+   * Bilanz gegen jeden Freund - nur gemeinsame Partien. Bewusst KEINE Gesamtbilanz der Freunde
+   * (Wunsch des Users, 09.12.2026): Darüber ließ sich die Winrate in fremden Gruppen ablesen.
+   */
+  async headToHeadAll(): Promise<FriendHeadToHead[]> {
+    const list = this.friends();
+    const results = await Promise.all(list.map((f) => this.headToHead(f.otherId)));
+    return list.map((f, i) => ({
+      userId: f.otherId,
+      displayName: f.displayName,
+      avatarUrl: f.avatarUrl,
+      games: results[i]?.games ?? 0,
+      myWins: results[i]?.myWins ?? 0,
+      theirWins: results[i]?.theirWins ?? 0,
     }));
   }
 }
