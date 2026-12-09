@@ -430,10 +430,44 @@
     // Kasten) und die Danger Zone über die ganze Breite.
     // Farbkombinationen über die ganze Breite, zwei je Reihe (Rückmeldung des Users, 21.10.2026).
     > section.combo-section,
+    > section.overview-card,
+    > section.quiz-entry,
+    > section[data-tutorial='stats-player-details'],
     > section[data-tutorial='stats-filters'],
     > section[data-tutorial='stats-h2h'],
     > section.danger-zone {
       grid-column: 1 / -1;
+    }
+  }
+}
+
+// Übersicht ab Desktop als schmale Kennzahlen-Leiste über die ganze Breite: Neben der
+// Spieler-Rangliste wurde der Kasten mit drei Zahlen auf deren Höhe gestreckt und war fast leer
+// (Rückmeldung des Users, 09.12.2026). Jahresquiz-Einstieg und Spieler-Auswahl gehen aus demselben
+// Grund über die ganze Breite. Zahl und Beschriftung stehen dann nebeneinander.
+@include bp.up(lg) {
+  .overview-card {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-6);
+
+    h2 {
+      margin: 0;
+      flex: none;
+    }
+
+    .stat-tiles {
+      flex: 1;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--sp-3);
+    }
+
+    .stat-tile {
+      flex-direction: row;
+      justify-content: center;
+      align-items: baseline;
+      gap: var(--sp-2);
+      padding: 8px var(--sp-3);
     }
   }
 }
