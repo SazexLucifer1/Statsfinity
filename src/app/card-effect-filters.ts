@@ -61,6 +61,8 @@ export const CARD_EFFECT_FILTERS: CardEffectFilter[] = [
   { value: 'manadork', query: 'otag:mana-dork', group: 'resources' },
   { value: 'landramp', query: 'otag:land-ramp', group: 'resources' },
   { value: 'extraland', query: 'otag:extra-land', group: 'resources' },
+  // Tag statt keyword:landfall: trifft auch "Whenever a land enters" ohne das Fähigkeitswort.
+  { value: 'landfall', query: 'otag:landfall', group: 'resources' },
   { value: 'ritual', query: 'otag:ritual', group: 'resources' },
   { value: 'manadoubler', query: 'otag:mana-doubler', group: 'resources' },
   { value: 'costreducer', query: 'otag:cost-reducer', group: 'resources' },
