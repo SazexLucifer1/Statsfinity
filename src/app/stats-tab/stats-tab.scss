@@ -526,6 +526,12 @@
   }
 }
 
+.quiz-entry-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
 .quiz-entry {
   display: flex;
   flex-wrap: wrap;

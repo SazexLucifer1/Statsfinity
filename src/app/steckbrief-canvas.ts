@@ -645,7 +645,7 @@ function symbolAussehen(symbol: string): { zeichen: string; farbe: string } | nu
 }
 
 /** Ein Manasymbol als farbiger Kreis mit dem Zeichen der Manaschrift darin. */
-function manaSymbol(
+export function manaSymbol(
   ctx: CanvasRenderingContext2D,
   symbol: string,
   x: number,
@@ -682,7 +682,7 @@ function manaSymbol(
  * anzeigen als ein Ersatzzeichen", aber ein Canvas wartet nicht - es würde die Ersatzschrift
  * messen und zeichnen.
  */
-async function manaSchriftLaden(): Promise<void> {
+export async function manaSchriftLaden(): Promise<void> {
   try {
     await document.fonts.load('40px Mana', '');
     await document.fonts.ready;
