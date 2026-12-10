@@ -1,0 +1,94 @@
+<div class="options-menu-overlay" (click)="closed.emit()">
+  <div class="options-menu-sheet wide flyer-sheet" (click)="$event.stopPropagation()">
+    <h3>{{ i18n.t('quiz.flyer.title') }}</h3>
+    <p class="hint">{{ i18n.t('quiz.flyer.hint') }}</p>
+
+    <div class="flyer-fields">
+      <label>
+        {{ i18n.t('quiz.flyer.field.year') }}
+        <input
+          type="number"
+          class="glass-input"
+          [ngModel]="settings().year"
+          (ngModelChange)="update('year', num($event, settings().year))"
+        />
+      </label>
+      <label>
+        {{ i18n.t('quiz.flyer.field.players') }}
+        <input
+          type="number"
+          class="glass-input"
+          [ngModel]="settings().players"
+          (ngModelChange)="update('players', num($event, settings().players))"
+        />
+      </label>
+      <label>
+        {{ i18n.t('quiz.flyer.field.boosters') }}
+        <input
+          type="number"
+          class="glass-input"
+          [ngModel]="settings().boosters"
+          (ngModelChange)="update('boosters', num($event, settings().boosters))"
+        />
+      </label>
+      <label>
+        {{ i18n.t('quiz.flyer.field.price') }}
+        <input
+          type="number"
+          class="glass-input"
+          [ngModel]="settings().price"
+          (ngModelChange)="update('price', num($event, settings().price))"
+        />
+      </label>
+      <label>
+        {{ i18n.t('quiz.flyer.field.restBoosters') }}
+        <input
+          type="number"
+          class="glass-input"
+          [ngModel]="settings().restBoosters"
+          (ngModelChange)="update('restBoosters', num($event, settings().restBoosters))"
+        />
+      </label>
+      <label>
+        {{ i18n.t('quiz.flyer.field.restPrice') }}
+        <input
+          type="number"
+          class="glass-input"
+          [ngModel]="settings().restPrice"
+          (ngModelChange)="update('restPrice', num($event, settings().restPrice))"
+        />
+      </label>
+      <label>
+        {{ i18n.t('quiz.flyer.field.sponsor') }}
+        <input
+          type="text"
+          class="glass-input"
+          [ngModel]="settings().sponsor"
+          (ngModelChange)="update('sponsor', $event)"
+        />
+      </label>
+      <label class="wide">
+        {{ i18n.t('quiz.flyer.field.paypal') }}
+        <input
+          type="url"
+          class="glass-input"
+          placeholder="https://paypal.me/…"
+          [ngModel]="settings().paypal"
+          (ngModelChange)="update('paypal', $event)"
+        />
+        <small class="hint">{{ i18n.t('quiz.flyer.field.paypalHint') }}</small>
+      </label>
+    </div>
+
+    <canvas #canvas class="flyer-canvas"></canvas>
+    @if (busy()) {
+      <p class="hint">{{ i18n.t('quiz.flyer.drawing') }}</p>
+    }
+    <button type="button" class="glass-button primary" [disabled]="busy()" (click)="download()">
+      {{ i18n.t('quiz.flyer.download') }}
+    </button>
+    <button type="button" class="glass-button" (click)="closed.emit()">
+      {{ i18n.t('group.close') }}
+    </button>
+  </div>
+</div>

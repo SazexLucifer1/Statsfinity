@@ -62,10 +62,23 @@
     </h3>
     <p class="hint">{{ i18n.t('quiz.openHint') }}</p>
   </div>
-  <button type="button" class="glass-button" [class.primary]="yearQuiz.running()" (click)="yearQuiz.openView()">
-    <app-icon name="trophy" /> {{ i18n.t('quiz.open') }}
-  </button>
+  <div class="quiz-entry-actions">
+    <!-- Flyer zum Draft-Abend (event-flyer-dialog/): nur für Developer -->
+    @if (isDeveloper()) {
+    <button type="button" class="glass-button" (click)="flyerOpen.set(true)">
+      <app-icon name="download" /> {{ i18n.t('quiz.flyer.button') }}
+    </button>
+    }
+    <button type="button" class="glass-button" [class.primary]="yearQuiz.running()" (click)="yearQuiz.openView()">
+      <app-icon name="trophy" /> {{ i18n.t('quiz.open') }}
+    </button>
+  </div>
 </section>
+}
+@if (flyerOpen()) {
+@defer {
+<app-event-flyer-dialog (closed)="flyerOpen.set(false)" />
+}
 }
 
 @if (mtg.allModesHiddenForMe() && !groupService.isOwner()) {
