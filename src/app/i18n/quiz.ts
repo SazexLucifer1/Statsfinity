@@ -456,7 +456,7 @@ export const quiz = {
     'quiz.flyer.card1.name': 'Großzügige Spende',
     'quiz.flyer.card1.type': 'Hexerei — Freiwillig',
     'quiz.flyer.card1.rules':
-      'Optionale Zusatzkosten: {{price}} € oder was du magst. Diese Karte wirkt auch ohne Zusatzkosten.',
+      'Als zusätzliche Kosten, um diesen Zauberspruch zu wirken, zahlst du 0–{{price}} €. Ziehe {{boosters}} Booster.',
     'quiz.flyer.card1.flavor': '„Kostenlos bleibt es trotzdem.“',
     'quiz.flyer.card2.name': '{{name}} der Retter',
     'quiz.flyer.card2.type': 'Legendäre Kreatur — Held',
@@ -917,7 +917,7 @@ export const quiz = {
     'quiz.flyer.card1.name': 'Generous Donation',
     'quiz.flyer.card1.type': 'Sorcery — Voluntary',
     'quiz.flyer.card1.rules':
-      'Optional additional cost: {{price}} € or whatever you like. This card works without the additional cost too.',
+      'As an additional cost to cast this spell, pay 0–{{price}} €. Draw {{boosters}} boosters.',
     'quiz.flyer.card1.flavor': '"It stays free anyway."',
     'quiz.flyer.card2.name': '{{name}} the Savior',
     'quiz.flyer.card2.type': 'Legendary Creature — Hero',
