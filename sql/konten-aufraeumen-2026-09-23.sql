@@ -3,8 +3,9 @@
 -- eine Sicherheitsprüfung an oder scheitert ein Schritt, wird nichts gelöscht. Bewusst ohne
 -- temporäre Tabellen - der SQL-Editor behält sie zwischen den Anweisungen nicht (42P01).
 --
--- Weg sollen: alle Konten, deren Profilname oder E-Mail mit "claude" beginnt, und drei
--- eigene Testkonten des Users. Vorher angesehen mit sql/konten-uebersicht-2026-09-23.sql
+-- Weg sollen: alle Konten, deren Profilname oder E-Mail mit "claude" beginnt, und zwei
+-- eigene Testkonten des Users (der dritte, "Testboy", bleibt seit 10.12.2026 stehen).
+-- Vorher angesehen mit sql/konten-uebersicht-2026-09-23.sql
 -- (23.09.2026: 33 Konten, 5 Gruppen ohne ein einziges bleibendes Mitglied).
 --
 -- Warum nicht einfach im Dashboard löschen: decks.user_id ist ON DELETE CASCADE, sieben
@@ -25,7 +26,9 @@ begin
     from auth.users u left join public.profiles p on p.id = u.id
    where p.display_name ilike 'claude%'
       or u.email ilike 'claude%@example.com'
-      or u.email in ('fabianhofsfake@googlemail.com', 'fabianhofsfakefake@googlemail.com', '90ealter@web.de');
+      or u.email in ('fabianhofsfakefake@googlemail.com', '90ealter@web.de');
+  -- fabianhofsfake@googlemail.com ("Testboy") bleibt bewusst stehen (Wunsch des Users,
+  -- 10.12.2026): Er ist Mitglied der echten Gruppe und ließ das Skript sonst jedes Mal abbrechen.
 
   select coalesce(array_agg(g.id), '{}') into gruppen
     from public.groups g
