@@ -3,6 +3,7 @@ import { Match } from './models';
 import {
   StatYear,
   championYear,
+  countsForYearRanking,
   isYearReleased,
   matchesOfStatYear,
   statYearOf,
@@ -81,6 +82,25 @@ describe('stat-years', () => {
   it('kürt den Meister ab 10 Partien', () => {
     expect(yearChampion(games, 2025, new Map())?.name).toBe('Anna');
     expect(yearChampion(games, 2026, new Map())?.name).toBe('Ben');
+  });
+
+  it('zählt für den Meister nur Commander-Partien (alle Modi, Spezialevent ohne Format)', () => {
+    const extra: Match[] = [];
+    for (let i = 0; i < 12; i++) {
+      extra.push({
+        ...match(`2026-05-${String(i + 1).padStart(2, '0')}T18:00:00Z`, 'Cem', ['Cem', 'Ben']),
+        format: 'Modern',
+      });
+      extra.push({
+        ...match(`2026-06-${String(i + 1).padStart(2, '0')}T18:00:00Z`, 'Cem', ['Cem', 'Ben']),
+        mode: 'Draft',
+        format: null,
+      });
+    }
+    expect(yearChampion([...games, ...extra], 2026, new Map())?.name).toBe('Ben');
+    expect(countsForYearRanking({ mode: 'Spezialevent', format: null })).toBe(true);
+    expect(countsForYearRanking({ mode: 'Draft', format: 'Commander' })).toBe(true);
+    expect(countsForYearRanking({ mode: 'Draft', format: null })).toBe(false);
   });
 
   it('nimmt den Meister des zuletzt abgeschlossenen, freigegebenen Jahres', () => {

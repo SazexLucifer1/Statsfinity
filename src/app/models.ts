@@ -186,7 +186,7 @@ export interface Match {
   /** ISO-Datum des Spiels */
   date: string;
   mode: GameMode;
-  /** Gespieltes MTG-Format, kombiniert mit mode (z.B. Cube+Modern) - null nur bei mode 'Spezialevent'. */
+  /** Gespieltes MTG-Format, kombiniert mit mode (z.B. Cube+Modern) - null bei 'Spezialevent' und bei Drafts ohne Commander. */
   format: DeckFormat | null;
   players: MatchPlayer[];
   /** Name des Gewinners */

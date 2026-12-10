@@ -1,5 +1,5 @@
 import { LIVE_TRACKING_START_DATE, Match, MatchPlayer } from './models';
-import { countsForPlayers, isImportLossDuplicate } from './match-utils';
+import { countsForPlayers, isImportLossDuplicate, matchesFormat } from './match-utils';
 import { colorComboName, sortColors } from './color-combo-names';
 import {
   OPPONENT_MIN_GAMES,
@@ -1529,8 +1529,8 @@ export interface YearStanding {
 }
 
 /**
- * Jahresrangliste der Gruppe für die Siegerehrung: Winrate über alle Partien des Jahres (inklusive
- * der Turnierpartien, sofern das Turnier in die Statistik zählt), wer weniger als `minGames`
+ * Jahresrangliste der Gruppe für die Siegerehrung: Winrate über alle Commander-Partien des Jahres
+ * (nur Commander wie countsForYearRanking(), inklusive der Turnierpartien, sofern das Turnier in die Statistik zählt), wer weniger als `minGames`
  * Partien hat, steht ohne Wertung darunter - dieselbe Regel wie die Rangliste im Statistik-Tab.
  */
 export function yearStandings(
@@ -1540,7 +1540,9 @@ export function yearStandings(
 ): YearStanding[] {
   const games = new Map<string, number>();
   const wins = new Map<string, number>();
-  for (const m of matchesOfYear(matches, year).filter(countsForPlayers)) {
+  for (const m of matchesOfYear(matches, year)
+    .filter((m) => matchesFormat(m, 'Commander')) // wie countsForYearRanking() in stat-years.ts
+    .filter(countsForPlayers)) {
     for (const p of m.players) {
       inc(games, p.name);
       if (didWin(m, p.name)) inc(wins, p.name);

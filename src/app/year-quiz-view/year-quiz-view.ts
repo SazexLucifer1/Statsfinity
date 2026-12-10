@@ -10,6 +10,7 @@ import { GroupService } from '../group.service';
 import { NavigationService } from '../navigation.service';
 import { YearQuizService } from '../year-quiz.service';
 import { TournamentService } from '../tournament.service';
+import { YEAR_EVENT_DRAFT_SET } from '../year-quiz-plan';
 import {
   QUIZ_DEFAULT_COUNT,
   QUIZ_OPTION_COUNT,
@@ -638,7 +639,7 @@ export class YearQuizView {
       .filter((n) => known.has(n));
   });
 
-  /** Pods bestätigen und das Draft-Turnier anlegen: klassische Regeln, 3 Runden, ohne Zeitlimit. */
+  /** Pods bestätigen und das Draft-Turnier anlegen: Commander-Draft mit dem Set des Abends, 3 Runden, ohne Zeitlimit. */
   async confirmPods(): Promise<void> {
     const groupId = this.groups.groupId();
     if (!groupId || this.podsProblem()) return;
@@ -653,7 +654,7 @@ export class YearQuizView {
         'manual',
         3,
         this.tournamentPlayers(),
-        null,
+        YEAR_EVENT_DRAFT_SET,
         null,
         true,
       );

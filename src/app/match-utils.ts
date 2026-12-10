@@ -62,6 +62,15 @@ export function isPlayerWinner(
 }
 
 /**
+ * Gehört eine Partie zu diesem Format? Spezialevents haben keins und zählen unter jedem Format.
+ * Andere Partien ohne Format - ein Booster-Draft ohne Commander - zählen nur unter "Alle": Unter
+ * "Commander" steht ein Draft nur, wenn es ein Commander-Draft war (Wunsch des Users, 10.12.2026).
+ */
+export function matchesFormat(match: Pick<Match, 'mode' | 'format'>, format: DeckFormat): boolean {
+  return match.format === format || match.mode === 'Spezialevent';
+}
+
+/**
  * Baut das lesbare Anzeige-Label aus Kategorie (GameMode) + Format zusammen, z.B. "Cube · Modern"
  * oder einfach "Modern" bei Kategorie 'Normal' (die nicht extra angezeigt wird, da sie nur "kein
  * Sondermodus" bedeutet). Spezialevent hat nie ein Format, kommt also immer alleine.
