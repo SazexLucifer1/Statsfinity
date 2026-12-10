@@ -306,7 +306,7 @@ export const quiz = {
     'quiz.lobby.hostInfoNoPlayer':
       'Du bist Quizmaster und spielst im Quiz nicht mit. Für Awards und Turnier fehlt dir noch ein Spielername in dieser Gruppe.',
     'quiz.lobby.startConfirm':
-      '{{n}} Spieler sind noch nicht per Handy dabei und fliegen beim Start raus. Trotzdem starten?',
+      '{{n}} Spieler sind noch nicht per Handy dabei. Sie spielen im Quiz nicht mit, sind bei Pods und Turnier aber dabei. Trotzdem starten?',
     'quiz.question.lookAtScreen': 'Frage am Fernseher – hier antworten:',
     'quiz.question.right': 'Richtig!',
     'quiz.question.wrong': 'Leider falsch.',
@@ -770,7 +770,7 @@ export const quiz = {
     'quiz.lobby.hostInfoNoPlayer':
       "You're the quizmaster and don't play the quiz. For awards and tournament you still need a player name in this group.",
     'quiz.lobby.startConfirm':
-      "{{n}} players haven't joined on a phone yet and will be removed when you start. Start anyway?",
+      "{{n}} players haven't joined on a phone yet. They won't play the quiz but will be in the pods and the tournament. Start anyway?",
     'quiz.question.lookAtScreen': 'Question on the TV – answer here:',
     'quiz.question.right': 'Correct!',
     'quiz.question.wrong': 'Sorry, wrong.',
