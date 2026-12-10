@@ -1,5 +1,5 @@
 import { Match } from './models';
-import { countsForPlayers, isImportLossDuplicate } from './match-utils';
+import { countsForPlayers, isImportLossDuplicate, matchesFormat } from './match-utils';
 import { didWin } from './match-insights';
 
 /**
@@ -20,6 +20,15 @@ export interface StatYear {
 }
 
 export type StatYears = ReadonlyMap<number, StatYear>;
+
+/**
+ * Jahreswertung und Meister zählen nur Commander-Partien, in allen Modi (Wunsch des Users,
+ * 10.12.2026) - wie der Statistik-Tab mit Format "Commander" und "Alle Modi". Ein Modern-Spiel oder
+ * ein Draft ohne Commander zählt dort nicht.
+ */
+export function countsForYearRanking(match: Pick<Match, 'mode' | 'format'>): boolean {
+  return matchesFormat(match, 'Commander');
+}
 
 /** Ab so vielen Partien im Jahr kann man Meister werden (wie die Jahresrangliste im Quiz). */
 export const CHAMPION_MIN_GAMES = 10;
@@ -124,14 +133,14 @@ export function yearRecords(matches: readonly Match[]): YearRecord[] {
     .sort((a, b) => b.winRate - a.winRate || b.games - a.games || a.name.localeCompare(b.name));
 }
 
-/** Meister eines Jahres: beste Winrate ab CHAMPION_MIN_GAMES Partien, null ohne. */
+/** Meister eines Jahres: beste Winrate ab CHAMPION_MIN_GAMES Commander-Partien, null ohne. */
 export function yearChampion(
   matches: readonly Match[],
   year: number,
   years: StatYears,
 ): YearRecord | null {
   return (
-    yearRecords(matchesOfStatYear(matches, year, years)).find(
+    yearRecords(matchesOfStatYear(matches, year, years).filter(countsForYearRanking)).find(
       (r) => r.games >= CHAMPION_MIN_GAMES,
     ) ?? null
   );

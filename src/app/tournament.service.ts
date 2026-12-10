@@ -4,7 +4,7 @@ import { AuthService } from './auth.service';
 import { GroupService } from './group.service';
 import { MtgService } from './mtg.service';
 import { GameSessionService, SelectedDraftSet } from './game-session.service';
-import { DeckFormat, GameMode } from './models';
+import { DeckFormat, GameMode, Match } from './models';
 import { PageVisibilityService } from './page-visibility.service';
 import { DialogService } from './dialog.service';
 import { I18nService } from './i18n.service';
@@ -1809,6 +1809,7 @@ export class TournamentService {
         winner: thisWinnerName,
         tournamentMatchId: match.id,
         countsInGeneralStats: this.activeTournament()?.countInGeneralStats ?? true,
+        draftSet: this.tournamentDraftSet(),
       });
       if (matchRowId) {
         const { error } = await supabase.from('matches').update({ tournament_game_number: i + 1 }).eq('id', matchRowId);
@@ -1839,6 +1840,17 @@ export class TournamentService {
     if (error) console.error('Konnte Live-Session des Tisches nicht schließen:', error);
   }
 
+  /**
+   * Draft-Set des aktiven Turniers für von Hand eingetragene Ergebnisse - der Tracker übernimmt es
+   * schon (selectedDraftSet), hier fehlte es: 19 der 28 Partien des Drafts vom 02.08.2026 hatten
+   * deshalb kein Set.
+   */
+  private tournamentDraftSet(): Match['draftSet'] {
+    const t = this.activeTournament();
+    const set = t?.gameMode === 'Draft' ? t.draftSet : null;
+    return set ? { id: set.id, code: set.code, name: set.name, releasedAt: set.releasedAt } : undefined;
+  }
+
   private async recordManualMatchRow(match: TournamentMatch, winnerPlayerId: string | null): Promise<void> {
     const winnerName = winnerPlayerId
       ? match.participants.find((p) => p.playerId === winnerPlayerId)?.playerName
@@ -1852,6 +1864,7 @@ export class TournamentService {
       winner: winnerName,
       tournamentMatchId: match.id,
       countsInGeneralStats: this.activeTournament()?.countInGeneralStats ?? true,
+      draftSet: this.tournamentDraftSet(),
     });
     if (!matchRowId) return;
 

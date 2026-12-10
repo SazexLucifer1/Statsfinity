@@ -39,6 +39,19 @@ import {
  */
 export const PLANNED_QUIZ_YEAR = 2026;
 
+/**
+ * Set des Jahresabschluss-Turniers 2026 (Wunsch des Users, 10.12.2026): Mystery Booster Commander
+ * Edition (Secret Lair, Oktober 2026). Das Turnier trägt es, und damit jede seiner Partien - im
+ * Tracker wie beim von Hand eingetragenen Ergebnis. Felder wie SelectedDraftSet (id = Scryfall-Set-ID).
+ */
+export const YEAR_EVENT_DRAFT_SET = {
+  id: 'a4135564-9f37-4aaf-963a-90666f843e0d',
+  code: 'mbc',
+  name: 'Mystery Booster Commander Edition',
+  releasedAt: '2026-10-19',
+  set_type: 'draft_innovation',
+};
+
 /** Karten des Karten-Rätsels 2026, in dieser Reihenfolge. */
 export const PLANNED_CARDS_2026 = [
   'Sol Ring',

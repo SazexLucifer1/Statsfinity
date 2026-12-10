@@ -27,7 +27,7 @@ import {
 } from '../models';
 import { I18nService } from '../i18n.service';
 import { TournamentHistory } from '../tournament-history/tournament-history';
-import { isImportLossDuplicate, isPlayerWinner as isMatchWinner } from '../match-utils';
+import { isImportLossDuplicate, isPlayerWinner as isMatchWinner, matchesFormat } from '../match-utils';
 import { InfoToggle } from '../ui/info-toggle/info-toggle';
 import { Meter } from '../ui/meter/meter';
 import { Pager } from '../ui/pager/pager';
@@ -489,7 +489,7 @@ export class StatsTab {
   }
 
   /**
-   * Format-Filter als reine Funktion. Matches ohne Format (Spezialevent) zählen unter jedem Format:
+   * Format-Filter als reine Funktion (matchesFormat()). Spezialevents zählen unter jedem Format:
    * Sie haben keins, nach dem man sie aussortieren könnte, und ausblenden lassen sie sich über den
    * Modus-Filter. Früher zählten sie nur unter "Alle" - dann fehlte in der Standardansicht
    * (Commander) das Jahresabschluss-Event, und die Rangliste 2025 zeigte einen anderen Ersten als
@@ -498,7 +498,7 @@ export class StatsTab {
   private applyFormatFilter(matches: Match[]): Match[] {
     const format = this.selectedFormat();
     if (format === 'Alle') return matches;
-    return matches.filter((m) => m.format === format || m.format === null);
+    return matches.filter((m) => matchesFormat(m, format));
   }
 
   /**

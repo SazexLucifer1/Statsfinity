@@ -16,7 +16,13 @@ import { DeckService } from './deck.service';
 import type { QuizPlanData } from './year-quiz-plan';
 import { sortColors } from './color-combo-names';
 import { countsForPlayers } from './match-utils';
-import { matchesOfStatYear, yearRecords, yearRevealOrder, yearSummary } from './stat-years';
+import {
+  countsForYearRanking,
+  matchesOfStatYear,
+  yearRecords,
+  yearRevealOrder,
+  yearSummary,
+} from './stat-years';
 import {
   QuizOption,
   QuizQuestion,
@@ -319,8 +325,9 @@ export class YearQuizService {
     const year = this.quizYear();
     const years = this.mtg.statYears();
     const history = this.mtg.history();
-    const current = matchesOfStatYear(history, year, years);
-    const previous = matchesOfStatYear(history, year - 1, years);
+    // Nur Commander-Partien, wie Meister und Jahresrangliste (countsForYearRanking)
+    const current = matchesOfStatYear(history, year, years).filter(countsForYearRanking);
+    const previous = matchesOfStatYear(history, year - 1, years).filter(countsForYearRanking);
     return {
       year,
       current: yearSummary(current),
