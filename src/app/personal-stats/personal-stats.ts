@@ -17,6 +17,7 @@ import { CardPreviewService } from '../card-preview.service';
 import { DECK_FORMATS, GameMode, Match } from '../models';
 import { PersonMatches, didWin, headToHeadRecord, mergePeopleMatches } from '../match-insights';
 import { countsForPlayers } from '../match-utils';
+import { isYearReleased, statYearOf } from '../stat-years';
 import { colorComboLabel, colorRadarData, sortColors } from '../color-combo-names';
 import { splitPodium } from '../rank-sort';
 import { PerformanceStats } from '../performance-stats/performance-stats';
@@ -99,7 +100,38 @@ export class PersonalStats {
   readonly loading = signal(false);
   private readonly allGroupsMatches = signal<Match[]>([]);
 
+  /**
+   * Fremde Person (compareWith gesetzt) und kein Recht auf gesperrte Statistik-Jahre: dieselbe
+   * Sperre wie in der Gruppen-Ansicht des Statistik-Tabs (Wunsch des Users, 10.12.2026). Sonst
+   * öffnete ein Tipp auf einen Namen in der Rangliste 2025 dessen Seite, und dort ließ sich das
+   * gesperrte Jahr wählen - samt Winrate. Gesperrte Jahre fehlen dann ganz: in der Jahresauswahl,
+   * in "Alle Zeiten", im Jahresrückblick und im Match-Verlauf. Die eigene Seite bleibt offen.
+   */
+  readonly yearLock = computed(() => !!this.compareWith() && !this.mtg.canSeeLockedYears());
+
+  private unlocked(matches: Match[]): Match[] {
+    if (!this.yearLock()) return matches;
+    const years = this.mtg.statYears();
+    return matches.filter((m) => isYearReleased(statYearOf(m.date, years), years));
+  }
+
+  /** Jahr einer Partie: mit Sperre das Statistik-Jahr (wie in der Gruppen-Ansicht), sonst Kalenderjahr. */
+  private yearOf(m: Match): number {
+    return this.yearLock()
+      ? statYearOf(m.date, this.mtg.statYears())
+      : new Date(m.date).getFullYear();
+  }
+
   constructor() {
+    effect(() => {
+      // Mit Sperre startet die Seite nicht auf dem (gesperrten) laufenden Jahr.
+      const year = this.year();
+      const years = this.availableYears();
+      if (year !== 'Alle' && !years.includes(year)) {
+        untracked(() => this.year.set(years[0] ?? 'Alle'));
+      }
+    });
+
     effect(() => {
       const person = this.person();
       const other = this.compareWith();
@@ -167,11 +199,10 @@ export class PersonalStats {
   readonly sourceMatches = computed<Match[]>(() => {
     const year = this.year();
     const format = this.format();
-    const base = this.effectiveScope() === 'all' ? this.allGroupsMatches() : this.groupMatches();
-    return base.filter(
+    return this.reviewMatches().filter(
       (m) =>
         m.countsInGeneralStats !== false &&
-        (year === 'Alle' || new Date(m.date).getFullYear() === year) &&
+        (year === 'Alle' || this.yearOf(m) === year) &&
         (format === 'Alle' || m.format === format || m.format === null),
     );
   });
@@ -181,20 +212,23 @@ export class PersonalStats {
     return this.sourceMatches().filter((m) => m.players.some((p) => p.name === name));
   });
 
-  /** Für den Jahresrückblick der Spiel-Analysen: ohne Jahresfilter. */
+  /** Für den Jahresrückblick der Spiel-Analysen: ohne Jahresfilter, aber ohne gesperrte Jahre. */
   readonly reviewMatches = computed(() =>
-    this.effectiveScope() === 'all' ? this.allGroupsMatches() : this.groupMatches(),
+    this.unlocked(this.effectiveScope() === 'all' ? this.allGroupsMatches() : this.groupMatches()),
   );
 
   readonly availableYears = computed<number[]>(() => {
-    const years = new Set<number>([new Date().getFullYear()]);
-    for (const m of this.reviewMatches()) years.add(new Date(m.date).getFullYear());
+    const years = new Set<number>(this.yearLock() ? [] : [new Date().getFullYear()]);
+    for (const m of this.reviewMatches()) years.add(this.yearOf(m));
     return [...years].sort((a, b) => b - a);
   });
 
-  /** Für den Match-Verlauf: in der Gruppe dessen eigene Quelle, sonst diese Partien. */
+  /**
+   * Für den Match-Verlauf: in der Gruppe dessen eigene Quelle, sonst diese Partien. Mit
+   * Jahressperre immer diese Partien - die eigene Quelle der Gruppe kennt die Sperre nicht.
+   */
   readonly historyEntries = computed(() => {
-    if (this.effectiveScope() === 'group') return null;
+    if (this.effectiveScope() === 'group' && !this.yearLock()) return null;
     const name = this.person().name;
     return this.personMatches().map((match) => ({ match, selfName: name }));
   });
