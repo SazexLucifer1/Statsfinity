@@ -397,6 +397,14 @@ export class DeckDetailView {
   }
 
   /** Summe der Kartenanzahl (nicht Anzahl unterschiedlicher Kartennamen) für den Zähler in der Abschnitts-Überschrift, z.B. "Land (12)" bei 7 Forest + 5 Island statt fälschlich nur 2 (Zeilenanzahl). */
+  /**
+   * Steht die Karte auf der offiziellen Game-Changer-Liste? Markiert in Kartenliste und Kartensuche,
+   * damit man beim Bauen sieht, was das Bracket hebt (Wunsch des Users, 10.12.2026).
+   */
+  isGameChanger(cardName: string): boolean {
+    return this.viewer.state.viewingCardDetails().get(cardName.toLowerCase())?.gameChanger === true;
+  }
+
   sectionCardCount(cards: DeckCard[]): number {
     return cards.reduce((sum, c) => sum + c.quantity, 0);
   }

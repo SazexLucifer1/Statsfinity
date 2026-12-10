@@ -1192,6 +1192,32 @@ h3 {
 }
 
 // Rotes Ausrufezeichen an einem Deck mit verbotenen Karten (Deckliste, Stöbern, Deck-Ansichten).
+// Game Changer (offizielle Bracket-Liste) - in Kartenliste und Kartensuche des Deck-Editors.
+// Gold wie die Game-Changer-Hinweise des Brackets; `.on-card` liegt auf dem Kartenbild unter dem
+// Umdrehen-Knopf, damit weder Name noch Manakosten verdeckt werden.
+.gc-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: #f5c542;
+  color: #1a1a1a;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  line-height: 1.3;
+  flex-shrink: 0;
+  cursor: help;
+
+  &.on-card {
+    position: absolute;
+    top: 34px;
+    right: 4px;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+    pointer-events: none;
+  }
+}
+
 .ban-badge {
   display: inline-flex;
   align-items: center;

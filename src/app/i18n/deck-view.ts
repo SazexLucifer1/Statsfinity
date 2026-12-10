@@ -413,6 +413,7 @@ export const deckView = {
       '{{count}} von {{total}} Karten erzeugen Mana · davon {{nonLand}} ohne Land',
     'deckView.manaSourceEmpty': 'Keine Karten gefunden, die Mana erzeugen.',
     'deckView.gameChangerTitle': 'Game Changer',
+    'deckView.gameChangerBadge': 'Game Changer – steht auf der offiziellen Liste und zählt fürs Bracket',
     'deckView.gameChangerSummary':
       '{{count}} von {{total}} Karten auf der offiziellen Game-Changer-Liste · {{hint}}',
     'deckView.tutorsTitle': 'Tutoren',
@@ -938,6 +939,7 @@ export const deckView = {
       '{{count}} of {{total}} cards produce mana · {{nonLand}} of them non-land',
     'deckView.manaSourceEmpty': 'No mana-producing cards found.',
     'deckView.gameChangerTitle': 'Game Changer',
+    'deckView.gameChangerBadge': 'Game Changer – on the official list, counts towards the bracket',
     'deckView.gameChangerSummary':
       '{{count}} of {{total}} cards on the official Game Changer list · {{hint}}',
     'deckView.tutorsTitle': 'Tutors',
