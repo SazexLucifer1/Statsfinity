@@ -499,10 +499,18 @@ export class StatsTab {
     this.applyFormatFilter(this.applyModeFilter(this.yearFilteredMatches())),
   );
 
-  /** Für den Jahresrückblick: alle zählenden Partien der Gruppe, ohne Jahres-/Modusfilter. */
-  readonly reviewMatches = computed<Match[]>(() =>
-    this.mtg.history().filter((m) => m.countsInGeneralStats !== false),
-  );
+  /**
+   * Für den Jahresrückblick: alle zählenden Partien der Gruppe, ohne Jahres-/Modusfilter - aber
+   * ohne gesperrte Statistik-Jahre, sonst ließ sich dort die Winrate des gesperrten Jahres ablesen.
+   */
+  readonly reviewMatches = computed<Match[]>(() => {
+    const years = this.mtg.statYears();
+    return this.mtg
+      .history()
+      .filter(
+        (m) => m.countsInGeneralStats !== false && this.isYearVisible(statYearOf(m.date, years)),
+      );
+  });
 
   // --- Gruppen-Wechsler im Stats-Tab ---
   //
