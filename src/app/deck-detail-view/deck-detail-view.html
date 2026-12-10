@@ -963,6 +963,9 @@
                     >
                       <app-icon [name]="viewer.state.isCardInDeck(card.name) ? 'check' : 'plus'" />
                     </button>
+                    @if (card.gameChanger) {
+                      <span class="gc-badge on-card" [title]="viewer.i18n.t('deckView.gameChangerBadge')">GC</span>
+                    }
                     @if (viewer.showCardPrices() && viewer.analysis.cardPrice(card.name); as price) {
                       <span class="deck-card-price-badge">{{ price | currency: 'EUR' }}</span>
                     }
@@ -1484,6 +1487,9 @@
                       <span class="deck-card-qty">{{ card.quantity }}×</span>
                     }
                   }
+                  @if (isGameChanger(card.cardName)) {
+                    <span class="gc-badge on-card" [title]="viewer.i18n.t('deckView.gameChangerBadge')">GC</span>
+                  }
                   @if (viewer.showCardPrices() && viewer.analysis.displayedCardPrice(card); as price) {
                     <span class="deck-card-price-badge">{{ price | currency: 'EUR' }}</span>
                   }
@@ -1576,6 +1582,9 @@
                 }
                 @if (pruefung().markiert.has(card.cardName)) {
                   <span class="ban-badge" aria-hidden="true">!</span>
+                }
+                @if (isGameChanger(card.cardName)) {
+                  <span class="gc-badge" [title]="viewer.i18n.t('deckView.gameChangerBadge')">GC</span>
                 }
                 @if (viewer.showCardPrices() && viewer.analysis.displayedCardPrice(card); as price) {
                   <span class="deck-card-price-text">{{ price | currency: 'EUR' }}</span>
