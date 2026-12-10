@@ -92,7 +92,7 @@
                 </div>
                 @if (!revealed()) {
                   <div class="answered">
-                    @for (p of quizService.participants(); track p.name) {
+                    @for (p of quizService.quizPlayers(); track p.name) {
                       <span class="name-tile small" [class.on]="answeredNames().has(p.name)">{{
                         p.name
                       }}</span>

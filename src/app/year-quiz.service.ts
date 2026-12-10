@@ -196,6 +196,20 @@ export class YearQuizService {
     return this.participants().find((p) => p.userId === uid) ?? null;
   });
 
+  /**
+   * Wer im Quiz mitspielt: vor dem Start alle Namen der Lobby, danach nur, wer per Handy dabei ist.
+   * Namen ohne Handy bleiben beim Start stehen (Wunsch des Users, 10.12.2026) und sind bei Pods,
+   * Turnier und Awards dabei, nur nicht im Quiz.
+   */
+  readonly quizPlayers = computed(() =>
+    this.quiz()?.locked ? this.participants().filter((p) => !!p.userId) : this.participants(),
+  );
+
+  /** Teilnehmer ohne Handy nach dem Start: nicht im Quiz, aber bei Pods und Turnier. */
+  readonly offlinePlayers = computed(() =>
+    this.quiz()?.locked ? this.participants().filter((p) => !p.userId) : [],
+  );
+
   /** Wer bei Awards und Pods dabei ist: die Mitspieler und der Quizmaster. */
   readonly everyone = computed(() => {
     const names = this.participants().map((p) => p.name);
@@ -203,9 +217,12 @@ export class YearQuizService {
     return host && !names.includes(host) ? [...names, host] : names;
   });
 
-  /** Namen für die Pods: Quiz-Rangliste, der Quizmaster am Ende. */
+  /** Namen für die Pods: Quiz-Rangliste, dann wer ohne Handy dabei ist, der Quizmaster am Ende. */
   readonly podNames = computed(() => {
-    const names = this.ranking().map((r) => r.name);
+    const names = [
+      ...this.ranking().map((r) => r.name),
+      ...this.offlinePlayers().map((p) => p.name),
+    ];
     const host = this.hostName();
     return host && !names.includes(host) ? [...names, host] : names;
   });
@@ -235,7 +252,7 @@ export class YearQuizService {
   readonly scores = computed(() => {
     const q = this.quiz();
     return quizScores(
-      this.participants().map((p) => p.name),
+      this.quizPlayers().map((p) => p.name),
       this.answers(),
       q?.revealed ?? [],
       this.buzzes(),
@@ -1077,23 +1094,14 @@ export class YearQuizService {
     await this.reload();
   }
 
-  /** "Alle drin": Lobby schließen, nicht übernommene Namen entfernen, erste Frage. */
+  /**
+   * "Alle drin": Lobby schließen, erste Frage. Namen ohne Handy bleiben stehen - sie spielen im
+   * Quiz nicht mit, sind aber bei Pods und Turnier dabei (`offlinePlayers`).
+   */
   async startQuiz(): Promise<void> {
     const quiz = this.quiz();
     if (!quiz) return;
     if (!(await this.ensureHostEntry())) return;
-    const host = this.hostName();
-    const unclaimed = this.participants()
-      .filter((p) => !p.userId && p.name !== host)
-      .map((p) => p.name);
-    if (unclaimed.length > 0) {
-      const { error } = await supabase
-        .from('year_quiz_participants')
-        .delete()
-        .eq('quiz_id', quiz.id)
-        .in('name', unclaimed);
-      if (this.fail(error)) return;
-    }
     await this.update({
       locked: true,
       status: 'question',

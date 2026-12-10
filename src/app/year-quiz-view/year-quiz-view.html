@@ -538,7 +538,7 @@
                   {{
                     i18n.t('quiz.question.answered', {
                       n: currentAnswers().length,
-                      total: quizService.participants().length,
+                      total: quizService.quizPlayers().length,
                     })
                   }}
                 </p>
@@ -726,7 +726,7 @@
                   >
                 </p>
                 <p class="hint">
-                  @for (p of quizService.participants(); track p.name) {
+                  @for (p of quizService.quizPlayers(); track p.name) {
                     <span class="answered-name" [class.done]="hasAnswered(p.name)">{{
                       p.name
                     }}</span>
