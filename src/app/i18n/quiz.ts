@@ -519,8 +519,8 @@ export const quiz = {
     'quiz.rules.card3.name': 'Rulebreaker',
     'quiz.rules.card3.type': 'Fähigkeitswort — Commander',
     'quiz.rules.card3.rules':
-      'Steht Rulebreaker auf deinem Commander, darf dein Deck die genannten Karten in jeder Farbe enthalten.',
-    'quiz.rules.card3.flavor': '„Seluma nimmt jeden Engel.“',
+      'Ist diese Karte dein Commander, ändert ihr Rulebreaker-Text eine Deckbauregel für dein Deck.',
+    'quiz.rules.card3.flavor': '„Regeln sind eher Richtlinien.“',
     'quiz.rules.tipsTitle': 'Gut zu wissen',
     'quiz.rules.tip1':
       'Zwei Commander: Verloren hat, wer 21 Kampfschaden von einem einzelnen Commander bekommen hat – nicht von beiden zusammen.',
@@ -529,7 +529,7 @@ export const quiz = {
     'quiz.rules.tip3':
       'Ganz seltener Fall: Für keine deiner zwei Farben ein einfarbiger Commander? Wähle beide Farben und spiel 60 Karten ohne Commander.',
     'quiz.rules.tip4':
-      'Rulebreaker wirkt nur, wenn die Karte dein Commander ist. Beispiele: Seluma (Engel), The Everforger (Artefaktkreaturen und Ausrüstungen), Whtz (keine Höchstgrenze fürs Deck).',
+      'Rulebreaker gilt nur, wenn die Karte dein Commander ist. Welche Deckbauregel sich ändert, steht auf der Karte – das kann alles Mögliche sein, z. B. keine Höchstgrenze fürs Deck.',
     'quiz.rules.footer': 'Nach den offiziellen Release Notes zu Mystery Booster: Commander Edition',
     'quiz.flyer.qrPlaceholder': 'PayPal-QR-Code hier einfügen',
     'quiz.flyer.how': 'So geht’s',
@@ -1039,8 +1039,8 @@ export const quiz = {
     'quiz.rules.card3.name': 'Rulebreaker',
     'quiz.rules.card3.type': 'Ability word — Commander',
     'quiz.rules.card3.rules':
-      'If your commander has rulebreaker, your deck may contain the named cards of any color.',
-    'quiz.rules.card3.flavor': '"Seluma takes any angel."',
+      'If this card is your commander, its rulebreaker text changes a deckbuilding rule for your deck.',
+    'quiz.rules.card3.flavor': '"Rules are more like guidelines."',
     'quiz.rules.tipsTitle': 'Good to know',
     'quiz.rules.tip1':
       'Two commanders: you lose after 21 combat damage from any one of them – not from both combined.',
@@ -1048,7 +1048,7 @@ export const quiz = {
     'quiz.rules.tip3':
       'Very rare case: no monocolored commander for either of your two colors? Choose both colors and play 60 cards without a commander.',
     'quiz.rules.tip4':
-      'Rulebreaker only works if the card is your commander. Examples: Seluma (angels), The Everforger (artifact creatures and Equipment), Whtz (no maximum deck size).',
+      'Rulebreaker only applies if the card is your commander. Which deckbuilding rule changes is written on the card – it can be anything, e.g. no maximum deck size.',
     'quiz.rules.footer': 'Based on the official Mystery Booster: Commander Edition release notes',
     'quiz.flyer.qrPlaceholder': 'Paste PayPal QR code here',
     'quiz.flyer.how': 'How it works',
