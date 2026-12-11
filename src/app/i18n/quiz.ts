@@ -404,6 +404,8 @@ export const quiz = {
     'quiz.awards.info':
       'Stimm ab, wann immer du willst – auch während des Turniers. Die Abstimmung ist geheim: Niemand sieht, wen du gewählt hast, auch der Quizmaster nicht. Du darfst auch für dich selbst stimmen und deine Stimme bis zur Siegerehrung ändern, verliehen wird am Ende vor dem Pokal.',
     'quiz.awards.closed': 'Die Siegerehrung läuft – die Abstimmung ist geschlossen.',
+    'quiz.awards.suggestInfo': 'Bis zum Quizstart kann jeder weitere Kategorien vorschlagen:',
+    'quiz.awards.suggestHint': 'Award-Kategorie vorschlagen',
     'quiz.awards.joinFirst': 'Abstimmen können nur Quiz-Teilnehmer.',
     'quiz.awards.statSurprise':
       'Dazu kommen Awards aus der Statistik ({{n}}) – die bleiben bis zur Siegerehrung eine Überraschung.',
@@ -865,6 +867,8 @@ export const quiz = {
     'quiz.awards.info':
       'Vote whenever you like – even during the tournament. Voting is secret: nobody sees who you voted for, not even the quizmaster. You may vote for yourself and change your vote until the ceremony; the awards are handed out at the end before the trophy.',
     'quiz.awards.closed': 'The ceremony is running – voting is closed.',
+    'quiz.awards.suggestInfo': 'Until the quiz starts, anyone can suggest more categories:',
+    'quiz.awards.suggestHint': 'Suggest an award category',
     'quiz.awards.joinFirst': 'Only quiz participants can vote.',
     'quiz.awards.statSurprise':
       'Plus awards from the stats ({{n}}) – those stay a surprise until the ceremony.',

@@ -402,6 +402,9 @@
             >
               {{ i18n.t('quiz.lobby.leave') }}
             </button>
+            <button type="button" class="glass-button small" (click)="tab.set('awards')">
+              <app-icon name="star" /> {{ i18n.t('quiz.awards.suggestHint') }}
+            </button>
           } @else {
             @if (openNames().length > 0) {
               <h4>{{ i18n.t('quiz.lobby.whoAreYou') }}</h4>

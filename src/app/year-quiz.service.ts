@@ -1525,6 +1525,30 @@ export class YearQuizService {
   }
 
   /** Geheime Stimme abgeben bzw. zurücknehmen (null). */
+  /** Fehlt `year_quiz_add_award()`, verschwindet das Vorschlagen (sql/jahresquiz-awards-in-lobby-…). */
+  readonly addAwardAvailable = signal(true);
+
+  /**
+   * Eigene Award-Kategorie vorschlagen - jeder Teilnehmer, nur bis zum Quizstart (Wunsch des
+   * Users, 11.12.2026). year_quizzes darf nur der Quizmaster ändern, deshalb über eine Funktion.
+   */
+  async addAward(text: string): Promise<boolean> {
+    const quiz = this.quiz();
+    const clean = text.trim();
+    if (!quiz || !clean || quiz.status !== 'lobby') return false;
+    const { data, error } = await supabase.rpc('year_quiz_add_award', {
+      p_quiz: quiz.id,
+      p_text: clean,
+    });
+    if (error && MISSING.has(error.code ?? '')) {
+      this.addAwardAvailable.set(false);
+      return false;
+    }
+    if (this.fail(error)) return false;
+    await this.reload();
+    return data === true;
+  }
+
   async vote(category: number, choice: string | null): Promise<void> {
     const quiz = this.quiz();
     if (!quiz) return;

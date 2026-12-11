@@ -8,6 +8,29 @@
   } @else if (!canVote()) {
     <p class="hint">{{ i18n.t('quiz.awards.joinFirst') }}</p>
   }
+  @if (canSuggest()) {
+    <div class="suggest">
+      <span class="hint">{{ i18n.t('quiz.awards.suggestInfo') }}</span>
+      <div class="suggest-form">
+        <input
+          class="glass-input"
+          [placeholder]="i18n.t('quiz.awards.customPlaceholder')"
+          [ngModel]="suggestText()"
+          (ngModelChange)="suggestText.set($event)"
+          (keyup.enter)="suggest()"
+          maxlength="60"
+        />
+        <button
+          type="button"
+          class="glass-button"
+          [disabled]="!suggestText().trim() || suggesting()"
+          (click)="suggest()"
+        >
+          <app-icon name="plus" /> {{ i18n.t('quiz.lobby.add') }}
+        </button>
+      </div>
+    </div>
+  }
   @if (statCount() > 0) {
     <p class="hint surprise">{{ i18n.t('quiz.awards.statSurprise', { n: statCount() }) }}</p>
   }

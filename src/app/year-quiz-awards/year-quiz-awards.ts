@@ -1,4 +1,5 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { I18nService } from '../i18n.service';
 import { YearQuizService } from '../year-quiz.service';
 import { QuizAward } from '../year-quiz-rounds';
@@ -13,7 +14,7 @@ import { Icon } from '../ui/icon/icon';
  */
 @Component({
   selector: 'app-year-quiz-awards',
-  imports: [InfoToggle, Icon],
+  imports: [InfoToggle, Icon, FormsModule],
   templateUrl: './year-quiz-awards.html',
   styleUrl: './year-quiz-awards.scss',
 })
@@ -47,6 +48,28 @@ export class YearQuizAwards {
       this.quizService.participants().filter((p) => !!p.userId).length +
       (this.quizService.hostName() ? 1 : 0),
   );
+
+  /** Eigene Kategorien vorschlagen: alle Teilnehmer, nur in der Lobby (Wunsch des Users, 11.12.2026). */
+  readonly canSuggest = computed(
+    () =>
+      this.quizService.quiz()?.status === 'lobby' &&
+      this.canVote() &&
+      this.quizService.addAwardAvailable(),
+  );
+
+  readonly suggestText = signal('');
+  readonly suggesting = signal(false);
+
+  async suggest(): Promise<void> {
+    const text = this.suggestText().trim();
+    if (!text || this.suggesting()) return;
+    this.suggesting.set(true);
+    try {
+      if (await this.quizService.addAward(text)) this.suggestText.set('');
+    } finally {
+      this.suggesting.set(false);
+    }
+  }
 
   title(a: QuizAward): string {
     return a.key ? this.i18n.t(a.key) : (a.text ?? '');
