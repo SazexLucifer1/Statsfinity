@@ -41,3 +41,20 @@ h4 {
 .surprise {
   margin-top: var(--sp-2);
 }
+
+.suggest {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
+}
+
+.suggest-form {
+  display: flex;
+  gap: var(--sp-2);
+
+  input {
+    flex: 1;
+    min-width: 0;
+  }
+}
