@@ -3,6 +3,15 @@
     <h3>{{ i18n.t('quiz.flyer.title') }}</h3>
     <p class="hint">{{ i18n.t('quiz.flyer.hint') }}</p>
 
+    <div class="segmented">
+      <button type="button" [class.active]="page() === 'flyer'" (click)="page.set('flyer')">
+        {{ i18n.t('quiz.flyer.page.flyer') }}
+      </button>
+      <button type="button" [class.active]="page() === 'rules'" (click)="page.set('rules')">
+        {{ i18n.t('quiz.flyer.page.rules') }}
+      </button>
+    </div>
+
     <div class="flyer-fields">
       <label>
         {{ i18n.t('quiz.flyer.field.year') }}

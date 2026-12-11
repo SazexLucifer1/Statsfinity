@@ -471,6 +471,66 @@ export const quiz = {
       'Rechne deine Bestellung zur Spende dazu und schreib sie in die PayPal-Nachricht.',
     'quiz.flyer.card3.flavor': '„Kein Draft ohne Pizza.“',
     'quiz.flyer.card3.value': '+ Essen',
+    'quiz.flyer.page.flyer': 'Flyer',
+    'quiz.flyer.page.rules': 'Draft & Deckbau',
+    'quiz.rules.kicker': 'Magic: The Gathering · Jahresabschluss {{year}}',
+    'quiz.rules.headline': 'Draft & Deckbau',
+    'quiz.rules.subtitle':
+      'Mystery Booster: Commander Edition · so läuft der Draft, das ist beim Deckbau erlaubt',
+    'quiz.rules.pack1': 'Booster 1 · nach links',
+    'quiz.rules.pack2': 'Booster 2 · nach rechts',
+    'quiz.rules.pack3': 'Booster 3 · nach links',
+    'quiz.rules.draftTitle': 'Der Draft',
+    'quiz.rules.draft1.title': 'Hinsetzen',
+    'quiz.rules.draft1.text':
+      'Jeder Pod sitzt in zufälliger Reihenfolge um seinen Tisch. Jeder hat {{boosters}} Booster.',
+    'quiz.rules.draft2.title': 'Öffnen, 2 Karten nehmen',
+    'quiz.rules.draft2.text':
+      'Booster öffnen, 2 Karten verdeckt zu dir legen, den Rest weitergeben.',
+    'quiz.rules.draft3.title': 'Weiter so',
+    'quiz.rules.draft3.text':
+      'Aus dem Stapel, den du bekommst, wieder 2 Karten nehmen – bis alle Karten gedraftet sind.',
+    'quiz.rules.draft4.title': 'Richtung wechseln',
+    'quiz.rules.draft4.text':
+      'Booster 1 nach links, Booster 2 nach rechts, Booster 3 wieder nach links. Am Ende hat jeder 60 Karten.',
+    'quiz.rules.deckTitle': 'Der Deckbau',
+    'quiz.rules.deck1.title': 'Commander wählen',
+    'quiz.rules.deck1.text':
+      'Einen Commander aus deinem Pool. Ins Deck dürfen nur Karten seiner Farbidentität.',
+    'quiz.rules.deck2.title': 'Mindestens 60 Karten',
+    'quiz.rules.deck2.text':
+      'Inklusive Commander. Standardländer gibt es dazu, so viele du willst.',
+    'quiz.rules.deck3.title': 'Kein Singleton',
+    'quiz.rules.deck3.text':
+      'Gleiche Karten dürfen mehrfach ins Deck – doppelt draften lohnt sich.',
+    'quiz.rules.deck4.title': 'Losspielen',
+    'quiz.rules.deck4.text': 'Danach ganz normales Commander an Vierertischen.',
+    'quiz.rules.bonusTitle': 'Bonusregeln für Commander',
+    'quiz.rules.card1.name': 'Partner für alle',
+    'quiz.rules.card1.type': 'Regel — Commander Draft',
+    'quiz.rules.card1.rules':
+      'Jeder Commander mit höchstens einer Farbe gilt, als hätte er Partner – sogar zwei gleiche.',
+    'quiz.rules.card1.flavor': '„Doppelt hält besser.“',
+    'quiz.rules.card2.name': 'Farb-Emblem',
+    'quiz.rules.card2.type': 'Regel — Commander Draft',
+    'quiz.rules.card2.rules':
+      'Zweifarbiger Pool, aber nur ein einfarbiger Commander? Wähle eine zweite Farbe, ein Emblem fügt sie hinzu.',
+    'quiz.rules.card2.flavor': '„Eine Farbe mehr geht immer.“',
+    'quiz.rules.card3.name': 'Rulebreaker',
+    'quiz.rules.card3.type': 'Fähigkeitswort — Commander',
+    'quiz.rules.card3.rules':
+      'Ist diese Karte dein Commander, ändert ihr Rulebreaker-Text eine Deckbauregel für dein Deck.',
+    'quiz.rules.card3.flavor': '„Regeln sind eher Richtlinien.“',
+    'quiz.rules.tipsTitle': 'Gut zu wissen',
+    'quiz.rules.tip1':
+      'Zwei Commander: Verloren hat, wer 21 Kampfschaden von einem einzelnen Commander bekommen hat – nicht von beiden zusammen.',
+    'quiz.rules.tip2':
+      'Farben per Emblem sagst du an, wenn vor dem Spiel die Commander aufgedeckt werden.',
+    'quiz.rules.tip3':
+      'Ganz seltener Fall: Für keine deiner zwei Farben ein einfarbiger Commander? Wähle beide Farben und spiel 60 Karten ohne Commander.',
+    'quiz.rules.tip4':
+      'Rulebreaker gilt nur, wenn die Karte dein Commander ist. Welche Deckbauregel sich ändert, steht auf der Karte – das kann alles Mögliche sein, z. B. keine Höchstgrenze fürs Deck.',
+    'quiz.rules.footer': 'Nach den offiziellen Release Notes zu Mystery Booster: Commander Edition',
     'quiz.flyer.qrPlaceholder': 'PayPal-QR-Code hier einfügen',
     'quiz.flyer.how': 'So geht’s',
     'quiz.flyer.step1.title': 'QR-Code scannen',
@@ -933,6 +993,63 @@ export const quiz = {
     'quiz.flyer.card3.rules': 'Add your order to the donation and write it in the PayPal message.',
     'quiz.flyer.card3.flavor': '"No draft without pizza."',
     'quiz.flyer.card3.value': '+ Food',
+    'quiz.flyer.page.flyer': 'Flyer',
+    'quiz.flyer.page.rules': 'Draft & deckbuilding',
+    'quiz.rules.kicker': 'Magic: The Gathering · Season finale {{year}}',
+    'quiz.rules.headline': 'Draft & Deckbuilding',
+    'quiz.rules.subtitle':
+      'Mystery Booster: Commander Edition · how the draft works and what deckbuilding allows',
+    'quiz.rules.pack1': 'Pack 1 · pass left',
+    'quiz.rules.pack2': 'Pack 2 · pass right',
+    'quiz.rules.pack3': 'Pack 3 · pass left',
+    'quiz.rules.draftTitle': 'The draft',
+    'quiz.rules.draft1.title': 'Take a seat',
+    'quiz.rules.draft1.text':
+      'Each pod sits around its table in random order. Everyone has {{boosters}} packs.',
+    'quiz.rules.draft2.title': 'Open, take 2 cards',
+    'quiz.rules.draft2.text': 'Open a pack, put 2 cards face down in front of you, pass the rest.',
+    'quiz.rules.draft3.title': 'Keep going',
+    'quiz.rules.draft3.text':
+      'Take 2 cards from the pack you are passed – until all cards are drafted.',
+    'quiz.rules.draft4.title': 'Switch direction',
+    'quiz.rules.draft4.text':
+      'Pack 1 passes left, pack 2 right, pack 3 left again. In the end everyone has 60 cards.',
+    'quiz.rules.deckTitle': 'Deckbuilding',
+    'quiz.rules.deck1.title': 'Choose a commander',
+    'quiz.rules.deck1.text':
+      'One commander from your pool. Your deck may only contain cards of its color identity.',
+    'quiz.rules.deck2.title': 'At least 60 cards',
+    'quiz.rules.deck2.text': 'Including your commander. Add as many basic lands as you like.',
+    'quiz.rules.deck3.title': 'No singleton',
+    'quiz.rules.deck3.text':
+      'Multiple copies of a card are allowed – drafting duplicates pays off.',
+    'quiz.rules.deck4.title': 'Play',
+    'quiz.rules.deck4.text': 'Then a regular Commander game at tables of four.',
+    'quiz.rules.bonusTitle': 'Bonus rules for commanders',
+    'quiz.rules.card1.name': 'Partners for All',
+    'quiz.rules.card1.type': 'Rule — Commander Draft',
+    'quiz.rules.card1.rules':
+      'Any commander with one or fewer colors counts as having partner – even two of the same.',
+    'quiz.rules.card1.flavor': '"Two is better than one."',
+    'quiz.rules.card2.name': 'Color Emblem',
+    'quiz.rules.card2.type': 'Rule — Commander Draft',
+    'quiz.rules.card2.rules':
+      'Two-color pool but only a monocolored commander? Choose a second color, an emblem adds it.',
+    'quiz.rules.card2.flavor': '"One more color never hurts."',
+    'quiz.rules.card3.name': 'Rulebreaker',
+    'quiz.rules.card3.type': 'Ability word — Commander',
+    'quiz.rules.card3.rules':
+      'If this card is your commander, its rulebreaker text changes a deckbuilding rule for your deck.',
+    'quiz.rules.card3.flavor': '"Rules are more like guidelines."',
+    'quiz.rules.tipsTitle': 'Good to know',
+    'quiz.rules.tip1':
+      'Two commanders: you lose after 21 combat damage from any one of them – not from both combined.',
+    'quiz.rules.tip2': 'Announce emblem colors when commanders are revealed before the game.',
+    'quiz.rules.tip3':
+      'Very rare case: no monocolored commander for either of your two colors? Choose both colors and play 60 cards without a commander.',
+    'quiz.rules.tip4':
+      'Rulebreaker only applies if the card is your commander. Which deckbuilding rule changes is written on the card – it can be anything, e.g. no maximum deck size.',
+    'quiz.rules.footer': 'Based on the official Mystery Booster: Commander Edition release notes',
     'quiz.flyer.qrPlaceholder': 'Paste PayPal QR code here',
     'quiz.flyer.how': 'How it works',
     'quiz.flyer.step1.title': 'Scan the QR code',

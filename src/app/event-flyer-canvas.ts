@@ -21,15 +21,17 @@ export const FLYER_W = 1240;
 export const FLYER_H = 1754;
 export const FLYER_SCALE = 2;
 
-const SERIF = "'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, 'Times New Roman', serif";
-const SANS = "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif";
+export const SERIF =
+  "'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, 'Times New Roman', serif";
+export const SANS =
+  "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif";
 
-const INK = '#2b1d12';
-const INK_SOFT = '#5a4532';
-const GOLD = '#b0802f';
-const GOLD_LIGHT = '#e2bf6e';
+export const INK = '#2b1d12';
+export const INK_SOFT = '#5a4532';
+export const GOLD = '#b0802f';
+export const GOLD_LIGHT = '#e2bf6e';
 const PARCHMENT = '#f1e4c6';
-const CARD_BLACK = '#110d0a';
+export const CARD_BLACK = '#110d0a';
 
 /** Rahmenfarben nach dem alten Kartenrahmen (Alpha bis Mirage): hell, dunkel. */
 const FRAME: Record<string, [string, string]> = {
@@ -86,7 +88,7 @@ export interface FlyerDaten {
 export type FlyerBilder = Map<string, HTMLImageElement>;
 
 /** Alles, was eine Karte im alten Rahmen braucht. */
-interface KartenSpec {
+export interface KartenSpec {
   name: string;
   kosten: string[];
   farbe: string;
@@ -218,7 +220,7 @@ export async function zeichneFlyer(
   mitte(ctx, t.footer, FLYER_W / 2, FLYER_H - 50);
 }
 
-function grund(ctx: CanvasRenderingContext2D): void {
+export function grund(ctx: CanvasRenderingContext2D): void {
   ctx.textBaseline = 'alphabetic';
   ctx.textAlign = 'left';
 }
@@ -227,7 +229,7 @@ function grund(ctx: CanvasRenderingContext2D): void {
 // Hintergrund und Rahmen
 // ---------------------------------------------------------------------------
 
-function pergament(ctx: CanvasRenderingContext2D): void {
+export function pergament(ctx: CanvasRenderingContext2D): void {
   ctx.fillStyle = PARCHMENT;
   ctx.fillRect(0, 0, FLYER_W, FLYER_H);
   const v = ctx.createRadialGradient(
@@ -256,7 +258,7 @@ function pergament(ctx: CanvasRenderingContext2D): void {
   }
 }
 
-function seitenrahmen(ctx: CanvasRenderingContext2D): void {
+export function seitenrahmen(ctx: CanvasRenderingContext2D): void {
   ctx.strokeStyle = INK;
   ctx.lineWidth = 5;
   rr(ctx, 26, 26, FLYER_W - 52, FLYER_H - 52, 22);
@@ -275,7 +277,7 @@ function seitenrahmen(ctx: CanvasRenderingContext2D): void {
   }
 }
 
-function trenner(ctx: CanvasRenderingContext2D, y: number): void {
+export function trenner(ctx: CanvasRenderingContext2D, y: number): void {
   const cx = FLYER_W / 2;
   const g = ctx.createLinearGradient(cx - 330, 0, cx + 330, 0);
   g.addColorStop(0, 'rgba(176,128,47,0)');
@@ -423,7 +425,7 @@ const KARTEN_TEXT = "'MPlantin', 'Plantin', 'Times New Roman', Georgia, serif";
  * Titel- und Typleiste mit Fase, Bild mit feinem Rahmen, getöntes Textfeld, Wert-Kasten unten
  * rechts und die weiße Sammlerzeile im Rand.
  */
-function karte(
+export function karte(
   ctx: CanvasRenderingContext2D,
   x: number,
   y: number,
@@ -596,7 +598,7 @@ function setSymbol(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: num
 }
 
 /** Abgerundete Leiste mit Fase (Titel, Typ, Wert). */
-function leiste(
+export function leiste(
   ctx: CanvasRenderingContext2D,
   x: number,
   y: number,
@@ -638,7 +640,7 @@ function manaSymbole(kosten: string): string[] {
 // Gezeichnete Artworks
 // ---------------------------------------------------------------------------
 
-function nachthimmel(
+export function nachthimmel(
   ctx: CanvasRenderingContext2D,
   x: number,
   y: number,
@@ -663,7 +665,7 @@ function nachthimmel(
 }
 
 /** Ein Booster: Folienkörper mit gezackten Schweißnähten oben und unten, Goldring als Logo. */
-function booster(
+export function booster(
   ctx: CanvasRenderingContext2D,
   cx: number,
   cy: number,
@@ -898,7 +900,7 @@ function anleitung(
   });
 }
 
-function manaReihe(
+export function manaReihe(
   ctx: CanvasRenderingContext2D,
   symbole: string[],
   cx: number,
@@ -927,7 +929,7 @@ function zufall(start: number): () => number {
   };
 }
 
-function raute(
+export function raute(
   ctx: CanvasRenderingContext2D,
   x: number,
   y: number,
@@ -944,7 +946,7 @@ function raute(
   ctx.fill();
 }
 
-function rr(
+export function rr(
   ctx: CanvasRenderingContext2D,
   x: number,
   y: number,
@@ -962,12 +964,12 @@ function rr(
   ctx.closePath();
 }
 
-function mitte(ctx: CanvasRenderingContext2D, text: string, cx: number, y: number): void {
+export function mitte(ctx: CanvasRenderingContext2D, text: string, cx: number, y: number): void {
   ctx.fillText(text, cx - ctx.measureText(text).width / 2, y);
 }
 
 /** Zentrierter Text mit Sperrung (Buchstabenabstand), Zeichen für Zeichen gesetzt. */
-function gesperrt(
+export function gesperrt(
   ctx: CanvasRenderingContext2D,
   text: string,
   cx: number,
@@ -985,7 +987,7 @@ function gesperrt(
 }
 
 /** Größte Schriftgröße ≤ max, bei der der Text in die Breite passt. `muster` enthält "{}". */
-function passend(
+export function passend(
   ctx: CanvasRenderingContext2D,
   text: string,
   breite: number,
@@ -1009,7 +1011,7 @@ function kuerze(ctx: CanvasRenderingContext2D, text: string, breite: number): st
   return `${kurz.trimEnd()}…`;
 }
 
-function umbrich(ctx: CanvasRenderingContext2D, text: string, breite: number): string[] {
+export function umbrich(ctx: CanvasRenderingContext2D, text: string, breite: number): string[] {
   const zeilen: string[] = [];
   let aktuell = '';
   for (const wort of text.trim().split(/\s+/).filter(Boolean)) {

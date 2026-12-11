@@ -21,6 +21,7 @@ import {
   ladeFlyerQr,
   zeichneFlyer,
 } from '../event-flyer-canvas';
+import { RegelTexte, zeichneRegeln } from '../event-rules-canvas';
 
 /** Eingaben des Formulars - im localStorage gemerkt, damit man sie nicht jedes Mal neu tippt. */
 interface FlyerEinstellungen {
@@ -68,6 +69,8 @@ export class EventFlyerDialog {
 
   readonly settings = signal<FlyerEinstellungen>(this.laden());
   readonly busy = signal(true);
+  /** Welche Seite gerade zu sehen ist und heruntergeladen wird: Spenden-Flyer oder Draft-Regeln. */
+  readonly page = signal<'flyer' | 'rules'>('flyer');
 
   private commanders = signal<FlyerCommander[]>([]);
   private bilder = signal<FlyerBilder>(new Map());
@@ -106,11 +109,18 @@ export class EventFlyerDialog {
     effect(() => {
       const canvas = this.canvasRef()?.nativeElement;
       if (!canvas) return;
+      const nr = ++this.zeichnung;
+      if (this.page() === 'rules') {
+        this.busy.set(true);
+        void zeichneRegeln(canvas, this.regelTexte(this.settings())).then(() => {
+          if (nr === this.zeichnung) this.busy.set(false);
+        });
+        return;
+      }
       const texte = this.texte(this.settings());
       const daten = { texte, commanders: this.commanders(), qrUrl: null };
       const bilder = this.bilder();
       const qr = this.qr();
-      const nr = ++this.zeichnung;
       void zeichneFlyer(canvas, daten, bilder, qr).then(() => {
         if (nr === this.zeichnung) this.busy.set(false);
       });
@@ -139,7 +149,8 @@ export class EventFlyerDialog {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `commander-draft-${this.settings().year}.pdf`;
+    const name = this.page() === 'rules' ? 'commander-draft-regeln' : 'commander-draft';
+    link.download = `${name}-${this.settings().year}.pdf`;
     document.body.appendChild(link);
     link.click();
     link.remove();
@@ -198,6 +209,35 @@ export class EventFlyerDialog {
       })),
       thanks: t('quiz.flyer.thanks'),
       footer: `Statsfinity · ${location.host}`,
+    };
+  }
+
+  private regelTexte(s: FlyerEinstellungen): RegelTexte {
+    const t = (key: string, vars?: Record<string, string | number>) => this.i18n.t(key, vars);
+    const schritte = (teil: string) =>
+      [1, 2, 3, 4].map((i) => ({
+        title: t(`quiz.rules.${teil}${i}.title`),
+        text: t(`quiz.rules.${teil}${i}.text`, { boosters: s.boosters }),
+      }));
+    return {
+      kicker: t('quiz.rules.kicker', { year: s.year }),
+      headline: t('quiz.rules.headline'),
+      subtitle: t('quiz.rules.subtitle'),
+      packs: [1, 2, 3].map((i) => t(`quiz.rules.pack${i}`)),
+      draftTitle: t('quiz.rules.draftTitle'),
+      draftSteps: schritte('draft'),
+      deckTitle: t('quiz.rules.deckTitle'),
+      deckSteps: schritte('deck'),
+      bonusTitle: t('quiz.rules.bonusTitle'),
+      karten: [1, 2, 3].map((i) => ({
+        name: t(`quiz.rules.card${i}.name`),
+        typ: t(`quiz.rules.card${i}.type`),
+        regel: t(`quiz.rules.card${i}.rules`),
+        flavor: t(`quiz.rules.card${i}.flavor`),
+      })),
+      tipsTitle: t('quiz.rules.tipsTitle'),
+      tips: [1, 2, 3, 4].map((i) => t(`quiz.rules.tip${i}`)),
+      footer: `${t('quiz.rules.footer')} · Statsfinity`,
     };
   }
 
