@@ -442,6 +442,9 @@
                                   <img class="vs-card pop" [src]="url" [alt]="top.name" />
                                 }
                                 <small class="pop">{{ top.name }}</small>
+                                <small class="pop most-played">{{
+                                  i18n.t('quiz.compare.mostPlayed', { n: top.games })
+                                }}</small>
                               } @else {
                                 <small class="pop">–</small>
                               }
