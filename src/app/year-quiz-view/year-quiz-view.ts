@@ -151,6 +151,10 @@ export class YearQuizView {
 
   // --- Mitmachen ---
   readonly joinName = signal('');
+  /** Quizze, in denen die automatische Anmeldung schon versucht wurde (nicht nach Austreten). */
+  private readonly autoJoinTried = new Set<string>();
+  /** Spielername des eigenen Kontos - dann braucht die Lobby weder Namensliste noch Eingabefeld. */
+  readonly myPlayerName = computed(() => this.mtg.myPlayerName());
 
   constructor() {
     effect(() => {
@@ -176,6 +180,23 @@ export class YearQuizView {
       if (this.quizService.isHost() && quiz && name)
         if (this.quizService.hostName() !== name)
           untracked(() => void this.quizService.ensureHostEntry());
+    });
+    effect(() => {
+      // Mit Konto und verknüpftem Spieler tritt man der Lobby von selbst bei (Wunsch des Users,
+      // 14.12.2026: am Abend tippte jemand einen anderen Namen und fehlte danach im Turnier).
+      // Wer selbst austritt, wird für dieses Quiz nicht wieder eingetragen.
+      const quiz = this.quizService.quiz();
+      const name = this.mtg.myPlayerName();
+      if (!quiz || !name || quiz.status !== 'lobby' || quiz.locked) return;
+      if (this.quizService.isHost() || this.quizService.me()) return;
+      if (this.autoJoinTried.has(quiz.id)) return;
+      const taken = this.quizService.participants().find((p) => p.name === name);
+      if (taken?.userId) return;
+      this.autoJoinTried.add(quiz.id);
+      untracked(
+        () =>
+          void this.run(() => (taken ? this.quizService.claim(name) : this.quizService.join(name))),
+      );
     });
     effect(() => {
       // Nach dem Quiz: Draft-Turnier suchen (bei jedem Wechsel des Quiz-Stands neu)
@@ -553,6 +574,20 @@ export class YearQuizView {
     () => this.quizService.participants().filter((p) => !!p.userId).length,
   );
 
+  /** Der eigene Spielername steht schon mit einem anderen Handy im Quiz. */
+  readonly myNameTaken = computed(() => {
+    const name = this.myPlayerName();
+    return this.quizService.participants().some((p) => p.name === name && !!p.userId);
+  });
+
+  /** Wieder mitmachen nach dem Austreten - mit dem eigenen Spielernamen. */
+  joinAsMe(): void {
+    const name = this.myPlayerName();
+    if (!name) return;
+    const listed = this.quizService.participants().some((p) => p.name === name);
+    void this.run(() => (listed ? this.quizService.claim(name) : this.quizService.join(name)));
+  }
+
   claim(name: string): void {
     void this.run(() => this.quizService.claim(name));
   }
@@ -629,6 +664,18 @@ export class YearQuizView {
     return null;
   });
 
+  /**
+   * Pod-Namen, die kein Spieler der Gruppe sind - die kann das Turnier nicht aufnehmen. Am Abend
+   * des 13.12.2026 fehlte so jemand still im Turnier (im Quiz frei getippter Name).
+   */
+  readonly notInTournament = computed(() => {
+    const known = new Set(this.mtg.allPlayers());
+    return this.quizService
+      .pods()
+      .flat()
+      .filter((n) => !known.has(n));
+  });
+
   /** Pod-Spieler, die Spieler der Gruppe sind - nur die kann ein Turnier aufnehmen. */
   readonly tournamentPlayers = computed(() => {
     const known = new Set(this.mtg.allPlayers());
@@ -655,6 +702,7 @@ export class YearQuizView {
         this.tournamentPlayers(),
         null,
         null,
+        true,
         true,
       );
       if (!id) {
