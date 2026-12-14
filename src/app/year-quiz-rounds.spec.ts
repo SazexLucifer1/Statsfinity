@@ -240,6 +240,22 @@ describe('year-quiz-rounds', () => {
     expect(scores.get('Anna')).toBe(3);
     expect(scores.get('Ben')).toBe(0);
   });
+
+  it('Falscher Buzz zieht die gespeicherten Strafpunkte ab', () => {
+    const scores = quizScores(
+      ['Anna', 'Ben'],
+      [],
+      [],
+      [
+        { participant: 'Ben', verdict: false, points: -1 },
+        { participant: 'Anna', verdict: true, points: 3 },
+        { participant: 'Anna', verdict: null, points: null },
+      ],
+      [{ mode: 'whoami' }],
+    );
+    expect(scores.get('Anna')).toBe(3);
+    expect(scores.get('Ben')).toBe(-1);
+  });
 });
 
 describe('Schätzfrage bei Gleichstand', () => {

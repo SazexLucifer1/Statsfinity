@@ -93,6 +93,12 @@ export function estimateWinner(
  */
 export const BUZZ_POINTS = 3;
 
+/**
+ * Abzug für eine falsche Buzzer-Antwort (Wunsch des Users, 15.12.2026): wird beim "Falsch" als
+ * negative Punkte an den Buzz geschrieben. Ältere Quizze haben dort null und bleiben ohne Abzug.
+ */
+export const BUZZ_PENALTY = 1;
+
 // --- Karten-Rätsel (Wunsch des Users, 07.12.2026, statt des Artwork-Rätsels) ---
 // Am Fernseher steht eine ganze Karte, ihre Teile werden nacheinander aufgedeckt. Pult und
 // Fernseher laufen auf demselben Laptop, die Zeit misst year_quizzes.round.
