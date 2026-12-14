@@ -211,7 +211,13 @@
         @for (player of filteredPlayersForDetail(); track player) {
           <li (click)="selectPlayer(player)">
             <app-player-avatar [url]="mtg.playerAvatars()[player] ?? null" />
-            <span class="player-name">{{ player }}</span>
+            <span class="player-name"
+              >@if (mtg.champion()?.name === player) {<app-icon
+                  name="crown"
+                  class="champion-crown"
+                  [label]="i18n.t('group.champion', { year: mtg.champion()!.year })"
+                />}{{ player }}</span
+            >
           </li>
         }
       </ul>
@@ -467,6 +473,13 @@
       <span class="rank">{{ medal(playerRestOffset() + i) }}</span>
       <span class="name player-name-cell clickable" (click)="openPlayerProfile(p.name)">
         <app-player-avatar [url]="mtg.playerAvatars()[p.name] ?? null" />
+        @if (mtg.champion()?.name === p.name) {
+          <app-icon
+            name="crown"
+            class="champion-crown"
+            [label]="i18n.t('group.champion', { year: mtg.champion()!.year })"
+          />
+        }
         {{ p.name }}
       </span>
       <span class="detail">{{ rankDetail(p, playerSortMode()) }}</span>

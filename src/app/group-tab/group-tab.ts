@@ -14,7 +14,7 @@ import { GAME_MODES, GameMode } from '../models';
 import { GROUP_PERMISSION_CATEGORIES, GroupPermission, GroupRole } from '../group-permissions';
 import { OverflowMenu } from '../ui/overflow-menu/overflow-menu';
 import { Icon } from '../ui/icon/icon';
-import { championYear, isYearReleased, statYearsOf, yearChampion } from '../stat-years';
+import { isYearReleased, statYearsOf } from '../stat-years';
 
 @Component({
   selector: 'app-group-tab',
@@ -360,18 +360,7 @@ export class GroupTab {
   readonly editName = signal('');
   readonly playerErrorMessage = signal('');
 
-  /**
-   * Amtierender Meister (stat-years.ts): beste Winrate ab 10 Partien im zuletzt abgeschlossenen,
-   * freigegebenen Statistik-Jahr - gold mit Krone in der Spielerliste.
-   */
-  readonly champion = computed<{ name: string; year: number } | null>(() => {
-    const history = this.mtg.history();
-    const years = this.mtg.statYears();
-    const year = championYear(history, years);
-    if (year === null) return null;
-    const best = yearChampion(history, year, years);
-    return best ? { name: best.name, year } : null;
-  });
+  readonly champion = this.mtg.champion;
 
   // --- Statistik-Jahre (Recht "stats.visibility"): Freigabe und Jahresabschluss ---
 

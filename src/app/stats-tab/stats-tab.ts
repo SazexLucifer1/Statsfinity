@@ -614,6 +614,12 @@ export class StatsTab {
       detail: this.rankDetail(p, this.playerSortMode()),
       value: this.rankValue(p, this.playerSortMode()),
       imageUrl: this.mtg.playerAvatars()[p.name] ?? null,
+      ...(this.mtg.champion()?.name === p.name
+        ? {
+            icon: 'crown' as const,
+            iconLabel: this.i18n.t('group.champion', { year: this.mtg.champion()!.year }),
+          }
+        : {}),
     }))
   );
 
