@@ -98,7 +98,7 @@ export const quiz = {
     'quiz.result.reopen': 'Zurück zur Prüfung',
     'quiz.result.delete': 'Quiz löschen',
     'quiz.result.deleteConfirm':
-      'Quiz beenden und mit allen Antworten löschen? Danach kannst du ein neues anlegen.',
+      'Quiz mit allen Antworten, Punkten und Award-Stimmen endgültig löschen? Es verschwindet dann auch aus „Frühere Quizze“. Für ein neues Quiz musst du nichts löschen.',
     'quiz.result.newQuiz': 'Neues Quiz',
     'quiz.result.solutions': 'Auflösung',
 
@@ -156,7 +156,9 @@ export const quiz = {
     'quiz.archive.deleteFailed': 'Das Quiz konnte nicht gelöscht werden.',
     'quiz.archive.notFound': 'Dieses Quiz gibt es nicht mehr.',
     'quiz.archive.noGames': 'Für dieses Jahr sind keine Partien sichtbar.',
-    'quiz.archive.tournamentWinner': 'Turniersieger: {{name}}',
+    'quiz.archive.tournamentWinner': 'Turniersieger: {{name}} ({{points}} Punkte)',
+    'quiz.archive.tournamentWinners': 'Turniersieger mit je {{points}} Punkten: {{name}}',
+    'quiz.archive.openTournament': 'Turnier ansehen',
     'quiz.archive.questions': 'Fragen',
     'quiz.archive.noPlayers': 'Niemand hat mitgespielt.',
     'quiz.archive.noSecrets':
@@ -241,7 +243,10 @@ export const quiz = {
     'quiz.podsMissing':
       'Pods speichern geht erst nach der zweiten Ergänzung am Ende von sql/jahresquiz-2026-11-28.sql.',
     'quiz.restart': 'Neu starten',
-    'quiz.end': 'Quiz beenden',
+    'quiz.end': 'Quiz löschen',
+    'quiz.finish': 'Quiz abschließen',
+    'quiz.finishConfirm':
+      'Quiz abschließen? Danach kannst du ein neues anlegen. Dieses Quiz bleibt mit allen Fragen, Punkten und Awards unter „Frühere Quizze“ im Statistik-Tab.',
     'quiz.restartConfirm':
       'Quiz neu starten? Alle Antworten werden gelöscht, Fragen und Teilnehmer bleiben.',
     'quiz.q.topColorCombo': 'Welche Farbkombination haben wir {{year}} am häufigsten gespielt?',
@@ -598,7 +603,7 @@ export const quiz = {
     'quiz.result.reopen': 'Back to review',
     'quiz.result.delete': 'Delete quiz',
     'quiz.result.deleteConfirm':
-      'End the quiz and delete it with all answers? You can create a new one afterwards.',
+      'Delete the quiz with all answers, points and award votes for good? It will also disappear from “Past quizzes”. You don’t need to delete anything to create a new quiz.',
     'quiz.result.newQuiz': 'New quiz',
     'quiz.result.solutions': 'Solutions',
 
@@ -653,7 +658,9 @@ export const quiz = {
     'quiz.archive.deleteFailed': 'The quiz could not be deleted.',
     'quiz.archive.notFound': 'This quiz no longer exists.',
     'quiz.archive.noGames': 'No games are visible for this year.',
-    'quiz.archive.tournamentWinner': 'Tournament winner: {{name}}',
+    'quiz.archive.tournamentWinner': 'Tournament winner: {{name}} ({{points}} points)',
+    'quiz.archive.tournamentWinners': 'Tournament winners with {{points}} points each: {{name}}',
+    'quiz.archive.openTournament': 'View tournament',
     'quiz.archive.questions': 'Questions',
     'quiz.archive.noPlayers': 'Nobody played.',
     'quiz.archive.noSecrets':
@@ -733,7 +740,10 @@ export const quiz = {
     'quiz.podsMissing':
       'Saving pods needs the second addition at the end of sql/jahresquiz-2026-11-28.sql.',
     'quiz.restart': 'Restart',
-    'quiz.end': 'End quiz',
+    'quiz.end': 'Delete quiz',
+    'quiz.finish': 'Close quiz',
+    'quiz.finishConfirm':
+      'Close the quiz? You can then create a new one. This quiz stays with all questions, points and awards under “Past quizzes” in the stats tab.',
     'quiz.restartConfirm':
       'Restart the quiz? All answers are deleted, questions and participants stay.',
     'quiz.q.topColorCombo': 'Which color combination did we play most often in {{year}}?',

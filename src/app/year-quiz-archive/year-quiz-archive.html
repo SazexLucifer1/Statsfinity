@@ -44,11 +44,23 @@
       } @else {
         <p class="hint">{{ i18n.t('quiz.archive.noGames') }}</p>
       }
-      @if (d.tournamentWinner) {
-        <p class="tournament">
-          <app-icon name="trophy" />
-          {{ i18n.t('quiz.archive.tournamentWinner', { name: d.tournamentWinner }) }}
-        </p>
+      @if (d.tournament; as t) {
+        <div class="tournament">
+          <p>
+            <app-icon name="trophy" />
+            {{
+              i18n.t(
+                t.winners.length > 1
+                  ? 'quiz.archive.tournamentWinners'
+                  : 'quiz.archive.tournamentWinner',
+                { name: t.winners.join(', '), points: t.points }
+              )
+            }}
+          </p>
+          <button type="button" class="glass-button small" (click)="openTournament(t.id)">
+            {{ i18n.t('quiz.archive.openTournament') }}
+          </button>
+        </div>
       }
     </section>
 
