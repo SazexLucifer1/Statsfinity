@@ -26,7 +26,7 @@ import {
   quizMatchesOfYear,
   quizRanking,
   quizScores,
-  yearStandings,
+  standingsOf,
 } from './year-quiz';
 import {
   QuizAward,
@@ -325,7 +325,10 @@ export class YearQuizService {
     return created.getMonth() === 0 ? created.getFullYear() - 1 : created.getFullYear();
   });
 
-  readonly standings = computed(() => yearStandings(this.mtg.history(), this.quizYear()));
+  /** Jahresrangliste am Ende der Siegerehrung - nach Statistik-Jahr wie der Statistik-Tab. */
+  readonly standings = computed(() =>
+    standingsOf(matchesOfStatYear(this.mtg.history(), this.quizYear(), this.mtg.statYears())),
+  );
 
   /**
    * Jahresvergleich der Siegerehrung (Wunsch des Users, 08.12.2026): Kennzahlen des Quizjahres
@@ -376,6 +379,9 @@ export class YearQuizService {
     }
     return { kind: 'year' };
   }
+
+  /** Stand (Quiz, Status, Turnier-Status), zu dem die Partien zuletzt neu geladen wurden. */
+  private historyKey = '';
 
   /** Das erste Turnier der Gruppe, das nach diesem Quiz angelegt wurde. */
   readonly tournament = signal<Tournament | null>(null);
@@ -772,6 +778,18 @@ export class YearQuizService {
       .sort((a, b) => a.createdAt.localeCompare(b.createdAt))[0];
     if (JSON.stringify(after ?? null) !== JSON.stringify(this.tournament()))
       this.tournament.set(after ?? null);
+    // Partien neu laden, sobald die Siegerehrung beginnt oder das Turnier endet: Jedes Gerät rechnet
+    // die Siegerehrung aus seinen eigenen geladenen Partien, und ein seit Stunden offener Fernseher
+    // kannte die Turnierspiele des Abends nicht - Pult und Fernseher zeigten am 13.12.2026
+    // verschiedene Zahlen und sogar verschieden viele Schritte.
+    const historyKey = `${quiz.id}|${quiz.status}|${after?.status ?? ''}`;
+    if (
+      historyKey !== this.historyKey &&
+      (quiz.status === 'ceremony' || after?.status === 'completed')
+    ) {
+      this.historyKey = historyKey;
+      await this.mtg.refreshHistory();
+    }
     const detail = after
       ? await this.tournaments.loadTournamentDetail(after.id, after.tableSize)
       : null;

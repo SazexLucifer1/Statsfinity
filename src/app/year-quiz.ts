@@ -1538,9 +1538,17 @@ export function yearStandings(
   year: number,
   minGames = 10,
 ): YearStanding[] {
+  return standingsOf(matchesOfYear(matches, year), minGames);
+}
+
+/**
+ * Rangliste über schon ausgewählte Partien (Siegerehrung: die Partien des Statistik-Jahres, wie
+ * der Statistik-Tab - Wunsch des Users, 14.12.2026, vorher zählte hier das Kalenderjahr).
+ */
+export function standingsOf(matches: readonly Match[], minGames = 10): YearStanding[] {
   const games = new Map<string, number>();
   const wins = new Map<string, number>();
-  for (const m of matchesOfYear(matches, year).filter(countsForPlayers)) {
+  for (const m of matches.filter((m) => m.countsInGeneralStats !== false && countsForPlayers(m))) {
     for (const p of m.players) {
       inc(games, p.name);
       if (didWin(m, p.name)) inc(wins, p.name);
