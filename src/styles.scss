@@ -1410,3 +1410,10 @@ h3 {
   padding: 4px var(--sp-3);
   font-size: 0.8rem;
 }
+
+// Krone des amtierenden Meisters (MtgService.champion) in Match-, Statistik- und Gruppen-Tab.
+.champion-crown {
+  color: var(--gold);
+  margin-right: 0.3em;
+  vertical-align: -0.1em;
+}

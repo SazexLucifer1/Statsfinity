@@ -8,7 +8,7 @@ import { ProfileService } from './profile.service';
 import { PageVisibilityService } from './page-visibility.service';
 import { chunk } from './array-utils';
 import { mapMatchRow } from './match-utils';
-import { StatYear } from './stat-years';
+import { StatYear, championYear, yearChampion } from './stat-years';
 
 /** Select-Liste für die "matches"-Query, gemeinsam genutzt von loadHistory() (echte aktive Gruppe)
  * und loadMatchesForGroups() (gruppenübergreifende Auswertungen im Stats-Tab). */
@@ -171,6 +171,19 @@ export class MtgService {
    * Jahres und ob es für Mitglieder freigegeben ist. Leer = alles frei.
    */
   readonly statYears = signal<Map<number, StatYear>>(new Map());
+  /**
+   * Amtierender Meister der aktiven Gruppe (stat-years.ts): beste Winrate ab 10 Partien im zuletzt
+   * abgeschlossenen, freigegebenen Statistik-Jahr. Gold mit Krone in Gruppen-, Match- und
+   * Statistik-Tab (Wunsch des Users, 14.12.2026).
+   */
+  readonly champion = computed<{ name: string; year: number } | null>(() => {
+    const history = this.history();
+    const years = this.statYears();
+    const year = championYear(history, years);
+    if (year === null) return null;
+    const best = yearChampion(history, year, years);
+    return best ? { name: best.name, year } : null;
+  });
   /** false, solange die Migration fehlt - dann gibt es keine Jahres-Einstellungen. */
   readonly statYearsAvailable = signal(true);
   /** Gesperrte Jahre sieht, wer sie verwalten darf, und der Developer. */

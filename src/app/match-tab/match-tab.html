@@ -98,6 +98,13 @@
         (click)="togglePlayer(player)"
       >
         <app-player-avatar [url]="mtg.playerAvatars()[player] ?? null" />
+        @if (mtg.champion()?.name === player) {
+          <app-icon
+            name="crown"
+            class="champion-crown"
+            [label]="i18n.t('group.champion', { year: mtg.champion()!.year })"
+          />
+        }
         {{ player }}
       </button>
     }
