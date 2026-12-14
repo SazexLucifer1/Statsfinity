@@ -148,6 +148,26 @@ export const quiz = {
     'quiz.ceremony.rule':
       'Nach Winrate über alle Partien des Jahres inklusive Turnier, gewertet ab 10 Partien - wie die Rangliste im Statistik-Tab.',
 
+    // Archiv (year-quiz-archive/)
+    'quiz.archive.title': 'Frühere Quizze:',
+    'quiz.archive.delete': 'Quiz löschen',
+    'quiz.archive.deleteConfirm':
+      '„{{title}}“ endgültig löschen? Fragen, Punkte und Award-Stimmen sind dann weg. Die Partien und die Jahresrangliste bleiben.',
+    'quiz.archive.deleteFailed': 'Das Quiz konnte nicht gelöscht werden.',
+    'quiz.archive.notFound': 'Dieses Quiz gibt es nicht mehr.',
+    'quiz.archive.noGames': 'Für dieses Jahr sind keine Partien sichtbar.',
+    'quiz.archive.tournamentWinner': 'Turniersieger: {{name}}',
+    'quiz.archive.questions': 'Fragen',
+    'quiz.archive.noPlayers': 'Niemand hat mitgespielt.',
+    'quiz.archive.noSecrets':
+      'Die Lösungen von „Wer bin ich“ und dem Karten-Rätsel sieht nur der Quizmaster, bis sql/jahresquiz-archiv-2026-12-14.sql ausgeführt ist.',
+    'quiz.archive.solutionHidden': 'Lösung nicht sichtbar.',
+    'quiz.archive.nobody': 'Niemand hat gebuzzert.',
+    'quiz.archive.estimate': 'Schätzfrage: Wert der Sammlung',
+    'quiz.archive.votes': '{{n}} Stimmen',
+    'quiz.archive.noAward': 'Nicht vergeben',
+    'quiz.archive.noAwards': 'Keine Awards.',
+
     // Generierte Fragen - Runde
     'quiz.q.mostWins': 'Wer von uns hat {{year}} die meisten Partien gewonnen?',
     'quiz.q.mostGames': 'Wer von uns hat {{year}} die meisten Partien gespielt?',
@@ -624,6 +644,26 @@ export const quiz = {
     'quiz.ceremony.record': '{{wins}} / {{games}} wins',
     'quiz.ceremony.rule':
       "By win rate over all of the year's games including the tournament, ranked from 10 games - like the ranking in the stats tab.",
+
+    // Archive (year-quiz-archive/)
+    'quiz.archive.title': 'Past quizzes:',
+    'quiz.archive.delete': 'Delete quiz',
+    'quiz.archive.deleteConfirm':
+      'Delete “{{title}}” for good? Questions, points and award votes will be gone. Games and the yearly ranking stay.',
+    'quiz.archive.deleteFailed': 'The quiz could not be deleted.',
+    'quiz.archive.notFound': 'This quiz no longer exists.',
+    'quiz.archive.noGames': 'No games are visible for this year.',
+    'quiz.archive.tournamentWinner': 'Tournament winner: {{name}}',
+    'quiz.archive.questions': 'Questions',
+    'quiz.archive.noPlayers': 'Nobody played.',
+    'quiz.archive.noSecrets':
+      'Only the quizmaster sees the answers to “Who am I” and the card puzzle until sql/jahresquiz-archiv-2026-12-14.sql has been run.',
+    'quiz.archive.solutionHidden': 'Answer not visible.',
+    'quiz.archive.nobody': 'Nobody buzzed.',
+    'quiz.archive.estimate': 'Estimate: value of the collection',
+    'quiz.archive.votes': '{{n}} votes',
+    'quiz.archive.noAward': 'Not awarded',
+    'quiz.archive.noAwards': 'No awards.',
 
     'quiz.q.mostWins': 'Who of us won the most games in {{year}}?',
     'quiz.q.mostGames': 'Who of us played the most games in {{year}}?',

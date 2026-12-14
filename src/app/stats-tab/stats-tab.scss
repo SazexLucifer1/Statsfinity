@@ -548,6 +548,14 @@
   }
 }
 
+.quiz-archive {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
 .quiz-running {
   margin-left: 6px;
   padding: 1px 8px;

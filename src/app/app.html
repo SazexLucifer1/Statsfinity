@@ -58,7 +58,7 @@
      In der Deck-Detailansicht ausgeblendet: sie ist eine eigene Seite, verlassen wird sie über
      "Zurück" bzw. die Zurück-Geste - die Leiste würde dort nur Platz kosten und über den Inhalt
      ragen. Der Tutorial-Schritt zur Leiste steckt im Intro-Rundgang, der ohne offenes Deck läuft. -->
-@if (!deckViewer.state.viewingDeck() && !collection.view() && !cubeService.view() && !ideas.view() && !yearQuiz.view()) {
+@if (!deckViewer.state.viewingDeck() && !collection.view() && !cubeService.view() && !ideas.view() && !yearQuiz.view() && !yearQuiz.archiveId()) {
 <nav class="tab-bar" data-tutorial="tab-bar">
   @for (tab of tabs; track tab.id) {
   <button
@@ -140,6 +140,13 @@
   } @loading (after 150ms) {
   <p class="hint">{{ i18n.t('quiz.loading') }}</p>
   }
+  } @else if (yearQuiz.archiveId()) {
+  <!-- Archiv des Jahresquiz (year-quiz-archive/): ein früheres Quiz nur zum Nachschauen. -->
+  @defer {
+  <app-year-quiz-archive />
+  } @loading (after 150ms) {
+  <p class="hint">{{ i18n.t('quiz.loading') }}</p>
+  }
   } @else if (tournament.panelExpanded()) {
   <app-tournament-panel />
   } @else {
@@ -159,7 +166,13 @@
 </main>
 
 <app-ingame-tracker />
+<!-- Goldfish erst beim Öffnen nachladen (Startpaket an der 2,5-MB-Grenze, 14.12.2026); die
+     Komponente zeigt ohnehin nur etwas, solange ein Deck geöffnet ist. -->
+@if (goldfish.activeDeck()) {
+@defer {
 <app-goldfish-tracker />
+}
+}
 <app-deck-import-dialogs />
 <app-custom-commander-dialog />
 <app-deck-pdf-dialog />

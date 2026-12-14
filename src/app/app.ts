@@ -12,10 +12,12 @@ import { CommanderIdeasService } from './commander-ideas.service';
 import { YearQuizService } from './year-quiz.service';
 import { CommanderIdeasView } from './commander-ideas-view/commander-ideas-view';
 import { YearQuizView } from './year-quiz-view/year-quiz-view';
+import { YearQuizArchive } from './year-quiz-archive/year-quiz-archive';
 import { YearQuizScreen } from './year-quiz-screen/year-quiz-screen';
 import { CubeView } from './cube-view/cube-view';
 import { CubeService } from './cube.service';
 import { GoldfishTracker } from './goldfish-tracker/goldfish-tracker';
+import { GoldfishService } from './goldfish.service';
 import { DeckImportDialogs } from './deck-import-dialogs/deck-import-dialogs';
 import { CustomCommanderDialog } from './custom-commander-dialog/custom-commander-dialog';
 import { DeckPdfDialog } from './deck-pdf-dialog/deck-pdf-dialog';
@@ -61,6 +63,7 @@ import { APP_VERSION, APP_COMMIT } from './version';
     CollectionView,
     CommanderIdeasView,
     YearQuizView,
+    YearQuizArchive,
     YearQuizScreen,
     CubeView,
     GoldfishTracker,
@@ -91,6 +94,7 @@ export class App {
   readonly auth = inject(AuthService);
   readonly profiles = inject(ProfileService);
   readonly session = inject(GameSessionService);
+  readonly goldfish = inject(GoldfishService);
   readonly navigation = inject(NavigationService);
   readonly i18n = inject(I18nService);
   readonly feedback = inject(FeedbackService);
@@ -129,6 +133,7 @@ export class App {
       this.cubeService.view() ||
       this.ideas.view() ||
       this.yearQuiz.view() ||
+      this.yearQuiz.archiveId() ||
       this.tournament.panelExpanded()
     )
       return null;
