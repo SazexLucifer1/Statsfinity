@@ -388,8 +388,8 @@ export class GameSessionService {
   }
 
   /**
-   * Versehentlich beendet: Der vorige Spieler ist wieder dran, und die Zeit seitdem gehört wieder
-   * zu seinem Zug - als wäre nicht getippt worden (Wunsch des Users, 14.12.2026).
+   * Versehentlich beendet: Der vorige Spieler ist wieder dran und seine Uhr läuft dort weiter, wo
+   * er getippt hat - die Zeit seitdem verfällt, sie gehört keinem Zug (Wunsch des Users, 14.12.2026).
    */
   undoTurn(): void {
     const log = this.turnLog();
@@ -398,11 +398,10 @@ export class GameSessionService {
     const key = this.lifeLogUnits()[last[0]];
     if (!key) return;
     const now = Date.now();
-    const since = this.currentTurnMs(now);
     if (this.activeTurnKey() === this.startingPlayerKey()) this.turn.update((t) => Math.max(1, t - 1));
     this.turnLog.set(log.slice(0, -1));
     this.activeTurnKey.set(key);
-    this.turnElapsedMs.set(last[1] + since);
+    this.turnElapsedMs.set(last[1]);
     this.turnRunningSince.set(this.paused() ? null : now);
   }
 
