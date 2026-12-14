@@ -107,6 +107,7 @@ export function mapMatchRow(row: any): Match {
         ? [row.win_condition]
         : undefined,
     winTurn: row.win_turn ?? undefined,
+    turnLog: row.turn_log ?? undefined,
     note: row.note ?? undefined,
     players: (row.match_players ?? []).map((mp: any) => ({
       name: mp.player_name ?? mp.players?.display_name ?? '',

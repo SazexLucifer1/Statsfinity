@@ -1,4 +1,5 @@
 import {
+  turnTimeStats,
   commanderRecords,
   deckOpponents,
   headToHeadRecord,
@@ -533,6 +534,23 @@ describe('match-insights: Performance', () => {
       ];
       const summary = performanceSummary(matches, pickPlayer('Fabian'));
       expect([summary.games, summary.wins]).toEqual([1, 1]);
+    });
+  });
+
+  describe('Zugdauer', () => {
+    it('rechnet Schnitt und längsten Zug je Spieler', () => {
+      const log = { v: 1 as const, units: ['A', 'B'], turns: [[0, 60], [1, 120], [0, 30], [1, 300]] as [number, number][], paused: 0 };
+      const matches = [match('A', [p('A'), p('B')], { turnLog: log }), match('B', [p('A'), p('B')])];
+      const stats = turnTimeStats(matches)!;
+      expect(stats.games).toBe(1);
+      expect(stats.turns).toBe(4);
+      expect(stats.longest).toEqual({ name: 'B', seconds: 300, date: '2026-08-01T20:00:00Z' });
+      expect(stats.players.map((x) => [x.name, x.avgSeconds, x.longestSeconds])).toEqual([
+        ['B', 210, 300],
+        ['A', 45, 60],
+      ]);
+      expect(turnTimeStats(matches, 'A')!.avgSeconds).toBe(45);
+      expect(turnTimeStats([match('A', [p('A'), p('B')])])).toBeNull();
     });
   });
 });

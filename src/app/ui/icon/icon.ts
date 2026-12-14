@@ -90,6 +90,7 @@ export type IconName =
   | 'tag'
   | 'trash'
   | 'trophy'
+  | 'undo'
   | 'unlock'
   | 'user'
   | 'users'

@@ -1,0 +1,104 @@
+// Zug-Uhr im Tracker (Wunsch des Users, 14.12.2026): Hervorhebung des Spielers am Zug, Reihe mit
+// „Zug beenden“ unten mittig im aktiven Feld, Pause-Overlay. Eigenes Stylesheet wegen des
+// Style-Budgets der Komponente.
+
+// Wer am Zug ist, sieht man am Rahmen und an den Lebenspunkten - gold wie der frühere Zug-Knopf.
+.player-panel.active-turn {
+  border: 2px solid rgba(255, 211, 77, 0.9);
+  box-shadow:
+    0 0 0 2px rgba(255, 211, 77, 0.25),
+    0 0 22px rgba(255, 211, 77, 0.35);
+
+  .life-value {
+    color: #ffd34d;
+    text-shadow:
+      0 0 18px rgba(255, 211, 77, 0.55),
+      0 2px 6px rgba(0, 0, 0, 0.7);
+  }
+}
+
+.turn-clock-row {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  max-width: 260px;
+  margin-bottom: 6px;
+  flex-shrink: 0;
+}
+
+.turn-clock-end {
+  padding: 10px 16px;
+  border: none;
+  border-radius: 999px;
+  background: #ffd34d;
+  color: #1a1a1a;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+
+  &:disabled {
+    opacity: 0.5;
+  }
+}
+
+.turn-clock-undo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  background: rgba(0, 0, 0, 0.45);
+  color: #fff;
+  font-size: 1rem;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.turn-clock-time {
+  font-size: 0.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+}
+
+.pause-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 760;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(0, 0, 0, 0.75);
+}
+
+.pause-sheet {
+  width: 100%;
+  max-width: 320px;
+  padding: 24px 20px;
+  border-radius: 20px;
+  background: rgba(20, 16, 38, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  text-align: center;
+
+  h3 {
+    margin: 0 0 8px;
+  }
+
+  .glass-button {
+    width: 100%;
+    margin-top: 14px;
+  }
+}

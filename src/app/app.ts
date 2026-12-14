@@ -17,6 +17,7 @@ import { YearQuizScreen } from './year-quiz-screen/year-quiz-screen';
 import { CubeView } from './cube-view/cube-view';
 import { CubeService } from './cube.service';
 import { GoldfishTracker } from './goldfish-tracker/goldfish-tracker';
+import { GoldfishService } from './goldfish.service';
 import { DeckImportDialogs } from './deck-import-dialogs/deck-import-dialogs';
 import { CustomCommanderDialog } from './custom-commander-dialog/custom-commander-dialog';
 import { DeckPdfDialog } from './deck-pdf-dialog/deck-pdf-dialog';
@@ -93,6 +94,7 @@ export class App {
   readonly auth = inject(AuthService);
   readonly profiles = inject(ProfileService);
   readonly session = inject(GameSessionService);
+  readonly goldfish = inject(GoldfishService);
   readonly navigation = inject(NavigationService);
   readonly i18n = inject(I18nService);
   readonly feedback = inject(FeedbackService);

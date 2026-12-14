@@ -33,6 +33,7 @@
       [attr.data-unit-key]="p.key"
       [class.marker-drop-target]="markerDrag()?.moved"
       [class.player-panel--wide]="isBottomSpecialSlot(i)"
+      [class.active-turn]="session.activeTurnKey() === p.key"
       #panelRef
       [attr.data-panel-index]="i"
     >
@@ -92,27 +93,16 @@
             </button>
           </div>
 
-          @if (showsTurnButton(p.key, i) && !reorderMode()) {
+          @if (showsClockStart(i) && !reorderMode()) {
           <div class="panel-icon-pair turn-pair" [ngClass]="turnCorner(i)">
             <button
               class="panel-icon-button turn-button"
-              (click)="tapTurn()"
-              [attr.aria-label]="i18n.t('ingame.nextTurn')"
-              [title]="i18n.t('ingame.nextTurn')"
+              (click)="openStarterPicker()"
+              [attr.aria-label]="i18n.t('ingame.startTurnClock')"
+              [title]="i18n.t('ingame.startTurnClock')"
             >
-              <app-icon name="refresh" />
-              <span class="turn-number">{{ session.turn() || 1 }}</span>
+              <app-icon name="play" />
             </button>
-            @if (session.turn() > 0) {
-            <button
-              class="panel-icon-button turn-back"
-              (click)="session.previousTurn()"
-              [attr.aria-label]="i18n.t('ingame.previousTurn')"
-              [title]="i18n.t('ingame.previousTurn')"
-            >
-              −
-            </button>
-            }
           </div>
           }
 
@@ -278,6 +268,29 @@
           </div>
           }
 
+          <!-- Zug-Uhr: nur im Feld des Spielers am Zug, unten mittig über den Umschaltern - die
+               Tippzonen für Leben links und rechts bleiben frei. -->
+          @if (session.activeTurnKey() === p.key && !reorderMode()) {
+          <div class="turn-clock-row">
+            @if (session.turnLog().length > 0) {
+            <button
+              class="turn-clock-undo"
+              (click)="session.undoTurn()"
+              [attr.aria-label]="i18n.t('ingame.undoTurn')"
+              [title]="i18n.t('ingame.undoTurn')"
+            >
+              <app-icon name="undo" />
+            </button>
+            }
+            <button class="turn-clock-end" [disabled]="session.paused()" (click)="session.endTurn()">
+              {{ i18n.t('ingame.endTurn') }}
+            </button>
+            <span class="turn-clock-time">
+              {{ i18n.t('ingame.roundShort', { round: session.turn() }) }} · {{ turnClockLabel() }}
+            </span>
+          </div>
+          }
+
           <div class="mode-toggle-row" data-tutorial="ingame-mode-toggle">
             <button class="mode-toggle-button" (click)="session.startCommanderDamageFocus(p.key)">
               {{ i18n.t('ingame.commanderDmg') }}
@@ -315,6 +328,17 @@
     @if (reorderMode()) {<app-icon name="check" />} @else {⋮}
   </button>
 
+  <!-- Pause (Wunsch des Users, 14.12.2026): hält Zug-Uhr und Dauer der Partie an, z. B. fürs Essen. -->
+  @if (session.paused()) {
+  <div class="pause-overlay">
+    <div class="pause-sheet">
+      <h3>{{ i18n.t('ingame.paused') }}</h3>
+      <p class="hint">{{ i18n.t('ingame.pausedHint') }}</p>
+      <button class="glass-button primary" (click)="session.togglePause()">{{ i18n.t('ingame.resume') }}</button>
+    </div>
+  </div>
+  }
+
   @if (showOptionsMenu()) {
   <div class="options-menu-overlay" (click)="closeOptionsMenu()">
     <div class="options-menu-sheet" (click)="$event.stopPropagation()">
@@ -327,6 +351,7 @@
       <button class="glass-button" (click)="session.setUprightLayout(!session.uprightLayout()); closeOptionsMenu()">
         {{ session.uprightLayout() ? i18n.t('ingame.layoutTable') : i18n.t('ingame.layoutUpright') }}
       </button>
+      <button class="glass-button" (click)="choosePause()">{{ i18n.t('ingame.pause') }}</button>
       <button class="glass-button" (click)="startPlayerRoulette()">{{ i18n.t('ingame.drawStartingPlayer') }}</button>
       <!-- Viele Runden würfeln den Startspieler lieber aus - dann wird er hier nur eingetragen. -->
       <button class="glass-button" (click)="openStarterPicker()">{{ i18n.t('ingame.setStartingPlayer') }}</button>
@@ -430,7 +455,7 @@
       </ul>
       <p class="player-sheet-label">{{ i18n.t('ingame.markers') }}</p>
       <div class="chip-row">
-        <button class="glass-chip" [class.active]="session.startingPlayerKey() === unit.key" (click)="session.toggleStartingPlayer(unit.key)">
+        <button class="glass-chip" [class.active]="session.startingPlayerKey() === unit.key" (click)="session.setStartingPlayer(session.startingPlayerKey() === unit.key ? null : unit.key)">
           <app-icon name="play" /> {{ i18n.t('ingame.startedGame') }}
         </button>
         <button class="glass-chip" [class.active]="session.monarchKey() === unit.key" (click)="session.toggleMonarch(unit.key)">

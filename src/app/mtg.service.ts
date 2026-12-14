@@ -30,6 +30,7 @@ const MATCH_HISTORY_SELECT = `
   win_conditions,
   win_turn,
   note,
+  turn_log,
   cubes ( id, name, is_commander ),
   match_players (
     player_name,
@@ -60,7 +61,7 @@ function isMissingGameFormatError(error: { code?: string; message?: string } | n
 }
 
 function ohneFehlendeSpalten(select: string): string {
-  return ohnePerformance(ohneSiegartenListe(ohneRauswurf(ohnePartieVerlauf(select))));
+  return ohnePerformance(ohneZugUhr(ohneSiegartenListe(ohneRauswurf(ohnePartieVerlauf(select)))));
 }
 
 /**
@@ -141,6 +142,25 @@ function isMissingSiegartenListeError(error: { code?: string; message?: string }
 
 function ohneSiegartenListe(select: string): string {
   return siegartenListeVerfuegbar ? select : select.replace('  win_conditions,\n', '');
+}
+
+/**
+ * Fehlt matches.turn_log noch (sql/zug-uhr-2026-12-14.sql)? Dann einmal je Sitzung ohne sie laden
+ * und speichern - die Zugzeiten gehen verloren, die Partie nicht.
+ */
+let zugUhrVerfuegbar = true;
+
+function isMissingZugUhrError(error: { code?: string; message?: string } | null): boolean {
+  if (!error || !zugUhrVerfuegbar) return false;
+  if (error.code !== '42703' && error.code !== 'PGRST204') return false;
+  if (!(error.message ?? '').includes('turn_log')) return false;
+  console.warn('Spalte matches.turn_log fehlt noch - sql/zug-uhr-2026-12-14.sql im Supabase-SQL-Editor ausführen. Bis dahin werden Zugzeiten nicht gespeichert.');
+  zugUhrVerfuegbar = false;
+  return true;
+}
+
+function ohneZugUhr(select: string): string {
+  return zugUhrVerfuegbar ? select : select.replace('  turn_log,\n', '');
 }
 
 function ohnePerformance(select: string): string {
@@ -985,8 +1005,9 @@ export class MtgService {
     // Mehrere neuere Spalten können fehlen - jede schaltet sich beim ersten Fehler einmal selbst ab.
     for (
       let i = 0;
-      i < 5 &&
+      i < 6 &&
       (isMissingSiegartenListeError(first.error) ||
+        isMissingZugUhrError(first.error) ||
         isMissingPartieVerlaufError(first.error) ||
         isMissingRauswurfError(first.error) ||
         isMissingPerformanceError(first.error));
@@ -1204,6 +1225,7 @@ export class MtgService {
           ...(partieVerlaufVerfuegbar
             ? { started_at: match.startedAt ?? null, life_log: match.lifeLog ?? null }
             : {}),
+          ...(zugUhrVerfuegbar && match.turnLog ? { turn_log: match.turnLog } : {}),
           ...(performanceVerfuegbar
             ? {
                 win_condition: winCondition,
@@ -1218,6 +1240,7 @@ export class MtgService {
     // Fehlt eine der neueren Spalten, schaltet der Versuch sie ab und der nächste läuft ohne.
     let { data: matchRow, error: matchError } = await insertMatch();
     if (isMissingSiegartenListeError(matchError)) ({ data: matchRow, error: matchError } = await insertMatch());
+    if (isMissingZugUhrError(matchError)) ({ data: matchRow, error: matchError } = await insertMatch());
     if (isMissingPartieVerlaufError(matchError)) ({ data: matchRow, error: matchError } = await insertMatch());
     if (isMissingPerformanceError(matchError)) ({ data: matchRow, error: matchError } = await insertMatch());
     if (
@@ -1316,6 +1339,7 @@ export class MtgService {
             : []
         : undefined,
       winTurn: performanceVerfuegbar ? match.winTurn : undefined,
+      turnLog: zugUhrVerfuegbar ? match.turnLog : undefined,
       note: (performanceVerfuegbar && match.note?.trim()) || undefined,
       players: players.map((p) => ({
         ...p,

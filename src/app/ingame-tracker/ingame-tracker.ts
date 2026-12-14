@@ -30,7 +30,7 @@ const FIVE_MINUTES_MS = 5 * 60_000;
   selector: 'app-ingame-tracker',
   imports: [CommonModule, Icon, LifeChart],
   templateUrl: './ingame-tracker.html',
-  styleUrls: ['./ingame-tracker.scss', './ingame-tracker.overlays.scss'],
+  styleUrls: ['./ingame-tracker.scss', './ingame-tracker.overlays.scss', './ingame-tracker.turns.scss'],
 })
 export class IngameTracker implements AfterViewInit, OnDestroy {
   readonly session = inject(GameSessionService);
@@ -89,7 +89,10 @@ export class IngameTracker implements AfterViewInit, OnDestroy {
 
   constructor() {
     effect((onCleanup) => {
-      if (!this.session.activeTournamentMatchId()) return;
+      // Sekundentakt für die Turnier-Restzeit und die laufende Zug-Uhr.
+      const clockRuns = this.session.activeTurnKey() !== null && !this.session.paused();
+      if (!this.session.activeTournamentMatchId() && !clockRuns) return;
+      this.now.set(Date.now());
       const id = setInterval(() => this.now.set(Date.now()), 1000);
       onCleanup(() => clearInterval(id));
     });
@@ -266,21 +269,30 @@ export class IngameTracker implements AfterViewInit, OnDestroy {
    * Der Zug-Knopf sitzt beim Startspieler, in der Ecke gegenüber den anderen Knöpfen. Ohne
    * Startspieler steht er beim ersten Feld und fragt beim Antippen erst, wer angefangen hat.
    */
-  showsTurnButton(key: string, index: number): boolean {
-    const starter = this.session.startingPlayerKey();
-    return starter ? starter === key : index === 0;
+  /**
+   * Solange die Zug-Uhr nicht läuft, fragt ein Knopf im ersten Feld, wer anfängt - die Wahl startet
+   * die Uhr (Auslosung und Menü tun das auch).
+   */
+  showsClockStart(index: number): boolean {
+    return this.session.activeTurnKey() === null && index === 0 && !this.session.showWinnerPanel();
   }
 
   turnCorner(index: number): string {
     return this.iconPairCorner(index) === 'corner-tr' ? 'corner-tl' : 'corner-tr';
   }
 
-  tapTurn(): void {
-    if (!this.session.startingPlayerKey()) {
-      this.starterPickerOpen.set(true);
-      return;
-    }
-    this.session.nextTurn();
+  /** Laufende Zugzeit als m:ss (tickt über now). */
+  readonly turnClockLabel = computed(() => {
+    const total = Math.floor(this.session.currentTurnMs(this.now()) / 1000);
+    const h = Math.floor(total / 3600);
+    const m = Math.floor((total % 3600) / 60);
+    const sec = String(total % 60).padStart(2, '0');
+    return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${sec}` : `${m}:${sec}`;
+  });
+
+  choosePause(): void {
+    this.showOptionsMenu.set(false);
+    this.session.togglePause();
   }
 
   // --- Rückgängig: bleibt im Menü, damit sich mehrere Schritte nacheinander zurücknehmen
@@ -360,7 +372,7 @@ export class IngameTracker implements AfterViewInit, OnDestroy {
   }
 
   pickStarter(key: string | null): void {
-    this.session.startingPlayerKey.set(key);
+    this.session.setStartingPlayer(key);
     this.starterPickerOpen.set(false);
   }
 
@@ -495,7 +507,7 @@ export class IngameTracker implements AfterViewInit, OnDestroy {
       if (step >= totalSteps) {
         this.rouletteResultUnit.set(units[currentIndex]);
         // Fürs Speichern merken (Zugreihenfolge) - im Sieger-Dialog lässt es sich noch ändern.
-        this.session.startingPlayerKey.set(units[currentIndex].key);
+        this.session.setStartingPlayer(units[currentIndex].key);
         return;
       }
 

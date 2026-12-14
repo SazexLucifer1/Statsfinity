@@ -185,6 +185,19 @@ export interface LifeLog {
 
 export type LifeLogEvent = [number, number, number] | [number, number, number, 1];
 
+/**
+ * Zug-Uhr einer Partie (matches.turn_log, sql/zug-uhr-2026-12-14.sql, Wunsch des Users 14.12.2026).
+ * `turns` sind [Index in `units`, Dauer in Sekunden] in Spielreihenfolge; der letzte ist der Zug, in
+ * dem die Partie endete. `units` sind wie im life_log die Panel-Keys (Spielername, bei 2HG das Team).
+ * `paused` = Pausen in Sekunden; der gespeicherte Start ist schon um sie verschoben.
+ */
+export interface TurnLog {
+  v: 1;
+  units: string[];
+  turns: [number, number][];
+  paused: number;
+}
+
 export interface Match {
   id: string;
   /** ISO-Datum des Spiels */
@@ -228,6 +241,8 @@ export interface Match {
    * Reihenfolge von WIN_CONDITIONS. Ältere Partien: nur die eine aus winCondition.
    */
   winConditions?: WinCondition[];
+  /** Zug-Uhr (matches.turn_log). Fehlt = ohne Zug-Uhr gespielt. */
+  turnLog?: TurnLog;
   /** Zug, in dem die Partie endete (matches.win_turn). Fehlt = unbekannt - nie als Zug 0 zählen. */
   winTurn?: number;
   /** Freie Notiz zur Partie (matches.note). */

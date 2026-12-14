@@ -14,6 +14,7 @@ import {
   opponentStats,
   recentForm,
   turnOrderStats,
+  turnTimeStats,
 } from '../match-insights';
 import { BarChart, BarChartDatum } from '../ui/bar-chart/bar-chart';
 import { Meter } from '../ui/meter/meter';
@@ -67,6 +68,8 @@ export class MatchInsights {
   readonly seatGames = computed(() => this.seats().reduce((sum, s) => sum + s.games, 0));
 
   readonly duration = computed(() => durationStats(this.matches(), this.player()));
+  /** Zugdauer aus der Zug-Uhr - null, solange keine Partie mit Zug-Uhr gespielt wurde. */
+  readonly turnTimes = computed(() => turnTimeStats(this.matches(), this.player()));
 
   readonly opponents = computed(() => {
     const player = this.player();
@@ -151,6 +154,14 @@ export class MatchInsights {
   formatMinutes(minutes: number): string {
     if (minutes < 60) return this.i18n.t('match.durationMinutes', { min: minutes });
     return this.i18n.t('match.durationHours', { h: Math.floor(minutes / 60), min: minutes % 60 });
+  }
+
+  /** Sekunden als m:ss bzw. h:mm:ss. */
+  formatSeconds(seconds: number): string {
+    const h = Math.floor(seconds / 3600);
+    const m = Math.floor((seconds % 3600) / 60);
+    const sec = String(seconds % 60).padStart(2, '0');
+    return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${sec}` : `${m}:${sec}`;
   }
 
   formLabel(result: 'W' | 'L' | 'D'): string {
