@@ -83,6 +83,24 @@ export interface YearQuiz {
   podsConfirmed: boolean;
   ceremonyStep: number;
   awards: QuizAward[];
+  /** Jahr, für das das Quiz angelegt wurde (sql/jahresquiz-archiv-2026-12-14.sql), sonst null. */
+  year: number | null;
+}
+
+/** Eintrag der Quiz-Liste im Statistik-Tab (Archiv). */
+export interface QuizArchiveEntry {
+  id: string;
+  title: string;
+  year: number;
+  createdAt: string;
+  status: QuizStatus;
+}
+
+/** Jahr eines Quiz: gespeichert, sonst das Jahr der Erstellung (im Januar = Rückblick aufs Vorjahr). */
+export function quizYearOf(year: number | null | undefined, createdAt: string | undefined): number {
+  if (year) return year;
+  const created = createdAt ? new Date(createdAt) : new Date();
+  return created.getMonth() === 0 ? created.getFullYear() - 1 : created.getFullYear();
 }
 
 export interface QuizParticipant {
@@ -336,11 +354,10 @@ export class YearQuizService {
   /** Festgelegte Pods, sonst der Vorschlag aus der Rangliste (Schlangenmuster). */
   readonly pods = computed(() => this.quiz()?.pods ?? draftPods(this.podNames(), 2));
 
-  /** Jahr des Quiz: das Jahr der Erstellung, im Januar angelegt = Rückblick aufs Vorjahr. */
+  /** Jahr des Quiz: beim Anlegen gewählt, bei älteren Quizzen das Jahr der Erstellung. */
   readonly quizYear = computed(() => {
     const quiz = this.quiz();
-    const created = quiz ? new Date(quiz.createdAt) : new Date();
-    return created.getMonth() === 0 ? created.getFullYear() - 1 : created.getFullYear();
+    return quizYearOf(quiz?.year, quiz?.createdAt);
   });
 
   /** Jahresrangliste am Ende der Siegerehrung - nach Statistik-Jahr wie der Statistik-Tab. */
@@ -447,9 +464,12 @@ export class YearQuizService {
       if (!groupId || !uid) {
         this.clear();
         this.view.set(false);
+        this.archiveId.set(null);
+        this.archiveList.set([]);
         return;
       }
       void this.reload();
+      void this.loadArchiveList();
     });
     effect(() => {
       const visible = this.visibility.visible();
@@ -474,6 +494,74 @@ export class YearQuizService {
   openView(): void {
     this.view.set(true);
     void this.reload();
+  }
+
+  // --- Archiv: alle Quizze der Gruppe zum Nachschauen (Wunsch des Users, 14.12.2026) ---
+
+  /** Alle Quizze der aktiven Gruppe, neueste zuerst. */
+  readonly archiveList = signal<QuizArchiveEntry[]>([]);
+  /** Quiz, das gerade im Archiv offen ist (year-quiz-archive/), null = keins. */
+  readonly archiveId = signal<string | null>(null);
+  /** Spalte year_quizzes.year vorhanden (sql/jahresquiz-archiv-2026-12-14.sql). */
+  private yearColumn = true;
+
+  async loadArchiveList(): Promise<void> {
+    const groupId = this.groups.groupId();
+    if (!groupId || !this.auth.currentUser() || !this.available()) {
+      this.archiveList.set([]);
+      return;
+    }
+    const query = (cols: string) =>
+      supabase
+        .from('year_quizzes')
+        .select(cols)
+        .eq('group_id', groupId)
+        .order('created_at', { ascending: false });
+    let res = await query(`id, title, created_at, status${this.yearColumn ? ', year' : ''}`);
+    if (res.error && (res.error.code === '42703' || res.error.code === 'PGRST204')) {
+      this.yearColumn = false;
+      res = await query('id, title, created_at, status');
+    }
+    if (res.error || groupId !== this.groups.groupId()) return;
+    const rows = (res.data ?? []) as unknown as Record<string, unknown>[];
+    this.setIfChanged(
+      this.archiveList,
+      rows.map((r) => ({
+        id: r['id'] as string,
+        title: r['title'] as string,
+        createdAt: r['created_at'] as string,
+        status: r['status'] as QuizStatus,
+        year: quizYearOf(r['year'] as number | null | undefined, r['created_at'] as string),
+      })),
+    );
+  }
+
+  /**
+   * Quizze zum Nachschauen: alle, die vorbei sind - Siegerehrung erreicht oder ein neueres Quiz
+   * angelegt. Dieselbe Regel gibt in SQL die Lösungen frei (year_quiz_archive_secrets()).
+   */
+  readonly archived = computed(() =>
+    this.archiveList().filter(
+      (q, i) => i > 0 || q.status === 'ceremony' || q.status === 'finished',
+    ),
+  );
+
+  openArchive(id: string): void {
+    this.archiveId.set(id);
+  }
+
+  closeArchive(): void {
+    this.archiveId.set(null);
+  }
+
+  /** Quiz aus dem Archiv löschen (Quizmaster bzw. Gruppenadmin). */
+  async removeById(id: string): Promise<boolean> {
+    const { data, error } = await supabase.from('year_quizzes').delete().eq('id', id).select('id');
+    if (error || !data?.length) return false;
+    if (this.quiz()?.id === id) this.clearData();
+    if (this.archiveId() === id) this.archiveId.set(null);
+    await Promise.all([this.reload(), this.loadArchiveList()]);
+    return true;
   }
 
   closeView(): void {
@@ -530,6 +618,7 @@ export class YearQuizService {
       podsConfirmed: !!row['pods_confirmed'],
       ceremonyStep: (row['ceremony_step'] as number) ?? -1,
       awards: (row['awards'] ?? []) as QuizAward[],
+      year: (row['year'] as number | null | undefined) ?? null,
     };
   }
 
@@ -853,24 +942,29 @@ export class YearQuizService {
     drafts: readonly QuizQuestionDraft[],
     players: readonly string[],
     awards: readonly QuizAward[],
+    year?: number,
   ): Promise<boolean> {
     const groupId = this.groups.groupId();
     if (!groupId || drafts.length === 0 || !this.canCreate()) return false;
     this.error.set(null);
     const resolved = await this.withImages(drafts);
-    const { data, error } = await supabase
-      .from('year_quizzes')
-      .insert({
-        group_id: groupId,
-        title,
-        questions: resolved.map(
-          ({ kind: _kind, correct: _correct, player: _player, secret: _secret, ...q }) => q,
-        ),
-        revealed: drafts.map(() => null),
-        awards,
-      })
-      .select('id')
-      .single();
+    const row: Record<string, unknown> = {
+      group_id: groupId,
+      title,
+      questions: resolved.map(
+        ({ kind: _kind, correct: _correct, player: _player, secret: _secret, ...q }) => q,
+      ),
+      revealed: drafts.map(() => null),
+      awards,
+    };
+    const insert = (r: Record<string, unknown>) =>
+      supabase.from('year_quizzes').insert(r).select('id').single();
+    let { data, error } = await insert(year && this.yearColumn ? { ...row, year } : row);
+    // Ohne sql/jahresquiz-archiv-2026-12-14.sql gibt es die Spalte nicht: dann ohne Jahr.
+    if (error && year && (error.code === '42703' || error.code === 'PGRST204')) {
+      this.yearColumn = false;
+      ({ data, error } = await insert(row));
+    }
     if (this.fail(error) || !data) return false;
     const sol = await supabase.from('year_quiz_solutions').insert({
       quiz_id: data.id,
@@ -884,7 +978,7 @@ export class YearQuizService {
         .insert(players.map((name) => ({ quiz_id: data.id, name })));
       this.fail(parts.error);
     }
-    await this.reload();
+    await Promise.all([this.reload(), this.loadArchiveList()]);
     return true;
   }
 
@@ -1445,7 +1539,7 @@ export class YearQuizService {
     const { error } = await supabase.from('year_quizzes').delete().eq('id', quiz.id);
     if (this.fail(error)) return;
     this.clear();
-    await this.reload();
+    await Promise.all([this.reload(), this.loadArchiveList()]);
   }
 
   async removeParticipant(name: string): Promise<void> {

@@ -1,0 +1,200 @@
+<div class="archive">
+  <div class="view-header">
+    <button type="button" class="glass-button small back" (click)="close()">
+      ‹ {{ i18n.t('quiz.back') }}
+    </button>
+    <h2>{{ data()?.quiz?.title ?? i18n.t('quiz.title') }}</h2>
+    @if (canDelete()) {
+      <button
+        type="button"
+        class="glass-button small danger delete"
+        [disabled]="busy()"
+        (click)="remove()"
+      >
+        <app-icon name="trash" /> {{ i18n.t('quiz.archive.delete') }}
+      </button>
+    }
+  </div>
+
+  @if (loading()) {
+    <p class="hint">{{ i18n.t('quiz.loading') }}</p>
+  } @else if (failed() || !data()) {
+    <p class="glass-card hint">{{ i18n.t('quiz.archive.notFound') }}</p>
+  } @else {
+    @let d = data()!;
+
+    <!-- Endergebnis der Jahreswertung: aus den Partien, wie am Ende der Siegerehrung -->
+    <section class="glass-card year">
+      <h3>{{ i18n.t('quiz.ceremony.yearTitle', { year: d.quiz.year }) }}</h3>
+      @if (standings().length) {
+        <app-podium [entries]="standingsPodium()" shape="avatar" [interactive]="false" />
+        <ol class="ranking">
+          @for (s of standings(); track s.name; let i = $index) {
+            <li [class.unqualified]="!s.qualified">
+              <span class="place">{{ s.qualified ? i + 1 + '.' : '–' }}</span>
+              <span class="name">{{ s.name }}</span>
+              <span class="pts"
+                >{{ s.winRate | number: '1.0-0' }} % ·
+                {{ i18n.t('quiz.ceremony.record', { wins: s.wins, games: s.games }) }}</span
+              >
+            </li>
+          }
+        </ol>
+        <p class="hint">{{ i18n.t('quiz.ceremony.rule') }}</p>
+      } @else {
+        <p class="hint">{{ i18n.t('quiz.archive.noGames') }}</p>
+      }
+      @if (d.tournamentWinner) {
+        <p class="tournament">
+          <app-icon name="trophy" />
+          {{ i18n.t('quiz.archive.tournamentWinner', { name: d.tournamentWinner }) }}
+        </p>
+      }
+    </section>
+
+    <div class="segmented">
+      <button type="button" [class.active]="tab() === 'quiz'" (click)="tab.set('quiz')">
+        {{ i18n.t('quiz.tab.quiz') }}
+      </button>
+      <button type="button" [class.active]="tab() === 'awards'" (click)="tab.set('awards')">
+        <app-icon name="star" /> {{ i18n.t('quiz.tab.awards') }}
+      </button>
+    </div>
+
+    @if (tab() === 'quiz') {
+      <section class="glass-card">
+        <h3>{{ i18n.t('quiz.result.title') }}</h3>
+        @if (ranking().length) {
+          <ol class="ranking">
+            @for (r of ranking(); track r.name) {
+              <li [class.best]="r.place === 1">
+                <span class="place">{{ r.place }}.</span>
+                <span class="name">{{ r.name }}</span>
+                <span class="pts">{{ i18n.t('quiz.result.points', { n: r.points }) }}</span>
+              </li>
+            }
+          </ol>
+        } @else {
+          <p class="hint">{{ i18n.t('quiz.archive.noPlayers') }}</p>
+        }
+      </section>
+
+      <section class="glass-card">
+        <h3>{{ i18n.t('quiz.archive.questions') }}</h3>
+        @if (d.secrets === null) {
+          <p class="hint">{{ i18n.t('quiz.archive.noSecrets') }}</p>
+        }
+        <ol class="questions">
+          @for (q of d.quiz.questions; track $index; let i = $index) {
+            <li class="question">
+              <div class="q-head">
+                <span class="tag">{{ roundLabel(q) }}</span>
+                <span class="q-no">{{ i + 1 }}</span>
+              </div>
+              @switch (q.mode ?? 'mc') {
+                @case ('mc') {
+                  <p class="q-text">{{ qText(q) }}</p>
+                  <ul class="options">
+                    @for (o of q.options; track $index; let j = $index) {
+                      <li [class.correct]="d.quiz.revealed[i] === j">
+                        @if (oImage(o); as img) {
+                          <img [src]="img" alt="" loading="lazy" />
+                        }
+                        <span class="o-text">
+                          @if (oColors(o); as cs) {
+                            @for (c of cs; track $index) {
+                              <app-mana-symbol [symbol]="c" />
+                            }
+                          }
+                          {{ oText(o) }}
+                          @if (chosenBy(i, j); as names) {
+                            @if (names.length) {
+                              <small class="chosen">{{ names.join(', ') }}</small>
+                            }
+                          }
+                        </span>
+                        @if (d.quiz.revealed[i] === j) {
+                          <app-icon name="check" class="ok" />
+                        }
+                      </li>
+                    }
+                  </ul>
+                }
+                @case ('estimate') {
+                  <p class="q-text">{{ i18n.t('quiz.archive.estimate') }}</p>
+                  <p class="answer">{{ euro(d.quiz.revealed[i]) }}</p>
+                  <ul class="buzzes">
+                    @for (e of estimatesOf(i); track e.name) {
+                      <li>
+                        {{ e.name }} <small>{{ euro(e.value) }}</small>
+                      </li>
+                    }
+                  </ul>
+                }
+                @default {
+                  @if (secretOf(i); as secret) {
+                    <div class="solution">
+                      @if (secret.image) {
+                        <img [src]="secret.image" alt="" loading="lazy" />
+                      }
+                      <div>
+                        <p class="answer">{{ secret.answer }}</p>
+                        @if (secret.hints?.length) {
+                          <ol class="hints">
+                            @for (h of secret.hints; track $index) {
+                              <li>{{ hintText(h) }}</li>
+                            }
+                          </ol>
+                        }
+                      </div>
+                    </div>
+                  } @else {
+                    <p class="hint">{{ i18n.t('quiz.archive.solutionHidden') }}</p>
+                  }
+                  <ul class="buzzes">
+                    @for (b of buzzesOf(i); track $index) {
+                      <li [class.ok]="b.ok" [class.wrong]="!b.ok">
+                        <span class="mark">{{ b.ok ? '✔' : '✘' }}</span>
+                        {{ b.name }}
+                        @if (b.points) {
+                          <small>{{ b.points > 0 ? '+' : '' }}{{ b.points }}</small>
+                        }
+                      </li>
+                    } @empty {
+                      <li class="nobody">{{ i18n.t('quiz.archive.nobody') }}</li>
+                    }
+                  </ul>
+                }
+              }
+            </li>
+          }
+        </ol>
+      </section>
+    } @else {
+      <section class="glass-card">
+        <h3>{{ i18n.t('quiz.tab.awards') }}</h3>
+        <ul class="awards">
+          @for (a of d.quiz.awards; track $index; let i = $index) {
+            <li>
+              <span class="award-title">{{ awardTitle(a) }}</span>
+              @if (awardWinners(a, i); as w) {
+                @if (w.names.length) {
+                  <span class="award-winner">
+                    <app-icon name="trophy" /> {{ w.names.join(' & ') }}
+                    @if (w.votes) {
+                      <small>{{ i18n.t('quiz.archive.votes', { n: w.votes }) }}</small>
+                    }
+                  </span>
+                } @else {
+                  <span class="hint">{{ i18n.t('quiz.archive.noAward') }}</span>
+                }
+              }
+            </li>
+          } @empty {
+            <li class="hint">{{ i18n.t('quiz.archive.noAwards') }}</li>
+          }
+        </ul>
+      </section>
+    }
+  }
+</div>

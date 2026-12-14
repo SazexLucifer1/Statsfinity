@@ -73,6 +73,17 @@
       <app-icon name="trophy" /> {{ i18n.t('quiz.open') }}
     </button>
   </div>
+  <!-- Archiv (year-quiz-archive/): frühere Quizze nur zum Nachschauen -->
+  @if (yearQuiz.archived().length) {
+  <div class="quiz-archive">
+    <span class="hint">{{ i18n.t('quiz.archive.title') }}</span>
+    @for (q of yearQuiz.archived(); track q.id) {
+    <button type="button" class="glass-chip" (click)="yearQuiz.openArchive(q.id)">
+      <app-icon name="archive" /> {{ q.title }}
+    </button>
+    }
+  </div>
+  }
 </section>
 }
 @if (flyerOpen()) {

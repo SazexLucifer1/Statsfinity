@@ -373,6 +373,7 @@ export class YearQuizView {
         questions,
         players,
         awards,
+        this.year(),
       );
       if (ok) {
         this.creating.set(false);

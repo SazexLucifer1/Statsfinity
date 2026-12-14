@@ -12,6 +12,7 @@ import { CommanderIdeasService } from './commander-ideas.service';
 import { YearQuizService } from './year-quiz.service';
 import { CommanderIdeasView } from './commander-ideas-view/commander-ideas-view';
 import { YearQuizView } from './year-quiz-view/year-quiz-view';
+import { YearQuizArchive } from './year-quiz-archive/year-quiz-archive';
 import { YearQuizScreen } from './year-quiz-screen/year-quiz-screen';
 import { CubeView } from './cube-view/cube-view';
 import { CubeService } from './cube.service';
@@ -61,6 +62,7 @@ import { APP_VERSION, APP_COMMIT } from './version';
     CollectionView,
     CommanderIdeasView,
     YearQuizView,
+    YearQuizArchive,
     YearQuizScreen,
     CubeView,
     GoldfishTracker,
@@ -129,6 +131,7 @@ export class App {
       this.cubeService.view() ||
       this.ideas.view() ||
       this.yearQuiz.view() ||
+      this.yearQuiz.archiveId() ||
       this.tournament.panelExpanded()
     )
       return null;
