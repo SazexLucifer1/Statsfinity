@@ -560,6 +560,21 @@
     @if (champion(); as c) {
       <p class="hint">{{ i18n.t('group.statYears.champion', { name: c.name, year: c.year }) }}</p>
     }
+    <!-- Admin-Schalter (R2): Match-Verlauf gesperrter Jahre trotzdem für alle zeigen. -->
+    @if (statsAccess.historySwitchAvailable()) {
+      <div class="history-switch">
+        <span class="player-name">{{ i18n.t('group.statYears.historyTitle') }}</span>
+        <div class="segmented" role="group" [attr.aria-label]="i18n.t('group.statYears.historyTitle')">
+          <button type="button" [class.active]="!statsAccess.activeHistoryOpen()" (click)="setHistoryOpen(false)">
+            {{ i18n.t('group.statYears.historyOwn') }}
+          </button>
+          <button type="button" [class.active]="statsAccess.activeHistoryOpen()" (click)="setHistoryOpen(true)">
+            {{ i18n.t('group.statYears.historyAll') }}
+          </button>
+        </div>
+        <p class="hint">{{ i18n.t('group.statYears.historyHint') }}</p>
+      </div>
+    }
     <button class="glass-button" (click)="showStatYearsDialog.set(false)">{{ i18n.t('group.close') }}</button>
   </div>
 </div>

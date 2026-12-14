@@ -200,6 +200,11 @@ export interface TurnLog {
 
 export interface Match {
   id: string;
+  /**
+   * Gruppe der Partie (matches.group_id): null = Freundesspiel, fehlt = die Abfrage hat die Spalte
+   * nicht geladen (dann gilt die aktive Gruppe, siehe stats-access.ts).
+   */
+  groupId?: string | null;
   /** ISO-Datum des Spiels */
   date: string;
   mode: GameMode;

@@ -1,6 +1,7 @@
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { I18nService } from '../i18n.service';
 import { MtgService } from '../mtg.service';
+import { StatsAccessService } from '../stats-access.service';
 import { DeckVersionService } from '../deck-version.service';
 import { Match } from '../models';
 import {
@@ -34,10 +35,13 @@ import {
 export class DeckPerformance {
   readonly i18n = inject(I18nService);
   private readonly mtg = inject(MtgService);
+  private readonly statsAccess = inject(StatsAccessService);
   readonly versions = inject(DeckVersionService);
 
   readonly deckId = input.required<string>();
   readonly deckName = input('');
+  /** Fremdes Deck: nur Partien aus freigegebenen Jahren und Modi (stats-access.ts, R2). */
+  readonly foreign = input(false);
 
   /** Partien mit diesem Deck (ohne Turnierspiele, die nicht in die Statistik zählen). */
   readonly matches = signal<readonly Match[] | null>(null);
@@ -62,10 +66,12 @@ export class DeckPerformance {
   constructor() {
     effect(() => {
       const id = this.deckId();
+      const foreign = this.foreign();
       this.matches.set(null);
-      this.mtg.loadMatchesForDeck(id).then((matches) => {
+      Promise.all([this.mtg.loadMatchesForDeck(id), this.statsAccess.ready()]).then(([matches]) => {
         if (this.deckId() !== id) return;
-        this.matches.set(matches.filter((m) => m.countsInGeneralStats !== false));
+        const counted = matches.filter((m) => m.countsInGeneralStats !== false);
+        this.matches.set(foreign ? this.statsAccess.forOthers(counted) : counted);
       });
     });
   }

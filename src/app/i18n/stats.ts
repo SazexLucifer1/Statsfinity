@@ -193,7 +193,7 @@ export const stats = {
     'stats.review.totalTime': 'Zeit am Tisch',
     'stats.h2h.title': 'Head-to-Head',
     'stats.h2h.hint':
-      'Direkte Bilanz zwischen zwei Spielern - berücksichtigt nur live getrackte Spiele, keine per Excel importierten alten Partien.',
+      'Direkte Bilanz zwischen zwei Spielern in dieser Gruppe - jede Partie, in der beide mitgespielt haben.',
     'stats.h2h.playerA': 'Spieler A',
     'stats.h2h.playerB': 'Spieler B',
     'stats.h2h.choosePlayer': 'Bitte wählen…',
@@ -511,7 +511,7 @@ export const stats = {
     'stats.review.totalTime': 'Time at the table',
     'stats.h2h.title': 'Head-to-head',
     'stats.h2h.hint':
-      'Direct record between two players - only counts live-tracked games, not old games imported from Excel.',
+      'Direct record between two players in this group - every game both of them played in.',
     'stats.h2h.playerA': 'Player A',
     'stats.h2h.playerB': 'Player B',
     'stats.h2h.choosePlayer': 'Please choose…',

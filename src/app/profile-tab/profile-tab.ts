@@ -200,12 +200,6 @@ export class ProfileTab {
   });
 
   /**
-   * Matches eines fremden Accounts außerhalb der eigenen Gruppe (oder ohne Login) über
-   * loadPublicMatchesForUser(); null = normale Gruppen-Historie.
-   */
-  readonly publicViewedMatches = signal<{ match: Match; selfName: string }[] | null>(null);
-
-  /**
    * Spielername des angezeigten Profils (eigenes, fremder Account oder NPC) für die Match-Historie
    * (aufgelöst wie in countPlacements).
    */
@@ -499,18 +493,6 @@ export class ProfileTab {
     effect(() => {
       this.profileService.viewingUserId();
       this.foreignListTab.set('decks');
-    });
-
-    effect(() => {
-      const userId = this.profileService.viewingUserId();
-      const inMeinerGruppe = !!this.profileHistoryName();
-      this.publicViewedMatches.set(null);
-      if (!userId || inMeinerGruppe) return;
-      void this.mtg.loadPublicMatchesForUser(userId).then((matches) => {
-        // Inzwischen ein anderes Profil geöffnet - diese Antwort gehört nicht mehr hierher.
-        if (this.profileService.viewingUserId() !== userId) return;
-        this.publicViewedMatches.set(matches ?? []);
-      });
     });
 
     effect(() => {

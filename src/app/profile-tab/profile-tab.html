@@ -108,11 +108,13 @@
 
 
 
-    @if (!othersStatsHidden()) {
+    <!-- Match-Verlauf nur für Mitspieler der aktiven Gruppe (R6, docs/statistik-konsolidierung-2026-12.md):
+         Fremde sehen nur Decks und Cubes, keine Partien, Gegner oder Farben. -->
+    @if (!othersStatsHidden() && profileHistoryName()) {
       <section class="glass-card span-full">
         <h2>{{ i18n.t('profile.matchHistory') }}</h2>
         <p class="hint">{{ i18n.t('profile.matchHistoryHint') }}</p>
-        <app-player-match-history [playerName]="profileHistoryName()" [externalMatches]="publicViewedMatches()" />
+        <app-player-match-history [playerName]="profileHistoryName()" />
       </section>
     }
   }
