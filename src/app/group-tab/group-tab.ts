@@ -280,7 +280,11 @@ export class GroupTab {
 
     this.playerChoiceBusy.set(true);
     const ok = await this.groupService.finalizePlayerChoice(groupId, { linkToPlayerId: playerId });
-    if (ok) await this.mtg.reloadPlayers();
+    if (ok) {
+      await this.mtg.reloadPlayers();
+      const name = this.playerChoiceCandidates().find((c) => c.id === playerId)?.displayName;
+      if (name) await this.renameToAccountName(name, this.profileService.profile()?.displayName ?? '');
+    }
     this.playerChoiceBusy.set(false);
     if (ok) this.finishPlayerChoiceDialog();
   }
@@ -307,6 +311,18 @@ export class GroupTab {
    */
   dismissPlayerChoiceDialog(): void {
     this.finishPlayerChoiceDialog();
+  }
+
+  /**
+   * Nach dem Verknüpfen heißt der Spieler wie das Konto (Wunsch des Users, 14.12.2026: Spieler
+   * „Patrick“ mit neuem Konto „Pnoy“ soll in der Gruppe „Pnoy“ heißen). `renamePlayer()` zieht den
+   * Namen in Partien und Siegern mit. false nur, wenn umbenannt werden sollte und es nicht ging
+   * (Name schon vergeben, fehlendes Recht) - dann bleibt der alte Name.
+   */
+  private async renameToAccountName(playerName: string, accountName: string): Promise<boolean> {
+    const target = accountName.trim();
+    if (!target || target === 'Unbekannt' || target.toLowerCase() === playerName.toLowerCase()) return true;
+    return this.mtg.renamePlayer(playerName, target);
   }
 
   /** Eigenes Konto ist in der aktiven Gruppe noch keinem Spieler zugeordnet. */
@@ -651,8 +667,13 @@ export class GroupTab {
     }
     this.linkBusy.set(true);
     const ok = await this.mtg.linkPlayerToUser(name, userId);
+    const accountName = this.linkCandidates().find((m) => m.userId === userId)?.displayName ?? '';
+    const renamed = ok ? await this.renameToAccountName(name, accountName) : true;
     this.linkBusy.set(false);
     if (!ok) await this.dialog.alert(this.i18n.t('group.linkFailed'));
+    else if (!renamed) {
+      await this.dialog.alert(this.i18n.t('group.linkRenameFailed', { name, account: accountName }));
+    }
     this.closeLinkDialog();
   }
 

@@ -105,14 +105,16 @@ export const group = {
     'group.merge': 'Zusammenführen',
     'group.linkPlayerTitle': '„{{name}}" verknüpfen',
     'group.linkPlayerHint':
-      'Wähle den Account, dem dieser Spieler (und seine bisherigen Stats) gehört. Hat der Account schon einen eigenen Spieler, werden beide zusammengeführt.',
+      'Wähle den Account, dem dieser Spieler (und seine bisherigen Stats) gehört. Hat der Account schon einen eigenen Spieler, werden beide zusammengeführt. Danach heißt der Spieler wie der Account.',
     'group.noUnlinkedMembers':
       'Keine unverknüpften Mitglieder gefunden. Erst muss die Person der Gruppe beitreten.',
     'group.link': 'Verknüpfen',
     'group.linkHasPlayer': 'hat schon den Spieler „{{name}}“ – wird zusammengeführt',
     'group.linkMergeConfirm':
-      '„{{from}}“ in „{{to}}“ zusammenführen? Alle Partien von „{{from}}“ wandern zu „{{to}}“, „{{from}}“ wird gelöscht und das Konto mit „{{to}}“ verknüpft.',
+      '„{{from}}“ in „{{to}}“ zusammenführen? Alle Partien von „{{from}}“ wandern zu „{{to}}“, „{{from}}“ wird gelöscht und das Konto mit „{{to}}“ verknüpft. Danach heißt der Spieler wie das Konto.',
     'group.linkFailed': 'Verknüpfen hat nicht geklappt. Bitte noch einmal versuchen.',
+    'group.linkRenameFailed':
+      'Verknüpft. „{{name}}“ konnte nicht in „{{account}}“ umbenannt werden, weil es den Namen in der Gruppe schon gibt.',
     'group.ownPlayerMissing':
       'Dein Konto ist in dieser Gruppe noch keinem Spieler zugeordnet – ohne das tauchst du in Matches, Quiz und Turnier nicht auf.',
     'group.ownPlayerChoose': 'Jetzt zuordnen',
@@ -285,13 +287,15 @@ export const group = {
     'group.merge': 'Merge',
     'group.linkPlayerTitle': 'Link "{{name}}"',
     'group.linkPlayerHint':
-      'Choose the account this player (and their past stats) belongs to. If the account already has its own player, both are merged.',
+      'Choose the account this player (and their past stats) belongs to. If the account already has its own player, both are merged. The player then takes the account’s name.',
     'group.noUnlinkedMembers': 'No unlinked members found. The person must join the group first.',
     'group.link': 'Link',
     'group.linkHasPlayer': 'already has the player “{{name}}” – will be merged',
     'group.linkMergeConfirm':
-      'Merge “{{from}}” into “{{to}}”? All games of “{{from}}” move to “{{to}}”, “{{from}}” is deleted and the account is linked to “{{to}}”.',
+      'Merge “{{from}}” into “{{to}}”? All games of “{{from}}” move to “{{to}}”, “{{from}}” is deleted and the account is linked to “{{to}}”. The player then takes the account’s name.',
     'group.linkFailed': 'Linking failed. Please try again.',
+    'group.linkRenameFailed':
+      'Linked. “{{name}}” could not be renamed to “{{account}}” because that name is already taken in the group.',
     'group.ownPlayerMissing':
       'Your account is not linked to a player in this group yet – until then you won’t show up in matches, quiz or tournament.',
     'group.ownPlayerChoose': 'Link now',
