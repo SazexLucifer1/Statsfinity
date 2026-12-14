@@ -55,6 +55,7 @@ export const quiz = {
     'quiz.lobby.title': 'Teilnehmer',
     'quiz.lobby.empty': 'Noch niemand dabei.',
     'quiz.lobby.whoAreYou': 'Wer bist du?',
+    'quiz.lobby.joinAsMe': 'Als {{name}} mitmachen',
     'quiz.lobby.notListed': 'Nicht in der Liste? Dann trag dich mit Namen ein:',
     'quiz.lobby.joinName': 'Dein Name im Quiz',
     'quiz.lobby.join': 'Mitmachen',
@@ -345,6 +346,8 @@ export const quiz = {
     'quiz.pods.confirmed': 'Pods stehen fest.',
     'quiz.pods.hostConfirms': 'Der Quizmaster sieht deine Aufteilung live und bestätigt sie.',
     'quiz.pods.problem.unassigned': 'Noch nicht alle Spieler sind einem Pod zugeteilt.',
+    'quiz.pods.notInGroup':
+      'Nicht im Turnier: {{names}} – so heißt kein Spieler der Gruppe. Im Gruppen-Tab umbenennen oder verknüpfen, dann erst bestätigen.',
     'quiz.pods.problem.uneven': 'Die Pods dürfen sich höchstens um einen Spieler unterscheiden.',
     'quiz.pods.problem.players':
       'Fürs Turnier braucht es mindestens zwei Spieler, die in der Gruppe als Spieler eingetragen sind.',
@@ -535,6 +538,7 @@ export const quiz = {
     'quiz.lobby.title': 'Participants',
     'quiz.lobby.empty': 'Nobody has joined yet.',
     'quiz.lobby.whoAreYou': 'Who are you?',
+    'quiz.lobby.joinAsMe': 'Join as {{name}}',
     'quiz.lobby.notListed': 'Not on the list? Join with your name:',
     'quiz.lobby.joinName': 'Your name in the quiz',
     'quiz.lobby.join': 'Join',
@@ -812,6 +816,8 @@ export const quiz = {
     'quiz.pods.confirmed': 'Pods are set.',
     'quiz.pods.hostConfirms': 'The quizmaster sees your split live and confirms it.',
     'quiz.pods.problem.unassigned': 'Not every player is in a pod yet.',
+    'quiz.pods.notInGroup':
+      'Not in the tournament: {{names}} – no group player has this name. Rename or link them in the group tab before confirming.',
     'quiz.pods.problem.uneven': 'The pods may differ by at most one player.',
     'quiz.pods.problem.players':
       'The tournament needs at least two players registered in the group.',

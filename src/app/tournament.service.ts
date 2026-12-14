@@ -621,7 +621,9 @@ export class TournamentService {
     initialPlayerNames: string[],
     draftSet: SelectedDraftSet | null,
     cubeId: string | null,
-    countInGeneralStats: boolean
+    countInGeneralStats: boolean,
+    /** Alle gleich als beigetreten eintragen (Jahresquiz: niemand soll ein zweites Mal bestätigen). */
+    allJoined = false
   ): Promise<string | null> {
     const user = this.auth.currentUser();
     const trimmedName = name.trim();
@@ -665,7 +667,10 @@ export class TournamentService {
     }
 
     const participantRows = initialPlayerNames
-      .map((name) => ({ id: this.mtg.playerIdFor(name), status: this.initialStatusFor(name) }))
+      .map((name) => ({
+        id: this.mtg.playerIdFor(name),
+        status: allJoined ? ('joined' as ParticipantStatus) : this.initialStatusFor(name),
+      }))
       .filter((p): p is { id: string; status: ParticipantStatus } => !!p.id)
       .map((p) => ({
         tournament_id: tournamentId,
