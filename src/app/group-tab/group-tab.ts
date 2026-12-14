@@ -9,6 +9,7 @@ import { NavigationService } from '../navigation.service';
 import { PlayerAvatar } from '../player-avatar/player-avatar';
 import { I18nService } from '../i18n.service';
 import { DialogService } from '../dialog.service';
+import { AuthService } from '../auth.service';
 import { GAME_MODES, GameMode } from '../models';
 import { GROUP_PERMISSION_CATEGORIES, GroupPermission, GroupRole } from '../group-permissions';
 import { OverflowMenu } from '../ui/overflow-menu/overflow-menu';
@@ -29,6 +30,7 @@ export class GroupTab {
   private readonly navigation = inject(NavigationService);
   readonly i18n = inject(I18nService);
   private readonly dialog = inject(DialogService);
+  private readonly auth = inject(AuthService);
 
   // --- Gruppen erstellen/wechseln ---
 
@@ -239,6 +241,13 @@ export class GroupTab {
       this.showJoinGroupDialog.set(false);
 
       if (result.needsPlayerChoice && result.groupId) {
+        // Heißt ein noch freier Spieler genau wie das Konto, ist das die Person - ohne Rückfrage
+        // verknüpfen (Wunsch des Users, 14.12.2026: so wenig Klicks wie möglich für Spieler)
+        if (result.suggestedPlayerId) {
+          this.playerChoiceGroupId.set(result.groupId);
+          await this.chooseExistingPlayer(result.suggestedPlayerId);
+          return;
+        }
         this.playerChoiceGroupId.set(result.groupId);
         this.playerChoiceCandidates.set(result.candidates ?? []);
         this.playerChoiceSuggestedId.set(result.suggestedPlayerId ?? null);
@@ -271,6 +280,11 @@ export class GroupTab {
 
     this.playerChoiceBusy.set(true);
     const ok = await this.groupService.finalizePlayerChoice(groupId, { linkToPlayerId: playerId });
+    if (ok) {
+      await this.mtg.reloadPlayers();
+      const name = this.playerChoiceCandidates().find((c) => c.id === playerId)?.displayName;
+      if (name) await this.renameToAccountName(name, this.profileService.profile()?.displayName ?? '');
+    }
     this.playerChoiceBusy.set(false);
     if (ok) this.finishPlayerChoiceDialog();
   }
@@ -285,13 +299,58 @@ export class GroupTab {
       this.profileService.profile()?.displayName ||
       this.i18n.t('group.defaultPlayerName');
     const ok = await this.groupService.finalizePlayerChoice(groupId, { createNewWithName: name });
+    if (ok) await this.mtg.reloadPlayers();
     this.playerChoiceBusy.set(false);
     if (ok) this.finishPlayerChoiceDialog();
   }
 
-  /** Overlay weggeklickt, ohne explizit zu wählen -> Fallback: wie bisher neuen Spieler mit Profilnamen anlegen. */
+  /**
+   * Overlay weggeklickt, ohne zu wählen: nichts anlegen. Früher entstand dabei still ein neuer
+   * Spieler neben dem alten, und nur ein Admin konnte die beiden wieder zusammenführen. Jetzt
+   * bleibt man ohne Spieler, und der Hinweis oben im Gruppen-Tab fragt erneut.
+   */
   dismissPlayerChoiceDialog(): void {
-    this.chooseNewPlayer();
+    this.finishPlayerChoiceDialog();
+  }
+
+  /**
+   * Nach dem Verknüpfen heißt der Spieler wie das Konto (Wunsch des Users, 14.12.2026: Spieler
+   * „Patrick“ mit neuem Konto „Pnoy“ soll in der Gruppe „Pnoy“ heißen). `renamePlayer()` zieht den
+   * Namen in Partien und Siegern mit. false nur, wenn umbenannt werden sollte und es nicht ging
+   * (Name schon vergeben, fehlendes Recht) - dann bleibt der alte Name.
+   */
+  private async renameToAccountName(playerName: string, accountName: string): Promise<boolean> {
+    const target = accountName.trim();
+    if (!target || target === 'Unbekannt' || target.toLowerCase() === playerName.toLowerCase()) return true;
+    return this.mtg.renamePlayer(playerName, target);
+  }
+
+  /** Eigenes Konto ist in der aktiven Gruppe noch keinem Spieler zugeordnet. */
+  readonly needsOwnPlayer = computed(
+    () =>
+      !!this.groupService.groupId() &&
+      !!this.auth.currentUser() &&
+      this.mtg.allPlayers().length > 0 &&
+      !this.mtg.myPlayerName(),
+  );
+
+  /** Den Dialog "Bist du schon dabei?" erneut öffnen - mit allen noch freien Spielern. */
+  openOwnPlayerChoice(): void {
+    const groupId = this.groupService.groupId();
+    if (!groupId) return;
+    const own = (this.profileService.profile()?.displayName ?? '').toLowerCase();
+    const candidates = this.mtg
+      .allPlayers()
+      .filter((name) => !this.isPlayerLinked(name))
+      .map((name) => ({ id: this.mtg.playerIdFor(name) ?? '', displayName: name }))
+      .filter((c) => !!c.id);
+    this.playerChoiceGroupId.set(groupId);
+    this.playerChoiceCandidates.set(candidates);
+    this.playerChoiceSuggestedId.set(
+      candidates.find((c) => c.displayName.toLowerCase() === own)?.id ?? null,
+    );
+    this.playerChoiceNewName.set(this.profileService.profile()?.displayName ?? '');
+    this.showPlayerChoiceDialog.set(true);
   }
 
   // --- Spielerverwaltung (Statistik-Identitäten der aktiven Gruppe) ---
@@ -553,7 +612,10 @@ export class GroupTab {
   // --- Spieler nachträglich mit einem Mitglied-Account verknüpfen (nur Host) ---
 
   readonly linkingPlayerName = signal<string | null>(null);
-  readonly linkCandidates = signal<{ userId: string; displayName: string }[]>([]);
+  /** `player`: Spieler, den das Mitglied schon hat - wird beim Verknüpfen hierher zusammengeführt. */
+  readonly linkCandidates = signal<{ userId: string; displayName: string; player: string | null }[]>(
+    [],
+  );
   readonly linkBusy = signal(false);
 
   async openLinkDialog(playerName: string): Promise<void> {
@@ -564,10 +626,20 @@ export class GroupTab {
     this.linkBusy.set(true);
 
     const allMembers = await this.groupService.loadGroupMembers(groupId);
-    const linkedUserIds = new Set(
-      Object.values(this.mtg.playerUserIds()).filter((id): id is string => !!id)
+    const playerOf = new Map(
+      Object.entries(this.mtg.playerUserIds())
+        .filter((e): e is [string, string] => !!e[1])
+        .map(([name, uid]) => [uid, name]),
     );
-    this.linkCandidates.set(allMembers.filter((m) => !linkedUserIds.has(m.userId)));
+    // Auch Mitglieder, die schon einen (meist versehentlich doppelten) Spieler haben: Früher fehlten
+    // die hier, und der Admin musste erst über "Zusammenführen" gehen (Rückmeldung 14.12.2026).
+    // Freie Mitglieder zuerst.
+    this.linkCandidates.set(
+      allMembers
+        .map((m) => ({ userId: m.userId, displayName: m.displayName, player: playerOf.get(m.userId) ?? null }))
+        .filter((m) => m.player !== playerName)
+        .sort((a, b) => Number(!!a.player) - Number(!!b.player) || a.displayName.localeCompare(b.displayName)),
+    );
     this.linkBusy.set(false);
   }
 
@@ -579,7 +651,29 @@ export class GroupTab {
   async linkPlayer(userId: string): Promise<void> {
     const name = this.linkingPlayerName();
     if (!name) return;
-    await this.mtg.linkPlayerToUser(name, userId);
+    const current = this.linkCandidates().find((m) => m.userId === userId)?.player ?? null;
+    if (current) {
+      // Der Account hat schon einen Spieler: dessen Partien wandern hierher, er selbst verschwindet
+      const ok = await this.dialog.confirm(
+        this.i18n.t('group.linkMergeConfirm', { from: current, to: name }),
+      );
+      if (!ok) return;
+      this.linkBusy.set(true);
+      if (!(await this.mtg.mergePlayers(name, [current]))) {
+        this.linkBusy.set(false);
+        await this.dialog.alert(this.i18n.t('group.linkFailed'));
+        return;
+      }
+    }
+    this.linkBusy.set(true);
+    const ok = await this.mtg.linkPlayerToUser(name, userId);
+    const accountName = this.linkCandidates().find((m) => m.userId === userId)?.displayName ?? '';
+    const renamed = ok ? await this.renameToAccountName(name, accountName) : true;
+    this.linkBusy.set(false);
+    if (!ok) await this.dialog.alert(this.i18n.t('group.linkFailed'));
+    else if (!renamed) {
+      await this.dialog.alert(this.i18n.t('group.linkRenameFailed', { name, account: accountName }));
+    }
     this.closeLinkDialog();
   }
 

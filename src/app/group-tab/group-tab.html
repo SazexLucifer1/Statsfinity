@@ -258,6 +258,15 @@
 </div>
 }
 
+@if (needsOwnPlayer()) {
+<section class="glass-card own-player-hint">
+  <p>{{ i18n.t('group.ownPlayerMissing') }}</p>
+  <button class="glass-button primary" (click)="openOwnPlayerChoice()">
+    {{ i18n.t('group.ownPlayerChoose') }}
+  </button>
+</section>
+}
+
 <section class="glass-card" data-tutorial="group-players">
   <div class="section-header-row">
     <h2>
@@ -452,8 +461,13 @@
       <ul class="player-list choice-candidate-list">
         @for (m of linkCandidates(); track m.userId) {
           <li>
-            <span class="player-name">{{ m.displayName }}</span>
-            <button class="glass-button small" (click)="linkPlayer(m.userId)">{{ i18n.t('group.link') }}</button>
+            <span class="player-name">
+              {{ m.displayName }}
+              @if (m.player) {
+                <span class="hint">{{ i18n.t('group.linkHasPlayer', { name: m.player }) }}</span>
+              }
+            </span>
+            <button class="glass-button small" [disabled]="linkBusy()" (click)="linkPlayer(m.userId)">{{ i18n.t('group.link') }}</button>
           </li>
         }
       </ul>
