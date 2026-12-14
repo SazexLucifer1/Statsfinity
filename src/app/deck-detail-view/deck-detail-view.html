@@ -1034,6 +1034,9 @@
                         >
                           <app-icon [name]="viewer.state.isCardInDeck(card.name) ? 'check' : 'plus'" />
                         </button>
+                        @if (viewer.edhrecPanel.edhrecIsGameChanger(card.name)) {
+                          <span class="gc-badge on-card" [title]="viewer.i18n.t('deckView.gameChangerBadge')">GC</span>
+                        }
                         @if (viewer.showCardPrices() && viewer.analysis.cardPrice(card.name); as price) {
                           <span class="deck-card-price-badge">{{ price | currency: 'EUR' }}</span>
                         }

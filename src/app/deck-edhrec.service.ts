@@ -195,6 +195,11 @@ export class DeckEdhrecService {
     return this.edhrecCategoryImagesBusy().has(tag);
   }
 
+  /** Game Changer (offizielle Bracket-Liste) - dasselbe „GC“ wie in der normalen Kartensuche. */
+  edhrecIsGameChanger(cardName: string): boolean {
+    return this.edhrecCardDetails().get(cardName.toLowerCase())?.gameChanger === true;
+  }
+
   edhrecCardImage(cardName: string): string | null {
     return this.edhrecCardDetails().get(cardName.toLowerCase())?.imageUrl ?? null;
   }
