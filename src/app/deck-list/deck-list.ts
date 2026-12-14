@@ -21,6 +21,10 @@ import { DeckSocialService } from '../deck-social.service';
 import { BanlistService } from '../banlist.service';
 import { DeckVariantService } from '../deck-variant.service';
 import { variantLabel } from '../deck-variants';
+import { CardPreviewService } from '../card-preview.service';
+import { ManaSymbol } from '../ui/mana-symbol/mana-symbol';
+
+const WUBRG = ['W', 'U', 'B', 'R', 'G'];
 
 export type DeckSortMode = 'alpha' | 'winRate' | 'games';
 
@@ -61,7 +65,7 @@ function gridBreakpointPx(): number {
 
 @Component({
   selector: 'app-deck-list',
-  imports: [DecimalPipe, FormsModule, CardImage, OverflowMenu, Pager, BracketBadge, Icon, DeckSocial],
+  imports: [DecimalPipe, FormsModule, CardImage, OverflowMenu, Pager, BracketBadge, Icon, DeckSocial, ManaSymbol],
   templateUrl: './deck-list.html',
   styleUrl: './deck-list.scss',
 })
@@ -77,6 +81,7 @@ export class DeckList {
   readonly goldfish = inject(GoldfishService);
   readonly importService = inject(DeckImportService);
   private readonly cardData = inject(CardDataService);
+  private readonly cardPreview = inject(CardPreviewService);
   readonly i18n = inject(I18nService);
   private readonly social = inject(DeckSocialService);
   readonly banlist = inject(BanlistService);
@@ -128,6 +133,8 @@ export class DeckList {
 
   /** Kartenname (lowercase) -> Scryfall-Daten oder null (nicht gefunden). Nur für aktuell sichtbare Einträge geladen. */
   private readonly cardDetails = signal<Record<string, ScryfallCard | null>>({});
+  /** Farbidentität je Deck (decks.color_identity) - für die Manasymbole auf der Kachel. */
+  private readonly deckColors = signal<Map<string, string[]>>(new Map());
 
   constructor() {
     effect(() => {
@@ -137,11 +144,13 @@ export class DeckList {
       this.deckService.loadDecksForOwner(owner).then(async (decks) => {
         this.decks.set(decks);
         const deckIds = decks.map((d) => d.id);
-        const [stats, storedCommanders, groups] = await Promise.all([
+        const [stats, storedCommanders, groups, colors] = await Promise.all([
           this.deckService.getDeckStatsForDecks(deckIds),
           this.deckService.getStoredCommanders(deckIds),
           this.variantService.groupsFor(deckIds),
+          this.deckService.getColorIdentities(deckIds),
         ]);
+        this.deckColors.set(colors);
         this.deckStats.set(stats);
         this.storedCommanders.set(storedCommanders);
         this.variantGroups.set(groups);
@@ -234,6 +243,30 @@ export class DeckList {
     if (deck.commanderImageUrl) return deck.commanderImageUrl;
     if (!deck.commander) return null;
     return this.cardDetails()[deck.commander.toLowerCase()]?.imageUrl ?? null;
+  }
+
+  /**
+   * Farben des Decks als Manasymbole, in WUBRG-Reihenfolge. Gespeichert ist die Farbidentität
+   * in decks.color_identity; ist sie leer, entscheidet die Commander-Karte. Farblos = 'C',
+   * null = unbekannt, dann kein Symbol.
+   */
+  deckColorSymbols(deck: DeckWithStats): string[] | null {
+    let colors = this.deckColors().get(deck.id);
+    if (!colors || colors.length === 0) {
+      // Leer gespeichert heißt nicht sicher farblos (Decks ohne Commander, ältere Decks) -
+      // farblos nur, wenn auch die Commander-Karte keine Farbe hat.
+      const card = deck.commander ? this.cardDetails()[deck.commander.toLowerCase()] : null;
+      colors = card?.colorIdentity;
+    }
+    if (!colors) return null;
+    const ordered = WUBRG.filter((c) => colors!.includes(c));
+    return ordered.length > 0 ? ordered : ['C'];
+  }
+
+  /** Antippen des Commander-Bilds zeigt die Karte groß (übliche Kartenvorschau). */
+  openCommanderPreview(deck: DeckWithStats): void {
+    const img = this.commanderImage(deck);
+    if (img) this.cardPreview.open(img, this.commanderBackImage(deck), deck.commander ?? deck.name);
   }
 
   /** Rückseite bei Doppelkarten - kommt immer aus der Namenssuche, nie aus deck_cards.image_url (das speichert nie eine Rückseite). */
@@ -359,11 +392,13 @@ export class DeckList {
     const decks = await this.deckService.loadDecksForOwner(this.owner());
     this.decks.set(decks);
     const deckIds = decks.map((d) => d.id);
-    const [stats, storedCommanders, groups] = await Promise.all([
+    const [stats, storedCommanders, groups, colors] = await Promise.all([
       this.deckService.getDeckStatsForDecks(deckIds),
       this.deckService.getStoredCommanders(deckIds),
       this.variantService.groupsFor(deckIds),
+      this.deckService.getColorIdentities(deckIds),
     ]);
+    this.deckColors.set(colors);
     this.deckStats.set(stats);
     this.storedCommanders.set(storedCommanders);
     this.variantGroups.set(groups);

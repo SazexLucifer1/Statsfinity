@@ -61,7 +61,17 @@
       <li>
         <div class="deck-thumb">
           @if (commanderImage(deck); as img) {
-            <app-card-image [imageUrl]="img" [backImageUrl]="commanderBackImage(deck)" [alt]="deck.commander" />
+            <!-- Antippen zeigt den Commander groß (Wunsch eines Spielers, 14.12.2026). -->
+            <div
+              class="deck-thumb-zoom"
+              role="button"
+              tabindex="0"
+              [attr.aria-label]="i18n.t('deck.commanderZoomAria', { name: deck.commander ?? deck.name })"
+              (click)="openCommanderPreview(deck)"
+              (keydown.enter)="openCommanderPreview(deck)"
+            >
+              <app-card-image [imageUrl]="img" [backImageUrl]="commanderBackImage(deck)" [alt]="deck.commander" />
+            </div>
           } @else {
             <div class="deck-thumb-placeholder">{{ deck.name }}</div>
           }
@@ -85,6 +95,14 @@
             {{ deck.name }}
           </span>
           <!-- Ein Tooltip hilft auf dem iPhone nicht - welche Karten es sind, steht deshalb als Zeile da. -->
+          <!-- Farben des Decks auf einen Blick (Wunsch eines Spielers, 14.12.2026). -->
+          @if (deckColorSymbols(deck); as colors) {
+            <span class="deck-colors">
+              @for (c of colors; track c) {
+                <app-mana-symbol [symbol]="c" [label]="c" />
+              }
+            </span>
+          }
           @for (text of deckProbleme(deck); track text) {
             <span class="ban-hint">{{ text }}</span>
           }
