@@ -55,6 +55,18 @@
   }
 }
 
+.deck-thumb-zoom {
+  width: 100%;
+  height: 100%;
+  cursor: zoom-in;
+}
+
+.deck-colors {
+  display: flex;
+  gap: 3px;
+  font-size: 0.85rem;
+}
+
 .deck-thumb-placeholder {
   width: 100%;
   height: 100%;
