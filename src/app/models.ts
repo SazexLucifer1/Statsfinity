@@ -149,12 +149,15 @@ export type WinCondition =
   | 'mill'
   | 'control'
   | 'concede'
+  | 'self_inflicted'
   | 'other';
 
 /**
  * Reihenfolge der Auswahl im Sieger-Dialog. Erweitert am 21.10.2026 (Wunsch des Users: fast jede
  * Partie landete unter "Anderes"); Effekt-Schaden fasst Direktschaden und Drain zusammen.
  * sql/siegarten-erweitert-2026-10-21.sql lässt die neuen Werte in der Datenbank zu.
+ * „Selbst verschuldet“ (Gegner töten sich selbst, z. B. über Lebenszahlungen) und die
+ * Mehrfachauswahl kamen am 14.12.2026 dazu (Wunsch des Users, sql/siegarten-mehrfach-2026-12-14.sql).
  */
 export const WIN_CONDITIONS: readonly WinCondition[] = [
   'combat',
@@ -166,6 +169,7 @@ export const WIN_CONDITIONS: readonly WinCondition[] = [
   'mill',
   'control',
   'concede',
+  'self_inflicted',
   'other',
 ];
 
@@ -217,8 +221,13 @@ export interface Match {
   countsInGeneralStats: boolean;
   /** Start der Partie im Tracker (matches.started_at); Dauer = date - startedAt. Fehlt = unbekannt. */
   startedAt?: string;
-  /** Siegart (matches.win_condition). Fehlt = unbekannt. */
+  /** Erste gewählte Siegart (matches.win_condition). Fehlt = unbekannt. */
   winCondition?: WinCondition;
+  /**
+   * Alle gewählten Siegarten (matches.win_conditions, Mehrfachauswahl seit 14.12.2026), in der
+   * Reihenfolge von WIN_CONDITIONS. Ältere Partien: nur die eine aus winCondition.
+   */
+  winConditions?: WinCondition[];
   /** Zug, in dem die Partie endete (matches.win_turn). Fehlt = unbekannt - nie als Zug 0 zählen. */
   winTurn?: number;
   /** Freie Notiz zur Partie (matches.note). */

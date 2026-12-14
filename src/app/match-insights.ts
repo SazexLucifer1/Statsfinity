@@ -839,8 +839,9 @@ export interface WinConditionCount {
 
 /**
  * Wie gewonnen wurde: mit pick nur die Siege dieses Spielers/Decks, ohne pick alle Partien mit
- * Sieger. Ohne Eintrag zählt die Partie unter "Anderes" - geraten wird nichts. Immer alle Siegarten
- * in fester Reihenfolge, auch mit 0.
+ * Sieger. Ohne Eintrag zählt die Partie unter "Anderes" - geraten wird nichts. Mit mehreren
+ * Siegarten zählt sie bei jeder (die Summe kann also über der Zahl der Siege liegen). Immer alle
+ * Siegarten in fester Reihenfolge, auch mit 0.
  */
 export function winConditionStats(
   matches: readonly Match[],
@@ -855,9 +856,13 @@ export function winConditionStats(
       const self = pick(m);
       if (!self || !didWin(m, self.name)) continue;
     }
-    const key: WinConditionKey =
-      m.winCondition && WIN_CONDITIONS.includes(m.winCondition) ? m.winCondition : 'other';
-    counts.set(key, (counts.get(key) ?? 0) + 1);
+    // Mehrfachauswahl: eine Partie zählt bei jeder gewählten Siegart einmal.
+    const chosen = (m.winConditions ?? (m.winCondition ? [m.winCondition] : [])).filter((c) =>
+      WIN_CONDITIONS.includes(c),
+    );
+    for (const key of chosen.length > 0 ? new Set(chosen) : ['other' as const]) {
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
   }
   return [...counts.entries()].map(([condition, count]) => ({ condition, count }));
 }

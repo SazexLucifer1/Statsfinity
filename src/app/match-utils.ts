@@ -99,7 +99,13 @@ export function mapMatchRow(row: any): Match {
     tournamentGameNumber: row.tournament_game_number ?? undefined,
     countsInGeneralStats: row.counts_in_general_stats ?? true,
     startedAt: row.started_at ?? undefined,
-    winCondition: row.win_condition ?? undefined,
+    winCondition: row.win_conditions?.[0] ?? row.win_condition ?? undefined,
+    // Mehrfachauswahl (seit 14.12.2026); ältere Partien haben nur die eine Siegart.
+    winConditions: row.win_conditions?.length
+      ? row.win_conditions
+      : row.win_condition
+        ? [row.win_condition]
+        : undefined,
     winTurn: row.win_turn ?? undefined,
     note: row.note ?? undefined,
     players: (row.match_players ?? []).map((mp: any) => ({

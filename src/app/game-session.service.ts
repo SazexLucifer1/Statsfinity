@@ -1,6 +1,6 @@
 import { Injectable, WritableSignal, computed, effect, inject, signal } from '@angular/core';
 import type { RealtimeChannel } from '@supabase/supabase-js';
-import { DeckFormat, GameMode, LifeLog, LifeLogEvent, Match, MatchPlayer, TEAM_OPTIONS, TeamName, WinCondition } from './models';
+import { DeckFormat, GameMode, LifeLog, LifeLogEvent, Match, MatchPlayer, TEAM_OPTIONS, TeamName, WIN_CONDITIONS, WinCondition } from './models';
 
 /** Formate mit Singleton-Regel/eigenem Commander - steuert, ob bei Kategorie 'Normal' die Commander-Auswahl im Match-Tab erscheint (siehe GameSessionService.requiresCommanderSelection). */
 const COMMANDER_STYLE_FORMATS: DeckFormat[] = ['Commander', 'Pauper Commander', 'Brawl', 'Historic Brawl'];
@@ -157,8 +157,10 @@ export class GameSessionService {
   /**
    * Optionale Angaben im Sieger-Dialog (sql/partie-ergebnis-deck-version-2026-10-06.sql): Siegart,
    * Zug, in dem die Partie endete, und eine Notiz. Leer = unbekannt - nichts davon ist Pflicht.
+   * Siegarten sind eine Mehrfachauswahl (Wunsch des Users, 14.12.2026: oft ist es eine Mischung,
+   * z. B. Kampf plus Drain).
    */
-  readonly winCondition = signal<WinCondition | null>(null);
+  readonly winConditions = signal<WinCondition[]>([]);
   readonly winTurn = signal<number | null>(null);
   readonly matchNote = signal('');
   readonly selectedCubeId = signal<string | null>(null);
@@ -1387,8 +1389,22 @@ export class GameSessionService {
     return true;
   }
 
+  /**
+   * Siegart an- oder abwählen. „Anderes“ ist zugleich „nichts gewählt“ (Wunsch des Users,
+   * 21.10.2026): Antippen leert die Auswahl. Gespeichert wird in der Reihenfolge von WIN_CONDITIONS.
+   */
+  toggleWinCondition(wc: WinCondition): void {
+    if (wc === 'other') {
+      this.winConditions.set([]);
+      return;
+    }
+    const current = this.winConditions();
+    const next = current.includes(wc) ? current.filter((c) => c !== wc) : [...current, wc];
+    this.winConditions.set(WIN_CONDITIONS.filter((c) => next.includes(c)));
+  }
+
   private resetResultDetails(): void {
-    this.winCondition.set(null);
+    this.winConditions.set([]);
     this.winTurn.set(null);
     this.matchNote.set('');
   }
@@ -1400,10 +1416,12 @@ export class GameSessionService {
   }
 
   /** Bei einem Unentschieden gibt es keine Siegart - sonst nur, was eingetragen wurde. */
-  private resultDetailsForSave(winner: string): Pick<Match, 'winCondition' | 'winTurn' | 'note'> {
+  private resultDetailsForSave(winner: string): Pick<Match, 'winCondition' | 'winConditions' | 'winTurn' | 'note'> {
     const note = this.matchNote().trim().slice(0, 500);
+    const conditions = winner === this.DRAW ? [] : this.winConditions();
     return {
-      winCondition: winner === this.DRAW ? undefined : (this.winCondition() ?? undefined),
+      winCondition: conditions[0],
+      winConditions: conditions.length > 0 ? conditions : undefined,
       winTurn: this.winTurn() ?? undefined,
       note: note || undefined,
     };
