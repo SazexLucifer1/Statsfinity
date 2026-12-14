@@ -663,6 +663,8 @@
                       {{ b.participant }}
                       @if (b.verdict === true) {
                         <small>+{{ b.points }}</small>
+                      } @else if (b.verdict === false && b.points) {
+                        <small>{{ b.points }}</small>
                       }
                     </li>
                   }
@@ -823,7 +825,7 @@
                 <span class="place">{{ i18n.t('quiz.result.place', { n: r.place }) }}</span>
                 <span class="name">{{ r.name }}</span>
                 <span class="bar"
-                  ><span [style.width.%]="(r.points / maxPoints()) * 100"></span
+                  ><span [style.width.%]="(r.points > 0 ? r.points / maxPoints() : 0) * 100"></span
                 ></span>
                 <span class="pts">{{ r.points }}</span>
               </li>

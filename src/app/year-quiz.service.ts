@@ -35,6 +35,7 @@ import {
   QuizDeckCard,
   cardRounds,
   BUZZ_POINTS,
+  BUZZ_PENALTY,
   estimateWinner,
   isBlockEnd,
   pickQuizCards,
@@ -1346,14 +1347,14 @@ export class YearQuizService {
   }
 
   /**
-   * Urteil über den Buzz, der gerade dran ist. Richtig: immer BUZZ_POINTS und auflösen. Falsch: der Spieler ist in dieser Frage raus, das
-   * Aufdecken läuft weiter.
+   * Urteil über den Buzz, der gerade dran ist. Richtig: immer BUZZ_POINTS und auflösen. Falsch:
+   * BUZZ_PENALTY Abzug, der Spieler ist in dieser Frage raus, das Aufdecken läuft weiter.
    */
   async judge(ok: boolean): Promise<void> {
     const quiz = this.quiz();
     const buzz = this.pendingBuzz();
     if (!quiz || !buzz) return;
-    const points = ok ? BUZZ_POINTS : null;
+    const points = ok ? BUZZ_POINTS : -BUZZ_PENALTY;
     this.buzzes.update((list) => list.map((b) => (b === buzz ? { ...b, verdict: ok, points } : b)));
     const { error } = await supabase
       .from('year_quiz_buzzes')

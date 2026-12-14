@@ -209,7 +209,12 @@
                   <ul class="buzz-out">
                     @for (b of quizService.currentBuzzes(); track b.participant) {
                       @if (b.verdict === false) {
-                        <li>{{ b.participant }}</li>
+                        <li>
+                          {{ b.participant }}
+                          @if (b.points) {
+                            <small>{{ b.points }}</small>
+                          }
+                        </li>
                       }
                     }
                   </ul>
@@ -231,7 +236,7 @@
                   <span
                     class="col-bar"
                     [class.first]="r.place === 1"
-                    [style.height.%]="(r.points / maxPoints()) * 100"
+                    [style.height.%]="(r.points > 0 ? r.points / maxPoints() : 0) * 100"
                   ></span>
                   <span class="col-name">{{ r.place }}. {{ r.name }}</span>
                 </div>

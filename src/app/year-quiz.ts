@@ -1458,7 +1458,8 @@ export function generateYearQuiz(
 /**
  * Punkte je Teilnehmer. Multiple Choice: einer je richtiger Antwort einer aufgelösten Frage
  * (unbekannte Lösungen = null zählen nicht, Buzzer-Fragen haben keine Antworten). Buzzer-Runden:
- * die Punkte, die der Quizmaster beim "Richtig" an den Buzz geschrieben hat.
+ * die Punkte, die der Quizmaster beim Urteil an den Buzz geschrieben hat - beim "Richtig"
+ * BUZZ_POINTS, beim "Falsch" -BUZZ_PENALTY (ältere Quizze: null, zählt nicht).
  * Steht ein zweites Mal in SQL (year_quiz_points() in sql/jahresquiz-show-2026-12-04.sql) -
  * wer die Regel ändert, ändert beide.
  */
@@ -1477,7 +1478,7 @@ export function quizScores(
       inc(scores, a.participant);
   }
   for (const b of buzzes) {
-    if (b.verdict && scores.has(b.participant)) inc(scores, b.participant, b.points ?? 0);
+    if (b.verdict !== null && scores.has(b.participant)) inc(scores, b.participant, b.points ?? 0);
   }
   return scores;
 }
