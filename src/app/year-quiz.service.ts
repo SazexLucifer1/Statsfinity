@@ -217,6 +217,23 @@ export class YearQuizService {
     return host && !names.includes(host) ? [...names, host] : names;
   });
 
+  /** Nimmt die Datenbank Stimmen für alle Gruppenspieler an (Migration vom 14.12.2026)? */
+  readonly allPlayersVoteAvailable = signal(true);
+
+  /**
+   * Wer bei den Awards zur Wahl steht: alle Spieler der Gruppe, auch wer am Abend nicht da war
+   * (Wunsch des Users, 14.12.2026) - die Leute vom Abend zuerst, dann der Rest nach Namen.
+   */
+  readonly awardCandidates = computed(() => {
+    const here = this.everyone();
+    if (!this.allPlayersVoteAvailable()) return here;
+    const rest = this.mtg
+      .allPlayers()
+      .filter((n) => !here.includes(n))
+      .sort((a, b) => a.localeCompare(b));
+    return [...here, ...rest];
+  });
+
   /** Namen für die Pods: Quiz-Rangliste, dann wer ohne Handy dabei ist, der Quizmaster am Ende. */
   readonly podNames = computed(() => {
     const names = [
@@ -1559,12 +1576,16 @@ export class YearQuizService {
       next.set(category, { votes: prev.votes + delta, mine: choice });
       return next;
     });
-    const { error } = await supabase.rpc('year_quiz_vote', {
+    const { data, error } = await supabase.rpc('year_quiz_vote', {
       p_quiz: quiz.id,
       p_category: category,
       p_choice: choice,
     });
     this.fail(error);
+    // Ohne sql/jahresquiz-awards-alle-spieler-2026-12-14.sql nimmt die Datenbank nur Namen aus
+    // dem Quiz an - dann stehen auch nur die zur Wahl
+    if (data === false && choice && !this.everyone().includes(choice))
+      this.allPlayersVoteAvailable.set(false);
     await this.reload();
   }
 }
