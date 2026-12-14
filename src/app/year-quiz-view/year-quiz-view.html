@@ -405,6 +405,15 @@
             <button type="button" class="glass-button small" (click)="tab.set('awards')">
               <app-icon name="star" /> {{ i18n.t('quiz.awards.suggestHint') }}
             </button>
+          } @else if (myPlayerName() && !myNameTaken()) {
+            <button
+              type="button"
+              class="glass-button primary"
+              [disabled]="busy()"
+              (click)="joinAsMe()"
+            >
+              {{ i18n.t('quiz.lobby.joinAsMe', { name: myPlayerName() ?? '' }) }}
+            </button>
           } @else {
             @if (openNames().length > 0) {
               <h4>{{ i18n.t('quiz.lobby.whoAreYou') }}</h4>
@@ -908,6 +917,11 @@
               </div>
             }
           </div>
+          @if (!quiz.podsConfirmed && quizService.isHost() && notInTournament().length) {
+            <p class="hint warn">
+              {{ i18n.t('quiz.pods.notInGroup', { names: notInTournament().join(', ') }) }}
+            </p>
+          }
           @if (quiz.podsConfirmed) {
             <p class="hint">{{ i18n.t('quiz.pods.confirmed') }}</p>
           } @else if (quizService.isHost() && podsProblem(); as problem) {
