@@ -47,6 +47,15 @@ export class ManaSymbol {
 }
 
 /**
+ * Farbidentität als Symbolfolge für eine Kachel: WUBRG-Reihenfolge, farblos = 'C'. Gemeinsam für
+ * die Deckliste und die Commander-Listen im Profil, damit beide dieselben Symbole zeigen.
+ */
+export function farbSymbole(colors: readonly string[]): string[] {
+  const ordered = ['W', 'U', 'B', 'R', 'G'].filter((c) => colors.includes(c));
+  return ordered.length > 0 ? ordered : ['C'];
+}
+
+/**
  * Die fertige Klassenliste für ein Manasymbol. Öffentlich, weil der Primer dieselben Symbole in
  * gespeichertes HTML schreibt (siehe primer-html.ts) - stünde die Zusammensetzung dort ein zweites
  * Mal, sähen die Symbole im Primer nach der nächsten Änderung hier anders aus als überall sonst.

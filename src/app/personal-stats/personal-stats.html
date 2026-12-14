@@ -12,6 +12,11 @@
     }
     <app-player-avatar [url]="person().avatarUrl" />
     <h2>{{ person().name }}</h2>
+    @if (canOpenProfile()) {
+      <button type="button" class="glass-button small" (click)="openProfile()">
+        {{ i18n.t('stats.personal.openProfile') }}
+      </button>
+    }
   </div>
 
   @if (canChooseScope()) {

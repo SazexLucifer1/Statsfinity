@@ -29,6 +29,13 @@
              abgeschnitten wurde ("Anhelo, th…"). -->
         <div class="commander-info">
           <span class="commander-name">{{ c.commander }}</span>
+          @if (colorSymbols(c.commander); as colors) {
+            <span class="commander-colors">
+              @for (col of colors; track col) {
+                <app-mana-symbol [symbol]="col" [label]="col" />
+              }
+            </span>
+          }
           <span class="hint">{{ c.wins }} / {{ c.games }} {{ i18n.t('stats.wins') }} · {{ c.winRate | number: '1.0-0' }}%</span>
           <!-- Bei einem geliehenen Deck gibt es sehr wohl ein Deck - von hier aus direkt zu
                öffnen, statt es in der Deck-Liste des Besitzers suchen zu müssen. Deckname und
