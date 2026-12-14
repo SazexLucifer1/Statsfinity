@@ -35,8 +35,8 @@ export class YearQuizAwards {
 
   readonly closed = computed(() => (this.quizService.quiz()?.ceremonyStep ?? -1) >= 0);
 
-  /** Alle Mitspieler und der Quizmaster - auch man selbst (Wunsch des Users, 04.12.2026). */
-  readonly candidates = this.quizService.everyone;
+  /** Alle Spieler der Gruppe, auch man selbst (Wünsche des Users, 04.12. und 14.12.2026). */
+  readonly candidates = this.quizService.awardCandidates;
 
   /** Darf abstimmen: Mitspieler mit Handy und der Quizmaster, sobald er einen Spielernamen hat. */
   readonly canVote = computed(
