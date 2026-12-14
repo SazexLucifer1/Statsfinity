@@ -68,6 +68,12 @@
     margin-top: 4px;
   }
 
+  .commander-colors {
+    display: flex;
+    gap: 3px;
+    font-size: 0.85rem;
+  }
+
   .commander-name {
     font-weight: 600;
     // Bewusst NICHT die globale .card-name-text: die schneidet mit white-space: nowrap ab. Hier

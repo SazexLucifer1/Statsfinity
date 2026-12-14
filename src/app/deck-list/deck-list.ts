@@ -22,9 +22,7 @@ import { BanlistService } from '../banlist.service';
 import { DeckVariantService } from '../deck-variant.service';
 import { variantLabel } from '../deck-variants';
 import { CardPreviewService } from '../card-preview.service';
-import { ManaSymbol } from '../ui/mana-symbol/mana-symbol';
-
-const WUBRG = ['W', 'U', 'B', 'R', 'G'];
+import { ManaSymbol, farbSymbole } from '../ui/mana-symbol/mana-symbol';
 
 export type DeckSortMode = 'alpha' | 'winRate' | 'games';
 
@@ -259,8 +257,7 @@ export class DeckList {
       colors = card?.colorIdentity;
     }
     if (!colors) return null;
-    const ordered = WUBRG.filter((c) => colors!.includes(c));
-    return ordered.length > 0 ? ordered : ['C'];
+    return farbSymbole(colors);
   }
 
   /** Antippen des Commander-Bilds zeigt die Karte groß (übliche Kartenvorschau). */

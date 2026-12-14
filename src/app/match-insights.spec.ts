@@ -389,12 +389,24 @@ describe('match-insights: Performance', () => {
       mill: 0,
       control: 0,
       concede: 0,
+      self_inflicted: 0,
     };
     expect(all).toEqual({ ...none, combat: 1, combo: 1, commander_damage: 1, other: 1 });
     const a = Object.fromEntries(
       winConditionStats(matches, pickPlayer('A')).map((w) => [w.condition, w.count]),
     );
     expect(a).toEqual({ ...none, combat: 1, combo: 1, commander_damage: 0, other: 1 });
+  });
+
+  it('zählt eine Partie bei jeder gewählten Siegart', () => {
+    const matches = [
+      match('A', [p('A'), p('B')], { winCondition: 'combat', winConditions: ['combat', 'effect_damage'] }),
+      match('A', [p('A'), p('B')], { winCondition: 'combat' }),
+    ];
+    const all = Object.fromEntries(winConditionStats(matches).map((w) => [w.condition, w.count]));
+    expect(all['combat']).toBe(2);
+    expect(all['effect_damage']).toBe(1);
+    expect(all['other']).toBe(0);
   });
 
   it('trennt Deck-Versionen und hält Partien ohne Version getrennt', () => {

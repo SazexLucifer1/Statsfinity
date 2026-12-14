@@ -1,5 +1,5 @@
 import { Injectable, computed, effect, signal, inject, untracked } from '@angular/core';
-import { Match, MatchPlayer, Cube, GameMode, GAME_MODES, GroupCubeList, LEGACY_WIN_CONDITIONS, LifeLog } from './models';
+import { Match, MatchPlayer, Cube, GameMode, GAME_MODES, GroupCubeList, LEGACY_WIN_CONDITIONS, LifeLog, WinCondition } from './models';
 import { supabase } from './supabase.client';
 import { GroupService } from './group.service';
 import { AuthService } from './auth.service';
@@ -27,6 +27,7 @@ const MATCH_HISTORY_SELECT = `
   counts_in_general_stats,
   started_at,
   win_condition,
+  win_conditions,
   win_turn,
   note,
   cubes ( id, name, is_commander ),
@@ -59,7 +60,7 @@ function isMissingGameFormatError(error: { code?: string; message?: string } | n
 }
 
 function ohneFehlendeSpalten(select: string): string {
-  return ohnePerformance(ohneRauswurf(ohnePartieVerlauf(select)));
+  return ohnePerformance(ohneSiegartenListe(ohneRauswurf(ohnePartieVerlauf(select))));
 }
 
 /**
@@ -115,17 +116,39 @@ function isMissingPerformanceError(error: { code?: string; message?: string } | 
   if (!error || !performanceVerfuegbar) return false;
   if (error.code !== '42703' && error.code !== 'PGRST204') return false;
   const message = error.message ?? '';
+  // win_conditions (Mehrfachauswahl) hat eine eigene Migration und schaltet sich selbst ab.
+  if (message.includes('win_conditions')) return false;
   if (!PERFORMANCE_SPALTEN.some((spalte) => message.includes(spalte))) return false;
   console.warn('Spalten für Siegart/Zug/Notiz/Deck-Version fehlen noch - sql/partie-ergebnis-deck-version-2026-10-06.sql im Supabase-SQL-Editor ausführen. Bis dahin werden diese Angaben nicht gespeichert.');
   performanceVerfuegbar = false;
   return true;
 }
 
+/**
+ * Fehlt matches.win_conditions noch (sql/siegarten-mehrfach-2026-12-14.sql)? Dann einmal je Sitzung
+ * ohne sie laden und speichern - es bleibt nur die erste gewählte Siegart (win_condition).
+ */
+let siegartenListeVerfuegbar = true;
+
+function isMissingSiegartenListeError(error: { code?: string; message?: string } | null): boolean {
+  if (!error || !siegartenListeVerfuegbar) return false;
+  if (error.code !== '42703' && error.code !== 'PGRST204') return false;
+  if (!(error.message ?? '').includes('win_conditions')) return false;
+  console.warn('Spalte matches.win_conditions fehlt noch - sql/siegarten-mehrfach-2026-12-14.sql im Supabase-SQL-Editor ausführen. Bis dahin wird nur die erste Siegart gespeichert.');
+  siegartenListeVerfuegbar = false;
+  return true;
+}
+
+function ohneSiegartenListe(select: string): string {
+  return siegartenListeVerfuegbar ? select : select.replace('  win_conditions,\n', '');
+}
+
 function ohnePerformance(select: string): string {
   return performanceVerfuegbar
     ? select
     : select
-        .replace('  win_condition,\n  win_turn,\n  note,\n', '')
+        .replace('  win_condition,\n', '')
+        .replace('  win_turn,\n  note,\n', '')
         .replace('    deck_version,\n', '');
 }
 
@@ -962,8 +985,9 @@ export class MtgService {
     // Mehrere neuere Spalten können fehlen - jede schaltet sich beim ersten Fehler einmal selbst ab.
     for (
       let i = 0;
-      i < 4 &&
-      (isMissingPartieVerlaufError(first.error) ||
+      i < 5 &&
+      (isMissingSiegartenListeError(first.error) ||
+        isMissingPartieVerlaufError(first.error) ||
         isMissingRauswurfError(first.error) ||
         isMissingPerformanceError(first.error));
       i++
@@ -1156,7 +1180,8 @@ export class MtgService {
 
     // Neue Siegarten (sql/siegarten-erweitert-2026-10-21.sql): Fehlt die Migration, lehnt die
     // Prüfregel sie ab (23514) - dann lieber "Anderes" speichern als die ganze Partie verlieren.
-    let winCondition = match.winCondition ?? null;
+    let winCondition = match.winConditions?.[0] ?? match.winCondition ?? null;
+    let winConditions: WinCondition[] = match.winConditions ?? (match.winCondition ? [match.winCondition] : []);
 
     // Schritt 1: Zeile in "matches" anlegen
     const insertMatch = () =>
@@ -1182,6 +1207,7 @@ export class MtgService {
           ...(performanceVerfuegbar
             ? {
                 win_condition: winCondition,
+                ...(siegartenListeVerfuegbar ? { win_conditions: winConditions.length > 0 ? winConditions : null } : {}),
                 win_turn: match.winTurn ?? null,
                 note: match.note?.trim() || null,
               }
@@ -1191,6 +1217,7 @@ export class MtgService {
         .single();
     // Fehlt eine der neueren Spalten, schaltet der Versuch sie ab und der nächste läuft ohne.
     let { data: matchRow, error: matchError } = await insertMatch();
+    if (isMissingSiegartenListeError(matchError)) ({ data: matchRow, error: matchError } = await insertMatch());
     if (isMissingPartieVerlaufError(matchError)) ({ data: matchRow, error: matchError } = await insertMatch());
     if (isMissingPerformanceError(matchError)) ({ data: matchRow, error: matchError } = await insertMatch());
     if (
@@ -1201,6 +1228,7 @@ export class MtgService {
     ) {
       console.warn('Neue Siegarten noch nicht freigeschaltet (Migration fehlt) - gespeichert als "Anderes".');
       winCondition = 'other';
+      winConditions = winConditions.filter((c) => LEGACY_WIN_CONDITIONS.includes(c));
       ({ data: matchRow, error: matchError } = await insertMatch());
     }
 
@@ -1279,7 +1307,14 @@ export class MtgService {
       id: matchRow.id,
       date: matchRow.played_at,
       countsInGeneralStats: match.countsInGeneralStats ?? true,
-      winCondition: performanceVerfuegbar ? match.winCondition : undefined,
+      winCondition: performanceVerfuegbar ? (winCondition ?? undefined) : undefined,
+      winConditions: performanceVerfuegbar
+        ? siegartenListeVerfuegbar
+          ? winConditions
+          : winCondition
+            ? [winCondition]
+            : []
+        : undefined,
       winTurn: performanceVerfuegbar ? match.winTurn : undefined,
       note: (performanceVerfuegbar && match.note?.trim()) || undefined,
       players: players.map((p) => ({

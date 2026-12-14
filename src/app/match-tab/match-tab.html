@@ -498,8 +498,8 @@
     <!-- Optionale Angaben aus dem Sieger-Dialog - nur, was eingetragen wurde. -->
     @if (match.winCondition || match.winTurn || match.note) {
       <p class="match-log-details">
-        @if (match.winCondition) {
-          <span>{{ i18n.t('stats.winCondition.' + match.winCondition) }}</span>
+        @for (wc of match.winConditions ?? (match.winCondition ? [match.winCondition] : []); track wc) {
+          <span>{{ i18n.t('stats.winCondition.' + wc) }}</span>
         }
         @if (match.winTurn) {
           <span>{{ i18n.t('match.winTurnShort', { turn: match.winTurn }) }}</span>

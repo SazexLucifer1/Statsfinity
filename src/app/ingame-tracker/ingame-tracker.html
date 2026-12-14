@@ -548,13 +548,14 @@
       @if (session.winner() && session.winner() !== session.DRAW) {
       <h3 class="winner-subtitle">{{ i18n.t('ingame.winConditionTitle') }}</h3>
       <div class="chip-row">
-        <!-- "Anderes" und "Unbekannt" sind eins (Wunsch des Users, 21.10.2026): ohne Auswahl ist
-             "Anderes" markiert, ein zweiter Tipp auf eine Siegart springt dorthin zurück. -->
+        <!-- Mehrfachauswahl (Wunsch des Users, 14.12.2026). "Anderes" und "Unbekannt" sind eins
+             (21.10.2026): ohne Auswahl ist "Anderes" markiert, Antippen leert die Auswahl. -->
         @for (wc of winConditions; track wc) {
         <button
           class="glass-chip"
-          [class.active]="session.winCondition() === wc || (wc === 'other' && !session.winCondition())"
-          (click)="session.winCondition.set(session.winCondition() === wc || wc === 'other' ? null : wc)"
+          [class.active]="wc === 'other' ? session.winConditions().length === 0 : session.winConditions().includes(wc)"
+          [attr.aria-pressed]="wc === 'other' ? session.winConditions().length === 0 : session.winConditions().includes(wc)"
+          (click)="session.toggleWinCondition(wc)"
         >
           {{ i18n.t('stats.winCondition.' + wc) }}
         </button>

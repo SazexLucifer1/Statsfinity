@@ -14,6 +14,8 @@ import { I18nService } from '../i18n.service';
 import { MtgService } from '../mtg.service';
 import { DeckService, CardAndColorStats, DeckOwner } from '../deck.service';
 import { CardPreviewService } from '../card-preview.service';
+import { ProfileService } from '../profile.service';
+import { NavigationService } from '../navigation.service';
 import { DECK_FORMATS, GameMode, Match } from '../models';
 import { PersonMatches, didWin, headToHeadRecord, mergePeopleMatches } from '../match-insights';
 import { countsForPlayers } from '../match-utils';
@@ -73,6 +75,32 @@ export class PersonalStats {
   private readonly mtg = inject(MtgService);
   private readonly deckService = inject(DeckService);
   private readonly cardPreview = inject(CardPreviewService);
+  private readonly profileService = inject(ProfileService);
+  private readonly navigation = inject(NavigationService);
+
+  /**
+   * Fremde Person: Sprung in ihr Profil (Decks, Lieblingscommander, alles über die Gruppe hinaus) -
+   * dieselbe Ansicht wie „Profil ansehen“ im Gruppen-Tab (Wunsch des Users, 14.12.2026). Spieler
+   * ohne Konto bekommen das Spielerprofil der aktiven Gruppe, ohne beides gibt es keinen Knopf.
+   */
+  readonly canOpenProfile = computed(() => {
+    const p = this.person();
+    if (!this.compareWith()) return false;
+    return !!p.userId || (!!p.groupName && !!this.mtg.playerIdFor(p.groupName));
+  });
+
+  async openProfile(): Promise<void> {
+    const p = this.person();
+    if (p.userId) {
+      this.navigation.goToTab('profile');
+      await this.profileService.viewProfile(p.userId);
+      return;
+    }
+    const playerId = p.groupName ? this.mtg.playerIdFor(p.groupName) : null;
+    if (!playerId || !p.groupName) return;
+    this.navigation.goToTab('profile');
+    this.profileService.viewNpcProfile(playerId, p.groupName);
+  }
 
   readonly person = input.required<StatsPerson>();
   /** Gesetzt = fremde Person, verglichen mit mir. */

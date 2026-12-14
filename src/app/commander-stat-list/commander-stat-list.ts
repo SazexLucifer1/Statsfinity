@@ -1,5 +1,6 @@
 import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
+import { ManaSymbol, farbSymbole } from '../ui/mana-symbol/mana-symbol';
 import { FormsModule } from '@angular/forms';
 import { CardImage } from '../card-image/card-image';
 import { CardPreviewService } from '../card-preview.service';
@@ -22,7 +23,7 @@ const PAGE_SIZE = 10;
  */
 @Component({
   selector: 'app-commander-stat-list',
-  imports: [FormsModule, DecimalPipe, CardImage, Meter, Pager],
+  imports: [FormsModule, DecimalPipe, CardImage, Meter, Pager, ManaSymbol],
   templateUrl: './commander-stat-list.html',
   styleUrl: './commander-stat-list.scss',
 })
@@ -35,6 +36,16 @@ export class CommanderStatList {
   readonly emptyLabelKey = input('profile.noCommanderFound');
   readonly commanderImage = input<(name: string) => string | null>(() => null);
   readonly commanderBackImage = input<(name: string) => string | null>(() => null);
+  /**
+   * Farbidentität des Commanders (null = unbekannt, dann kein Symbol) - wie in der Deckliste stehen
+   * die Farben als Manasymbole unter dem Namen (Wunsch eines Spielers, 14.12.2026).
+   */
+  readonly commanderColors = input<(name: string) => string[] | null>(() => null);
+
+  colorSymbols(name: string): string[] | null {
+    const colors = this.commanderColors()(name);
+    return colors ? farbSymbole(colors) : null;
+  }
 
   /**
    * Klick auf das geliehene Deck eines Eintrags. Nur Einträge mit borrowedDeck zeigen den Knopf

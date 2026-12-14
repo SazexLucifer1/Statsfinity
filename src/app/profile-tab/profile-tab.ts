@@ -639,6 +639,11 @@ export class ProfileTab {
     return this.commanderCards()[name.toLowerCase()]?.imageUrl ?? null;
   };
 
+  readonly commanderColors = (name: string | undefined): string[] | null => {
+    if (!name) return null;
+    return this.commanderCards()[name.toLowerCase()]?.colorIdentity ?? null;
+  };
+
   readonly commanderBackImage = (name: string | undefined): string | null => {
     if (!name) return null;
     return this.commanderCards()[name.toLowerCase()]?.backImageUrl ?? null;
