@@ -61,46 +61,74 @@ Jahresrückblick (8), Jahre vergleichen (7), Developer-Vollansicht im Profil.
 
 Alle Sperren sind Oberflächensperren; Mitglieder können die Partien über die Datenbank lesen.
 
-## 4. Regelwerk (Vorschlag)
+## 4. Regelwerk (mit dem User abgestimmt, 14.12.2026)
 
 Begriffe: **Meine Partie** = ich habe teilgenommen (jede Gruppe, Freundesspiel). **Freigabe** =
 Statistik-Jahr freigegeben **und** Modus für mein Konto nicht gesperrt. **Verwalter** = Recht
 `stats.visibility` (Admin immer). **Jahr** = immer Statistik-Jahr.
 
-- **R1 Eigenes ist immer offen:** meine Partien vollständig, alle Jahre, Modi, Gruppen.
-- **R2 Andere Personen nur aus der Freigabe:** überall (Personen-Seite, Profil, Deckliste,
-  Deck-Ansicht, Verlauf, Jahresrückblick).
-- **R3 Gruppe nur aus der Freigabe:** Ranglisten, Übersicht, Karten/Farben, Vergleich, Meister.
-- **R4 Gemeinsame Partien zählen als eigene:** „Du gegen X“ und meine Match-Liste auch im
-  gesperrten Jahr; daraus entsteht keine Winrate von X.
-- **R5 Verwalter sehen alles, markiert** („nur für dich sichtbar“), Developer ebenso.
-- **R6 Andere Gruppen bleiben zu:** außerhalb meiner Gruppen nur Öffentliches und gemeinsame
-  Partien; Global anonym.
-- **R7 Eine Zahl, eine Grundmenge:** weicht eine Liste ab, steht das an der Zahl.
+- **R1 Eigenes ist immer offen.** Meine Partien sehe ich vollständig: alle Jahre, Modi, Gruppen,
+  Freundesspiele. Der **Spoiler-Schutz für sich selbst bleibt** (Wunsch des Users): Er deckt nur
+  die Gruppen-Ansicht zu, nie die eigenen Zahlen.
+- **R2 Andere Personen nur aus der Freigabe**, an jedem Ort (Personen-Seite, Profil, Deckliste,
+  Deck-Ansicht, Jahresrückblick). **Match-Verlauf:** in gesperrten Jahren standardmäßig nur
+  eigene Partien; der Admin kann per Schalter „Match-Verlauf trotz Sperre für alle zeigen“
+  freigeben. In freigegebenen Jahren sieht jeder alle Partien der Gruppe.
+- **R3 Gruppe nur aus der Freigabe:** Ranglisten, Übersicht, Karten/Farben, Jahresvergleich,
+  Spielzahl je Spieler, Jahresrückblick anderer. **Krone:** Meister des zuletzt abgeschlossenen
+  Jahres, getragen bis zum nächsten Abschluss (wie heute).
+- **R4 Gemeinsame Partien zählen als eigene.** Head-to-Head zählt nur Partien, an denen beide
+  teilnahmen, **ohne Datumsgrenze 17.07.2026**. Statistik-Tab: nur aktive Gruppe; Profil
+  („Du gegen X“): alle Gruppen und Freundesspiele; beides steht an der Zahl. Eigene Duelle auch im
+  gesperrten Jahr, Duelle zweier anderer Spieler nicht. Aus gemeinsamen Partien entsteht keine
+  Gesamt-Winrate des anderen.
+- **R5 Verwalter sehen alles, markiert:** jede gesperrte Zahl mit Schloss „nur für dich
+  sichtbar“; „Ansehen als …“ auf der Admin-Seite. **Developer sieht weiter alles**, in allen
+  Gruppen, ebenso markiert. Ein eingeschalteter Spoiler-Schutz (R1) gilt auch für Verwalter.
+- **R6 Fremde Gruppen bleiben zu.** Ein fremdes Profil zeigt Name, Lieblingscommander,
+  öffentliche Decks und Cubes, je Deck **Spiele, Siege, Winrate und Ø Siegzug über alle Jahre**.
+  **Keine** Match-Liste (die öffentliche Match-Liste vom 23.09.2026 entfällt), keine Gegner,
+  Farben, Karten, Gesamt-Winrate, kein „Deck gegen Deck“. **Wer mit der Person in einer Gruppe
+  ist, sieht ihr Profil immer nach den Gruppenregeln**, egal über welchen Weg (kein Umweg um die
+  Jahressperre über das Stöbern). **Die weltweite Statistik zählt alles**, auch gesperrte Jahre.
+- **R7 Eine Frage, eine Antwort.** Jahr überall Statistik-Jahr; gleiche Frage, gleiche
+  Partienmenge; bewusste Abweichungen stehen an der Zahl; ein Filter (Jahr, Format, Modus) für
+  alle Zahlen einer Ansicht. Die Grenze `LIVE_TRACKING_START_DATE` (17.07.2026) bleibt **nur im
+  Jahresquiz** (Datums-/Reihenfolgefragen). **Excel-Importe erscheinen im Match-Verlauf** als
+  zugeklappter Block ganz unten: „Importiert aus der Excel-Tabelle (N Spiele, ohne Datum und
+  Mitspieler)“ – nicht unter dem Import-Tag einsortiert.
+
+### Wer sieht was
+
+| Betrachter        | Eigene Partien | Andere in meiner Gruppe, freigegeben | …, gesperrt                             | Personen anderer Gruppen                              | Global |
+| ----------------- | -------------- | ------------------------------------ | --------------------------------------- | ----------------------------------------------------- | ------ |
+| Mitglied          | alles          | ja                                   | nur gemeinsame Partien                  | öffentliche Decks mit Deck-Zahlen, gemeinsame Partien | alles  |
+| Verwalter / Admin | alles          | ja                                   | ja, markiert (außer bei Spoiler-Schutz) | wie Mitglied                                          | alles  |
+| Developer         | alles          | ja                                   | ja, markiert                            | alles                                                 | alles  |
+| Gast ohne Login   | –              | –                                    | –                                       | öffentliche Decks mit Deck-Zahlen                     | alles  |
 
 ## 5. Stufenplan (je ein PR)
 
-1. **Regeln an einer Stelle:** reine Datei `stats-access.ts` (+ Spec) mit
-   `visibleMatches(viewer, matches)` für R1–R5; einsetzen in `deck-list`, `deck-performance`,
-   `deck-matchups`, `profile-tab` (fremd/NPC), `player-match-history`, `personal-stats`
-   (auch Modussperre), Jahresrückblick. Keine sichtbare Umgestaltung.
+1. **Regeln an einer Stelle:** reine Datei `stats-access.ts` (+ Spec) für R1–R5; einsetzen in
+   `deck-list`, `deck-performance`, `deck-matchups`, `profile-tab` (fremd/NPC),
+   `player-match-history`, `match-tab` (Verlauf, mit Admin-Schalter), `personal-stats` (auch
+   Modussperre), `stats-tab` (Head-to-Head ohne Datumsgrenze, nur eigene Duelle im gesperrten
+   Jahr), Jahresrückblick. Fremdes Profil nach R6 (Match-Liste raus, Deck-Zahlen mit Ø Siegzug).
 2. **Eine Personen-Seite:** Spieler-Details-Suche und Head-to-Head öffnen `personal-stats`;
    Profile bekommen „Statistik ansehen“ statt eigener Zahlenblöcke.
 3. **Flache Navigation:** Statistik-Tab `Ich | Gruppe | Global`, Turniere als Abschnitt der
-   Gruppe, Freunde als Abschnitt von Ich; ein Filterbalken-Baustein in `ui/`; Tour-Texte
-   (`i18n/tutorial.ts`) nachziehen.
+   Gruppe, Freunde als Abschnitt von Ich; ein Filterbalken-Baustein in `ui/`; Statistik-Jahr
+   überall; Import-Block im Verlauf; Tour-Texte (`i18n/tutorial.ts`) nachziehen.
 4. **Admin-Seite „Statistik verwalten“** statt drei Dialoge: Jahre als Zeitleiste, Modi für alle
-   mit Ausnahmen je Person, Schwelle, „Ansehen als …“. Keine neue Tabelle.
-5. **Server zieht nach:** `public_player_matches()`, `head_to_head()`, Deck-Statistik und globale
-   Statistik achten auf die Freigabe (SQL-Migration, von Hand auszuführen).
+   mit Ausnahmen je Person, Spoiler-Schutz, Schwelle, Schalter Match-Verlauf, „Ansehen als …“.
+   Der Schalter Match-Verlauf braucht eine Spalte an `groups` (Migration).
+5. **Server zieht nach:** `public_player_matches()` durch eine Funktion ersetzen, die nur
+   Deck-Zahlen liefert (R6); `head_to_head()` je Gruppe; Deck-Statistik achtet für
+   Gruppenmitglieder auf die Freigabe. Die globale Statistik bleibt unverändert. Migrationen von
+   Hand im Supabase-SQL-Editor.
 
-## 6. Offene Entscheidungen des Users
+## 6. Entscheidungen
 
-1. Öffentliche Match-Liste fremder Profile (23.09.2026) beibehalten? Empfehlung: nur gemeinsame
-   Partien und freigegebene Jahre.
-2. R1 im gesperrten Jahr (eigene Winrate sichtbar)? Empfehlung: ja; der Spoiler-Schutz für sich
-   selbst im Sichtbarkeits-Dialog entfällt.
-3. „Du gegen X“ im gesperrten Jahr (R4)? Empfehlung: ja.
-4. Global nur aus freigegebenen Jahren? Empfehlung: ja.
-5. Freunde als eigener Reiter oder Abschnitt in „Ich“? Empfehlung: Abschnitt.
-6. Excel-Importe im Verlauf? Empfehlung: weiter ausblenden, mit Hinweis an der Zahl.
+Alle offenen Punkte sind am 14.12.2026 mit dem User geklärt und in Abschnitt 4 eingearbeitet.
+Noch nicht besprochen: Zielbild der Navigation (Stufe 2–3) und die Admin-Seite (Stufe 4) im
+Detail – vor diesen Stufen kurz abstimmen.
