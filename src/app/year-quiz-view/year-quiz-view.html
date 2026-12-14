@@ -1077,7 +1077,9 @@
                           >{{ now ? quizService.quizYear() : quizService.quizYear() - 1 }}:
                           {{ rec ? (rec.winRate | number: '1.0-0') + ' %' : '–' }}
                           @if (c.sub >= (now ? 4 : 2) && rec?.topCommander; as top) {
-                            · {{ top.name }}
+                            · {{ top.name }} ({{
+                              i18n.t('quiz.compare.mostPlayed', { n: top.games })
+                            }})
                           }
                         </span>
                       }
