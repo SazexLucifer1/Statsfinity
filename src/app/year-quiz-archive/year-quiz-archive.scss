@@ -32,9 +32,17 @@ section h3 {
 }
 
 .tournament {
-  margin: var(--sp-3) 0 0;
-  font-weight: 600;
-  color: var(--gold);
+  margin-top: var(--sp-3);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-2);
+
+  p {
+    margin: 0;
+    font-weight: 600;
+    color: var(--gold);
+  }
 }
 
 .ranking {

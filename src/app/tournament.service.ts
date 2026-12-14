@@ -497,6 +497,11 @@ export class TournamentService {
 
   /** Alle Turniere dieser Gruppe (jeder Status), neueste zuerst - für die Turnier-Historie-Ansicht. */
   readonly tournamentHistory = signal<Tournament[]>([]);
+  /**
+   * Turnier, das die Turnier-Historie im Statistik-Tab gleich öffnen soll (Knopf „Turnier
+   * ansehen“ im Jahresquiz-Archiv); tournament-history/ öffnet es und setzt es zurück.
+   */
+  readonly pendingHistoryTournamentId = signal<string | null>(null);
 
   async loadTournamentHistory(groupId: string): Promise<void> {
     const { data, error } = await supabase

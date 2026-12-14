@@ -641,7 +641,10 @@ export class YearQuizService {
         .order('created_at', { ascending: false })
         .limit(1);
       if (this.fail(error)) return;
-      const row = data?.[0] as Record<string, unknown> | undefined;
+      // Ein abgeschlossenes Quiz ist nicht mehr das aktuelle (Wunsch des Users, 14.12.2026): Die
+      // Quiz-Seite bietet dann ein neues an, das alte gibt es nur noch im Archiv.
+      const newest = data?.[0] as Record<string, unknown> | undefined;
+      const row = newest?.['status'] === 'finished' ? undefined : newest;
       if (!row || groupId !== this.groups.groupId()) {
         if (!row) {
           this.clearData();
@@ -1222,6 +1225,15 @@ export class YearQuizService {
     const { error } = await supabase.from('year_quizzes').update(patch).eq('id', quiz.id);
     this.fail(error);
     await this.reload();
+  }
+
+  /**
+   * Quiz abschließen (Ende der Siegerehrung): Status 'finished'. Danach ist es nicht mehr das
+   * aktuelle Quiz - die Quiz-Seite bietet ein neues an, nachschauen geht über das Archiv.
+   */
+  async finish(): Promise<void> {
+    await this.update({ status: 'finished' });
+    await this.loadArchiveList();
   }
 
   /**

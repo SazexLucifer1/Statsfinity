@@ -812,6 +812,12 @@ export class YearQuizView {
     await this.run(() => this.quizService.remove());
   }
 
+  /** Ende der Siegerehrung: Quiz abschließen, danach steht es nur noch unter „Frühere Quizze“. */
+  async finish(): Promise<void> {
+    if (!(await this.dialog.confirm(this.i18n.t('quiz.finishConfirm')))) return;
+    await this.run(() => this.quizService.finish());
+  }
+
   async restart(): Promise<void> {
     if (!(await this.dialog.confirm(this.i18n.t('quiz.restartConfirm')))) return;
     await this.run(() => this.quizService.restart());
