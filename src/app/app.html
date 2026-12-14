@@ -126,8 +126,13 @@
   <p class="hint">{{ i18n.t('cube.loading') }}</p>
   }
   } @else if (ideas.view()) {
-  <!-- Commander-Ideen, eigene Seite, damit sie im Profil keinen Platz nimmt. -->
+  <!-- Commander-Ideen, eigene Seite, damit sie im Profil keinen Platz nimmt. Nachgeladen wie die
+       Sammlung: Mit der Zug-Uhr (14.12.2026) lag das Startpaket sonst über der 2,5-MB-Grenze. -->
+  @defer {
   <app-commander-ideas-view />
+  } @loading (after 150ms) {
+  <p class="hint">{{ i18n.t('profile.ideas.loading') }}</p>
+  }
   } @else if (yearQuiz.view()) {
   <!-- Jahresquiz (year-quiz-view/), eigene Seite aus dem Statistik-Tab, nachgeladen wie die Sammlung. -->
   @defer {

@@ -146,6 +146,66 @@ export function durationStats(
   };
 }
 
+// --- Zugdauer aus der Zug-Uhr des Trackers (matches.turn_log, Wunsch des Users 14.12.2026) ---
+
+export interface TurnTimePlayer {
+  name: string;
+  turns: number;
+  avgSeconds: number;
+  longestSeconds: number;
+}
+
+export interface TurnTimeStats {
+  /** Partien mit Zug-Uhr. */
+  games: number;
+  turns: number;
+  avgSeconds: number;
+  /** Längster einzelner Zug mit Spieler und Datum der Partie. */
+  longest: { name: string; seconds: number; date: string };
+  /** Je Spieler, langsamster Schnitt zuerst. */
+  players: TurnTimePlayer[];
+}
+
+/**
+ * Wer braucht im Schnitt am längsten, wer hatte den längsten Zug - nur über Partien mit Zug-Uhr.
+ * Mit player nur dessen Züge. Der letzte Zug einer Partie zählt mit (in ihm endete sie). Namen sind
+ * die Panel-Keys des Trackers: Spielernamen, bei Two-Headed Giant das Team.
+ */
+export function turnTimeStats(matches: readonly Match[], player?: string | null): TurnTimeStats | null {
+  const per = new Map<string, { turns: number; total: number; longest: number }>();
+  let longest: TurnTimeStats['longest'] | null = null;
+  let games = 0;
+  for (const m of countable(matches)) {
+    const log = m.turnLog;
+    if (!log?.turns?.length) continue;
+    let counted = false;
+    for (const [unit, seconds] of log.turns) {
+      const name = log.units[unit];
+      if (!name || !(seconds > 0) || (player && name !== player)) continue;
+      counted = true;
+      const e = per.get(name) ?? { turns: 0, total: 0, longest: 0 };
+      e.turns++;
+      e.total += seconds;
+      e.longest = Math.max(e.longest, seconds);
+      per.set(name, e);
+      if (!longest || seconds > longest.seconds) longest = { name, seconds, date: m.date };
+    }
+    if (counted) games++;
+  }
+  if (!longest) return null;
+  const players = [...per.entries()]
+    .map(([name, e]) => ({
+      name,
+      turns: e.turns,
+      avgSeconds: Math.round(e.total / e.turns),
+      longestSeconds: e.longest,
+    }))
+    .sort((a, b) => b.avgSeconds - a.avgSeconds || a.name.localeCompare(b.name));
+  const turns = players.reduce((sum, p) => sum + p.turns, 0);
+  const total = [...per.values()].reduce((sum, e) => sum + e.total, 0);
+  return { games, turns, avgSeconds: Math.round(total / turns), longest, players };
+}
+
 // --- Gegner: Lieblingsgegner ("Nemesis") und Lieblingsopfer ---
 
 export interface OpponentStat {

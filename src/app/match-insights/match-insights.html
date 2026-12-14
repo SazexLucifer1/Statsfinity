@@ -172,6 +172,42 @@
     <p class="hint">{{ i18n.t('stats.insights.durationEmpty') }}</p>
   }
 
+  <!-- Zugdauer: erst sichtbar, wenn eine Partie mit Zug-Uhr gespielt wurde. -->
+  @if (turnTimes(); as tt) {
+    <app-info-toggle [label]="i18n.t('stats.insights.infoAria')">
+      <h2 info-title>{{ i18n.t('stats.insights.turnTimeTitle') }}</h2>
+      <p class="hint">{{ i18n.t('stats.insights.turnTimeInfo') }}</p>
+    </app-info-toggle>
+    <div class="duo">
+      <div class="duo-card">
+        <span class="duo-label">{{ i18n.t('stats.insights.avgTurn') }}</span>
+        <strong>{{ formatSeconds(tt.avgSeconds) }}</strong>
+        <span class="hint">{{ i18n.t('stats.insights.turnsInGames', { turns: tt.turns, games: tt.games }) }}</span>
+      </div>
+      <div class="duo-card">
+        <span class="duo-label">{{ i18n.t('stats.insights.longestTurn') }}</span>
+        <strong>{{ formatSeconds(tt.longest.seconds) }}</strong>
+        <span class="hint">{{ tt.longest.name }}</span>
+      </div>
+    </div>
+    @if (!player() && tt.players.length > 1) {
+      <ul class="rows">
+        @for (p of tt.players; track p.name) {
+          <li>
+            <span class="row-name">{{ p.name }}</span>
+            <span class="row-detail">{{
+              i18n.t('stats.insights.turnTimeRow', {
+                avg: formatSeconds(p.avgSeconds),
+                longest: formatSeconds(p.longestSeconds),
+                turns: p.turns,
+              })
+            }}</span>
+          </li>
+        }
+      </ul>
+    }
+  }
+
   <!-- Zugreihenfolge -->
   <app-info-toggle [label]="i18n.t('stats.insights.infoAria')">
     <h2 info-title>{{ i18n.t('stats.insights.turnOrderTitle') }}</h2>

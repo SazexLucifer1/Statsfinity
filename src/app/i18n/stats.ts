@@ -156,6 +156,13 @@ export const stats = {
     'stats.insights.knockedOutSelf': 'Selbst rausgeflogen',
     'stats.insights.knockoutTimes': '{{count}}×',
     'stats.insights.knockoutPair': '{{killer}} → {{victim}}',
+    'stats.insights.turnTimeTitle': 'Zugdauer',
+    'stats.insights.turnTimeInfo':
+      'Aus der Zug-Uhr im Live-Tracker („Zug beenden“). Nur Partien, in denen sie lief; Pausen zählen nicht. Der letzte Zug einer Partie zählt mit.',
+    'stats.insights.avgTurn': 'Ø Zug',
+    'stats.insights.longestTurn': 'Längster Zug',
+    'stats.insights.turnsInGames': '{{turns}} Züge in {{games}} Partien',
+    'stats.insights.turnTimeRow': 'Ø {{avg}} · längster {{longest}} · {{turns}} Züge',
     'stats.insights.durationEmpty':
       'Noch keine Partie mit gemessener Dauer. Ab jetzt wird jede im Tracker gespielte Partie gestoppt.',
     'stats.insights.avgDuration': 'Durchschnitt',
@@ -467,6 +474,13 @@ export const stats = {
     'stats.insights.knockedOutSelf': 'Knocked themselves out',
     'stats.insights.knockoutTimes': '{{count}}×',
     'stats.insights.knockoutPair': '{{killer}} → {{victim}}',
+    'stats.insights.turnTimeTitle': 'Turn time',
+    'stats.insights.turnTimeInfo':
+      'From the turn clock in the live tracker ("End turn"). Only games where it ran; pauses do not count. The last turn of a game counts too.',
+    'stats.insights.avgTurn': 'Avg turn',
+    'stats.insights.longestTurn': 'Longest turn',
+    'stats.insights.turnsInGames': '{{turns}} turns in {{games}} games',
+    'stats.insights.turnTimeRow': 'Avg {{avg}} · longest {{longest}} · {{turns}} turns',
     'stats.insights.durationEmpty':
       'No game with a measured length yet. From now on every game played in the tracker is timed.',
     'stats.insights.avgDuration': 'Average',

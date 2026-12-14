@@ -275,7 +275,7 @@ export const tutorial = {
       'Bei ungerader Spielerzahl liegt ein Feld unten quer. Halte einen Spielernamen gedrückt, um festzulegen, wer dort sitzt.',
     'tutorial.ingame.menuButton.title': '⋮ Menü',
     'tutorial.ingame.menuButton.text':
-      'Der Knopf in der Mitte öffnet das Menü: letzte Änderung rückgängig machen, Tracker minimieren (die Partie läuft weiter, zurück geht es über „Spiel“ in der Leiste unten), Spieler neu anordnen, alle Felder aufrecht stellen (für ein Handy, das herumgereicht wird), Startspieler auslosen oder (ausgewürfelt) festlegen, diese Erklärung und Spiel beenden.',
+      'Der Knopf in der Mitte öffnet das Menü: letzte Änderung rückgängig machen, Tracker minimieren (die Partie läuft weiter, zurück geht es über „Spiel“ in der Leiste unten), Spieler neu anordnen, alle Felder aufrecht stellen (für ein Handy, das herumgereicht wird), Pause (hält Zug-Uhr und Spieldauer an), Startspieler auslosen oder (ausgewürfelt) festlegen, diese Erklärung und Spiel beenden. Mit dem Startspieler startet die Zug-Uhr: Wer am Zug ist, leuchtet gold und tippt in seinem Feld „Zug beenden“ – der Pfeil daneben holt einen versehentlich beendeten Zug zurück.',
     'tutorial.ingame.winner.title': 'Spiel beenden',
     'tutorial.ingame.winner.text':
       'Wähle den Sieger (oder Unentschieden) und speichere - die Partie fließt sofort in Statistik und Ränge ein. „Ohne Speichern schließen“ verwirft einen Testlauf.',
@@ -569,7 +569,7 @@ export const tutorial = {
       'With an odd number of players, one panel lies across the bottom. Press and hold a player name to choose who sits there.',
     'tutorial.ingame.menuButton.title': '⋮ Menu',
     'tutorial.ingame.menuButton.text':
-      'The button in the middle opens the menu: undo the last change, minimize the tracker (the game keeps running, “Game” in the bottom bar brings you back), reorder players, set all panels upright (for a phone that gets passed around), draw or (after a die roll) set the starting player, this explanation and end game.',
+      'The button in the middle opens the menu: undo the last change, minimize the tracker (the game keeps running, “Game” in the bottom bar brings you back), reorder players, set all panels upright (for a phone that gets passed around), pause (stops the turn clock and game duration), draw or (after a die roll) set the starting player, this explanation and end game. Setting the starting player starts the turn clock: whoever is up glows gold and taps “End turn” in their panel – the arrow next to it brings back a turn ended by mistake.',
     'tutorial.ingame.winner.title': 'End game',
     'tutorial.ingame.winner.text':
       'Pick the winner (or a draw) and save - the game goes straight into stats and ranks. “Close without saving” discards a test run.',

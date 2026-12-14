@@ -1,6 +1,6 @@
 import { Injectable, WritableSignal, computed, effect, inject, signal } from '@angular/core';
 import type { RealtimeChannel } from '@supabase/supabase-js';
-import { DeckFormat, GameMode, LifeLog, LifeLogEvent, Match, MatchPlayer, TEAM_OPTIONS, TeamName, WIN_CONDITIONS, WinCondition } from './models';
+import { DeckFormat, GameMode, LifeLog, LifeLogEvent, Match, TurnLog, MatchPlayer, TEAM_OPTIONS, TeamName, WIN_CONDITIONS, WinCondition } from './models';
 
 /** Formate mit Singleton-Regel/eigenem Commander - steuert, ob bei Kategorie 'Normal' die Commander-Auswahl im Match-Tab erscheint (siehe GameSessionService.requiresCommanderSelection). */
 const COMMANDER_STYLE_FORMATS: DeckFormat[] = ['Commander', 'Pauper Commander', 'Brawl', 'Historic Brawl'];
@@ -16,6 +16,11 @@ import { supabase } from './supabase.client';
  * vergessen), damit weder der Live-Sync noch die Zeile in matches ausufern.
  */
 const LIFE_LOG_MAX_EVENTS = 3000;
+/** Obergrenze für das Zug-Protokoll einer Partie - schützt die Zeile vor einem vergessenen Tracker. */
+const TURN_LOG_MAX = 1000;
+
+/** Abgeschlossener Zug im laufenden Spiel: [Index in lifeLogUnits, Dauer in ms]. */
+type TurnLogEntry = [number, number];
 
 function readUprightPreference(): boolean {
   try {
@@ -75,6 +80,13 @@ export interface LiveSessionState {
   startingPlayerKey?: string | null;
   /** Laufender Zug (Runde) aus dem Zug-Knopf; fehlt bei älteren Sessions. */
   turn?: number;
+  /** Zug-Uhr (fehlt bei älteren Sessions). */
+  turnLog?: TurnLogEntry[];
+  activeTurnKey?: string | null;
+  turnElapsedMs?: number;
+  turnRunningSince?: number | null;
+  pausedSince?: number | null;
+  pausedMs?: number;
   lifeLogUnits?: string[];
   lifeLogStart?: number;
   lifeLog?: LifeLogEvent[];
@@ -244,6 +256,12 @@ export class GameSessionService {
     startedAt: this.startedAt(),
     startingPlayerKey: this.startingPlayerKey(),
     turn: this.turn(),
+    turnLog: this.turnLog(),
+    activeTurnKey: this.activeTurnKey(),
+    turnElapsedMs: this.turnElapsedMs(),
+    turnRunningSince: this.turnRunningSince(),
+    pausedSince: this.pausedSince(),
+    pausedMs: this.pausedMs(),
     lifeLogUnits: this.lifeLogUnits(),
     lifeLogStart: this.lifeLogStart(),
     lifeLog: this.lifeLog(),
@@ -268,7 +286,9 @@ export class GameSessionService {
     if (!startedAt || delta === 0) return;
     const unit = this.lifeLogUnits().indexOf(key);
     if (unit === -1) return;
-    const second = Math.max(0, Math.round((Date.now() - new Date(startedAt).getTime()) / 1000));
+    // Pausen zählen nicht - passend zum gespeicherten Start, der um die Pausen verschoben wird.
+    const now = Date.now();
+    const second = Math.max(0, Math.round((now - new Date(startedAt).getTime() - this.totalPausedMs(now)) / 1000));
     const event: LifeLogEvent = poison ? [second, unit, delta, 1] : [second, unit, delta];
     this.lifeLog.update((log) => (log.length >= LIFE_LOG_MAX_EVENTS ? log : [...log, event]));
   }
@@ -280,13 +300,154 @@ export class GameSessionService {
    */
   readonly turn = signal(0);
 
-  /** Nächster Zug; der erste Tipp zählt Zug 1 als abgeschlossen. */
-  nextTurn(): void {
-    this.turn.update((t) => Math.min(99, Math.max(1, t) + 1));
+  // --- Zug-Uhr (Wunsch des Users, 14.12.2026): wie eine Schachuhr. Der Spieler am Zug tippt
+  // „Zug beenden“, der Nächste im Uhrzeigersinn ist dran. Die Runde (turn) zählt sich selbst: Sie
+  // steigt, sobald der Startspieler wieder dran ist - der frühere Rundenknopf ist entfallen.
+  // Zeiten in Millisekunden über Date.now(), damit der Live-Sync sie auf anderen Geräten weiterlaufen
+  // lassen kann. Gespeichert wird matches.turn_log (sql/zug-uhr-2026-12-14.sql). ---
+
+  /** Abgeschlossene Züge: [Index in lifeLogUnits, Dauer in ms]. */
+  readonly turnLog = signal<TurnLogEntry[]>([]);
+  /** Panel-Key der Einheit am Zug; null = Uhr läuft (noch) nicht. */
+  readonly activeTurnKey = signal<string | null>(null);
+  /** Verstrichene Zeit des laufenden Zugs bis turnRunningSince (ohne Pausen). */
+  readonly turnElapsedMs = signal(0);
+  /** Seit wann der laufende Zug weiterläuft; null = keine Uhr oder Pause. */
+  readonly turnRunningSince = signal<number | null>(null);
+  /** Pause (Wunsch des Users: auch für Essenspausen) - hält Zug-Uhr UND Gesamtdauer an. */
+  readonly pausedSince = signal<number | null>(null);
+  /** Summe abgeschlossener Pausen in ms. */
+  readonly pausedMs = signal(0);
+
+  readonly paused = computed(() => this.pausedSince() !== null);
+
+  /** Dauer des laufenden Zugs in ms zum Zeitpunkt now. */
+  currentTurnMs(now = Date.now()): number {
+    const since = this.turnRunningSince();
+    return this.turnElapsedMs() + (since === null ? 0 : Math.max(0, now - since));
   }
 
-  previousTurn(): void {
-    this.turn.update((t) => (t <= 2 ? 0 : t - 1));
+  /** Pausen insgesamt in ms, die laufende eingeschlossen. */
+  private totalPausedMs(now = Date.now()): number {
+    const since = this.pausedSince();
+    return this.pausedMs() + (since === null ? 0 : Math.max(0, now - since));
+  }
+
+  /** Startet die Uhr beim Startspieler. Läuft sie schon, aber noch ohne fertigen Zug, wandert sie mit. */
+  private startTurnClock(key: string): void {
+    if (!this.startedAt() || this.turnLog().length > 0) return;
+    const running = this.activeTurnKey() !== null;
+    this.activeTurnKey.set(key);
+    if (!running) {
+      this.turnElapsedMs.set(0);
+      this.turnRunningSince.set(this.paused() ? null : Date.now());
+    }
+    this.turn.set(1);
+  }
+
+  /** Startspieler festlegen (Auslosung, „Wer hat angefangen?“, Spieler-Sheet) und die Uhr starten. */
+  setStartingPlayer(key: string | null): void {
+    this.startingPlayerKey.set(key);
+    if (key) this.startTurnClock(key);
+    else if (this.turnLog().length === 0) this.stopTurnClock();
+  }
+
+  private stopTurnClock(): void {
+    this.activeTurnKey.set(null);
+    this.turnElapsedMs.set(0);
+    this.turnRunningSince.set(null);
+  }
+
+  /** Nächste lebende Einheit im Uhrzeigersinn nach key (key selbst, wenn sonst keiner lebt). */
+  private nextAliveAfter(key: string): string {
+    const ring = this.seatingRing();
+    const start = ring.indexOf(key);
+    for (let i = 1; i <= ring.length; i++) {
+      const next = ring[(start + i) % ring.length];
+      if (!this.isDead(next)) return next;
+    }
+    return key;
+  }
+
+  /** „Zug beenden“: Zug ins Protokoll, der Nächste ist dran, die Uhr läuft für ihn von 0. */
+  endTurn(): void {
+    const key = this.activeTurnKey();
+    if (!key || this.paused()) return;
+    const unit = this.lifeLogUnits().indexOf(key);
+    const now = Date.now();
+    if (unit !== -1) {
+      this.turnLog.update((log) =>
+        log.length >= TURN_LOG_MAX ? log : [...log, [unit, Math.round(this.currentTurnMs(now))]],
+      );
+    }
+    const next = this.nextAliveAfter(key);
+    this.activeTurnKey.set(next);
+    this.turnElapsedMs.set(0);
+    this.turnRunningSince.set(now);
+    if (next === this.startingPlayerKey()) this.turn.update((t) => Math.min(99, t + 1));
+  }
+
+  /**
+   * Versehentlich beendet: Der vorige Spieler ist wieder dran, und die Zeit seitdem gehört wieder
+   * zu seinem Zug - als wäre nicht getippt worden (Wunsch des Users, 14.12.2026).
+   */
+  undoTurn(): void {
+    const log = this.turnLog();
+    const last = log[log.length - 1];
+    if (!last) return;
+    const key = this.lifeLogUnits()[last[0]];
+    if (!key) return;
+    const now = Date.now();
+    const since = this.currentTurnMs(now);
+    if (this.activeTurnKey() === this.startingPlayerKey()) this.turn.update((t) => Math.max(1, t - 1));
+    this.turnLog.set(log.slice(0, -1));
+    this.activeTurnKey.set(key);
+    this.turnElapsedMs.set(last[1] + since);
+    this.turnRunningSince.set(this.paused() ? null : now);
+  }
+
+  private resetTurnClock(): void {
+    this.turnLog.set([]);
+    this.stopTurnClock();
+    this.pausedSince.set(null);
+    this.pausedMs.set(0);
+  }
+
+  /** Pause an/aus: hält die Zug-Uhr und die Dauer der Partie an. */
+  togglePause(): void {
+    const now = Date.now();
+    const since = this.pausedSince();
+    if (since === null) {
+      this.turnElapsedMs.set(this.currentTurnMs(now));
+      this.turnRunningSince.set(null);
+      this.pausedSince.set(now);
+    } else {
+      this.pausedMs.update((ms) => ms + Math.max(0, now - since));
+      this.pausedSince.set(null);
+      if (this.activeTurnKey()) this.turnRunningSince.set(now);
+    }
+  }
+
+  /**
+   * Zug-Protokoll für matches.turn_log. Der laufende Zug zählt mit - in ihm endete die Partie.
+   * undefined, wenn nie ein Zug lief.
+   */
+  private buildTurnLog(): TurnLog | undefined {
+    const units = this.lifeLogUnits();
+    const turns: [number, number][] = this.turnLog().map(([u, ms]) => [u, Math.round(ms / 1000)]);
+    const active = this.activeTurnKey();
+    const current = active ? units.indexOf(active) : -1;
+    const currentMs = this.currentTurnMs();
+    if (current !== -1 && currentMs >= 1000) turns.push([current, Math.round(currentMs / 1000)]);
+    if (turns.length === 0) return undefined;
+    return { v: 1, units, turns, paused: Math.round(this.totalPausedMs() / 1000) };
+  }
+
+  /** Start der Partie fürs Speichern - um die Pausen nach hinten geschoben, damit die Dauer ohne sie zählt. */
+  private startedAtForSave(): string | undefined {
+    const startedAt = this.startedAt();
+    if (!startedAt) return undefined;
+    return new Date(new Date(startedAt).getTime() + this.totalPausedMs()).toISOString();
   }
 
   /** Startspieler setzen; derselbe Key ein zweites Mal hebt die Auswahl auf. */
@@ -802,6 +963,12 @@ export class GameSessionService {
     this.startedAt.set(state.startedAt ?? null);
     this.startingPlayerKey.set(state.startingPlayerKey ?? null);
     this.turn.set(state.turn ?? 0);
+    this.turnLog.set(state.turnLog ?? []);
+    this.activeTurnKey.set(state.activeTurnKey ?? null);
+    this.turnElapsedMs.set(state.turnElapsedMs ?? 0);
+    this.turnRunningSince.set(state.turnRunningSince ?? null);
+    this.pausedSince.set(state.pausedSince ?? null);
+    this.pausedMs.set(state.pausedMs ?? 0);
     this.lifeLogUnits.set(state.lifeLogUnits ?? []);
     this.lifeLogStart.set(state.lifeLogStart ?? 0);
     this.lifeLog.set(state.lifeLog ?? []);
@@ -1226,6 +1393,7 @@ export class GameSessionService {
     this.startedAt.set(new Date().toISOString());
     this.startingPlayerKey.set(null);
     this.turn.set(0);
+    this.resetTurnClock();
     this.lifeLogUnits.set(Object.keys(totals));
     this.lifeLogStart.set(startLife);
     this.lifeLog.set([]);
@@ -1297,8 +1465,9 @@ export class GameSessionService {
         tournamentMatchId,
         countsInGeneralStats: this.activeTournamentCountsInStats(),
         friendGame: this.friendMode(),
-        startedAt: this.startedAt() ?? undefined,
+        startedAt: this.startedAtForSave(),
         lifeLog: this.buildLifeLog(),
+        turnLog: this.buildTurnLog(),
         ...this.resultDetailsForSave(winner),
       });
 
@@ -1474,6 +1643,7 @@ export class GameSessionService {
     this.startedAt.set(null);
     this.startingPlayerKey.set(null);
     this.turn.set(0);
+    this.resetTurnClock();
     this.lifeLogUnits.set([]);
     this.lifeLogStart.set(0);
     this.lifeLog.set([]);
