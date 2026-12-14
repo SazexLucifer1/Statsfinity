@@ -90,7 +90,7 @@ export const group = {
     'group.renamePlayerAria': 'Spieler umbenennen',
     'group.deletePlayerAria': 'Spieler löschen',
     'group.unlinkedPlayersHint':
-      'Spieler ohne Verknüpfung sind noch keinem Account zugeordnet – das kann der Admin nachholen, sobald die Person der Gruppe beigetreten ist.',
+      'Spieler ohne Verknüpfung sind noch keinem Account zugeordnet. Wer der Gruppe beitritt, kann sich oben selbst zuordnen – sonst macht es der Admin.',
     'group.repairProgress': '{{done}} / {{total}} geprüft …',
     'group.repairDialogTitle': 'Commander-Namen reparieren',
     'group.repairDialogHint':
@@ -105,10 +105,17 @@ export const group = {
     'group.merge': 'Zusammenführen',
     'group.linkPlayerTitle': '„{{name}}" verknüpfen',
     'group.linkPlayerHint':
-      'Wähle den Account, dem dieser Spieler (und seine bisherigen Stats) gehört. Nur beigetretene Mitglieder, die noch keinem Spieler zugeordnet sind, werden angezeigt.',
+      'Wähle den Account, dem dieser Spieler (und seine bisherigen Stats) gehört. Hat der Account schon einen eigenen Spieler, werden beide zusammengeführt.',
     'group.noUnlinkedMembers':
       'Keine unverknüpften Mitglieder gefunden. Erst muss die Person der Gruppe beitreten.',
     'group.link': 'Verknüpfen',
+    'group.linkHasPlayer': 'hat schon den Spieler „{{name}}“ – wird zusammengeführt',
+    'group.linkMergeConfirm':
+      '„{{from}}“ in „{{to}}“ zusammenführen? Alle Partien von „{{from}}“ wandern zu „{{to}}“, „{{from}}“ wird gelöscht und das Konto mit „{{to}}“ verknüpft.',
+    'group.linkFailed': 'Verknüpfen hat nicht geklappt. Bitte noch einmal versuchen.',
+    'group.ownPlayerMissing':
+      'Dein Konto ist in dieser Gruppe noch keinem Spieler zugeordnet – ohne das tauchst du in Matches, Quiz und Turnier nicht auf.',
+    'group.ownPlayerChoose': 'Jetzt zuordnen',
     'group.permissionsTitle': 'Rollen verwalten',
     'group.permissionsHint':
       'Definiere eigene Rollen aus einzelnen Rechten und weise sie Mitgliedern zu. Du selbst behältst als Admin immer alle Rechte, unabhängig davon.',
@@ -263,7 +270,7 @@ export const group = {
     'group.renamePlayerAria': 'Rename player',
     'group.deletePlayerAria': 'Delete player',
     'group.unlinkedPlayersHint':
-      'Players without a link are not connected to an account yet – the admin can do this once the person has joined the group.',
+      'Players without a link are not connected to an account yet. Anyone who joins can link themselves at the top – otherwise the admin does it.',
     'group.repairProgress': '{{done}} / {{total}} checked …',
     'group.repairDialogTitle': 'Repair commander names',
     'group.repairDialogHint':
@@ -278,9 +285,16 @@ export const group = {
     'group.merge': 'Merge',
     'group.linkPlayerTitle': 'Link "{{name}}"',
     'group.linkPlayerHint':
-      'Choose the account this player (and their past stats) belongs to. Only joined members not yet assigned to a player are shown.',
+      'Choose the account this player (and their past stats) belongs to. If the account already has its own player, both are merged.',
     'group.noUnlinkedMembers': 'No unlinked members found. The person must join the group first.',
     'group.link': 'Link',
+    'group.linkHasPlayer': 'already has the player “{{name}}” – will be merged',
+    'group.linkMergeConfirm':
+      'Merge “{{from}}” into “{{to}}”? All games of “{{from}}” move to “{{to}}”, “{{from}}” is deleted and the account is linked to “{{to}}”.',
+    'group.linkFailed': 'Linking failed. Please try again.',
+    'group.ownPlayerMissing':
+      'Your account is not linked to a player in this group yet – until then you won’t show up in matches, quiz or tournament.',
+    'group.ownPlayerChoose': 'Link now',
     'group.permissionsTitle': 'Manage roles',
     'group.permissionsHint':
       'Define your own roles from individual permissions and assign them to members. As admin, you always keep all permissions regardless of this.',

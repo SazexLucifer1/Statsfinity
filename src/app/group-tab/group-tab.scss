@@ -338,3 +338,14 @@ a {
     grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
   }
 }
+
+.own-player-hint {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-2);
+
+  p {
+    margin: 0;
+  }
+}

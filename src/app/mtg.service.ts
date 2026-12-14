@@ -926,6 +926,12 @@ export class MtgService {
   // --- Matches ---
 
   /** Lädt den Match-Verlauf der aktiven Gruppe neu (z.B. nach einer Namens-Reparatur außerhalb dieses Signals). */
+  /** Spieler und Partien der aktiven Gruppe neu laden (z. B. nach dem Verknüpfen mit dem Konto). */
+  async reloadPlayers(): Promise<void> {
+    const groupId = this.groupService.groupId();
+    if (groupId) await Promise.all([this.loadPlayers(groupId), this.loadHistory(groupId)]);
+  }
+
   async refreshHistory(): Promise<void> {
     const groupId = this.groupService.groupId();
     if (groupId) await this.loadHistory(groupId);
