@@ -1,0 +1,18 @@
+.group-select {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-3);
+
+  span {
+    font-size: 0.85rem;
+    font-weight: 600;
+    opacity: 0.8;
+    white-space: nowrap;
+  }
+
+  select {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+}

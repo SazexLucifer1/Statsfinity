@@ -1,0 +1,12 @@
+@if (groupService.myGroups().length > 1) {
+  <label class="group-select">
+    <span>{{ i18n.t('group.activeGroupLabel') }}</span>
+    <select class="glass-input" [value]="groupService.groupId() ?? ''" (change)="choose($event)">
+      @for (group of groupService.myGroups(); track group.id) {
+        <option [value]="group.id" [selected]="group.id === groupService.groupId()">
+          {{ group.name }}
+        </option>
+      }
+    </select>
+  </label>
+}

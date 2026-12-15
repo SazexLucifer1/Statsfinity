@@ -70,7 +70,24 @@ export class GroupService {
     return this.myPermissions().get(groupId)?.has(permission) ?? false;
   }
 
+  /** Zuletzt gewählte Gruppe je Konto auf diesem Gerät (Wunsch des Users, 15.12.2026). */
+  private storageKey(userId: string): string {
+    return `statsfinity.activeGroup.${userId}`;
+  }
+
   constructor() {
+    // Jede Wahl merken, egal woher sie kommt (Gruppen-Tab, Match-Tab, Statistik, Einladung).
+    effect(() => {
+      const groupId = this.groupId();
+      const userId = this.auth.currentUser()?.id;
+      if (!groupId || !userId) return;
+      try {
+        localStorage.setItem(this.storageKey(userId), groupId);
+      } catch {
+        // Privater Modus o. Ä.: dann eben ohne Merken.
+      }
+    });
+
     effect(() => {
       const user = this.auth.currentUser();
       if (user) {
@@ -121,9 +138,18 @@ export class GroupService {
     }
     this.myPermissions.set(permissionMap);
 
+    // Ohne gültige Wahl: die zuletzt gewählte Gruppe, sonst die erste - mit nur einer Gruppe ist
+    // die immer gewählt, damit nirgends „keine Gruppe“ steht.
     const current = this.groupId();
     if (!current || !groups.some((g) => g.id === current)) {
-      this.groupId.set(groups[0]?.id ?? null);
+      let stored: string | null = null;
+      try {
+        stored = localStorage.getItem(this.storageKey(userId));
+      } catch {
+        stored = null;
+      }
+      const remembered = groups.find((g) => g.id === stored)?.id;
+      this.groupId.set(remembered ?? groups[0]?.id ?? null);
     }
 
     this.loading.set(false);

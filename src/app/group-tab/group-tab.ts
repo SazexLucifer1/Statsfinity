@@ -14,12 +14,13 @@ import { GAME_MODES, GameMode } from '../models';
 import { GROUP_PERMISSION_CATEGORIES, GroupPermission, GroupRole } from '../group-permissions';
 import { OverflowMenu } from '../ui/overflow-menu/overflow-menu';
 import { Icon } from '../ui/icon/icon';
+import { GroupSelect } from '../ui/group-select/group-select';
 import { isYearReleased, statYearsOf } from '../stat-years';
 import { StatsAccessService } from '../stats-access.service';
 
 @Component({
   selector: 'app-group-tab',
-  imports: [FormsModule, DatePipe, PlayerAvatar, OverflowMenu, Icon],
+  imports: [FormsModule, DatePipe, PlayerAvatar, OverflowMenu, Icon, GroupSelect],
   templateUrl: './group-tab.html',
   styleUrl: './group-tab.scss',
 })

@@ -58,7 +58,9 @@ wegen des harten Style-Budgets von 12 kB: `deck-detail-view` hat vier weitere St
 
 ### Wiederverwendbare UI-Bausteine — hier zuerst nachsehen
 
-`src/app/ui/` enthält: `bar-chart`, `life-chart`, `radar-chart`, `meter`, `split-bar`, `pager`, `podium`, `overflow-menu`, `multi-select`, `filter-panel`, `effect-filter`, `color-filter`, `cmc-filter`, `rarity-filter`, `type-filter`, `stat-filter`, `print-search`, `mana-symbol`, `bracket-badge`, `icon`, `info-toggle`, `performance-summary`, `card-thumb` sowie `chart-scale.ts`.
+`src/app/ui/` enthält: `bar-chart`, `life-chart`, `radar-chart`, `meter`, `split-bar`, `pager`, `podium`, `overflow-menu`, `multi-select`, `filter-panel`, `effect-filter`, `color-filter`, `cmc-filter`, `rarity-filter`, `type-filter`, `stat-filter`, `print-search`, `mana-symbol`, `bracket-badge`, `icon`, `info-toggle`, `performance-summary`, `card-thumb`, `group-select` sowie `chart-scale.ts`.
+
+`group-select` ist die Auswahl der aktiven Gruppe als Aufklappliste (Wunsch des Users, 15.12.2026), im Match-Tab (neues Match) und im Gruppen-Tab (Spieler-Abschnitt); nur bei mehr als einer Gruppe sichtbar. `GroupService` merkt sich die zuletzt gewählte Gruppe je Konto im localStorage (`statsfinity.activeGroup.<userId>`) und nimmt sie beim Laden wieder, sonst die erste - mit nur einer Gruppe ist die immer gewählt.
 
 `info-toggle` ist die Überschrift mit ⓘ-Knopf, der eine Erklärung aufklappt (`<app-info-toggle [label]="…"><h3 info-title>…</h3> Erklärtext </app-info-toggle>`). **Erklärtexte gehören dahinter, nicht als Dauertext auf die Karte** (Wunsch des Users, 05.10.2026) - sichtbar bleibt nur, was man zum Ablesen braucht.
 
