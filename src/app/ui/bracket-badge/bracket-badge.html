@@ -7,7 +7,9 @@
     [title]="title()"
   >
     <span class="bracket-level">B{{ level }}</span>
-    @if (!compact()) {
+    @if (compact() && isCedh()) {
+      <span class="bracket-name">cEDH</span>
+    } @else if (!compact()) {
       <span class="bracket-name">{{ name() }}</span>
     }
   </span>

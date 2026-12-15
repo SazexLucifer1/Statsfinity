@@ -128,15 +128,6 @@ export interface DeckChangeGroup {
   removedCount: number;
 }
 
-/** Welches Einzelurteil im Bracket-Kasten seinen Rechenweg zeigt (je Urteil ein eigenes ⓘ). */
-export type BracketMathTopic =
-  | 'rules'
-  | 'spellbook'
-  | 'tuning'
-  | 'consistency'
-  | 'price'
-  | 'power';
-
 /**
  * Deck-Detailansicht: Öffnen/Schließen, Kopf, Verlauf, Kartenliste und Bearbeiten. Global statt in
  * DeckList, weil die Ansicht root-level gerendert wird (position:fixed würde sonst von einem
@@ -1131,17 +1122,17 @@ export class DeckViewerService {
     const names = [...new Set(cards.map((c) => c.cardName))];
     // Markierungen und Combos parallel, damit sie die Kartendetails nicht verzögern.
     const commanderNames = cards.filter((c) => c.isCommander).map((c) => c.cardName);
-    // Die Wirkungs-Kategorien (Rampe, Draw, Removal …) gleich mit: Die Beständigkeit des
-    // Deck-Checks fließt in den Power-Wert, und der steht oben im Deck - nicht erst in der Analyse.
-    const [found, flags, combos, gewinnCombos, benchmark] = await Promise.all([
+    // Die Wirkungs-Kategorien (Rampe, Draw, Removal …) gleich mit: Der Deck-Check oben in der
+    // Analyse braucht sie, ohne dass jemand die Effekt-Kacheln aufklappt.
+    const [found, flags, combos, gewinnCombos, gameChangerList] = await Promise.all([
       this.cardData.findCardsBulk(names),
       this.cardData.spellbookCardFlags(),
       this.cardData.twoCardCombosFor(names),
       this.cardData.winningCombosIn(names, commanderNames),
-      this.cardData.bracketBenchmark(),
+      this.cardData.gameChangers(),
       this.effects.loadEffectCategoryCounts(cards),
     ]);
-    this.bracket.bracketBenchmark.set(benchmark);
+    this.analysis.gameChangerList.set(gameChangerList);
     this.state.viewingCardDetails.set(found);
     this.analysis.spellbookCardFlags.set(flags);
     this.analysis.spellbookCombos.set(combos);
@@ -1150,8 +1141,8 @@ export class DeckViewerService {
   }
 
   /**
-   * Preis schon beim Öffnen laden, aber nur bei Commander-Decks (Kriterium fürs Bracket); sonst
-   * erst beim Aufklappen der Analyse. Ohne await - bracketAnalysis rechnet sich nach.
+   * Preis schon beim Öffnen laden, aber nur bei Commander-Decks; sonst erst beim Aufklappen der
+   * Analyse. Seit 15.12.2026 kein Bracket-Kriterium mehr, nur noch Anzeige.
    */
   private loadPriceForBracket(cards: DeckCard[]): void {
     if (this.bracket.showsBracket()) void this.analysis.ensureCardPricesLoaded(cards);
@@ -1262,7 +1253,7 @@ export class DeckViewerService {
     if (this.showDeckAnalysis() && !this.analysisExtrasLoaded) {
       this.analysisExtrasLoaded = true;
       const cards = this.state.viewingDeckCards();
-      // Die Wirkungs-Kategorien lädt schon loadCardDetails() beim Öffnen (Power-Wert), hier bleibt
+      // Die Wirkungs-Kategorien lädt schon loadCardDetails() beim Öffnen (Deck-Check), hier bleibt
       // nur der Preis.
       void this.analysis.ensureCardPricesLoaded(cards);
     }

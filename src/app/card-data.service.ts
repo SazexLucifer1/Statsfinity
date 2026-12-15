@@ -4,12 +4,6 @@ import { supabase } from './supabase.client';
 import { chunk, normalizeCardName } from './array-utils';
 import { ScryfallService, ScryfallCard } from './scryfall.service';
 import type { SpellbookBracketTag } from './commander-spellbook.service';
-import {
-  BracketBenchmark,
-  BracketBenchmarkRow,
-  DEFAULT_BRACKET_BENCHMARK,
-  bracketBenchmarkFromRows,
-} from './bracket';
 
 /**
  * Die drei kuratierten Spellbook-Markierungen, die Scryfall nicht hat (sync-spellbook-bracket.js,
@@ -20,6 +14,21 @@ export interface SpellbookCardFlags {
   extraTurn: boolean;
   tutor: boolean;
 }
+
+/**
+ * Die fünf Kategorien der offiziellen Game-Changer-Liste (Bracket-Update vom 14.12.2026). Nur
+ * 'fast_mana' zählt für die Regeln (Bracket 3: keine, Bracket 4: höchstens drei), die übrigen
+ * gliedern die Anzeige.
+ */
+export type GameChangerCategory = 'disruption' | 'tutor' | 'resource' | 'fast_mana' | 'combo';
+
+export const GAME_CHANGER_CATEGORIES: readonly GameChangerCategory[] = [
+  'fast_mana',
+  'tutor',
+  'combo',
+  'resource',
+  'disruption',
+];
 
 /** Zwei-Karten-Combo aus Spellbook; cardA/cardB sind normalisierte Vorderseiten-Namen. */
 export interface SpellbookTwoCardCombo {
@@ -230,6 +239,7 @@ export class CardDataService {
       }
     }
 
+    await this.applyGameChangerList(result.values());
     // Die Tabelle kennt nur englische Bilder; bei anderer Artwork-Sprache gebündelt tauschen.
     return this.scryfall.karteMapInKartensprache(result);
   }
@@ -249,13 +259,65 @@ export class CardDataService {
 
     if (!error && data && data.length > 0) {
       const karte = this.toCard(data[0] as unknown as Record<string, unknown>);
+      await this.applyGameChangerList([karte]);
       return (await this.scryfall.inKartensprache([karte]))[0];
     }
     // Vor Scryfalls Fuzzy-Suche: die fände zu einem eigenen Commander womöglich eine echte Karte
     // mit ähnlichem Namen.
     const custom = (await this.customCommanders.cardsFor([cardName])).get(cardName.trim().toLowerCase());
     if (custom) return custom;
-    return this.scryfall.findCard(cardName);
+    const live = await this.scryfall.findCard(cardName);
+    if (live) await this.applyGameChangerList([live]);
+    return live;
+  }
+
+  /** Einmal je Sitzung geladen (59 Zeilen, ändert sich nur bei einem Bracket-Update). */
+  private gameChangerPromise: Promise<Map<string, GameChangerCategory>> | null = null;
+
+  /**
+   * Die offizielle Game-Changer-Liste mit Kategorie, je normalisiertem Vorderseiten-Namen
+   * (game_changers, sql/bracket-update-2026-12-15.sql). Leer = Tabelle fehlt noch, dann gilt
+   * Scryfalls Kennzeichen. Gepflegt wird sie von Hand bei jedem Bracket-Update - Scryfall kennt
+   * keine Kategorien und zieht das Ja/Nein erst Tage später nach.
+   */
+  async gameChangers(): Promise<Map<string, GameChangerCategory>> {
+    this.gameChangerPromise ??= (async () => {
+      const { data, error } = await supabase
+        .from('game_changers')
+        .select('name_normalized, category');
+      if (error) {
+        console.warn(
+          'Game-Changer-Liste nicht verfügbar (sql/bracket-update-2026-12-15.sql ausführen), es gilt Scryfalls Kennzeichen:',
+          error.message,
+        );
+        return new Map<string, GameChangerCategory>();
+      }
+      return new Map(
+        (data ?? []).map((row) => [
+          row.name_normalized as string,
+          row.category as GameChangerCategory,
+        ]),
+      );
+    })();
+    return this.gameChangerPromise;
+  }
+
+  /** Kategorie einer Karte, null = kein Game Changer (oder Liste fehlt). */
+  gameChangerCategory(
+    list: Map<string, GameChangerCategory>,
+    cardName: string,
+  ): GameChangerCategory | null {
+    return list.get(this.lookupKey(cardName)) ?? null;
+  }
+
+  /**
+   * Setzt gameChanger nach der eigenen Liste - so stimmen GC-Abzeichen, Analyse und Bracket am
+   * Tag eines Updates, auch wenn Scryfall noch die alte Liste führt.
+   */
+  private async applyGameChangerList(cards: Iterable<ScryfallCard>): Promise<void> {
+    const list = await this.gameChangers();
+    if (list.size === 0) return;
+    for (const card of cards) card.gameChanger = list.has(this.lookupKey(card.name));
   }
 
   /** false, sobald die Preistabelle fehlt (Migration noch nicht gelaufen) - dann nur Scryfall. */
@@ -333,28 +395,6 @@ export class CardDataService {
     })();
 
     return this.spellbookFlagsPromise;
-  }
-
-  private bracketBenchmarkPromise: Promise<BracketBenchmark> | null = null;
-
-  /** Gemessene Bracket-Schwellen, einmal je Sitzung. Ohne Tabelle oder Netz die Startwerte. */
-  bracketBenchmark(): Promise<BracketBenchmark> {
-    this.bracketBenchmarkPromise ??= (async () => {
-      const basis = 'bracket, tutor_density, avg_cmc, untapped_land_percent, game_changers';
-      const gewichte = 'weight_tutors, weight_avg_cmc, weight_untapped_lands, weight_game_changers';
-      let { data, error } = await supabase.from('bracket_benchmark').select(`${basis}, ${gewichte}`);
-      // Gewichte-Migration noch nicht ausgeführt: ohne die Spalten, dann gelten die Start-Gewichte.
-      if (error?.code === '42703') ({ data, error } = await supabase.from('bracket_benchmark').select(basis));
-
-      if (error) {
-        console.warn('Bracket-Benchmark nicht verfügbar, es gelten die Startwerte:', error.message);
-        this.bracketBenchmarkPromise = null;
-        return DEFAULT_BRACKET_BENCHMARK;
-      }
-      return bracketBenchmarkFromRows((data ?? []) as BracketBenchmarkRow[]);
-    })();
-
-    return this.bracketBenchmarkPromise;
   }
 
   /** Schlüssel, unter dem eine Karte in spellbookCardFlags() steht. */
@@ -504,6 +544,7 @@ export class CardDataService {
       }
     }
 
+    await this.applyGameChangerList(result.values());
     return result;
   }
 }

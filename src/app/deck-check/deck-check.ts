@@ -55,7 +55,7 @@ export class DeckCheck {
   readonly karstenLands =
     'https://www.tcgplayer.com/content/article/How-Many-Lands-Do-You-Need-in-Your-Deck-An-Updated-Analysis/cd1c1a24-d439-4a8e-b369-b936edb0b38a/';
 
-  /** Rechnung und Zustand liegen im Service - die Beständigkeit braucht auch der Power-Wert. */
+  /** Rechnung und Zustand liegen im Service. */
   readonly check = inject(DeckCheckService);
   readonly isCommanderFormat = this.check.isCommanderFormat;
   readonly librarySize = this.check.librarySize;

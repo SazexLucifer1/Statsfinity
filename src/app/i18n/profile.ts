@@ -1,6 +1,9 @@
 /** Übersetzungen: profile. Beide Sprachen bewusst nebeneinander - wer eine ändert, sieht die andere. */
 export const profile = {
   de: {
+    // --- Hinweis auf das Bracket-Update vom 14.12.2026 (einmal beim ersten Öffnen des eigenen Profils) ---
+    'profile.bracketUpdateNotice':
+      'Die Commander-Brackets wurden von Wizards of the Coast überarbeitet (Update vom 14.12.2026).\n\nNeu sind unter anderem die Namen (Exhibition, Battlecruiser, Clash, High-Power, Unlimited), sechs Game Changer in Bracket 4, Grenzen für Permanent Fast Mana und dass jede Zwei-Karten-Combo erst ab Bracket 4 erlaubt ist.\n\nStatsfinity stuft jetzt nur noch nach diesen offiziellen Regeln ein. Deshalb stehen alle Decks wieder auf „Automatisch“ - wenn du für ein Deck selbst ein Bracket festlegen willst, setz es bitte neu. Decks in Bracket 5 kannst du zusätzlich als cEDH markieren.',
     // --- Profil-Tab ---
     'profile.friends.title': 'Freunde',
     'profile.friends.tabFriends': 'Freunde',
@@ -537,6 +540,9 @@ export const profile = {
     'cube.pickerMore': 'Mehr anzeigen',
   },
   en: {
+    // --- Notice about the bracket update of Dec 14, 2026 (once, on first opening your own profile) ---
+    'profile.bracketUpdateNotice':
+      'Wizards of the Coast has revised the Commander brackets (update of Dec 14, 2026).\n\nNew are, among other things, the names (Exhibition, Battlecruiser, Clash, High-Power, Unlimited), six Game Changers in Bracket 4, limits for Permanent Fast Mana, and that any two-card combo is only allowed from Bracket 4.\n\nStatsfinity now rates decks only by these official rules. That is why all decks are back on “Automatic” - if you want to set a bracket for a deck yourself, please set it again. Bracket 5 decks can additionally be marked as cEDH.',
     'profile.friends.title': 'Friends',
     'profile.friends.tabFriends': 'Friends',
     'profile.friends.tabNews': 'News',
