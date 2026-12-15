@@ -1418,3 +1418,39 @@ h3 {
   margin-right: 0.3em;
   vertical-align: -0.1em;
 }
+
+// Statistik-Tab: Unterreiter der Gruppe plus Knopf „Statistik verwalten“ in einer Zeile (hier
+// statt in stats-tab.scss, die am Style-Budget steht).
+app-stats-tab .stats-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+  margin-bottom: var(--sp-3);
+
+  .stats-group-toggle {
+    margin-bottom: 0;
+  }
+}
+
+// „Ansehen als …“: auffällig, damit niemand vergisst, dass das nicht die eigene Ansicht ist.
+app-stats-tab .view-as-bar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  margin-bottom: var(--sp-3);
+  border-radius: var(--r-md, 12px);
+  background: rgba(255, 196, 64, 0.18);
+  border: 1px solid rgba(255, 196, 64, 0.6);
+  font-weight: 600;
+
+  .glass-button {
+    color: inherit;
+  }
+}

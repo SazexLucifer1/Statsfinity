@@ -58,7 +58,7 @@
      In der Deck-Detailansicht ausgeblendet: sie ist eine eigene Seite, verlassen wird sie über
      "Zurück" bzw. die Zurück-Geste - die Leiste würde dort nur Platz kosten und über den Inhalt
      ragen. Der Tutorial-Schritt zur Leiste steckt im Intro-Rundgang, der ohne offenes Deck läuft. -->
-@if (!deckViewer.state.viewingDeck() && !collection.view() && !cubeService.view() && !ideas.view() && !yearQuiz.view() && !yearQuiz.archiveId()) {
+@if (!deckViewer.state.viewingDeck() && !collection.view() && !cubeService.view() && !ideas.view() && !navigation.groupAdminGroupId() && !yearQuiz.view() && !yearQuiz.archiveId()) {
 <nav class="tab-bar" data-tutorial="tab-bar">
   @for (tab of tabs; track tab.id) {
   <button
@@ -124,6 +124,13 @@
   <app-cube-view />
   } @loading (after 150ms) {
   <p class="hint">{{ i18n.t('cube.loading') }}</p>
+  }
+  } @else if (navigation.groupAdminGroupId()) {
+  <!-- „Gruppe verwalten“ (Schritt 4 der Statistik-Konsolidierung): eigene Seite statt drei Dialogen. -->
+  @defer {
+  <app-group-admin-view />
+  } @loading (after 150ms) {
+  <p class="hint">{{ i18n.t('group.admin.loading') }}</p>
   }
   } @else if (ideas.view()) {
   <!-- Commander-Ideen, eigene Seite, damit sie im Profil keinen Platz nimmt. Nachgeladen wie die

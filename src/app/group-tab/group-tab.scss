@@ -46,25 +46,6 @@
   overflow-y: auto;
 }
 
-.qualification-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.qualification-input-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex: 0 0 auto;
-
-  input[type='number'] {
-    width: 64px;
-    text-align: center;
-  }
-}
-
 .invite-code {
   font-size: 2rem;
   font-weight: 700;
@@ -140,35 +121,22 @@
   }
 }
 
-.group-list {
-  list-style: none;
-  margin: 12px 0 0;
-  padding: 0;
+.group-current {
   display: flex;
   flex-direction: column;
   gap: 10px;
-}
-
-.group-card {
-  border-radius: 16px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(255, 255, 255, 0.04);
-  padding: 12px 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-
-  &.active {
-    border-color: rgba(138, 180, 255, 0.5);
-    background: rgba(138, 180, 255, 0.08);
-  }
+  margin-top: 12px;
 }
 
 .group-card-header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  flex-wrap: wrap;
   gap: 10px;
+
+  .group-card-actions {
+    margin-left: auto;
+  }
 }
 
 .group-name {
@@ -198,14 +166,14 @@
 
 .group-card-actions {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 6px;
 
-  .glass-chip.active {
-    background: rgba(138, 180, 255, 0.3);
-    border-color: rgba(138, 180, 255, 0.6);
-    cursor: default;
+  // Einladen, Gruppe verwalten und ⋮ in einer Zeile, auch auf dem Handy.
+  > .glass-button {
+    white-space: nowrap;
+    padding-inline: 12px;
   }
 }
 
@@ -241,13 +209,6 @@
     font-weight: 600;
   }
 
-  .permission-category-label {
-    margin: 4px 0 0;
-    font-size: 0.78rem;
-    text-transform: uppercase;
-    letter-spacing: 0.03em;
-    opacity: 0.65;
-  }
 
   .glass-chip.danger {
     border-color: rgba(255, 90, 90, 0.4);
@@ -285,16 +246,6 @@ a {
   display: block;
   max-width: var(--content-measure);
   margin: 0 auto;
-}
-
-// Desktop: Gruppen oben als Kacheln über die ganze Breite, die Spieler darunter. Vorher standen die
-// Gruppen als schmale Spalte links neben der langen Spielerliste, darunter nur Leere (Rückmeldung
-// des Users, 09.12.2026).
-@include bp.up(lg) {
-  .group-list {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  }
 }
 
 // Handy: Zeilen innen etwas Luft, damit Profilbild und Knopf nicht am Rand kleben.
@@ -348,11 +299,4 @@ a {
   p {
     margin: 0;
   }
-}
-
-.history-switch {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-2);
-  margin: var(--sp-3) 0;
 }

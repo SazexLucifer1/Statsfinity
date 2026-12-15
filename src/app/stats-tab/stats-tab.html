@@ -1,3 +1,11 @@
+<!-- „Ansehen als …“ (Seite „Gruppe verwalten“): so sieht diese Person die Gruppe. Nur Anzeige. -->
+@if (mtg.viewAs(); as viewAsName) {
+<div class="view-as-bar" role="status">
+  <span>{{ i18n.t('stats.admin.viewAsBar', { name: viewAsName }) }}</span>
+  <button type="button" class="glass-button small" (click)="endViewAs()">{{ i18n.t('stats.admin.viewAsEnd') }}</button>
+</div>
+}
+
 <div class="stats-scope-toggle segmented">
   <!-- Eigene Statistik, aus dem Profil hierher umgezogen (personal-stats/). Nur mit Login. -->
   @if (myPerson()) {
@@ -29,6 +37,7 @@
 } @else {
 
 <!-- Turniere sind ein Unterreiter der Gruppe, kein eigener Umschalter über allem mehr. -->
+<div class="stats-group-head">
 <div class="stats-group-toggle segmented">
   <button [class.active]="viewMode() === 'stats'" (click)="viewMode.set('stats')">
     {{ i18n.t('stats.viewOverview') }}
@@ -36,6 +45,13 @@
   <button [class.active]="viewMode() === 'tournaments'" (click)="viewMode.set('tournaments')">
     {{ i18n.t('stats.viewTournaments') }}
   </button>
+</div>
+<!-- Verwalter: Statistik-Jahre, Modi, Schwelle, Ansehen als (group-admin-view/). -->
+@if (canManageStats() && !mtg.viewAs() && groupService.groupId()) {
+<button type="button" class="glass-button small" (click)="navigation.openGroupAdmin(groupService.groupId()!)">
+  <app-icon name="lock" /> {{ i18n.t('group.admin.title') }}
+</button>
+}
 </div>
 
 @if (viewMode() === 'tournaments') {
@@ -84,14 +100,14 @@
 }
 }
 
-@if (mtg.allModesHiddenForMe() && !groupService.isOwner()) {
+@if (mtg.allModesHiddenForMe() && (!groupService.isOwner() || mtg.viewAs())) {
 <section class="glass-card">
   <h2>{{ i18n.t('stats.title') }}</h2>
   <p class="hint">{{ i18n.t('stats.lockedHint') }}</p>
 </section>
 } @else {
 
-@if (groupService.myGroups().length > 1) {
+@if (groupService.myGroups().length > 1 && !mtg.viewAs()) {
 <section class="glass-card">
   <p class="hint">{{ i18n.t('stats.groupSwitcherHint') }}</p>
   <div class="chip-row">
@@ -523,7 +539,7 @@
 }
 <!-- NEU: ganz am Ende der Datei anfügen -->
 
-@if (groupService.hasPermission('group.resetAllData')) {
+@if (groupService.hasPermission('group.resetAllData') && !mtg.viewAs()) {
 <section class="glass-card danger-zone">
   <h2>{{ i18n.t('stats.dangerZone') }}</h2>
   <p class="hint">

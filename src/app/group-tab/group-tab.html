@@ -11,59 +11,47 @@
   } @else if (groupService.myGroups().length === 0) {
     <p class="hint">{{ i18n.t('group.noGroupsYet') }}</p>
   } @else {
-    <ul class="group-list">
-      @for (group of groupService.myGroups(); track group.id) {
-        <li class="group-card" [class.active]="groupService.groupId() === group.id">
-          @if (renamingGroupId() === group.id) {
-            <div class="add-row">
-              <input
-                class="glass-input"
-                type="text"
-                [ngModel]="renameValue()"
-                (ngModelChange)="renameValue.set($event)"
-                (keyup.enter)="confirmRenameGroup()"
-                autofocus
-              />
-              <button class="icon-button confirm" (click)="confirmRenameGroup()" [attr.aria-label]="i18n.t('group.renameConfirmAria')">✓</button>
-              <button class="icon-button" (click)="cancelRenameGroup()" [attr.aria-label]="i18n.t('group.cancelAria')">✕</button>
-            </div>
-          } @else {
-            <div class="group-card-header">
+    <!-- Eine Aufklappliste statt einer Kachel je Gruppe mit „✓ Aktiv“ (Wunsch des Users,
+         15.12.2026). Aktionen gelten für die gewählte Gruppe; Verwaltung (Rechte, Statistik)
+         steht gesammelt auf der Seite „Gruppe verwalten“ (group-admin-view/). -->
+    @if (activeGroup(); as group) {
+      <div class="group-current">
+        @if (groupService.myGroups().length > 1) {
+          <app-group-select />
+        }
+        @if (renamingGroupId() === group.id) {
+          <div class="add-row">
+            <input
+              class="glass-input"
+              type="text"
+              [ngModel]="renameValue()"
+              (ngModelChange)="renameValue.set($event)"
+              (keyup.enter)="confirmRenameGroup()"
+              autofocus
+            />
+            <button class="icon-button confirm" (click)="confirmRenameGroup()" [attr.aria-label]="i18n.t('group.renameConfirmAria')">✓</button>
+            <button class="icon-button" (click)="cancelRenameGroup()" [attr.aria-label]="i18n.t('group.cancelAria')">✕</button>
+          </div>
+        } @else {
+          <div class="group-card-header">
+            @if (groupService.myGroups().length === 1) {
               <span class="group-name">{{ group.name }}</span>
-              <span class="role-badge" [class.owner]="group.role === 'owner'">
-                {{ group.role === 'owner' ? i18n.t('group.roleAdmin') : i18n.t('group.roleMember') }}
-              </span>
-            </div>
-            <!-- Sichtbar bleiben nur die beiden Aktionen, die man tatsächlich häufig braucht.
-                 Verwaltung (Mitglieder, Rechte, Sichtbarkeit, Qualifikation, Umbenennen, Löschen,
-                 Verlassen) wandert ins ⋮-Menü - vorher standen hier bis zu neun gleich aussehende
-                 Knöpfe pro Gruppe, bei drei Gruppen also 27 auf einem Bildschirm. -->
+            }
+            <span class="role-badge" [class.owner]="group.role === 'owner'">
+              {{ group.role === 'owner' ? i18n.t('group.roleAdmin') : i18n.t('group.roleMember') }}
+            </span>
             <div class="group-card-actions">
-              <!-- Gewechselt wird über die Auswahl „Gruppe“ (ui/group-select), „Aktiv setzen“ ist
-                   deshalb entfallen (Wunsch des Users, 15.12.2026). -->
-              @if (groupService.groupId() === group.id) {
-                <span class="glass-chip small active">{{ i18n.t('group.active') }}</span>
-              }
               @if (group.role === 'owner') {
                 <button class="glass-button small" (click)="openInvite(group.id)">{{ i18n.t('group.invite') }}</button>
+              }
+              @if (group.role === 'owner' || groupService.hasPermissionFor(group.id, 'stats.visibility') || groupService.hasPermissionFor(group.id, 'stats.qualificationThreshold')) {
+                <button class="glass-button small" (click)="navigation.openGroupAdmin(group.id)">{{ i18n.t('group.admin.title') }}</button>
               }
               <app-overflow-menu
                 [label]="i18n.t('group.groupActionsAria', { name: group.name })"
                 [heading]="group.name"
               >
                 <button class="glass-button" (click)="openMembers(group.id)">{{ i18n.t('group.members') }}</button>
-                @if (group.role === 'owner') {
-                  <button class="glass-button" (click)="openPermissionsDialog(group.id)">{{ i18n.t('group.permissions') }}</button>
-                }
-                @if (groupService.hasPermissionFor(group.id, 'stats.visibility')) {
-                  <button class="glass-button" (click)="openVisibilityDialog(group.id)">{{ i18n.t('group.visibility') }}</button>
-                  @if (mtg.statYearsAvailable()) {
-                    <button class="glass-button" (click)="openStatYearsDialog(group.id)">{{ i18n.t('group.statYears.title') }}</button>
-                  }
-                }
-                @if (groupService.hasPermissionFor(group.id, 'stats.qualificationThreshold')) {
-                  <button class="glass-button" (click)="openQualificationDialog(group.id)">{{ i18n.t('group.qualification') }}</button>
-                }
                 @if (groupService.hasPermissionFor(group.id, 'group.rename')) {
                   <button class="glass-button" (click)="startRenameGroup(group.id, group.name)">{{ i18n.t('group.renameGroupAria') }}</button>
                 }
@@ -75,10 +63,10 @@
                 }
               </app-overflow-menu>
             </div>
-          }
-        </li>
-      }
-    </ul>
+          </div>
+        }
+      </div>
+    }
   }
 </section>
 
@@ -268,7 +256,6 @@
 }
 
 <section class="glass-card" data-tutorial="group-players">
-  <app-group-select />
   <div class="section-header-row">
     <h2>
       @if (groupService.activeGroupName(); as activeName) {
@@ -474,237 +461,6 @@
       </ul>
     }
     <button class="glass-button" (click)="closeLinkDialog()">{{ i18n.t('group.cancel') }}</button>
-  </div>
-</div>
-}
-
-@if (showVisibilityDialog()) {
-<div class="options-menu-overlay" (click)="closeVisibilityDialog()">
-  <div class="options-menu-sheet choice-sheet" (click)="$event.stopPropagation()">
-    <h3>{{ i18n.t('group.visibilityTitle') }}</h3>
-    <p class="hint">
-      {{ i18n.t('group.visibilityHint') }}
-    </p>
-    @if (linkedPlayersForVisibility().length > 1) {
-      <div class="chip-row">
-        <button class="glass-chip small" (click)="setVisibilityForAllPlayers(false)">
-          {{ i18n.t('group.lockAllPlayers') }}
-        </button>
-        <button class="glass-chip small" (click)="setVisibilityForAllPlayers(true)">
-          {{ i18n.t('group.unlockAllPlayers') }}
-        </button>
-      </div>
-      <p class="hint">{{ i18n.t('group.lockAllPlayersHint') }}</p>
-    }
-    <ul class="visibility-list choice-candidate-list">
-      @for (player of linkedPlayersForVisibility(); track player) {
-      <li>
-        <span class="player-name">{{ player }}</span>
-        <div class="chip-row">
-          <button class="glass-chip small" (click)="setAllModesVisible(player, true)">
-            {{ i18n.t('group.allowAll') }}
-          </button>
-          <button class="glass-chip small" (click)="setAllModesVisible(player, false)">
-            {{ i18n.t('group.blockAll') }}
-          </button>
-        </div>
-        <div class="chip-row">
-          @for (mode of visibilityModes; track mode) {
-          <button
-            type="button"
-            class="glass-chip small"
-            [class.active]="isStatVisible(player, mode)"
-            (click)="toggleVisibilityChip(player, mode)"
-          >
-            {{ mode }}
-          </button>
-          }
-        </div>
-      </li>
-      }
-    </ul>
-    <button class="glass-button" (click)="closeVisibilityDialog()">{{ i18n.t('group.close') }}</button>
-  </div>
-</div>
-}
-
-@if (showStatYearsDialog()) {
-<div class="options-menu-overlay" (click)="showStatYearsDialog.set(false)">
-  <div class="options-menu-sheet choice-sheet" (click)="$event.stopPropagation()">
-    <h3>{{ i18n.t('group.statYears.title') }}</h3>
-    <p class="hint">{{ i18n.t('group.statYears.hint') }}</p>
-    <ul class="visibility-list choice-candidate-list">
-      @for (year of statYearList(); track year) {
-      <li>
-        <span class="player-name">{{ year }}</span>
-        <div class="segmented" role="group" [attr.aria-label]="i18n.t('group.statYears.visibility', { year })">
-          <button type="button" [class.active]="isYearReleased(year)" (click)="setYearReleased(year, true)">
-            {{ i18n.t('group.statYears.released') }}
-          </button>
-          <button type="button" [class.active]="!isYearReleased(year)" (click)="setYearReleased(year, false)">
-            {{ i18n.t('group.statYears.locked') }}
-          </button>
-        </div>
-        @if (yearClosedAt(year); as closed) {
-          <div class="chip-row">
-            <span class="hint">{{ i18n.t('group.statYears.closedAt', { date: (closed | date: 'dd.MM.yyyy HH:mm') ?? '' }) }}</span>
-            <button type="button" class="glass-chip small" (click)="reopenYear(year)">{{ i18n.t('group.statYears.reopen') }}</button>
-          </div>
-        } @else if (year === currentStatYear()) {
-          <button type="button" class="glass-button" (click)="closeYear(year)">
-            {{ i18n.t('group.statYears.close', { year, next: year + 1 }) }}
-          </button>
-        }
-      </li>
-      }
-    </ul>
-    @if (champion(); as c) {
-      <p class="hint">{{ i18n.t('group.statYears.champion', { name: c.name, year: c.year }) }}</p>
-    }
-    <!-- Admin-Schalter (R2): Match-Verlauf gesperrter Jahre trotzdem für alle zeigen. -->
-    @if (statsAccess.historySwitchAvailable()) {
-      <div class="history-switch">
-        <span class="player-name">{{ i18n.t('group.statYears.historyTitle') }}</span>
-        <div class="segmented" role="group" [attr.aria-label]="i18n.t('group.statYears.historyTitle')">
-          <button type="button" [class.active]="!statsAccess.activeHistoryOpen()" (click)="setHistoryOpen(false)">
-            {{ i18n.t('group.statYears.historyOwn') }}
-          </button>
-          <button type="button" [class.active]="statsAccess.activeHistoryOpen()" (click)="setHistoryOpen(true)">
-            {{ i18n.t('group.statYears.historyAll') }}
-          </button>
-        </div>
-        <p class="hint">{{ i18n.t('group.statYears.historyHint') }}</p>
-      </div>
-    }
-    <button class="glass-button" (click)="showStatYearsDialog.set(false)">{{ i18n.t('group.close') }}</button>
-  </div>
-</div>
-}
-
-@if (showPermissionsDialog()) {
-<div class="options-menu-overlay" (click)="closePermissionsDialog()">
-  <div class="options-menu-sheet choice-sheet" (click)="$event.stopPropagation()">
-    <h3>{{ i18n.t('group.permissionsTitle') }}</h3>
-    <p class="hint">{{ i18n.t('group.permissionsHint') }}</p>
-
-    @if (permissionsBusy()) {
-      <p class="hint">{{ i18n.t('group.loadingGroups') }}</p>
-    } @else {
-      <div class="section-header-row">
-        <h4>{{ i18n.t('group.roles') }}</h4>
-        <button class="glass-button small" (click)="openRoleEditor()">{{ i18n.t('group.newRole') }}</button>
-      </div>
-
-      @if (groupRoles().length === 0) {
-        <p class="hint">{{ i18n.t('group.noRolesYet') }}</p>
-      } @else {
-        <ul class="visibility-list choice-candidate-list">
-          @for (role of groupRoles(); track role.id) {
-          <li>
-            <div class="section-header-row">
-              <span class="player-name">{{ role.name }}</span>
-              <div class="chip-row">
-                <button class="icon-button" (click)="openRoleEditor(role)" [attr.aria-label]="i18n.t('group.editRoleAria')"><app-icon name="pencil" /></button>
-                <button class="icon-button" (click)="deleteRole(role)" [attr.aria-label]="i18n.t('group.deleteRoleAria')"><app-icon name="trash" /></button>
-              </div>
-            </div>
-            <div class="chip-row">
-              @for (permission of role.permissions; track permission) {
-                <span class="glass-chip small active">{{ i18n.t('permission.' + permission) }}</span>
-              }
-            </div>
-          </li>
-          }
-        </ul>
-      }
-
-      @if (showRoleEditor()) {
-        <div class="add-row">
-          <input
-            class="glass-input"
-            type="text"
-            [placeholder]="i18n.t('group.roleNamePlaceholder')"
-            [ngModel]="roleNameDraft()"
-            (ngModelChange)="roleNameDraft.set($event)"
-          />
-        </div>
-        @for (category of permissionCategories; track category.labelKey) {
-          <p class="hint permission-category-label">{{ i18n.t(category.labelKey) }}</p>
-          <div class="chip-row">
-            @for (permission of category.permissions; track permission) {
-              <button
-                type="button"
-                class="glass-chip small"
-                [class.active]="rolePermissionsDraft().has(permission)"
-                [class.danger]="permission === 'group.resetAllData'"
-                (click)="toggleDraftPermission(permission)"
-              >
-                {{ i18n.t('permission.' + permission) }}
-              </button>
-            }
-          </div>
-        }
-        <div class="chip-row">
-          <button class="glass-button primary small" [disabled]="!roleNameDraft().trim()" (click)="saveRole()">{{ i18n.t('group.saveRole') }}</button>
-          <button class="glass-button small" (click)="closeRoleEditor()">{{ i18n.t('group.close') }}</button>
-        </div>
-      }
-
-      <h4>{{ i18n.t('group.assignRoles') }}</h4>
-      @if (permissionsMembers().length === 0) {
-        <p class="hint">{{ i18n.t('group.permissionsNoMembers') }}</p>
-      } @else {
-        <ul class="visibility-list choice-candidate-list">
-          @for (member of permissionsMembers(); track member.userId) {
-          <li>
-            <span class="player-name">{{ member.displayName }}</span>
-            <select
-              class="glass-input"
-              [attr.aria-label]="i18n.t('group.assignRoleAria')"
-              [ngModel]="member.customRoleId ?? ''"
-              (ngModelChange)="assignRoleToMember(member.userId, $event)"
-            >
-              <option value="">{{ i18n.t('group.noRole') }}</option>
-              @for (role of groupRoles(); track role.id) {
-                <option [value]="role.id">{{ role.name }}</option>
-              }
-            </select>
-          </li>
-          }
-        </ul>
-      }
-    }
-    <button class="glass-button" (click)="closePermissionsDialog()">{{ i18n.t('group.close') }}</button>
-  </div>
-</div>
-}
-
-@if (showQualificationDialog()) {
-<div class="options-menu-overlay" (click)="closeQualificationDialog()">
-  <div class="options-menu-sheet choice-sheet qualification-sheet" (click)="$event.stopPropagation()">
-    <h3>{{ i18n.t('group.qualificationTitle') }}</h3>
-    <p class="hint">
-      {{ i18n.t('group.qualificationHint') }}
-    </p>
-    <ul class="visibility-list choice-candidate-list">
-      @for (mode of qualificationDialogModes; track mode) {
-      <li class="qualification-row">
-        <span class="player-name">{{ mode === 'Alle' ? i18n.t('group.allModes') : mode }}</span>
-        <div class="qualification-input-row">
-          <input
-            type="number"
-            min="0"
-            step="1"
-            class="glass-input small"
-            [value]="qualificationValue(mode)"
-            (change)="updateQualificationValue(mode, $any($event.target).value)"
-          />
-          <span class="hint">{{ i18n.t('group.gamesLabel') }}</span>
-        </div>
-      </li>
-      }
-    </ul>
-    <button class="glass-button" (click)="closeQualificationDialog()">{{ i18n.t('group.close') }}</button>
   </div>
 </div>
 }

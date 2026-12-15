@@ -62,6 +62,26 @@ export class NavigationService {
     this.goToTab('stats');
   }
 
+  /** Gruppe, deren Seite „Gruppe verwalten“ (group-admin-view/) gerade offen ist. */
+  readonly groupAdminGroupId = signal<string | null>(null);
+
+  /** Wunsch, im Statistik-Tab die Gruppen-Ansicht zu zeigen („Ansehen als …“). */
+  readonly groupStatsRequested = signal(false);
+
+  openGroupAdmin(groupId: string): void {
+    this.groupAdminGroupId.set(groupId);
+  }
+
+  closeGroupAdmin(): void {
+    this.groupAdminGroupId.set(null);
+  }
+
+  openGroupStats(): void {
+    this.groupAdminGroupId.set(null);
+    this.groupStatsRequested.set(true);
+    this.goToTab('stats');
+  }
+
   openPersonalStats(): void {
     this.personalStatsRequested.set(true);
     this.goToTab('stats');

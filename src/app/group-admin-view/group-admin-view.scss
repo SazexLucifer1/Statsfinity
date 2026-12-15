@@ -1,0 +1,151 @@
+@use '../../styles/breakpoints' as bp;
+
+// Handy: alles untereinander. Ab lg ein Raster aus zwei Spalten wie das Statistik-Dashboard
+// (Rückmeldung des Users, 15.12.2026: eine schmale Spalte links ließ den Rest leer). Kopf,
+// Gruppenwahl und Rechte gehen über die volle Breite, Kästen einer Reihe sind gleich hoch.
+.group-admin {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-3);
+  align-items: stretch;
+
+  @include bp.up(lg) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    > .view-header,
+    > .admin-group,
+    > .wide {
+      grid-column: 1 / -1;
+    }
+  }
+}
+
+.view-header {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+
+  h2 {
+    margin: 0;
+  }
+}
+
+section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin: 0;
+
+  h4 {
+    margin: var(--sp-2) 0 0;
+  }
+}
+
+.admin-group {
+  .name {
+    margin: 0;
+    font-weight: 600;
+  }
+
+  @include bp.up(lg) {
+    app-group-select {
+      max-width: 480px;
+    }
+  }
+}
+
+.roles-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-3);
+
+  @include bp.up(lg) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.sub-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
+}
+
+.role-editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding: var(--sp-2);
+  border-radius: var(--r-md, 12px);
+  background: rgba(255, 255, 255, 0.04);
+
+  .hint {
+    margin: 0;
+  }
+}
+
+.admin-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+
+  li {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-2);
+    padding: var(--sp-2) 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+  }
+}
+
+.row,
+.admin-list li.row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+
+  h4 {
+    margin: 0;
+  }
+}
+
+.name {
+  font-weight: 600;
+}
+
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.icon-button {
+  color: inherit;
+}
+
+.role-select {
+  width: auto;
+  min-width: 160px;
+}
+
+.glass-chip.differs {
+  outline: 2px dashed rgba(255, 200, 80, 0.8);
+  outline-offset: 1px;
+}
+
+// Zahlenfeld breit genug, dass die Pfeile am Desktop nicht über der Zahl liegen.
+.qualification {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+
+  input {
+    width: 88px;
+    text-align: center;
+  }
+}
