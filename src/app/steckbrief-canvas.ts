@@ -52,7 +52,7 @@ export interface SteckbriefDaten {
   farben: string[];
   /** Zeile unter dem Decknamen, z.B. "Commander · Elf" - fertig zusammengesetzt. */
   untertitel: string | null;
-  /** Bracket-Abzeichen, z.B. "B3 · Upgraded". null = kein Bracket bekannt, dann fehlt das Abzeichen. */
+  /** Bracket-Abzeichen, z.B. "B3 · Clash". null = kein Bracket bekannt, dann fehlt das Abzeichen. */
   bracketText: string | null;
   /** true = automatisch geschätzt (gestrichelter Rand, wie das Abzeichen in der App). */
   bracketGeschaetzt: boolean;

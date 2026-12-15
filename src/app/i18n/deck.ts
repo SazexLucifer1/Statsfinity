@@ -64,17 +64,18 @@ export const deck = {
     // Die Stufennamen sind die offiziellen englischen Begriffe und bleiben in beiden Sprachen
     // gleich - genau so heissen sie am Tisch, eine Uebersetzung wuerde nur Verwirrung stiften.
     'deck.bracket.name1': 'Exhibition',
-    'deck.bracket.name2': 'Core',
-    'deck.bracket.name3': 'Upgraded',
-    'deck.bracket.name4': 'Optimized',
-    'deck.bracket.name5': 'cEDH',
+    'deck.bracket.name2': 'Battlecruiser',
+    'deck.bracket.name3': 'Clash',
+    'deck.bracket.name4': 'High-Power',
+    'deck.bracket.name5': 'Unlimited',
     'deck.bracket.badgeAuto': 'Bracket {{level}} · {{name}} (geschätzt)',
     'deck.bracket.badgeManual': 'Bracket {{level}} · {{name}} (selbst festgelegt)',
 
     // --- Deck-Viewer (Deckansicht) ---
-    'deckViewer.bracketHint13': 'Bracket 1–3 möglich',
+    'deckViewer.bracketHint12': 'Bracket 1–2 möglich',
     'deckViewer.bracketHintMin3': 'mindestens Bracket 3',
-    'deckViewer.bracketHint45': 'Bracket 4–5',
+    'deckViewer.bracketHintMin4': 'mindestens Bracket 4',
+    'deckViewer.bracketHint5': 'Bracket 5',
     'deckViewer.type.Planeswalker': 'Planeswalker',
     'deckViewer.type.Battle': 'Battle',
     'deckViewer.type.Kreatur': 'Kreatur',
@@ -342,17 +343,18 @@ export const deck = {
 
     // --- Commander bracket (badge, see ui/bracket-badge) ---
     'deck.bracket.name1': 'Exhibition',
-    'deck.bracket.name2': 'Core',
-    'deck.bracket.name3': 'Upgraded',
-    'deck.bracket.name4': 'Optimized',
-    'deck.bracket.name5': 'cEDH',
+    'deck.bracket.name2': 'Battlecruiser',
+    'deck.bracket.name3': 'Clash',
+    'deck.bracket.name4': 'High-Power',
+    'deck.bracket.name5': 'Unlimited',
     'deck.bracket.badgeAuto': 'Bracket {{level}} · {{name}} (estimated)',
     'deck.bracket.badgeManual': 'Bracket {{level}} · {{name}} (set by you)',
 
     // --- Deck viewer ---
-    'deckViewer.bracketHint13': 'Bracket 1–3 possible',
+    'deckViewer.bracketHint12': 'Bracket 1–2 possible',
     'deckViewer.bracketHintMin3': 'at least Bracket 3',
-    'deckViewer.bracketHint45': 'Bracket 4–5',
+    'deckViewer.bracketHintMin4': 'at least Bracket 4',
+    'deckViewer.bracketHint5': 'Bracket 5',
     'deckViewer.type.Planeswalker': 'Planeswalker',
     'deckViewer.type.Battle': 'Battle',
     'deckViewer.type.Kreatur': 'Creature',

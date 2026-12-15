@@ -202,7 +202,7 @@ export const tutorial = {
       'Wie oft das Deck angesehen wurde und wie vielen es gefällt. Fremde Decks kannst du mit dem Herz liken; „von …“ öffnet das Profil des Besitzers.',
     'tutorial.deckDetail.bracket.title': 'Bracket',
     'tutorial.deckDetail.bracket.text':
-      'Die Einstufung des Decks (Bracket 1-5) nach den offiziellen Commander-Regeln - aus Game Changern, Combos und mehr -, dazu ein Power-Wert von 1 bis 10 aus Karten-Tuning und Beständigkeit. Das i neben jedem Einzelurteil zeigt die Rechnung. Du kannst auch selbst eine Stufe angeben.',
+      'Die Einstufung des Decks (Bracket 1-5) nach den offiziellen Commander-Regeln - aus Game Changern, Fast Mana, Combos, Extrazügen und Mass Land Denial. Das i zeigt, was die Stufe treibt. Du kannst auch selbst eine Stufe angeben und ein Deck in Bracket 5 als cEDH markieren.',
     'tutorial.deckDetail.tabs.title': 'Deckliste, Steckbrief & Primer',
     'tutorial.deckDetail.tabs.text':
       'Die Deckliste zeigt alle Karten. Der Steckbrief ist ein Bild des Decks zum Teilen, mit QR-Code zum Deck. Im Primer beschreibt der Besitzer, wie das Deck funktioniert.',
@@ -496,7 +496,7 @@ export const tutorial = {
       "How often the deck was viewed and how many people like it. Like other people's decks with the heart; “by …” opens the owner's profile.",
     'tutorial.deckDetail.bracket.title': 'Bracket',
     'tutorial.deckDetail.bracket.text':
-      "The deck's rating (bracket 1-5) under the official Commander rules - from game changers, combos and more -, plus a power value from 1 to 10 from card tuning and consistency. The i next to each verdict shows the calculation. You can also set a bracket yourself.",
+      "The deck's rating (bracket 1-5) under the official Commander rules - from game changers, fast mana, combos, extra turns and mass land denial. The i shows what drives the bracket. You can also set a bracket yourself and mark a Bracket 5 deck as cEDH.",
     'tutorial.deckDetail.tabs.title': 'Decklist, passport & primer',
     'tutorial.deckDetail.tabs.text':
       'The decklist shows every card. The passport is a shareable image of the deck, with a QR code leading to it. In the primer, the owner explains how the deck works.',

@@ -164,7 +164,6 @@ export const deckView = {
     'deckView.check.colorsInfoAria': 'Woher kommen die nötigen Farbquellen?',
     'deckView.check.oddsInfoAria': 'Wie sind die Wahrscheinlichkeiten gerechnet?',
     'deckView.check.suggestionsInfoAria': 'Woher kommen die Empfehlungen?',
-    'deckView.check.scoreVsConsistency': 'Die {{score}}/100 bewerten nur die Ampel (grün 1, gelb ½, rot 0). Die Beständigkeit im Power-Wert ({{consistency}}) ist breiter: Sie nimmt diesen Wert zu einem Viertel und dazu Starthand, Manaquellen, Farbquellen, Rampe und Kartenziehen.',
     'deckView.abilityAll': 'Fähigkeit: alle',
     'deckView.mdfcLandSuffix': 'MDFC',
     'deckView.sortByName': 'Name',
@@ -211,7 +210,7 @@ export const deckView = {
       'Wie viele Karten Mana welcher Farbe erzeugen können - Länder, Manasteine und Manadorks zusammen, nach Scryfalls produced_mana. Gezählt werden Karten, nicht Manasymbole: Eine Karte, die mehrere Farben erzeugt (z.B. ein Triom), zählt bei jeder dieser Farben mit, die Balkensumme ist deshalb größer als die Zahl der Manaquellen.',
     'deckView.priceInfoLabel': 'Kartenpreis gesamt:',
     'deckView.priceInfoText':
-      'Summe der Scryfall-EUR-Preise (Cardmarket) der günstigsten Druckvariante jeder Karte, ohne Maybeboard und Marken. Gibt es eine Karte nur als Foil, zählt der günstigste Foil-Preis. Mit „Gewähltes Artwork“ zählt stattdessen der Preis des im Deck gewählten Drucks. Die Bracket-Einstufung rechnet immer mit der günstigsten Variante.',
+      'Summe der Scryfall-EUR-Preise (Cardmarket) der günstigsten Druckvariante jeder Karte, ohne Maybeboard und Marken. Gibt es eine Karte nur als Foil, zählt der günstigste Foil-Preis. Mit „Gewähltes Artwork“ zählt stattdessen der Preis des im Deck gewählten Drucks.',
     'deckView.typeBreakdownInfoLabel': 'Kartentyp-Verteilung:',
     'deckView.typeBreakdownInfoText':
       'Jede Karte zählt genau einmal, bei mehreren Typen (z.B. Artefaktkreatur) nach fester Priorität (Kreatur > Planeswalker > Kampf > Land > Artefakt > Verzauberung > Spontanzauber > Hexerei).',
@@ -220,7 +219,7 @@ export const deckView = {
       'Kommen von Scryfalls Oracle-Tags (Community-gepflegte Effekt-Kategorien) - eine Karte kann in mehreren Kategorien gleichzeitig vorkommen.',
     'deckView.gameChangerInfoLabel': 'Game Changer & Bracket-Richtwert:',
     'deckView.gameChangerInfoText':
-      'Karten von der offiziellen Wizards-Game-Changer-Liste. Richtwert nach den offiziellen Grenzwerten: 0 → Bracket 1–3 möglich, 1–3 → mindestens Bracket 3, 4+ → Bracket 4–5.',
+      'Karten von der offiziellen Game-Changer-Liste (Stand 14.12.2026), gegliedert nach den fünf Kategorien von Wizards. Grenzen: 0 → Bracket 1–2, 1–3 → Bracket 3, 4–6 → Bracket 4, ab 7 → Bracket 5. Permanent Fast Mana ist in Bracket 3 gar nicht erlaubt und in Bracket 4 höchstens dreimal.',
     'deckView.tutorsInfoLabel': 'Tutoren:',
     'deckView.tutorsInfoText':
       'Per Texterkennung im Kartentext geschätzt ("… durchsucht deine Bibliothek …"). Reine Land-Tutoren zählen laut offiziellem Kriterium nicht mit - keine exakte Erkennung.',
@@ -240,7 +239,6 @@ export const deckView = {
     // --- Commander-Bracket in der Deck-Ansicht ---
     'deckView.spellbookDetailsMissing':
       'Commander Spellbook ist gerade nicht erreichbar – was die Combos genau erzeugen, fehlt deshalb. Die Karten oben stammen aus dem nächtlichen Abgleich und sind vollständig.',
-    'deckView.bracketSectionTitle': 'Bracket',
     'deckView.bracketComputing': 'wird berechnet …',
     'deckView.bracketUnknown': 'noch nicht bestimmt',
     'deckView.bracketMinimum': 'mindestens',
@@ -248,114 +246,23 @@ export const deckView = {
     'deckView.bracketAutoOption': 'Automatisch (B{{level}})',
     'deckView.bracketAutoOptionPending': 'Automatisch',
     'deckView.bracketOption': 'Bracket {{level}} – {{name}}',
-    'deckView.bracketPower': 'Power {{power}} von 10',
-    'deckView.bracketConfidenceHigh': 'Einstufung gut abgesichert',
-    'deckView.bracketConfidenceMedium': 'Einstufung ist eine Schätzung',
-    'deckView.bracketConfidenceLow': 'Einstufung unsicher – die beiden Quellen widersprechen sich',
     'deckView.bracketWhyToggle': 'Warum diese Stufe?',
     'deckView.bracketNeverAutoNote':
-      'Bracket 1 (Exhibition) und 5 (cEDH) vergibt die Automatik nie. Beide unterscheiden sich nicht durch Karten, sondern durch Absicht – die stellst du selbst ein.',
-    'deckView.bracketCedhHint':
-      'Sehr hoch bewertet – falls das ein cEDH-Deck ist, stell Bracket 5 von Hand ein.',
+      'Bracket 1 (Exhibition) vergibt die Automatik nie – es unterscheidet sich von Bracket 2 nicht durch Karten, sondern durch Absicht. Die stellst du selbst ein. Ein Deck in Bracket 5 kannst du hier zusätzlich als cEDH markieren.',
     'deckView.bracketReasonHeading': 'Was die Stufe treibt',
-    'deckView.bracketReason.massLandDenial': 'Mass Land Denial im Deck',
-    'deckView.bracketReason.gameChangerMany': 'Vier oder mehr Game Changer',
-    'deckView.bracketReason.gameChangerFew': 'Ein bis drei Game Changer',
-    'deckView.bracketReason.extraTurnLoop': 'Extra-Turn-Schleife (Combo mit Extra-Zug-Karte)',
-    'deckView.bracketReason.comboFast':
-      'Zwei-Karten-Combo, schon in Zug {{turn}} möglich – Bracket 3 erlaubt sie erst ab Zug 6',
-    'deckView.bracketReason.comboLate':
-      'Zwei-Karten-Combo, frühestens in Zug {{turn}} – in Bracket 3 erlaubt, in Bracket 2 nicht',
-    'deckView.bracketReason.price': 'Kartenwert über dem Precon-Niveau',
-    'deckView.bracketReason.tuning': 'Karten-Tuning und Beständigkeit zusammen über {{bump}} %',
+    'deckView.bracketReason.massLandDenial': 'Mass Land Denial – nur in Bracket 5 erlaubt',
+    'deckView.bracketReason.gameChangerFew': '{{count}} Game Changer – Bracket 3 erlaubt bis zu drei',
+    'deckView.bracketReason.gameChangerSome': '{{count}} Game Changer – Bracket 4 erlaubt bis zu sechs',
+    'deckView.bracketReason.gameChangerMany': '{{count}} Game Changer – mehr als sechs nur in Bracket 5',
+    'deckView.bracketReason.fastManaFew':
+      '{{count}}× Permanent Fast Mana – in Bracket 3 gar nicht erlaubt, in Bracket 4 bis zu drei',
+    'deckView.bracketReason.fastManaMany': '{{count}}× Permanent Fast Mana – mehr als drei nur in Bracket 5',
+    'deckView.bracketReason.extraTurns': '{{count}} Extrazug-Karten – bis Bracket 3 höchstens eine',
+    'deckView.bracketReason.combo': 'Zwei-Karten-Combo – bis Bracket 3 nicht erlaubt',
     'deckView.bracketReason.nothing': 'Nichts gefunden, was eine höhere Stufe erzwingt',
     'deckView.bracketReasonMinimum': 'mindestens Bracket {{level}}',
-    'deckView.bracketVerdictHeading': 'Die Einzelurteile',
-    'deckView.bracketRowRules': 'Offiziell',
-    'deckView.bracketRowSpellbook': 'Zweitmeinung',
-    'deckView.bracketRowPrice': 'Kartenwert',
-    'deckView.bracketRowTuning': 'Karten-Tuning',
-    'deckView.bracketRowConsistency': 'Beständigkeit',
-    'deckView.bracketRowPower': 'Power',
-    'deckView.bracketLevelValue': 'Bracket {{level}}',
-    'deckView.bracketPowerValue': '{{power}} / 10',
-    'deckView.bracketValueUnavailable': 'nicht erreichbar',
-    'deckView.bracketExplainAria': '{{topic}}: genauer erklärt',
-    'deckView.bracketVerdictPrecon': 'Precon – wird immer als Bracket 2 eingestuft',
-    'deckView.bracketPreconNote':
-      'Precon, deshalb Bracket 2. Nach den Regeln wäre es vielleicht Bracket {{level}}. Wurde das Deck aufgerüstet, setz das Bracket von Hand.',
-    'deckView.bracketTuningExplain':
-      'Das Karten-Tuning misst, wie durchgängig auf Tempo gebaut das Deck ist. Zusammen mit der Beständigkeit (60 : 40) ergibt es den gemeinsamen Wert. Der legt das Bracket nicht fest, sondern nur die Position darin – und hebt es erst ab {{bump}} % um eine Stufe an.',
-    'deckView.bracketMathRulesTitle': 'So kommt die offizielle Einstufung zustande',
-    'deckView.bracketMathRulesIntro':
-      'Die offiziellen Kriterien prüfen feste Merkmale: Game Changer, Mass Land Denial, Extra-Turn-Schleifen und Zwei-Karten-Combos. Jeder Befund erzwingt für sich eine Mindeststufe – es gilt die höchste davon. Ohne jeden Befund bleibt es bei Bracket 2.',
-    'deckView.bracketMathSpellbookTitle': 'So kommt die Zweitmeinung zustande',
-    'deckView.bracketMathSpellbookIntro':
-      'Commander Spellbook bewertet dieselbe Deckliste unabhängig und live, vor allem anhand der Combos, die es darin findet. Statsfinity übernimmt diese Note als zweites Urteil, hebt damit aber höchstens auf Bracket 3 an – ob eine Combo zu früh kommt, entscheidet der Zug bei den offiziellen Kriterien.',
-    'deckView.bracketMathStepRules': 'Offizielle Kriterien → Bracket {{level}}',
-    'deckView.bracketMathStepSpellbook': 'Zweitmeinung Commander Spellbook → Bracket {{level}}',
-    'deckView.bracketMathStepSpellbookMissing':
-      'Zweitmeinung Commander Spellbook → nicht erreichbar, es zählt allein die offizielle Einstufung',
-    'deckView.bracketMathHigherWins': 'Es gilt die höhere der beiden Stufen: Bracket {{level}}.',
-    'deckView.bracketMathStepBump':
-      'Der gemeinsame Wert liegt bei {{percent}} und damit über {{bump}} % → eine Stufe höher: Bracket {{level}}.',
-    'deckView.bracketPriceFinding':
-      'Gemessen: {{price}} – ab {{threshold}} € gilt mindestens Bracket 3.',
-    'deckView.bracketPriceBelow':
-      '{{price}} – unter {{threshold}} €, der Kartenwert hebt hier nichts an.',
-    'deckView.bracketPricePending': 'Der Kartenwert wird noch geladen …',
-    'deckView.bracketPriceUnknownNote':
-      'Solange der Kartenwert nicht vorliegt, bleibt er außen vor – er kann die Stufe dann weder anheben noch senken.',
-    'deckView.bracketPriceIncompleteNote':
-      'Einzelne Kartenpreise konnten nicht geladen werden, die Summe ist also eher zu niedrig als zu hoch.',
-    'deckView.bracketMathPriceTitle': 'So kommt der Kartenwert ins Spiel',
-    'deckView.bracketMathPriceIntro':
-      'Das ist als einzige Regel hier keine offizielle: Das Regelwerk kennt kein Preiskriterium. Gemessen über alle 173 Commander-Precons, die von 2011 bis 2026 zu einem Set erschienen sind (ohne Secret Lair), liegt der Kartenwert im Median bei 62 €, und nur 3 davon über 150 € (teuerster: Eldrazi Unbound, 198 €). Wer deutlich darüber liegt, hat gezielt eingekauft – und damit das verlassen, was Bracket 2 als Precon-Niveau beschreibt. Der Preis misst also nicht Stärke, sondern Absicht.',
-    'deckView.bracketMathPriceRule':
-      'Ab {{threshold}} € gilt mindestens Bracket 3 – außer für Precons, die sind immer Bracket 2. Nach oben rechnet der Preis nichts: Bracket 4 wird ein Deck dadurch nie.',
-    'deckView.bracketMathPriceSource':
-      'Grundlage ist derselbe Betrag wie in der Kachel „Kartenpreis (ca.)“: die günstigste Druckvariante jeder Karte, in Euro über Cardmarket.',
-    'deckView.bracketMathTuningTitle': 'So kommt das Karten-Tuning zustande',
-    'deckView.bracketMathTuningIntro':
-      'Drei Messgrößen. Jede wird auf 0 bis 1 Punkte umgerechnet und nach ihrer Trennschärfe gewichtet, das Karten-Tuning ist der gewichtete Durchschnitt. Game Changer zählen hier nicht: Sie legen schon die Untergrenze des Brackets fest und würden sonst doppelt zählen.',
-    'deckView.bracketMathPartMeasured': 'Gemessen: {{value}}',
-    'deckView.bracketMathPartScale': '0 Punkte ab {{from}}, 1 Punkt ab {{to}}',
-    'deckView.bracketMathPartScore': 'ergibt {{score}} Punkte, Gewicht {{weight}}',
-    'deckView.bracketMathPartReversed':
-      'Hier ist der niedrigere Wert der stärkere – deshalb läuft die Skala rückwärts.',
-    'deckView.bracketMathSum': '({{summands}}) ÷ {{divisor}} = {{value}} – also {{percent}}',
-    'deckView.bracketMathPowerTitle': 'So kommt der Power-Wert zustande',
-    'deckView.bracketMathPowerRange':
-      'Bracket {{level}} belegt auf der 1–10-Skala die Spanne {{from}} bis {{to}}.',
-    'deckView.bracketMathPowerFormula': '{{from}} + {{tuning}} × ({{to}} − {{from}}) = {{from}} + {{tuning}} × {{span}} = {{power}}',
-    'deckView.bracketMathPowerPositionBelow':
-      'Position in der Spanne: gemeinsamer Wert {{tuning}} ÷ {{threshold}} = {{position}} – ab {{threshold}} stiege das Deck ein Bracket höher, deshalb reicht der Bereich bis dahin über die ganze Spanne.',
-    'deckView.bracketMathPowerPositionBumped':
-      'Position in der Spanne: (gemeinsamer Wert {{tuning}} − {{threshold}}) ÷ (1 − {{threshold}}) = {{position}} – der gemeinsame Wert hat das Deck angehoben, gezählt wird nur der Teil über der Schwelle.',
-    'deckView.bracketMathPowerPositionPlain': 'Position in der Spanne = gemeinsamer Wert {{position}}.',
-    'deckView.bracketMathCombined':
-      'Gemeinsamer Wert: {{cardShare}} × Karten-Tuning {{tuning}} + {{consistencyShare}} × Beständigkeit {{consistency}} = {{combined}}',
-    'deckView.bracketMathCombinedCardsOnly':
-      'Die Beständigkeit ist hier nicht messbar – der gemeinsame Wert ist allein das Karten-Tuning: {{combined}}',
-    'deckView.bracketMathConsistencyTitle': 'So kommt die Beständigkeit zustande',
-    'deckView.bracketMathConsistencyIntro':
-      'Wie zuverlässig das Deck seinen Plan ausführt – aus dem Deck-Check: Wahrscheinlichkeiten für Starthand, Mana, Rampe und Kartenziehen, die Farbquellen und die Ampel nach der Spielweise. Jede Messgröße wird auf 0 bis 1 Punkte umgerechnet, die Beständigkeit ist der gewichtete Durchschnitt.',
-    'deckView.bracketMathConsistencyEmpty': 'Für dieses Deck lässt sich noch nichts messen.',
-    'deckView.bracketMathConsistencySum': 'Gewichteter Durchschnitt: {{value}} – das sind {{percent}}',
-    'deckView.consistency.keepableHand': 'Spielbare Starthand (2–4 Länder)',
-    'deckView.consistency.sourcesByTurn3': '3 Manaquellen bis Zug 3 (Länder + Rampe)',
-    'deckView.consistency.colorSources': 'Farbquellen (schwächste Farbe, Quellen ÷ Soll)',
-    'deckView.consistency.rampEarly': 'Rampe in den ersten 9 Karten',
-    'deckView.consistency.drawByTurn4': 'Kartenzieher bis Zug 4',
-    'deckView.consistency.gameplan': 'Gameplan (Deck-Check-Wert nach Spielweise)',
-    'deckView.bracketTuning.tutors': 'Tutoren je 100 Karten',
-    'deckView.bracketTuning.averageCmc': 'Ø Manawert',
-    'deckView.bracketTuning.untappedLands': 'Ungetappte Länder',
-    'deckView.bracketTuning.gameChangers': 'Game Changer',
-    'deckView.bracketPowerExplain':
-      'Die vertraute 1–10-Skala, je zwei Punkte pro Bracket: 1–2,9 Exhibition, 3–4,9 Core, 5–6,9 Upgraded, 7–8,9 Optimized, 9–10 cEDH. Das Bracket bestimmt die Spanne, der gemeinsame Wert aus Karten-Tuning und Beständigkeit die Position darin – jede Zahl der Skala kommt vor. Exhibition und cEDH vergibt die Automatik nie (das ist eine Frage der Absicht), automatisch liegt ein Deck deshalb zwischen 3,0 und 8,9.',
     'deckView.bracketSources':
-      'Bracket-Regeln nach dem offiziellen Commander-Format, Kartendaten von Scryfall, Combo- und Kartenmarkierungen von Commander Spellbook.',
+      'Bracket-Regeln nach dem offiziellen Update vom 14.12.2026, Kartendaten von Scryfall, Combo- und Kartenmarkierungen (Mass Land Denial, Extrazüge) von Commander Spellbook.',
     'deckView.loadingAnalysis': 'Lade Analyse …',
     'deckView.avgCmcTile': 'Ø Manawert',
     'deckView.landsTile': 'Länder',
@@ -363,7 +270,14 @@ export const deckView = {
     'deckView.priceTile': 'Kartenpreis (ca.)',
     'deckView.cardPrices': 'Preise',
     'deckView.addCardTarget': 'Hinzufügen zu',
-    'deckView.bracketNeverAutoToggle': 'Warum vergibt die Automatik nie Bracket 1 und 5?',
+    'deckView.bracketNeverAutoToggle': 'Warum vergibt die Automatik nie Bracket 1?',
+    'deckView.bracketCedhToggle': 'cEDH',
+    'deckView.gameChangerCategory.fast_mana': 'Permanent Fast Mana',
+    'deckView.gameChangerCategory.tutor': 'Tutoren',
+    'deckView.gameChangerCategory.combo': 'Combo-Teile',
+    'deckView.gameChangerCategory.resource': 'Ressourcenvorteil',
+    'deckView.gameChangerCategory.disruption': 'Störung',
+    'deckView.gameChangerCategory.unknown': 'Ohne Kategorie',
     'deckView.addCardTargetDeck': 'Deck',
     'deckView.addCardTargetMaybeboard': 'Maybeboard',
     'deckView.addCardSort': 'Sortieren',
@@ -694,7 +608,6 @@ export const deckView = {
     'deckView.check.colorsInfoAria': 'Where do the required color sources come from?',
     'deckView.check.oddsInfoAria': 'How are the odds calculated?',
     'deckView.check.suggestionsInfoAria': 'Where do the suggestions come from?',
-    'deckView.check.scoreVsConsistency': 'The {{score}}/100 only rate the traffic light (green 1, yellow ½, red 0). Consistency in the power value ({{consistency}}) is broader: it takes this score at a quarter and adds opening hand, mana sources, color sources, ramp and card draw.',
     'deckView.abilityAll': 'Ability: all',
     'deckView.mdfcLandSuffix': 'MDFC',
     'deckView.sortByName': 'Name',
@@ -740,7 +653,7 @@ export const deckView = {
       "How many cards can produce mana of each color - lands, mana rocks and mana dorks together, based on Scryfall's produced_mana. Cards are counted, not mana symbols: a card producing several colors (e.g. a triome) counts towards each of them, so the bars add up to more than the number of mana sources.",
     'deckView.priceInfoLabel': 'Total card price:',
     'deckView.priceInfoText':
-      "Sum of the Scryfall EUR prices (Cardmarket) of each card's cheapest printing, without maybeboard and tokens. If a card only exists as a foil, its cheapest foil price counts. With \"Chosen artwork\" the price of the printing chosen in the deck counts instead. The bracket estimate always uses the cheapest version.",
+      "Sum of the Scryfall EUR prices (Cardmarket) of each card's cheapest printing, without maybeboard and tokens. If a card only exists as a foil, its cheapest foil price counts. With \"Chosen artwork\" the price of the printing chosen in the deck counts instead.",
     'deckView.typeBreakdownInfoLabel': 'Card type breakdown:',
     'deckView.typeBreakdownInfoText':
       'Each card counts exactly once - cards with multiple types (e.g. artifact creature) are assigned by fixed priority (Creature > Planeswalker > Battle > Land > Artifact > Enchantment > Instant > Sorcery).',
@@ -749,7 +662,7 @@ export const deckView = {
       "Sourced from Scryfall's oracle tags (community-maintained effect categories) - a card can appear in multiple categories at once.",
     'deckView.gameChangerInfoLabel': 'Game Changer & bracket estimate:',
     'deckView.gameChangerInfoText':
-      'Cards from the official Wizards Game Changer list. Estimate based on the official thresholds: 0 → Bracket 1–3 possible, 1–3 → at least Bracket 3, 4+ → Bracket 4–5.',
+      'Cards from the official Game Changer list (as of Dec 14, 2026), grouped by Wizards\' five categories. Limits: 0 → Bracket 1–2, 1–3 → Bracket 3, 4–6 → Bracket 4, 7 or more → Bracket 5. Permanent Fast Mana is not allowed in Bracket 3 at all and at most three times in Bracket 4.',
     'deckView.tutorsInfoLabel': 'Tutors:',
     'deckView.tutorsInfoText':
       'Estimated via text recognition in the card text ("… search your library …"). Pure land tutors don\'t count per the official criterion - not an exact detection.',
@@ -769,7 +682,6 @@ export const deckView = {
     // --- Commander bracket in the deck view ---
     'deckView.spellbookDetailsMissing':
       'Commander Spellbook is currently unavailable, so what the combos actually produce is missing. The cards above come from the nightly sync and are complete.',
-    'deckView.bracketSectionTitle': 'Bracket',
     'deckView.bracketComputing': 'calculating …',
     'deckView.bracketUnknown': 'not determined yet',
     'deckView.bracketMinimum': 'at least',
@@ -777,113 +689,23 @@ export const deckView = {
     'deckView.bracketAutoOption': 'Automatic (B{{level}})',
     'deckView.bracketAutoOptionPending': 'Automatic',
     'deckView.bracketOption': 'Bracket {{level}} – {{name}}',
-    'deckView.bracketPower': 'Power {{power}} out of 10',
-    'deckView.bracketConfidenceHigh': 'Rating well supported',
-    'deckView.bracketConfidenceMedium': 'Rating is an estimate',
-    'deckView.bracketConfidenceLow': 'Rating uncertain – the two sources disagree',
     'deckView.bracketWhyToggle': 'Why this bracket?',
     'deckView.bracketNeverAutoNote':
-      'The automatic rating never assigns Bracket 1 (Exhibition) or 5 (cEDH). Neither is defined by cards but by intent – you set those yourself.',
-    'deckView.bracketCedhHint': 'Rated very high – if this is a cEDH deck, set Bracket 5 manually.',
+      'The automatic rating never assigns Bracket 1 (Exhibition) – it differs from Bracket 2 not by cards but by intent. You set that yourself. A Bracket 5 deck can additionally be marked as cEDH here.',
     'deckView.bracketReasonHeading': 'What drives the bracket',
-    'deckView.bracketReason.massLandDenial': 'Mass land denial in the deck',
-    'deckView.bracketReason.gameChangerMany': 'Four or more Game Changers',
-    'deckView.bracketReason.gameChangerFew': 'One to three Game Changers',
-    'deckView.bracketReason.extraTurnLoop': 'Extra-turn loop (combo with an extra-turn card)',
-    'deckView.bracketReason.comboFast':
-      'Two-card combo, possible as early as turn {{turn}} – Bracket 3 only allows it from turn 6',
-    'deckView.bracketReason.comboLate':
-      'Two-card combo, turn {{turn}} at the earliest – allowed in Bracket 3, not in Bracket 2',
-    'deckView.bracketReason.price': 'Deck value above precon level',
-    'deckView.bracketReason.tuning': 'Card tuning and consistency together above {{bump}} %',
+    'deckView.bracketReason.massLandDenial': 'Mass land denial – only allowed in Bracket 5',
+    'deckView.bracketReason.gameChangerFew': '{{count}} Game Changers – Bracket 3 allows up to three',
+    'deckView.bracketReason.gameChangerSome': '{{count}} Game Changers – Bracket 4 allows up to six',
+    'deckView.bracketReason.gameChangerMany': '{{count}} Game Changers – more than six only in Bracket 5',
+    'deckView.bracketReason.fastManaFew':
+      '{{count}}× Permanent Fast Mana – not allowed in Bracket 3, up to three in Bracket 4',
+    'deckView.bracketReason.fastManaMany': '{{count}}× Permanent Fast Mana – more than three only in Bracket 5',
+    'deckView.bracketReason.extraTurns': '{{count}} extra-turn cards – at most one up to Bracket 3',
+    'deckView.bracketReason.combo': 'Two-card combo – not allowed up to Bracket 3',
     'deckView.bracketReason.nothing': 'Nothing found that forces a higher bracket',
     'deckView.bracketReasonMinimum': 'at least Bracket {{level}}',
-    'deckView.bracketVerdictHeading': 'The individual verdicts',
-    'deckView.bracketRowRules': 'Official',
-    'deckView.bracketRowSpellbook': 'Second opinion',
-    'deckView.bracketRowPrice': 'Deck value',
-    'deckView.bracketRowTuning': 'Card tuning',
-    'deckView.bracketRowConsistency': 'Consistency',
-    'deckView.bracketRowPower': 'Power',
-    'deckView.bracketLevelValue': 'Bracket {{level}}',
-    'deckView.bracketPowerValue': '{{power}} / 10',
-    'deckView.bracketValueUnavailable': 'unavailable',
-    'deckView.bracketExplainAria': '{{topic}}: explained in detail',
-    'deckView.bracketVerdictPrecon': 'Precon – always rated Bracket 2',
-    'deckView.bracketPreconNote':
-      'Precon, therefore Bracket 2. By the rules it might be Bracket {{level}}. If the deck has been upgraded, set the bracket by hand.',
-    'deckView.bracketTuningExplain':
-      'Card tuning measures how consistently the deck is built for speed. Together with consistency (60 : 40) it makes up the combined value. That does not set the bracket, only the position within it – and only raises it by one step from {{bump}} % upwards.',
-    'deckView.bracketMathRulesTitle': 'How the official rating comes about',
-    'deckView.bracketMathRulesIntro':
-      'The official criteria check fixed traits: Game Changers, mass land denial, extra-turn loops and two-card combos. Each finding forces a minimum bracket on its own – the highest of them applies. With no finding at all it stays at Bracket 2.',
-    'deckView.bracketMathSpellbookTitle': 'How the second opinion comes about',
-    'deckView.bracketMathSpellbookIntro':
-      'Commander Spellbook rates the same decklist independently and live, mainly from the combos it finds in it. Statsfinity takes that rating as the second verdict, but it lifts the deck to Bracket 3 at most – whether a combo comes too early is decided by the turn in the official criteria.',
-    'deckView.bracketMathStepRules': 'Official criteria → Bracket {{level}}',
-    'deckView.bracketMathStepSpellbook': 'Second opinion, Commander Spellbook → Bracket {{level}}',
-    'deckView.bracketMathStepSpellbookMissing':
-      'Second opinion, Commander Spellbook → unavailable, the official rating alone counts',
-    'deckView.bracketMathHigherWins': 'The higher of the two applies: Bracket {{level}}.',
-    'deckView.bracketMathStepBump':
-      'The combined value is {{percent}}, above {{bump}} % → one step up: Bracket {{level}}.',
-    'deckView.bracketPriceFinding':
-      'Measured: {{price}} – from {{threshold}} € upwards it is at least bracket 3.',
-    'deckView.bracketPriceBelow':
-      '{{price}} – below {{threshold}} €, the deck value raises nothing here.',
-    'deckView.bracketPricePending': 'The deck value is still loading …',
-    'deckView.bracketPriceUnknownNote':
-      'While the deck value is unknown it stays out of the calculation – it can then neither raise nor lower the level.',
-    'deckView.bracketPriceIncompleteNote':
-      'Some card prices could not be loaded, so the sum is more likely too low than too high.',
-    'deckView.bracketMathPriceTitle': 'How the deck value factors in',
-    'deckView.bracketMathPriceIntro':
-      'This is the only rule here that is not official: the rules document knows no price criterion. Measured across all 173 Commander precons released with a set from 2011 to 2026 (no Secret Lair), the median deck value is 62 €, and only 3 of them exceed 150 € (most expensive: Eldrazi Unbound, 198 €). Anyone well above that has deliberately gone shopping – and thereby left what bracket 2 describes as precon level. So the price does not measure power, it measures intent.',
-    'deckView.bracketMathPriceRule':
-      'From {{threshold}} € upwards it is at least bracket 3 – except for precons, which are always bracket 2. The price never raises anything beyond that: it can never make a deck bracket 4.',
-    'deckView.bracketMathPriceSource':
-      'It uses the same amount as the "Card price (approx.)" tile: the cheapest printing of every card, in euros via Cardmarket.',
-    'deckView.bracketMathTuningTitle': 'How card tuning comes about',
-    'deckView.bracketMathTuningIntro':
-      'Three measures. Each is converted to 0 to 1 points and weighted by how well it separates the brackets; card tuning is the weighted average. Game Changers do not count here: they already set the bracket floor and would otherwise count twice.',
-    'deckView.bracketMathPartMeasured': 'Measured: {{value}}',
-    'deckView.bracketMathPartScale': '0 points at {{from}}, 1 point at {{to}}',
-    'deckView.bracketMathPartScore': 'gives {{score}} points, weight {{weight}}',
-    'deckView.bracketMathPartReversed':
-      'Here the lower value is the stronger one – which is why the scale runs backwards.',
-    'deckView.bracketMathSum': '({{summands}}) ÷ {{divisor}} = {{value}} – that is {{percent}}',
-    'deckView.bracketMathPowerTitle': 'How the power value comes about',
-    'deckView.bracketMathPowerRange':
-      'Bracket {{level}} covers {{from}} to {{to}} on the 1–10 scale.',
-    'deckView.bracketMathPowerFormula': '{{from}} + {{tuning}} × ({{to}} − {{from}}) = {{from}} + {{tuning}} × {{span}} = {{power}}',
-    'deckView.bracketMathPowerPositionBelow':
-      'Position in the range: combined value {{tuning}} ÷ {{threshold}} = {{position}} – from {{threshold}} on the deck would move up a bracket, so the part up to there spans the whole range.',
-    'deckView.bracketMathPowerPositionBumped':
-      'Position in the range: (combined value {{tuning}} − {{threshold}}) ÷ (1 − {{threshold}}) = {{position}} – the combined value moved the deck up, so only the part above the threshold counts.',
-    'deckView.bracketMathPowerPositionPlain': 'Position in the range = combined value {{position}}.',
-    'deckView.bracketMathCombined':
-      'Combined value: {{cardShare}} × card tuning {{tuning}} + {{consistencyShare}} × consistency {{consistency}} = {{combined}}',
-    'deckView.bracketMathCombinedCardsOnly':
-      'Consistency cannot be measured here – the combined value is card tuning alone: {{combined}}',
-    'deckView.bracketMathConsistencyTitle': 'How consistency comes about',
-    'deckView.bracketMathConsistencyIntro':
-      'How reliably the deck executes its plan – from the deck check: odds for the opening hand, mana, ramp and card draw, the color sources and the traffic light for the play style. Each measure is converted to 0 to 1 points; consistency is the weighted average.',
-    'deckView.bracketMathConsistencyEmpty': 'Nothing can be measured for this deck yet.',
-    'deckView.bracketMathConsistencySum': 'Weighted average: {{value}} – that is {{percent}}',
-    'deckView.consistency.keepableHand': 'Keepable opening hand (2–4 lands)',
-    'deckView.consistency.sourcesByTurn3': '3 mana sources by turn 3 (lands + ramp)',
-    'deckView.consistency.colorSources': 'Color sources (weakest color, sources ÷ required)',
-    'deckView.consistency.rampEarly': 'Ramp in the first 9 cards',
-    'deckView.consistency.drawByTurn4': 'Card draw by turn 4',
-    'deckView.consistency.gameplan': 'Game plan (deck check score for the play style)',
-    'deckView.bracketTuning.tutors': 'Tutors per 100 cards',
-    'deckView.bracketTuning.averageCmc': 'Avg. mana value',
-    'deckView.bracketTuning.untappedLands': 'Untapped lands',
-    'deckView.bracketTuning.gameChangers': 'Game Changers',
-    'deckView.bracketPowerExplain':
-      'The familiar 1–10 scale, two points per bracket: 1–2.9 Exhibition, 3–4.9 Core, 5–6.9 Upgraded, 7–8.9 Optimized, 9–10 cEDH. The bracket sets the range, the combined value of card tuning and consistency the position within it – every number on the scale can occur. The automatic rating never assigns Exhibition or cEDH (that is a matter of intent), so automatically a deck lands between 3.0 and 8.9.',
     'deckView.bracketSources':
-      'Bracket rules from the official Commander format, card data from Scryfall, combo and card markings from Commander Spellbook.',
+      'Bracket rules per the official update of Dec 14, 2026, card data from Scryfall, combo and card markings (mass land denial, extra turns) from Commander Spellbook.',
     'deckView.loadingAnalysis': 'Loading analysis …',
     'deckView.avgCmcTile': 'Avg. mana value',
     'deckView.landsTile': 'Lands',
@@ -891,7 +713,14 @@ export const deckView = {
     'deckView.priceTile': 'Card price (approx.)',
     'deckView.cardPrices': 'Prices',
     'deckView.addCardTarget': 'Add to',
-    'deckView.bracketNeverAutoToggle': 'Why does the automatic rating never assign Bracket 1 or 5?',
+    'deckView.bracketNeverAutoToggle': 'Why does the automatic rating never assign Bracket 1?',
+    'deckView.bracketCedhToggle': 'cEDH',
+    'deckView.gameChangerCategory.fast_mana': 'Permanent Fast Mana',
+    'deckView.gameChangerCategory.tutor': 'Tutors',
+    'deckView.gameChangerCategory.combo': 'Combo pieces',
+    'deckView.gameChangerCategory.resource': 'Resource advantage',
+    'deckView.gameChangerCategory.disruption': 'Disruption',
+    'deckView.gameChangerCategory.unknown': 'Uncategorized',
     'deckView.addCardTargetDeck': 'Deck',
     'deckView.addCardTargetMaybeboard': 'Maybeboard',
     'deckView.addCardSort': 'Sort',

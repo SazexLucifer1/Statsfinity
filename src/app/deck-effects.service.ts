@@ -235,7 +235,7 @@ export class DeckEffectsService {
   //
   // Standard bleiben die 15 Kacheln oben. Der Besitzer kann je Deck eine eigene Auswahl aus
   // allen Effekt-Tags festlegen (decks.effect_tiles, sql/deck-effekt-kacheln-2026-11-05.sql,
-  // null = Standard). Das ändert NUR die Anzeige: Deck-Check und Power-Wert lesen weiter
+  // null = Standard). Das ändert NUR die Anzeige: der Deck-Check liest weiter
   // effectCategoryStats() mit den Standard-Kategorien.
 
   /** Spalte vorhanden? Fehlt die Migration, verschwindet der Knopf beim ersten 42703/PGRST204. */

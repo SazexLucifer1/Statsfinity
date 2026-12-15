@@ -6,22 +6,6 @@
 <!-- Der Ablauf einer Combo. Nummeriert statt Aufzählungspunkte: Spellbooks Beschreibungen
      verweisen selbst auf Schrittnummern ("Repeat from step 4"), die vorher nirgends standen.
      Die Manasymbole stehen mitten im Satz ("by paying {1}") und werden deshalb inline gesetzt. -->
-<!-- Gemeinsamer Wert aus Karten-Tuning und Beständigkeit - steht in drei Erklär-Popups. -->
-<ng-template #combinedStep let-analysis let-bumped="bumped">
-  <p class="hint">
-    <strong>
-      @if (analysis.verdicts.consistency !== null) {
-        {{ viewer.i18n.t('deckView.bracketMathCombined', { cardShare: viewer.bracket.cardShare(), consistencyShare: viewer.bracket.consistencyShare(), tuning: (analysis.verdicts.tuning | number: '1.2-2') ?? '', consistency: (analysis.verdicts.consistency | number: '1.2-2') ?? '', combined: (analysis.verdicts.combined | number: '1.2-2') ?? '' }) }}
-      } @else {
-        {{ viewer.i18n.t('deckView.bracketMathCombinedCardsOnly', { combined: (analysis.verdicts.combined | number: '1.2-2') ?? '' }) }}
-      }
-    </strong>
-  </p>
-  @if (bumped) {
-    <p class="hint">{{ viewer.i18n.t('deckView.bracketMathStepBump', { percent: (analysis.verdicts.combined | percent: '1.0-0') ?? '', bump: viewer.bracket.tuningBumpPercent, level: analysis.bracket }) }}</p>
-  }
-</ng-template>
-
 <ng-template #comboStepList let-steps>
   <ol class="hint combo-step-list">
     @for (step of steps; track $index) {
@@ -212,15 +196,7 @@
             @if (current.source === 'auto') {
               <span class="hint">{{ viewer.i18n.t('deckView.bracketMinimum') }}</span>
             }
-            <app-bracket-badge [bracket]="current.level" [source]="current.source" />
-            <!-- Der Power-Wert gehört zur Automatik: er wird aus der berechneten Stufe abgeleitet.
-                 Neben einer selbst gesetzten Stufe stünde er im Widerspruch dazu ("Bracket 5 ·
-                 Power 5,4"), deshalb nur im Automatik-Fall. -->
-            @if (current.source === 'auto') {
-              @if (viewer.bracket.bracketAnalysis(); as analysis) {
-                <span class="hint">{{ viewer.i18n.t('deckView.bracketPower', { power: (analysis.power | number: '1.1-1') ?? '' }) }}</span>
-              }
-            }
+            <app-bracket-badge [bracket]="current.level" [source]="current.source" [cedh]="viewer.bracket.isCedh()" />
           } @else if (viewer.analysis.analysisBusy()) {
             <span class="hint">{{ viewer.i18n.t('deckView.bracketComputing') }}</span>
           } @else {
@@ -231,9 +207,8 @@
           </button>
         </div>
 
-        <!-- Der Hinweis, dass die Automatik Bracket 1 und 5 nie vergibt, steht neben dem
-             Auswahlfeld statt in der Begründung: er beantwortet keine Frage zur Rechnung, sondern
-             sagt, warum man hier von Hand eingreifen muss. -->
+        <!-- Der Hinweis, dass die Automatik Bracket 1 nie vergibt, steht neben dem Auswahlfeld
+             statt in der Begründung: er sagt, warum man hier von Hand eingreifen muss. -->
         <div class="bracket-select-row">
           @if (viewer.state.canEditViewingDeck()) {
             <label class="bracket-select-field">
@@ -252,6 +227,19 @@
                 }
               </select>
             </label>
+            <!-- cEDH ist eine Absicht, keine Kartenfrage: nur der Besitzer markiert es, und nur
+                 bei Bracket 5 (Unlimited umfasst cEDH, ist aber nicht darauf beschränkt). -->
+            @if (viewer.bracket.canMarkCedh()) {
+              <label class="bracket-cedh-toggle">
+                <input
+                  type="checkbox"
+                  [disabled]="viewer.bracket.bracketSaving()"
+                  [ngModel]="deck.isCedh"
+                  (ngModelChange)="viewer.bracket.setCedh($event)"
+                />
+                <span>{{ viewer.i18n.t('deckView.bracketCedhToggle') }}</span>
+              </label>
+            }
           }
           <!-- Erklärtext hinter ⓘ statt als Dauertext neben dem Feld (Aufräumen 09.12.2026). -->
           <button
@@ -266,17 +254,10 @@
             <p class="hint bracket-caveat bracket-never-auto">{{ viewer.i18n.t('deckView.bracketNeverAutoNote') }}</p>
           }
         </div>
-        <!-- Sichtbar ohne ⓘ: ein Precon mit B4-Combo als "Bracket 2" wäre sonst unerklärt. -->
-        @if (viewer.bracket.effectiveBracket()?.source === 'auto') {
-          @if (viewer.bracket.bracketAnalysis()?.preconRulesBracket; as level) {
-            <p class="hint bracket-caveat">{{ viewer.i18n.t('deckView.bracketPreconNote', { level: level }) }}</p>
-          }
-        }
 
         @if (viewer.bracket.showBracketWhy()) {
-          <!-- Zwei Kästen: links WAS die Stufe treibt (mit den verantwortlichen Karten als Bild),
-               rechts die vier Einzelurteile als Zahlenzeilen. Ab Tablet nebeneinander - auf dem
-               iPhone untereinander, dort passt nichts anderes. -->
+          <!-- WAS die Stufe treibt, mit den verantwortlichen Karten als Bild. Seit 15.12.2026 nur
+               noch die offiziellen Regeln - keine Einzelurteile, kein Power-Wert mehr. -->
           <div class="bracket-why">
             @if (viewer.bracket.bracketAnalysis(); as analysis) {
               <section class="bracket-panel">
@@ -284,18 +265,11 @@
                 @for (reason of analysis.reasons; track reason.key) {
                   <div class="bracket-reason">
                     <p class="bracket-reason-head">
-                      {{ viewer.i18n.t('deckView.bracketReason.' + reason.key, { bump: viewer.bracket.tuningBumpPercent, turn: reason.turn ?? '' }) }}
+                      {{ viewer.i18n.t('deckView.bracketReason.' + reason.key, { count: reason.count ?? '' }) }}
                       @if (reason.key !== 'nothing') {
                         <span class="hint"> · {{ viewer.i18n.t('deckView.bracketReasonMinimum', { level: reason.minimum }) }}</span>
                       }
                     </p>
-                    @if (reason.key === 'price' && analysis.verdicts.price !== null) {
-                      <!-- Der einzige Befund ohne Karten: ohne den gemessenen Betrag stünde hier
-                           eine Behauptung ohne Zahl. -->
-                      <p class="hint bracket-reason-price">
-                        {{ viewer.i18n.t('deckView.bracketPriceFinding', { price: (analysis.verdicts.price | currency: 'EUR') ?? '', threshold: viewer.bracket.priceThresholdEur }) }}
-                      </p>
-                    }
                     @if (reason.cards.length > 0) {
                       <!-- Combo-Befunde nennen ihre Karten als Paar ("A + B"); die Gruppen halten
                            die beiden Bilder deshalb zusammen, statt alle Karten in ein Raster zu
@@ -330,113 +304,6 @@
                       </div>
                     }
                   </div>
-                }
-              </section>
-
-              <section class="bracket-panel">
-                <h4>{{ viewer.i18n.t('deckView.bracketVerdictHeading') }}</h4>
-                <!-- Jede Zeile trägt ihr eigenes ⓘ: die Rechnung steht dort, wo die Zahl steht. -->
-                <ul class="game-changer-list bracket-verdict-list">
-                  <li>
-                    <span class="bracket-verdict-label">{{ viewer.i18n.t('deckView.bracketRowRules') }}</span>
-                    <strong class="bracket-verdict-value">{{ viewer.i18n.t('deckView.bracketLevelValue', { level: analysis.verdicts.rules }) }}</strong>
-                    <button
-                      class="icon-button bracket-verdict-info"
-                      (click)="viewer.bracket.openBracketMath('rules')"
-                      [attr.aria-label]="viewer.i18n.t('deckView.bracketExplainAria', { topic: viewer.i18n.t('deckView.bracketRowRules') })"
-                    >
-                      ⓘ
-                    </button>
-                  </li>
-                  <li>
-                    <span class="bracket-verdict-label">{{ viewer.i18n.t('deckView.bracketRowSpellbook') }}</span>
-                    <strong class="bracket-verdict-value">
-                      @if (analysis.verdicts.spellbook !== null) {
-                        {{ viewer.i18n.t('deckView.bracketLevelValue', { level: analysis.verdicts.spellbook }) }}
-                      } @else {
-                        {{ viewer.i18n.t('deckView.bracketValueUnavailable') }}
-                      }
-                    </strong>
-                    <button
-                      class="icon-button bracket-verdict-info"
-                      (click)="viewer.bracket.openBracketMath('spellbook')"
-                      [attr.aria-label]="viewer.i18n.t('deckView.bracketExplainAria', { topic: viewer.i18n.t('deckView.bracketRowSpellbook') })"
-                    >
-                      ⓘ
-                    </button>
-                  </li>
-                  <li>
-                    <span class="bracket-verdict-label">{{ viewer.i18n.t('deckView.bracketRowTuning') }}</span>
-                    <strong class="bracket-verdict-value">{{ analysis.verdicts.tuning | percent: '1.0-0' }}</strong>
-                    <button
-                      class="icon-button bracket-verdict-info"
-                      (click)="viewer.bracket.openBracketMath('tuning')"
-                      [attr.aria-label]="viewer.i18n.t('deckView.bracketExplainAria', { topic: viewer.i18n.t('deckView.bracketRowTuning') })"
-                    >
-                      ⓘ
-                    </button>
-                  </li>
-                  <li>
-                    <span class="bracket-verdict-label">{{ viewer.i18n.t('deckView.bracketRowConsistency') }}</span>
-                    <strong class="bracket-verdict-value">
-                      @if (analysis.verdicts.consistency !== null) {
-                        {{ analysis.verdicts.consistency | percent: '1.0-0' }}
-                      } @else {
-                        {{ viewer.i18n.t('deckView.bracketValueUnavailable') }}
-                      }
-                    </strong>
-                    <button
-                      class="icon-button bracket-verdict-info"
-                      (click)="viewer.bracket.openBracketMath('consistency')"
-                      [attr.aria-label]="viewer.i18n.t('deckView.bracketExplainAria', { topic: viewer.i18n.t('deckView.bracketRowConsistency') })"
-                    >
-                      ⓘ
-                    </button>
-                  </li>
-                  <li>
-                    <span class="bracket-verdict-label">{{ viewer.i18n.t('deckView.bracketRowPrice') }}</span>
-                    <strong class="bracket-verdict-value">
-                      @if (analysis.verdicts.price !== null) {
-                        {{ analysis.verdicts.price | currency: 'EUR' }}
-                      } @else {
-                        {{ viewer.i18n.t('deckView.bracketComputing') }}
-                      }
-                    </strong>
-                    <button
-                      class="icon-button bracket-verdict-info"
-                      (click)="viewer.bracket.openBracketMath('price')"
-                      [attr.aria-label]="viewer.i18n.t('deckView.bracketExplainAria', { topic: viewer.i18n.t('deckView.bracketRowPrice') })"
-                    >
-                      ⓘ
-                    </button>
-                  </li>
-                  <li>
-                    <span class="bracket-verdict-label">{{ viewer.i18n.t('deckView.bracketRowPower') }}</span>
-                    <strong class="bracket-verdict-value">{{ viewer.i18n.t('deckView.bracketPowerValue', { power: (analysis.power | number: '1.1-1') ?? '' }) }}</strong>
-                    <button
-                      class="icon-button bracket-verdict-info"
-                      (click)="viewer.bracket.openBracketMath('power')"
-                      [attr.aria-label]="viewer.i18n.t('deckView.bracketExplainAria', { topic: viewer.i18n.t('deckView.bracketRowPower') })"
-                    >
-                      ⓘ
-                    </button>
-                  </li>
-                </ul>
-
-                @if (analysis.verdicts.precon) {
-                  <p class="hint">{{ viewer.i18n.t('deckView.bracketVerdictPrecon') }}</p>
-                }
-
-                <p class="hint">
-                  @switch (analysis.confidence) {
-                    @case ('high') { {{ viewer.i18n.t('deckView.bracketConfidenceHigh') }} }
-                    @case ('low') { {{ viewer.i18n.t('deckView.bracketConfidenceLow') }} }
-                    @default { {{ viewer.i18n.t('deckView.bracketConfidenceMedium') }} }
-                  }
-                </p>
-
-                @if (analysis.suggestsCedh) {
-                  <p class="hint bracket-cedh-hint">{{ viewer.i18n.t('deckView.bracketCedhHint') }}</p>
                 }
               </section>
             }
@@ -1233,8 +1100,13 @@
                 <!-- Der erklärende Satz steht bewusst UNTER den Karten: sonst schiebt er als
                      einziger Abschnitt sein Kartenraster zwei Zeilen nach unten, und die
                      Kartenbilder der Analyse stünden nicht mehr alle auf einer Höhe. -->
-                @if (viewer.analysis.gameChangerCards().length > 0) {
-                  <ng-container [ngTemplateOutlet]="analysisCardGrid" [ngTemplateOutletContext]="{ $implicit: viewer.analysis.gameChangerCards() }"></ng-container>
+                <!-- Nach den fünf Kategorien der offiziellen Liste (Update 14.12.2026): Fast Mana
+                     zuerst, weil nur diese Kategorie eigene Grenzen hat (B3 keine, B4 bis drei). -->
+                @for (group of viewer.analysis.gameChangerGroups(); track group.category) {
+                  <p class="gc-category-label" [class.fast-mana]="group.category === 'fast_mana'">
+                    {{ viewer.i18n.t('deckView.gameChangerCategory.' + (group.category ?? 'unknown')) }} · {{ group.count }}
+                  </p>
+                  <ng-container [ngTemplateOutlet]="analysisCardGrid" [ngTemplateOutletContext]="{ $implicit: group.cards }"></ng-container>
                 }
                 <p class="hint">
                   {{ viewer.i18n.t('deckView.gameChangerSummary', { count: viewer.analysis.gameChangerCount(), total: viewer.state.viewingTotalCards(), hint: viewer.analysis.estimatedBracketHint() }) }}
@@ -1943,143 +1815,6 @@
         <ng-container [ngTemplateOutlet]="manaCostLine" [ngTemplateOutletContext]="{ $implicit: combo.extraMana }"></ng-container>
       }
       <button class="glass-button" (click)="viewer.comboFinder.closeComboFinderDetail()">
-        {{ viewer.i18n.t('deckView.done') }}
-      </button>
-    </div>
-  </div>
-}
-
-@if (viewer.bracket.bracketMathTopic(); as topic) {
-  <!-- Bewusst außerhalb von .deck-detail-page - gleicher Grund wie beim Artwork-Dialog oben.
-       Ein Fenster für alle vier Rechenwege: welcher zu sehen ist, entscheidet die Zeile, aus der
-       das ⓘ angetippt wurde. -->
-  <div class="options-menu-overlay" (click)="viewer.bracket.closeBracketMath()">
-    <div class="options-menu-sheet" (click)="$event.stopPropagation()">
-      @if (viewer.bracket.bracketAnalysis(); as analysis) {
-        @if (viewer.bracket.bracketMath(); as math) {
-          @switch (topic) {
-            @case ('rules') {
-              <h3>{{ viewer.i18n.t('deckView.bracketMathRulesTitle') }}</h3>
-              <p class="hint">{{ viewer.i18n.t('deckView.bracketMathRulesIntro') }}</p>
-              <p class="hint"><strong>{{ viewer.i18n.t('deckView.bracketMathStepRules', { level: analysis.verdicts.rules }) }}</strong></p>
-              <ul class="game-changer-list">
-                @for (reason of math.rulesReasons; track reason.key) {
-                  <li>
-                    {{ viewer.i18n.t('deckView.bracketReason.' + reason.key, { bump: viewer.bracket.tuningBumpPercent, turn: reason.turn ?? '' }) }}
-                    <span class="hint"> · {{ viewer.i18n.t('deckView.bracketReasonMinimum', { level: reason.minimum }) }}</span>
-                    @if (reason.cards.length > 0) {
-                      <span class="bracket-reason-cards">{{ reason.cards.join(', ') }}</span>
-                    }
-                  </li>
-                }
-              </ul>
-              @if (analysis.verdicts.precon) {
-                <p class="hint">{{ viewer.i18n.t('deckView.bracketVerdictPrecon') }}</p>
-              }
-            }
-            @case ('spellbook') {
-              <h3>{{ viewer.i18n.t('deckView.bracketMathSpellbookTitle') }}</h3>
-              <p class="hint">{{ viewer.i18n.t('deckView.bracketMathSpellbookIntro') }}</p>
-              @if (analysis.verdicts.spellbook !== null) {
-                <p class="hint"><strong>{{ viewer.i18n.t('deckView.bracketMathStepSpellbook', { level: analysis.verdicts.spellbook }) }}</strong></p>
-                <p class="hint">{{ viewer.i18n.t('deckView.bracketMathHigherWins', { level: math.baseBracket }) }}</p>
-              } @else {
-                <p class="hint"><strong>{{ viewer.i18n.t('deckView.bracketMathStepSpellbookMissing') }}</strong></p>
-              }
-            }
-            @case ('tuning') {
-              <h3>{{ viewer.i18n.t('deckView.bracketMathTuningTitle') }}</h3>
-              <p class="hint">{{ viewer.i18n.t('deckView.bracketMathTuningIntro') }}</p>
-              <ul class="game-changer-list">
-                @for (part of analysis.verdicts.tuningParts; track part.key) {
-                  <li>
-                    <strong>{{ viewer.i18n.t('deckView.bracketTuning.' + part.key) }}</strong>
-                    <span class="bracket-caveat">
-                      {{ viewer.i18n.t('deckView.bracketMathPartMeasured', { value: (part.value | number: '1.0-2') ?? '' }) }} ·
-                      {{ viewer.i18n.t('deckView.bracketMathPartScale', { from: (part.from | number: '1.0-1') ?? '', to: (part.to | number: '1.0-1') ?? '' }) }} ·
-                      {{ viewer.i18n.t('deckView.bracketMathPartScore', { score: (part.score | number: '1.2-2') ?? '', weight: (part.weight | number: '1.2-2') ?? '' }) }}
-                    </span>
-                    @if (part.from > part.to) {
-                      <span class="bracket-caveat">{{ viewer.i18n.t('deckView.bracketMathPartReversed') }}</span>
-                    }
-                  </li>
-                }
-              </ul>
-              <p class="hint">
-                <strong>{{ viewer.i18n.t('deckView.bracketMathSum', { summands: math.summands, divisor: math.divisor, value: (analysis.verdicts.tuning | number: '1.2-2') ?? '', percent: (analysis.verdicts.tuning | percent: '1.0-0') ?? '' }) }}</strong>
-              </p>
-              <p class="hint">{{ viewer.i18n.t('deckView.bracketTuningExplain', { bump: viewer.bracket.tuningBumpPercent }) }}</p>
-              <ng-container [ngTemplateOutlet]="combinedStep" [ngTemplateOutletContext]="{ $implicit: analysis, bumped: math.bumped }"></ng-container>
-              @if (analysis.verdicts.precon) {
-                <p class="hint">{{ viewer.i18n.t('deckView.bracketVerdictPrecon') }}</p>
-              }
-            }
-            @case ('consistency') {
-              <h3>{{ viewer.i18n.t('deckView.bracketMathConsistencyTitle') }}</h3>
-              <p class="hint">{{ viewer.i18n.t('deckView.bracketMathConsistencyIntro') }}</p>
-              <ul class="game-changer-list">
-                @for (part of viewer.bracket.deckCheck.consistencyParts(); track part.key) {
-                  <li>
-                    <strong>{{ viewer.i18n.t('deckView.consistency.' + part.key) }}</strong>
-                    <span class="bracket-caveat">
-                      @if (part.key === 'gameplan') {
-                        {{ viewer.i18n.t('deckView.bracketMathPartMeasured', { value: (part.value | number: '1.0-0') ?? '' }) }} ·
-                        {{ viewer.i18n.t('deckView.bracketMathPartScale', { from: part.from, to: part.to }) }} ·
-                      } @else {
-                        {{ viewer.i18n.t('deckView.bracketMathPartMeasured', { value: (part.value | percent: '1.0-0') ?? '' }) }} ·
-                        {{ viewer.i18n.t('deckView.bracketMathPartScale', { from: (part.from | percent: '1.0-0') ?? '', to: (part.to | percent: '1.0-0') ?? '' }) }} ·
-                      }
-                      {{ viewer.i18n.t('deckView.bracketMathPartScore', { score: (part.score | number: '1.2-2') ?? '', weight: (part.weight | number: '1.2-2') ?? '' }) }}
-                    </span>
-                  </li>
-                } @empty {
-                  <li class="hint">{{ viewer.i18n.t('deckView.bracketMathConsistencyEmpty') }}</li>
-                }
-              </ul>
-              @if (analysis.verdicts.consistency !== null) {
-                <p class="hint">
-                  <strong>{{ viewer.i18n.t('deckView.bracketMathConsistencySum', { value: (analysis.verdicts.consistency | number: '1.2-2') ?? '', percent: (analysis.verdicts.consistency | percent: '1.0-0') ?? '' }) }}</strong>
-                </p>
-              }
-              <ng-container [ngTemplateOutlet]="combinedStep" [ngTemplateOutletContext]="{ $implicit: analysis, bumped: math.bumped }"></ng-container>
-            }
-            @case ('price') {
-              <h3>{{ viewer.i18n.t('deckView.bracketMathPriceTitle') }}</h3>
-              <p class="hint">{{ viewer.i18n.t('deckView.bracketMathPriceIntro') }}</p>
-              <p class="hint">{{ viewer.i18n.t('deckView.bracketMathPriceRule', { threshold: viewer.bracket.priceThresholdEur }) }}</p>
-              @if (analysis.verdicts.price !== null) {
-                <p class="hint">
-                  <strong>
-                    @if (math.pricePushed) {
-                      {{ viewer.i18n.t('deckView.bracketPriceFinding', { price: (analysis.verdicts.price | currency: 'EUR') ?? '', threshold: viewer.bracket.priceThresholdEur }) }}
-                    } @else {
-                      {{ viewer.i18n.t('deckView.bracketPriceBelow', { price: (analysis.verdicts.price | currency: 'EUR') ?? '', threshold: viewer.bracket.priceThresholdEur }) }}
-                    }
-                  </strong>
-                </p>
-                @if (viewer.analysis.deckPriceIncomplete()) {
-                  <p class="hint bracket-caveat">{{ viewer.i18n.t('deckView.bracketPriceIncompleteNote') }}</p>
-                }
-              } @else {
-                <p class="hint"><strong>{{ viewer.i18n.t('deckView.bracketPricePending') }}</strong></p>
-                <p class="hint bracket-caveat">{{ viewer.i18n.t('deckView.bracketPriceUnknownNote') }}</p>
-              }
-              <p class="hint bracket-caveat">{{ viewer.i18n.t('deckView.bracketMathPriceSource') }}</p>
-            }
-            @case ('power') {
-              <h3>{{ viewer.i18n.t('deckView.bracketMathPowerTitle') }}</h3>
-              <p class="hint">{{ viewer.i18n.t('deckView.bracketPowerExplain') }}</p>
-              <ng-container [ngTemplateOutlet]="combinedStep" [ngTemplateOutletContext]="{ $implicit: analysis, bumped: math.bumped }"></ng-container>
-              <p class="hint">{{ viewer.i18n.t('deckView.bracketMathPowerRange', { level: analysis.bracket, from: (math.powerVon | number: '1.1-1') ?? '', to: (math.powerBis | number: '1.1-1') ?? '' }) }}</p>
-              <p class="hint">{{ viewer.i18n.t(math.bumped ? 'deckView.bracketMathPowerPositionBumped' : math.canBump ? 'deckView.bracketMathPowerPositionBelow' : 'deckView.bracketMathPowerPositionPlain', { tuning: (analysis.verdicts.combined | number: '1.2-2') ?? '', threshold: (math.bumpThreshold | number: '1.2-2') ?? '', position: (analysis.powerPosition | number: '1.2-2') ?? '' }) }}</p>
-              <p class="hint">
-                <strong>{{ viewer.i18n.t('deckView.bracketMathPowerFormula', { from: (math.powerVon | number: '1.1-1') ?? '', tuning: (analysis.powerPosition | number: '1.2-2') ?? '', span: (math.powerSpanne | number: '1.1-1') ?? '', to: (math.powerBis | number: '1.1-1') ?? '', power: (analysis.power | number: '1.1-1') ?? '' }) }}</strong>
-              </p>
-            }
-          }
-        }
-      }
-      <button class="glass-button" (click)="viewer.bracket.closeBracketMath()">
         {{ viewer.i18n.t('deckView.done') }}
       </button>
     </div>
