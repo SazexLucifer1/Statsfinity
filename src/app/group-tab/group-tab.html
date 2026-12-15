@@ -39,10 +39,10 @@
                  Verlassen) wandert ins ⋮-Menü - vorher standen hier bis zu neun gleich aussehende
                  Knöpfe pro Gruppe, bei drei Gruppen also 27 auf einem Bildschirm. -->
             <div class="group-card-actions">
+              <!-- Gewechselt wird über die Auswahl „Gruppe“ (ui/group-select), „Aktiv setzen“ ist
+                   deshalb entfallen (Wunsch des Users, 15.12.2026). -->
               @if (groupService.groupId() === group.id) {
                 <span class="glass-chip small active">{{ i18n.t('group.active') }}</span>
-              } @else {
-                <button class="glass-button small primary" (click)="selectGroup(group.id)">{{ i18n.t('group.setActive') }}</button>
               }
               @if (group.role === 'owner') {
                 <button class="glass-button small" (click)="openInvite(group.id)">{{ i18n.t('group.invite') }}</button>

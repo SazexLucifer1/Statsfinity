@@ -127,7 +127,7 @@ export const tutorial = {
       'Erstelle eine neue Gruppe oder tritt mit dem Einladungscode einer bestehenden bei, den dir jemand geschickt hat.',
     'tutorial.group.list.title': 'Deine Gruppen',
     'tutorial.group.list.text':
-      'Alle Gruppen, in denen du Mitglied bist. Hier setzt du die aktive Gruppe und lädst neue Mitglieder ein. Das ⋮-Menü jeder Gruppe zeigt die Mitglieder und bietet „Gruppe verlassen“.',
+      'Alle Gruppen, in denen du Mitglied bist. Die aktive ist markiert, gewechselt wird über die Auswahl „Gruppe“ (auch im Match-Tab). Hier lädst du neue Mitglieder ein. Das ⋮-Menü jeder Gruppe zeigt die Mitglieder und bietet „Gruppe verlassen“.',
     'tutorial.group.leader.title': 'Für Gruppenleiter',
     'tutorial.group.leader.text':
       'Als Leiter findest du im ⋮-Menü zusätzlich: Rechte der Mitglieder, Sichtbarkeit der Spielmodi, die Qualifikationsschwelle für die Ranglisten sowie Umbenennen und Löschen.',
@@ -423,7 +423,7 @@ export const tutorial = {
       'Create a new group, or join an existing one with the invite code someone sent you.',
     'tutorial.group.list.title': 'Your groups',
     'tutorial.group.list.text':
-      "All groups you're a member of. Set the active group here and invite new members. Each group's ⋮ menu shows its members and offers “Leave group”.",
+      "All groups you're a member of. The active one is marked; switch via the “Group” picker (also in the Match tab). Invite new members here. Each group's ⋮ menu shows its members and offers “Leave group”.",
     'tutorial.group.leader.title': 'For group leaders',
     'tutorial.group.leader.text':
       'As the leader, the ⋮ menu additionally has: member permissions, visibility of game modes, the qualification threshold for the rankings, as well as rename and delete.',
