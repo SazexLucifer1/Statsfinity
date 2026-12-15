@@ -110,6 +110,9 @@ export const CARD_EFFECT_FILTERS: CardEffectFilter[] = [
   { value: 'counterdoubler', query: 'otag:counter-doubler', group: 'tokens' },
   { value: 'proliferate', query: 'keyword:proliferate', group: 'tokens' },
   // Sonstiges
+  // Offizielle Game-Changer-Liste (Bracket 3-5). Scryfalls Suche kennt sie schon am Tag eines
+  // Updates, auch wenn das Kennzeichen an den Kartenobjekten noch hinterherhängt (15.12.2026).
+  { value: 'gamechanger', query: 'is:gamechanger', group: 'other' },
   { value: 'lifegain', query: 'otag:lifegain', group: 'other' },
   { value: 'copyspell', query: 'otag:copy-spell', group: 'other' },
   { value: 'punisher', query: 'otag:punisher', group: 'other' },
