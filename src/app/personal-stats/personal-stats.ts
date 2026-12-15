@@ -26,6 +26,7 @@ import { splitPodium } from '../rank-sort';
 import { PerformanceStats } from '../performance-stats/performance-stats';
 import { MatchInsights } from '../match-insights/match-insights';
 import { PlayerMatchHistory } from '../player-match-history/player-match-history';
+import { FriendsStats } from '../friends-stats/friends-stats';
 import { PlayerAvatar } from '../player-avatar/player-avatar';
 import { BarChart, BarChartDatum } from '../ui/bar-chart/bar-chart';
 import { RadarChart, RadarChartDatum } from '../ui/radar-chart/radar-chart';
@@ -54,6 +55,7 @@ export interface StatsPerson {
 @Component({
   selector: 'app-personal-stats',
   imports: [
+    FriendsStats,
     FormsModule,
     DecimalPipe,
     PerformanceStats,
@@ -111,11 +113,16 @@ export class PersonalStats {
   /** Zeigt einen Zurück-Knopf (Spieler aus einer Liste geöffnet). */
   readonly showBack = input(false);
   readonly back = output<void>();
+  /**
+   * Dritte Wahl „Mit Freunden“ im Umschalter (Freundesspiele ohne Gruppe, friends-stats/). Nur auf
+   * der eigenen Seite; vorher war das ein eigener Reiter oben im Statistik-Tab.
+   */
+  readonly friendsOption = input(false);
 
   readonly deckFormats = DECK_FORMATS;
   readonly podiumSize = PODIUM_SIZE;
 
-  readonly scope = signal<'all' | 'group'>('all');
+  readonly scope = signal<'all' | 'group' | 'friends'>('all');
   readonly year = signal<number | 'Alle'>(new Date().getFullYear());
   readonly format = signal<string>('Alle');
 
@@ -127,11 +134,21 @@ export class PersonalStats {
   readonly canChooseScope = computed(
     () => !this.compareWith() && !!this.person().userId && !!this.person().groupName,
   );
+  /** Umschalter oben: auf der eigenen Seite, sobald es mehr als eine Wahl gibt. */
+  readonly showScopeSwitch = computed(
+    () => !this.compareWith() && !!this.person().userId && (this.canChooseScope() || this.friendsOption()),
+  );
+  /** „Mit Freunden“ gewählt: statt der eigenen Zahlen steht friends-stats/ da. */
+  readonly showFriends = computed(
+    () => this.friendsOption() && !this.compareWith() && this.scope() === 'friends',
+  );
   readonly effectiveScope = computed<'all' | 'group'>(() => {
     const p = this.person();
     if (this.compareWith() || !p.userId) return 'group';
     if (!p.groupName) return 'all';
-    return this.scope();
+    const scope = this.scope();
+    // Während „Mit Freunden“ offen ist, nichts über alle Gruppen nachladen.
+    return scope === 'friends' ? 'group' : scope;
   });
 
   readonly loading = signal(false);

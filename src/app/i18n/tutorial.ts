@@ -70,7 +70,7 @@ export const tutorial = {
     // --- Statistik-Tab ---
     'tutorial.stats.intro.title': 'Statistik-Tab',
     'tutorial.stats.intro.text':
-      'Ranglisten und Auswertungen. „Persönlich“ zeigt deine eigene Statistik (alle Gruppen oder nur die aktive), „Gruppe“ deine Gruppe - ein Tipp auf einen Spieler öffnet seine Statistik samt Vergleich mit dir. „Global“ zeigt alle Gruppen, „Freunde“ vergleicht dich mit deinen Freunden über alle Gruppen hinweg.',
+      'Ranglisten und Auswertungen. „Persönlich“ zeigt deine eigene Statistik (alle Gruppen, nur die aktive oder deine Partien mit Freunden), „Gruppe“ deine Gruppe mit den Unterreitern Übersicht und Turniere - ein Tipp auf einen Spieler öffnet seine Statistik samt Vergleich mit dir. „Global“ zeigt alle Gruppen.',
     'tutorial.stats.filters.title': 'Zeitraum, Format & Modus',
     'tutorial.stats.filters.text':
       'Wähle ein Jahr (oder alle Zeiten), das Format und die Spielmodi, die in die Auswertung einfließen. Modi, die dir gesperrt wurden, sind markiert.',
@@ -88,7 +88,7 @@ export const tutorial = {
       'Partien, Siege, Winrate, Ø Platz, Ø Siegzug, Ø Dauer und Siegarten - nur aus den gespeicherten Partien. Das ⓘ sagt, seit wann jeder Wert erfasst wird; Siegart und Zug trägst du optional im Sieger-Dialog ein. Die Decks stehen weiter unten.',
     'tutorial.stats.insights.title': 'Spiel-Analysen',
     'tutorial.stats.insights.text':
-      'Spieldauer, Winrate je Startplatz und Rauswürfe. Mit gewähltem Spieler zusätzlich Form, Winrate je Monat, Angst- und Lieblingsgegner sowie der Jahresrückblick als Bild zum Teilen.',
+      'Spieldauer, Winrate je Startplatz und Rauswürfe. Auf der Seite eines Spielers zusätzlich Form, Winrate je Monat, Angst- und Lieblingsgegner sowie der Jahresrückblick als Bild zum Teilen.',
     'tutorial.stats.h2h.title': 'Head-to-Head',
     'tutorial.stats.h2h.text':
       'Aufklappen, zwei Spieler wählen und sehen, wer in gemeinsamen Partien wie oft gewonnen hat - und mit welchen Commandern.',
@@ -367,7 +367,7 @@ export const tutorial = {
     // --- Stats tab ---
     'tutorial.stats.intro.title': 'Stats tab',
     'tutorial.stats.intro.text':
-      "Rankings and analyses. “Personal” shows your own stats (all groups or just the active one), “Group” your group - tap a player to see their stats and how you compare. “Global” shows all groups, “Friends” compares you with your friends across all groups.",
+      "Rankings and analyses. “Personal” shows your own stats (all groups, just the active one or your games with friends), “Group” your group with the sub-tabs Overview and Tournaments - tap a player to see their stats and how you compare. “Global” shows all groups.",
     'tutorial.stats.filters.title': 'Period, format & mode',
     'tutorial.stats.filters.text':
       "Pick a year (or all time), the format and the game modes to include. Modes you've been locked out of are marked.",
@@ -385,7 +385,7 @@ export const tutorial = {
       'Games, wins, win rate, avg. placement, avg. win turn, avg. duration and win conditions - only from saved games. The ⓘ says since when each value is tracked; win condition and turn are optional in the winner dialog. Decks follow further down.',
     'tutorial.stats.insights.title': 'Game insights',
     'tutorial.stats.insights.text':
-      'Game length, win rate by seat and knockouts. With a player selected, also form, win rate per month, nemesis and favourite opponent, and the year in review as an image to share.',
+      'Game length, win rate by seat and knockouts. On a player’s page, also form, win rate per month, nemesis and favourite opponent, and the year in review as an image to share.',
     'tutorial.stats.h2h.title': 'Head-to-head',
     'tutorial.stats.h2h.text':
       'Expand it, pick two players and see who won their shared games how often - and with which commanders.',

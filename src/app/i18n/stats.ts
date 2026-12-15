@@ -9,7 +9,7 @@ export const stats = {
 
     // --- Stats-Tab: Übersicht/Filter ---
     'stats.title': 'Statistiken',
-    'stats.viewStats': 'Statistik',
+    'stats.viewOverview': 'Übersicht',
     'stats.viewTournaments': 'Turniere',
     'stats.noMatchesYet':
       'Noch keine Matches gespeichert. Trage im Tab „Match" dein erstes Ergebnis ein!',
@@ -248,12 +248,12 @@ export const stats = {
     // --- Stats-Tab: Global-Ansicht & lokaler Gruppen-Wechsler ---
     'stats.viewScopeGroup': 'Gruppe',
     'stats.viewScopeGlobal': 'Global',
-    'stats.viewScopeFriends': 'Freunde',
     'stats.viewScopePersonal': 'Persönlich',
     'stats.personal.back': 'Zurück zur Liste',
     'stats.personal.openProfile': 'Profil ansehen',
     'stats.personal.allGroups': 'Alle Gruppen',
     'stats.personal.activeGroup': 'Aktive Gruppe',
+    'stats.personal.withFriends': 'Mit Freunden',
     'stats.personal.loading': 'Partien aus allen Gruppen werden geladen …',
     'stats.personal.versusTitle': 'Du gegen {{name}}',
     'stats.personal.versusNone': 'Ihr habt in diesem Zeitraum noch keine Partie zusammen gespielt.',
@@ -321,7 +321,7 @@ export const stats = {
 
     // --- Stats tab: overview/filters ---
     'stats.title': 'Stats',
-    'stats.viewStats': 'Stats',
+    'stats.viewOverview': 'Overview',
     'stats.viewTournaments': 'Tournaments',
     'stats.noMatchesYet': 'No matches saved yet. Enter your first result in the "Match" tab!',
     'stats.lockedHint':
@@ -559,12 +559,12 @@ export const stats = {
     // --- Stats tab: global view & local group switcher ---
     'stats.viewScopeGroup': 'Group',
     'stats.viewScopeGlobal': 'Global',
-    'stats.viewScopeFriends': 'Friends',
     'stats.viewScopePersonal': 'Personal',
     'stats.personal.back': 'Back to the list',
     'stats.personal.openProfile': 'View profile',
     'stats.personal.allGroups': 'All groups',
     'stats.personal.activeGroup': 'Active group',
+    'stats.personal.withFriends': 'With friends',
     'stats.personal.loading': 'Loading matches from all groups …',
     'stats.personal.versusTitle': 'You vs. {{name}}',
     'stats.personal.versusNone': 'You have not played a match together in this period yet.',

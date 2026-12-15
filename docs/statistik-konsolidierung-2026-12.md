@@ -119,7 +119,10 @@ Statistik-Jahr freigegeben **und** Modus für mein Konto nicht gesperrt. **Verwa
    Gruppenmitgliedern bekommen „Statistik ansehen“, ihr Match-Verlauf bleibt (Wunsch des Users);
    Gegner in den Spiel-Analysen der Personen-Seite öffnen deren Personen-Seite statt des Profils.
    Head-to-Head zweier beliebiger Spieler bleibt als Werkzeug in der Gruppen-Ansicht.
-3. **Flache Navigation:** Statistik-Tab `Ich | Gruppe | Global`, Turniere als Abschnitt der
+3. **Flache Navigation** (aufgeteilt in drei PRs; 3a umgesetzt 15.12.2026: oben `Persönlich |
+   Gruppe | Global` (Bezeichnung „Persönlich“ statt „Ich“, Wunsch des Users), Gruppe mit
+   Unterreitern `Übersicht | Turniere`, Freunde als dritte Wahl `Mit Freunden` in Persönlich;
+   3b Filterbalken und Statistik-Jahr, 3c Import-Block folgen). Ursprünglicher Plan: Statistik-Tab `Ich | Gruppe | Global`, Turniere als Abschnitt der
    Gruppe, Freunde als Abschnitt von Ich; ein Filterbalken-Baustein in `ui/`; Statistik-Jahr
    überall; Import-Block im Verlauf; Tour-Texte (`i18n/tutorial.ts`) nachziehen.
 4. **Admin-Seite „Statistik verwalten“** statt drei Dialoge: Jahre als Zeitleiste, Modi für alle
