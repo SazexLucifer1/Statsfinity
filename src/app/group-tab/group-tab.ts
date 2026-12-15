@@ -1,5 +1,4 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { GroupService } from '../group.service';
 import { MtgService } from '../mtg.service';
@@ -10,17 +9,14 @@ import { PlayerAvatar } from '../player-avatar/player-avatar';
 import { I18nService } from '../i18n.service';
 import { DialogService } from '../dialog.service';
 import { AuthService } from '../auth.service';
-import { GAME_MODES, GameMode } from '../models';
 import { GROUP_PERMISSION_CATEGORIES, GroupPermission, GroupRole } from '../group-permissions';
 import { OverflowMenu } from '../ui/overflow-menu/overflow-menu';
 import { Icon } from '../ui/icon/icon';
 import { GroupSelect } from '../ui/group-select/group-select';
-import { isYearReleased, statYearsOf } from '../stat-years';
-import { StatsAccessService } from '../stats-access.service';
 
 @Component({
   selector: 'app-group-tab',
-  imports: [FormsModule, DatePipe, PlayerAvatar, OverflowMenu, Icon, GroupSelect],
+  imports: [FormsModule, PlayerAvatar, OverflowMenu, Icon, GroupSelect],
   templateUrl: './group-tab.html',
   styleUrl: './group-tab.scss',
 })
@@ -29,7 +25,7 @@ export class GroupTab {
   readonly mtg = inject(MtgService);
   private readonly profileService = inject(ProfileService);
   private readonly deckService = inject(DeckService);
-  private readonly navigation = inject(NavigationService);
+  readonly navigation = inject(NavigationService);
   readonly i18n = inject(I18nService);
   private readonly dialog = inject(DialogService);
   private readonly auth = inject(AuthService);
@@ -364,63 +360,6 @@ export class GroupTab {
 
   readonly champion = this.mtg.champion;
 
-  // --- Statistik-Jahre (Recht "stats.visibility"): Freigabe und Jahresabschluss ---
-
-  readonly showStatYearsDialog = signal(false);
-  readonly statsAccess = inject(StatsAccessService);
-
-  /** Alle Jahre mit Partien, das laufende und die schon eingestellten; neuestes zuerst. */
-  readonly statYearList = computed<number[]>(() => {
-    const years = this.mtg.statYears();
-    return [...new Set([...statYearsOf(this.mtg.history(), years), ...years.keys()])].sort(
-      (a, b) => b - a,
-    );
-  });
-
-  openStatYearsDialog(groupId: string): void {
-    if (this.groupService.groupId() !== groupId) this.selectGroup(groupId);
-    this.showStatYearsDialog.set(true);
-  }
-
-  isYearReleased(year: number): boolean {
-    return isYearReleased(year, this.mtg.statYears());
-  }
-
-  yearClosedAt(year: number): string | null {
-    return this.mtg.statYears().get(year)?.closedAt ?? null;
-  }
-
-  /** Das laufende Jahr: nur dieses lässt sich abschließen, ältere endeten schon. */
-  readonly currentStatYear = computed(() => this.statYearList()[0] ?? null);
-
-  async setYearReleased(year: number, released: boolean): Promise<void> {
-    if (this.isYearReleased(year) === released) return;
-    await this.mtg.setStatYear(year, { released }, this.statYearList());
-  }
-
-  /** Jahr jetzt abschließen: Partien ab jetzt zählen zum nächsten Jahr, dieses wird freigegeben. */
-  async closeYear(year: number): Promise<void> {
-    const ok = await this.dialog.confirm(
-      this.i18n.t('group.statYears.closeConfirm', { year, next: year + 1 }),
-    );
-    if (!ok) return;
-    const known = this.statYearList();
-    await this.mtg.setStatYear(year, { released: true, closedAt: new Date().toISOString() }, known);
-    // Das neue Jahr ausdrücklich sperren, bis es selbst abgeschlossen wird
-    if (!this.mtg.statYears().has(year + 1)) await this.mtg.setStatYear(year + 1, { released: false });
-  }
-
-  /** Match-Verlauf gesperrter Jahre für alle öffnen bzw. auf die eigenen Partien beschränken. */
-  async setHistoryOpen(open: boolean): Promise<void> {
-    const groupId = this.groupService.groupId();
-    if (!groupId || this.statsAccess.activeHistoryOpen() === open) return;
-    await this.statsAccess.setHistoryOpen(groupId, open);
-  }
-
-  async reopenYear(year: number): Promise<void> {
-    await this.mtg.setStatYear(year, { closedAt: null });
-  }
-
   readonly gamesPerPlayer = computed(() => {
     const counts = new Map<string, number>();
     for (const match of this.mtg.history()) {
@@ -674,79 +613,6 @@ export class GroupTab {
       await this.dialog.alert(this.i18n.t('group.linkRenameFailed', { name, account: accountName }));
     }
     this.closeLinkDialog();
-  }
-
-  // --- Stats-Zugriff pro Account (nur Host): wer darf im Stats-Tab welchen Modus sehen ---
-
-  readonly visibilityModes = GAME_MODES;
-  readonly showVisibilityDialog = signal(false);
-  readonly linkedPlayersForVisibility = computed(() =>
-    this.mtg.allPlayers().filter((name) => this.isPlayerLinked(name)),
-  );
-
-  /** Setzt die Sichtbarkeits-Matrix für ALLE verlinkten Spieler auf einmal (alle Modi gesperrt/frei) -
-   * reiner Komfort-Button für den Massen-Fall (z.B. vor einer Jahresend-Enthüllung alles zumachen),
-   * schreibt aber in dieselbe Matrix wie die einzelnen Chips darunter. Der Host kann direkt danach
-   * einzelne Zellen wieder umschalten, ohne dass irgendein separates Flag das überschreibt.
-   */
-  async setVisibilityForAllPlayers(visible: boolean): Promise<void> {
-    await Promise.all(
-      this.linkedPlayersForVisibility().map((name) => this.mtg.setStatVisibilityForAllModes(name, visible))
-    );
-  }
-
-  openVisibilityDialog(groupId: string): void {
-    // Sichtbarkeit hängt an den Daten der AKTIVEN Gruppe (mtg.allPlayers()/statVisibility) -
-    // falls der Button in einer anderen als der gerade aktiven Gruppe geklickt wird, erst
-    // dorthin wechseln, damit der Dialog die richtigen Spieler zeigt.
-    if (this.groupService.groupId() !== groupId) {
-      this.selectGroup(groupId);
-    }
-    this.showVisibilityDialog.set(true);
-  }
-
-  closeVisibilityDialog(): void {
-    this.showVisibilityDialog.set(false);
-  }
-
-  isStatVisible(name: string, mode: GameMode): boolean {
-    return this.mtg.statVisibility().get(name)?.get(mode) ?? false;
-  }
-
-  async toggleVisibilityChip(name: string, mode: GameMode): Promise<void> {
-    await this.mtg.setStatVisibility(name, mode, !this.isStatVisible(name, mode));
-  }
-
-  async setAllModesVisible(name: string, visible: boolean): Promise<void> {
-    await this.mtg.setStatVisibilityForAllModes(name, visible);
-  }
-
-  // --- Qualifikationsschwellen pro Modus (nur Host): ab wann taucht wer in der Rangliste auf ---
-
-  readonly showQualificationDialog = signal(false);
-  /** Modus-Liste für den Dialog: die echten Modi plus die Aggregat-Ansicht "Alle Modi". */
-  readonly qualificationDialogModes: readonly (GameMode | 'Alle')[] = ['Alle', ...GAME_MODES];
-
-  openQualificationDialog(groupId: string): void {
-    if (this.groupService.groupId() !== groupId) {
-      this.selectGroup(groupId);
-    }
-    this.showQualificationDialog.set(true);
-  }
-
-  closeQualificationDialog(): void {
-    this.showQualificationDialog.set(false);
-  }
-
-  /** Aktuell wirksame Mindestspielzahl für einen Modus - Host-Override falls gesetzt, sonst der App-Standard (10 bei "Alle", sonst 3). */
-  qualificationValue(mode: GameMode | 'Alle'): number {
-    return this.mtg.qualificationSettings().get(mode) ?? (mode === 'Alle' ? 10 : 3);
-  }
-
-  async updateQualificationValue(mode: GameMode | 'Alle', value: string): Promise<void> {
-    const parsed = Math.max(0, Math.floor(Number(value)));
-    if (!Number.isFinite(parsed)) return;
-    await this.mtg.setQualificationThreshold(mode, parsed);
   }
 
   // --- Rollen-Verwaltung (nur Host): eigene benannte Rechte-Bündel definieren und einzelnen

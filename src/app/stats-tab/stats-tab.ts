@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { Component, OnDestroy, computed, effect, inject, signal, untracked } from '@angular/core';
 import { isYearReleased, statYearOf, statYearsOf } from '../stat-years';
 import { StatsYearCompare } from '../stats-year-compare/stats-year-compare';
 import { EventFlyerDialog } from '../event-flyer-dialog/event-flyer-dialog';
@@ -126,7 +126,7 @@ interface CombinedRankEntry {
   templateUrl: './stats-tab.html',
   styleUrl: './stats-tab.scss',
 })
-export class StatsTab {
+export class StatsTab implements OnDestroy {
   readonly mtg = inject(MtgService);
   readonly groupService = inject(GroupService);
   readonly yearQuiz = inject(YearQuizService);
@@ -135,7 +135,7 @@ export class StatsTab {
   private readonly cardData = inject(CardDataService);
   private readonly deckService = inject(DeckService);
   private readonly viewer = inject(DeckViewerService);
-  private readonly navigation = inject(NavigationService);
+  readonly navigation = inject(NavigationService);
   private readonly profileService = inject(ProfileService);
   readonly cardPreview = inject(CardPreviewService);
   readonly i18n = inject(I18nService);
@@ -212,7 +212,32 @@ export class StatsTab {
     new Map(),
   );
 
+  /** Verwalter sehen den Knopf zur Seite „Statistik verwalten“ (stats-admin-view/). */
+  readonly canManageStats = computed(
+    () =>
+      this.groupService.hasPermission('stats.visibility') ||
+      this.groupService.hasPermission('stats.qualificationThreshold'),
+  );
+
+  endViewAs(): void {
+    this.mtg.viewAs.set(null);
+  }
+
+  ngOnDestroy(): void {
+    // „Ansehen als …“ gilt nur, solange man im Statistik-Tab bleibt.
+    this.mtg.viewAs.set(null);
+  }
+
   constructor() {
+    effect(() => {
+      if (!this.navigation.groupStatsRequested()) return;
+      untracked(() => {
+        this.navigation.groupStatsRequested.set(false);
+        this.viewMode.set('stats');
+        this.setViewScope('group');
+      });
+    });
+
     effect(() => {
       if (!this.navigation.personalStatsRequested()) return;
       untracked(() => {
@@ -357,7 +382,7 @@ export class StatsTab {
    * Spieler oder Einstellung erlaubt.
    */
   canViewMode(mode: GameMode): boolean {
-    const myName = this.mtg.myPlayerName();
+    const myName = this.mtg.viewerName();
     if (!myName) return true;
     return this.mtg.statVisibility().get(myName)?.get(mode) ?? true;
   }
@@ -1046,6 +1071,8 @@ export class StatsTab {
 
   setViewScope(scope: StatsScope): void {
     this.personTarget.set(null);
+    // „Ansehen als …“ zeigt nur die Gruppen-Ansicht; Persönlich/Global wären wieder meine.
+    if (scope !== 'group') this.mtg.viewAs.set(null);
     this.viewScope.set(scope);
   }
 
@@ -1099,7 +1126,7 @@ export class StatsTab {
     const a = this.h2hPlayerA();
     const b = this.h2hPlayerB();
     if (!a || !b || a === b) return [];
-    const me = this.mtg.myPlayerName();
+    const me = this.mtg.viewerName();
     let source: Match[];
     if (me && (a === me || b === me)) {
       const year = this.selectedYear();

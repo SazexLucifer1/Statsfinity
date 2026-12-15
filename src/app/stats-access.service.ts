@@ -53,7 +53,8 @@ export class StatsAccessService {
   private readonly activeAccess = computed<GroupAccess | null>(() => {
     const groupId = this.groupService.groupId();
     if (!groupId) return null;
-    const myName = this.mtg.myPlayerName();
+    // In „Ansehen als …“ die Sperren und der Name der angesehenen Person (MtgService.viewAs).
+    const myName = this.mtg.viewerName();
     const modes = myName ? this.mtg.statVisibility().get(myName) : undefined;
     return {
       statYears: this.mtg.statYears(),

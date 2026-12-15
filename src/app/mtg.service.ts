@@ -231,11 +231,23 @@ export class MtgService {
   });
   /** false, solange die Migration fehlt - dann gibt es keine Jahres-Einstellungen. */
   readonly statYearsAvailable = signal(true);
-  /** Gesperrte Jahre sieht, wer sie verwalten darf, und der Developer. */
+  /**
+   * „Ansehen als …“ (Seite „Statistik verwalten“, stats-admin-view/): Spielername eines Mitglieds,
+   * als das der Verwalter gerade die Statistik der Gruppe ansieht - dann gelten dessen Modus-Sperren
+   * und gesperrte Jahre bleiben zu. Nur Anzeige im Statistik-Tab; endet beim Verlassen des Tabs und
+   * beim Gruppenwechsel. myPlayerName() bleibt unberührt (Turnier, Quiz, Tracker hängen daran).
+   */
+  readonly viewAs = signal<string | null>(null);
+
+  /** Wessen Sperren im Statistik-Tab gelten: die der „Ansehen als“-Person, sonst meine. */
+  readonly viewerName = computed(() => this.viewAs() ?? this.myPlayerName());
+
+  /** Gesperrte Jahre sieht, wer sie verwalten darf, und der Developer - nicht in „Ansehen als“. */
   readonly canSeeLockedYears = computed(
     () =>
-      this.groupService.hasPermission('stats.visibility') ||
-      this.profileService.profile()?.isDeveloper === true,
+      !this.viewAs() &&
+      (this.groupService.hasPermission('stats.visibility') ||
+        this.profileService.profile()?.isDeveloper === true),
   );
 
   /**
@@ -253,7 +265,7 @@ export class MtgService {
    * sich wieder freigeben. "Alle sperren/freigeben" setzen nur die Matrix.
    */
   readonly allModesHiddenForMe = computed(() => {
-    const name = this.myPlayerName();
+    const name = this.viewerName();
     if (!name) return false;
     const modes = this.statVisibility().get(name);
     if (!modes) return false;
@@ -290,6 +302,8 @@ export class MtgService {
   constructor() {
     effect(() => {
       const groupId = this.groupService.groupId();
+      // „Ansehen als …“ gilt nur für die Gruppe, in der es gewählt wurde.
+      untracked(() => this.viewAs.set(null));
       if (groupId) {
         this.loadPlayers(groupId);
         this.loadCubes(groupId);
@@ -460,6 +474,43 @@ export class MtgService {
     this.statVisibility.update((map) => {
       const next = new Map(map);
       next.set(playerName, new Map(GAME_MODES.map((mode) => [mode, visible])));
+      return next;
+    });
+    return true;
+  }
+
+  /**
+   * Mehrere Sichtbarkeits-Zellen auf einmal (Seite „Statistik verwalten“: ein Modus „für alle“
+   * oder eine Ausnahme auf den Stand aller zurücksetzen) - eine Anfrage statt einer je Zelle.
+   */
+  async setStatVisibilityMany(
+    entries: { name: string; mode: GameMode; visible: boolean }[],
+  ): Promise<boolean> {
+    const groupId = this.groupService.groupId();
+    if (!groupId || !this.groupService.hasPermission('stats.visibility')) return false;
+    const ids = this.playerIdsByName();
+    const valid = entries.filter((e) => !!ids[e.name]);
+    if (valid.length === 0) return true;
+    const { error } = await supabase.from('player_stat_visibility').upsert(
+      valid.map((e) => ({
+        group_id: groupId,
+        player_id: ids[e.name],
+        game_mode: e.mode,
+        visible: e.visible,
+      })),
+      { onConflict: 'group_id,player_id,game_mode' },
+    );
+    if (error) {
+      console.error('Konnte Sichtbarkeit nicht ändern:', error);
+      return false;
+    }
+    this.statVisibility.update((map) => {
+      const next = new Map(map);
+      for (const e of valid) {
+        const inner = new Map(next.get(e.name) ?? []);
+        inner.set(e.mode, e.visible);
+        next.set(e.name, inner);
+      }
       return next;
     });
     return true;

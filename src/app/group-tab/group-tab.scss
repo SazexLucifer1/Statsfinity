@@ -46,25 +46,6 @@
   overflow-y: auto;
 }
 
-.qualification-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.qualification-input-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex: 0 0 auto;
-
-  input[type='number'] {
-    width: 64px;
-    text-align: center;
-  }
-}
-
 .invite-code {
   font-size: 2rem;
   font-weight: 700;
@@ -348,11 +329,4 @@ a {
   p {
     margin: 0;
   }
-}
-
-.history-switch {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-2);
-  margin: var(--sp-3) 0;
 }

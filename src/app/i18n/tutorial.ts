@@ -100,7 +100,7 @@ export const tutorial = {
       'Ganz unten: welche Farben und Farbkombinationen in deiner Gruppe am häufigsten gespielt werden und wie erfolgreich sie sind.',
     'tutorial.stats.admin.title': 'Für Gruppenleiter',
     'tutorial.stats.admin.text':
-      'Als Leiter der Gruppe kannst du ganz unten in der Danger Zone die komplette Statistik der Gruppe zurücksetzen.',
+      'Als Leiter öffnet „Statistik verwalten“ oben die Einstellungen der Gruppen-Statistik, dort kannst du sie auch so ansehen wie ein Mitglied. Ganz unten in der Danger Zone lässt sich die komplette Statistik der Gruppe zurücksetzen.',
 
     // --- Statistik ohne Anmeldung ---
     'tutorial.globalStats.intro.title': 'Globale Statistik',
@@ -130,7 +130,7 @@ export const tutorial = {
       'Alle Gruppen, in denen du Mitglied bist. Die aktive ist markiert, gewechselt wird über die Auswahl „Gruppe“ (auch im Match-Tab). Hier lädst du neue Mitglieder ein. Das ⋮-Menü jeder Gruppe zeigt die Mitglieder und bietet „Gruppe verlassen“.',
     'tutorial.group.leader.title': 'Für Gruppenleiter',
     'tutorial.group.leader.text':
-      'Als Leiter findest du im ⋮-Menü zusätzlich: Rechte der Mitglieder, Sichtbarkeit der Spielmodi, die Qualifikationsschwelle für die Ranglisten sowie Umbenennen und Löschen.',
+      'Als Leiter findest du im ⋮-Menü zusätzlich: Rechte der Mitglieder, „Statistik verwalten“ (Statistik-Jahre, wer welche Spielmodi sieht, Ranglisten-Schwelle, Ansehen als …) sowie Umbenennen und Löschen.',
     'tutorial.group.players.title': 'Spieler',
     'tutorial.group.players.text':
       'Lege die Spieler-Namen für Matches an - auch für Leute ohne eigenen Account. Ein Tipp auf einen Namen öffnet sein Profil, über das ⋮-Menü verknüpfst du ihn mit einem beigetretenen Account, benennst ihn um oder löschst ihn.',
@@ -397,7 +397,7 @@ export const tutorial = {
       'At the very bottom: which colours and colour combinations your group plays most and how well they do.',
     'tutorial.stats.admin.title': 'For group leaders',
     'tutorial.stats.admin.text':
-      "As the group's leader you can reset all of the group's stats in the danger zone at the very bottom.",
+      "As the group's leader, “Manage stats” at the top opens the group stats settings, where you can also view them as a member would. In the danger zone at the very bottom you can reset all of the group's stats.",
 
     // --- Stats without an account ---
     'tutorial.globalStats.intro.title': 'Global stats',
@@ -426,7 +426,7 @@ export const tutorial = {
       "All groups you're a member of. The active one is marked; switch via the “Group” picker (also in the Match tab). Invite new members here. Each group's ⋮ menu shows its members and offers “Leave group”.",
     'tutorial.group.leader.title': 'For group leaders',
     'tutorial.group.leader.text':
-      'As the leader, the ⋮ menu additionally has: member permissions, visibility of game modes, the qualification threshold for the rankings, as well as rename and delete.',
+      'As the leader, the ⋮ menu additionally has: member permissions, “Manage stats” (stat years, who sees which game modes, ranking threshold, view as …) as well as rename and delete.',
     'tutorial.group.players.title': 'Players',
     'tutorial.group.players.text':
       "Add the player names used in matches - even for people without their own account. Tap a name to open their profile; via the ⋮ menu you link them to a member's account, rename or delete them.",
