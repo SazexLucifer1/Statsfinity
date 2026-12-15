@@ -74,9 +74,9 @@ export const tutorial = {
     'tutorial.stats.filters.title': 'Zeitraum, Format & Modus',
     'tutorial.stats.filters.text':
       'Wähle ein Jahr (oder alle Zeiten), das Format und die Spielmodi, die in die Auswertung einfließen. Modi, die dir gesperrt wurden, sind markiert.',
-    'tutorial.stats.playerDetails.title': 'Spieler-Details',
+    'tutorial.stats.playerDetails.title': 'Spieler ansehen',
     'tutorial.stats.playerDetails.text':
-      'Wähle einen Spieler, um seine persönlichen Werte zu sehen: Siege nach Modus und Format, gespielte Decks und Commander.',
+      'Such einen Spieler und tippe ihn an: Seine Statistik-Seite zeigt Siege nach Modus und Format, Decks, Commander, Spiel-Analysen und deine Bilanz gegen ihn.',
     'tutorial.stats.overview.title': 'Übersicht',
     'tutorial.stats.overview.text':
       'Gesamtzahlen für den gewählten Zeitraum: Spiele, aktive Spieler und unterschiedliche Commander.',
@@ -371,9 +371,9 @@ export const tutorial = {
     'tutorial.stats.filters.title': 'Period, format & mode',
     'tutorial.stats.filters.text':
       "Pick a year (or all time), the format and the game modes to include. Modes you've been locked out of are marked.",
-    'tutorial.stats.playerDetails.title': 'Player details',
+    'tutorial.stats.playerDetails.title': 'View a player',
     'tutorial.stats.playerDetails.text':
-      'Pick a player to see their personal numbers: wins by mode and format, decks and commanders played.',
+      'Search for a player and tap them: their statistics page shows wins by mode and format, decks, commanders, game analyses and your record against them.',
     'tutorial.stats.overview.title': 'Overview',
     'tutorial.stats.overview.text':
       'Totals for the selected period: games, active players and distinct commanders.',

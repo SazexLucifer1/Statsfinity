@@ -50,6 +50,18 @@ export class NavigationService {
     );
   }
 
+  /** Name eines Spielers der aktiven Gruppe, dessen Personen-Seite der Statistik-Tab öffnen soll. */
+  readonly personStatsRequested = signal<string | null>(null);
+
+  /**
+   * Personen-Seite eines Spielers der aktiven Gruppe im Statistik-Tab öffnen (aus dem Profil und
+   * aus den Spiel-Analysen). Eine Seite je Person statt eigener Zahlenblöcke an jedem Ort.
+   */
+  openPersonStats(groupName: string): void {
+    this.personStatsRequested.set(groupName);
+    this.goToTab('stats');
+  }
+
   openPersonalStats(): void {
     this.personalStatsRequested.set(true);
     this.goToTab('stats');

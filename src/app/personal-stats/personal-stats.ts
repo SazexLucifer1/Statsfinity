@@ -288,6 +288,23 @@ export class PersonalStats {
       .sort((a, b) => b.games - a.games);
   });
 
+  /** Bilanz je Format, nur wenn oben „Alle“ gewählt ist (vorher in den Spieler-Details der Gruppe). */
+  readonly formatStats = computed(() => {
+    if (this.format() !== 'Alle') return [];
+    const name = this.person().name;
+    const stats = new Map<string, { games: number; wins: number }>();
+    for (const m of this.personMatches()) {
+      if (!countsForPlayers(m) || !m.format) continue;
+      const entry = stats.get(m.format) ?? { games: 0, wins: 0 };
+      entry.games++;
+      if (didWin(m, name)) entry.wins++;
+      stats.set(m.format, entry);
+    }
+    return [...stats.entries()]
+      .map(([format, s]) => ({ format, ...s, winRate: (s.wins / s.games) * 100 }))
+      .sort((a, b) => b.games - a.games);
+  });
+
   // --- Platzierungen ---
 
   readonly placementChart = computed<BarChartDatum[]>(() => {

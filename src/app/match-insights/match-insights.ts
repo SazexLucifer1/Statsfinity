@@ -49,6 +49,11 @@ export class MatchInsights {
    */
   readonly profileIds = input<Readonly<Record<string, string | null>>>({});
   /**
+   * Namen sind Spieler der aktiven Gruppe: Antippen öffnet ihre Personen-Seite im Statistik-Tab
+   * (auch ohne Konto) statt des Profils.
+   */
+  readonly personLinks = input(false);
+  /**
    * false = matches enthält nur die Partien dieser einen Person (Persönlich-Ansicht). Dann gibt es
    * keine "alle Spiele der Gruppe" zum Vergleich - die Säulen zeigen nur die gespielten Partien.
    */
@@ -141,10 +146,14 @@ export class MatchInsights {
   }
 
   isLinked(name: string): boolean {
-    return !!this.profileIds()[name];
+    return this.personLinks() || !!this.profileIds()[name];
   }
 
   async openProfile(name: string): Promise<void> {
+    if (this.personLinks()) {
+      this.navigation.openPersonStats(name);
+      return;
+    }
     const userId = this.profileIds()[name];
     if (!userId) return;
     this.navigation.goToTab('profile');

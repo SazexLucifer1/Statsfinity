@@ -223,6 +223,16 @@ export class StatsTab {
     });
 
     effect(() => {
+      const name = this.navigation.personStatsRequested();
+      if (!name) return;
+      untracked(() => {
+        this.navigation.personStatsRequested.set(null);
+        this.setViewScope('group');
+        this.openPlayerProfile(name);
+      });
+    });
+
+    effect(() => {
       // Aktive und lokal betrachtete Gruppe zusammen - reiner Bildcache, zu viele IDs schaden
       // nicht.
       const deckIds = [
@@ -293,12 +303,6 @@ export class StatsTab {
       for (const e of this.pagedCombinedInQualification()) {
         if (e.cardName) names.add(e.cardName);
       }
-      for (const c of this.playerCommanderStats()) {
-        names.add(c.commander);
-      }
-      for (const d of this.playerDeckStats()) {
-        if (d.commander) names.add(d.commander);
-      }
       for (const c of this.h2hCommanderStatsA()) {
         names.add(c.commander);
       }
@@ -339,8 +343,6 @@ export class StatsTab {
   readonly playerSortMode = signal<RankSortMode>('winRate');
   /** Gemeinsamer Sortier-Modus für die vereinte Decks&Commander-Rangliste. */
   readonly deckSortMode = signal<RankSortMode>('winRate');
-  readonly playerDeckSortMode = signal<RankSortMode>('winRate');
-  readonly playerCommanderSortMode = signal<RankSortMode>('winRate');
 
   // --- Balken der Ranglisten: zeigen immer die Größe, nach der sortiert wird ---
   readonly barValue = barValueFor;
@@ -413,8 +415,6 @@ export class StatsTab {
 
   setSelectedYear(year: number | 'Alle'): void {
     this.selectedYear.set(year);
-    this.selectedCommanderDetail.set(null);
-    this.selectedDeckDetail.set(null);
   }
 
   /** Jahresfilter als reine Funktion für aktive und lokal gewählte Gruppe. */
@@ -456,8 +456,6 @@ export class StatsTab {
   setSelectedModes(next: Set<string>): void {
     const allowed = GAME_MODES.filter((m) => next.has(m) && this.canViewMode(m));
     this.selectedModes.set(new Set(allowed));
-    this.selectedCommanderDetail.set(null);
-    this.selectedDeckDetail.set(null);
   }
 
   /** Modus-Filter als reine Funktion - siehe applyYearFilter() für die Begründung. */
@@ -479,8 +477,6 @@ export class StatsTab {
 
   setSelectedFormat(format: DeckFormat | 'Alle'): void {
     this.selectedFormat.set(format);
-    this.selectedCommanderDetail.set(null);
-    this.selectedDeckDetail.set(null);
   }
 
   /**
@@ -529,8 +525,6 @@ export class StatsTab {
   readonly effectiveViewedGroupId = computed(() => this.groupService.groupId());
 
   setViewedGroup(groupId: string): void {
-    this.selectedCommanderDetail.set(null);
-    this.selectedDeckDetail.set(null);
     this.groupService.switchGroup(groupId);
   }
 
@@ -650,7 +644,7 @@ export class StatsTab {
 
 
 
-  /** Ob die Spielerliste in "Spiele bis zur Qualifikation" ausgeklappt ist - analog zu showPlayerDecks/showPlayerCommanders. */
+  /** Ob die Spielerliste in "Spiele bis zur Qualifikation" ausgeklappt ist - */
   readonly showQualification = signal(false);
 
   toggleQualification(): void {
@@ -1090,14 +1084,11 @@ export class StatsTab {
     this.viewScope.set(scope);
   }
 
-  // --- Spieler-Details ---
+  // --- Spielersuche ---
 
-  readonly selectedPlayer = signal<string | null>(null);
-  readonly selectedCommanderDetail = signal<string | null>(null);
-  readonly selectedDeckDetail = signal<string | null>(null);
-
-  /** Suchfeld für die Spielerauswahl unten - ersetzt die frühere Chip-Wand mit einem Klick pro
-   * Spieler, die bei großen Gruppen (50+ Leute) den halben Screen gefüllt hat. */
+  /** Suchfeld für die Spielerauswahl - ersetzt die frühere Chip-Wand mit einem Klick pro
+   * Spieler, die bei großen Gruppen (50+ Leute) den halben Screen gefüllt hat. Ein Name öffnet
+   * die Personen-Seite wie ein Tipp in der Rangliste (die eigenen Spieler-Details sind entfallen). */
   readonly playerSearchQuery = signal('');
 
   readonly filteredPlayersForDetail = computed(() => {
@@ -1108,230 +1099,9 @@ export class StatsTab {
   });
 
   selectPlayer(player: string): void {
-    const isSame = this.selectedPlayer() === player;
-    this.selectedPlayer.set(isSame ? null : player);
     this.playerSearchQuery.set('');
-    this.selectedCommanderDetail.set(null);
-    this.selectedDeckDetail.set(null);
-    this.showPlayerDecks.set(false);
-    this.showPlayerCommanders.set(false);
+    this.openPlayerProfile(player);
   }
-
-  toggleCommanderDetail(commander: string): void {
-    if (this.isSingleMode() !== null) return;
-    this.selectedCommanderDetail.set(
-      this.selectedCommanderDetail() === commander ? null : commander
-    );
-  }
-
-  toggleDeckDetail(deckId: string): void {
-    if (this.isSingleMode() !== null) return;
-    this.selectedDeckDetail.set(this.selectedDeckDetail() === deckId ? null : deckId);
-  }
-
-  private readonly selectedPlayerMatches = computed<Match[]>(() => {
-    const player = this.selectedPlayer();
-    if (!player) return [];
-    return this.filteredMatches().filter((m) => m.players.some((p) => p.name === player));
-  });
-
-  readonly playerTotalGames = computed(() => this.selectedPlayerMatches().length);
-
-  /** Nur Matches, in denen für den gewählten Spieler eine Platzierung eingetragen wurde (rein optionale Zusatz-Info). */
-  private readonly playerPlacements = computed<number[]>(() => {
-    const player = this.selectedPlayer();
-    if (!player) return [];
-    return this.selectedPlayerMatches()
-      .map((m) => m.players.find((p) => p.name === player)?.placement)
-      .filter((v): v is number => v != null);
-  });
-
-  readonly playerPlacementCount = computed(() => this.playerPlacements().length);
-
-  readonly playerAveragePlacement = computed(() => {
-    const placements = this.playerPlacements();
-    if (placements.length === 0) return null;
-    return placements.reduce((sum, p) => sum + p, 0) / placements.length;
-  });
-
-  readonly playerTotalWins = computed(() => {
-    const player = this.selectedPlayer();
-    if (!player) return 0;
-    return this.selectedPlayerMatches().filter((m) => this.isPlayerWinner(m, player)).length;
-  });
-
-  readonly playerWinRate = computed(() => {
-    const games = this.playerTotalGames();
-    return games > 0 ? (this.playerTotalWins() / games) * 100 : 0;
-  });
-
-  readonly playerModeStats = computed(() => {
-    const player = this.selectedPlayer();
-    if (!player) return [];
-
-    const stats = new Map<GameMode, { games: number; wins: number }>();
-    for (const match of this.selectedPlayerMatches()) {
-      const entry = stats.get(match.mode) ?? { games: 0, wins: 0 };
-      entry.games++;
-      if (this.isPlayerWinner(match, player)) entry.wins++;
-      stats.set(match.mode, entry);
-    }
-
-    return [...stats.entries()]
-      .map(([mode, s]) => ({ mode, ...s, winRate: s.games > 0 ? (s.wins / s.games) * 100 : 0 }))
-      .sort((a, b) => b.games - a.games);
-  });
-
-  readonly playerFormatStats = computed(() => {
-    const player = this.selectedPlayer();
-    if (!player) return [];
-
-    const stats = new Map<DeckFormat, { games: number; wins: number }>();
-    for (const match of this.selectedPlayerMatches()) {
-      if (match.format === null) continue; // Spezialevent hat kein Format, zählt hier nicht mit
-      const entry = stats.get(match.format) ?? { games: 0, wins: 0 };
-      entry.games++;
-      if (this.isPlayerWinner(match, player)) entry.wins++;
-      stats.set(match.format, entry);
-    }
-
-    return [...stats.entries()]
-      .map(([format, s]) => ({ format, ...s, winRate: s.games > 0 ? (s.wins / s.games) * 100 : 0 }))
-      .sort((a, b) => b.games - a.games);
-  });
-
-  readonly playerCommanderStats = computed(() => {
-    const player = this.selectedPlayer();
-    if (!player) return [];
-
-    const stats = new Map<string, { games: number; wins: number }>();
-    for (const match of this.selectedPlayerMatches()) {
-      const entry0 = match.players.find((p) => p.name === player);
-      if (!entry0?.commander) continue;
-      const entry = stats.get(entry0.commander) ?? { games: 0, wins: 0 };
-      entry.games++;
-      if (this.isPlayerWinner(match, player)) entry.wins++;
-      stats.set(entry0.commander, entry);
-    }
-
-    return [...stats.entries()]
-      .map(([commander, s]) => ({
-        commander,
-        ...s,
-        winRate: s.games > 0 ? (s.wins / s.games) * 100 : 0,
-      }))
-      .sort(compareBySortMode(this.playerCommanderSortMode()));
-  });
-
-  /** Deck-Stats des ausgewählten Spielers (eigene + geliehene Decks, die er selbst gespielt hat). */
-  readonly playerDeckStats = computed(() => {
-    const player = this.selectedPlayer();
-    if (!player) return [];
-
-    const stats = new Map<
-      string,
-      {
-        deckName: string;
-        isPrecon: boolean;
-        ownerId?: string;
-        ownerPlayerId?: string;
-        games: number;
-        wins: number;
-        commander?: string;
-      }
-    >();
-    for (const match of this.selectedPlayerMatches()) {
-      const entry0 = match.players.find((p) => p.name === player);
-      if (!entry0?.deckId) continue;
-      const entry = stats.get(entry0.deckId) ?? {
-        deckName: entry0.deckName ?? 'Unbekanntes Deck',
-        isPrecon: entry0.deckIsPrecon ?? false,
-        ownerId: entry0.deckOwnerId,
-        ownerPlayerId: entry0.deckOwnerPlayerId,
-        games: 0,
-        wins: 0,
-      };
-      entry.games++;
-      if (entry0.commander) entry.commander = entry0.commander;
-      if (this.isPlayerWinner(match, player)) entry.wins++;
-      stats.set(entry0.deckId, entry);
-    }
-
-    const stored = this.storedDeckCommanders();
-    const geloescht = this.deletedDeckIds();
-    return [...stats.entries()]
-      .map(([deckId, s]) => {
-        const ownerName = this.deckOwnerName(s.ownerId, s.ownerPlayerId);
-        const storedCommander = stored.get(deckId);
-        return {
-          deckId,
-          deckName: s.deckName,
-          isPrecon: s.isPrecon,
-          isDeleted: geloescht.has(deckId),
-          games: s.games,
-          wins: s.wins,
-          winRate: s.games > 0 ? (s.wins / s.games) * 100 : 0,
-          borrowed: ownerName !== null && ownerName !== player,
-          ownerName,
-          commander: storedCommander?.name ?? s.commander,
-          commanderImageUrl: storedCommander?.imageUrl ?? null,
-        };
-      })
-      .sort(compareBySortMode(this.playerDeckSortMode()));
-  });
-
-  /** Ob die ausklappbaren "Decks"/"Gespielte Commander"-Bereiche in den Spieler-Details offen sind. */
-  readonly showPlayerDecks = signal(false);
-  readonly showPlayerCommanders = signal(false);
-
-  togglePlayerDecks(): void {
-    this.showPlayerDecks.update((v) => !v);
-  }
-
-  togglePlayerCommanders(): void {
-    this.showPlayerCommanders.update((v) => !v);
-  }
-
-  readonly commanderDetailStats = computed(() => {
-    const player = this.selectedPlayer();
-    const commander = this.selectedCommanderDetail();
-    if (!player || !commander) return [];
-
-    const stats = new Map<GameMode, { games: number; wins: number }>();
-    for (const match of this.filteredMatches()) {
-      const entry0 = match.players.find((p) => p.name === player);
-      if (!entry0 || entry0.commander !== commander) continue;
-      const entry = stats.get(match.mode) ?? { games: 0, wins: 0 };
-      entry.games++;
-      if (this.isPlayerWinner(match, player)) entry.wins++;
-      stats.set(match.mode, entry);
-    }
-
-    return [...stats.entries()]
-      .map(([mode, s]) => ({ mode, ...s, winRate: s.games > 0 ? (s.wins / s.games) * 100 : 0 }))
-      .sort((a, b) => b.games - a.games);
-  });
-
-  /** Wie commanderDetailStats(), aber für ein aufgeklapptes Deck statt einen Commander. */
-  readonly deckDetailStats = computed(() => {
-    const player = this.selectedPlayer();
-    const deckId = this.selectedDeckDetail();
-    if (!player || !deckId) return [];
-
-    const stats = new Map<GameMode, { games: number; wins: number }>();
-    for (const match of this.filteredMatches()) {
-      const entry0 = match.players.find((p) => p.name === player);
-      if (!entry0 || entry0.deckId !== deckId) continue;
-      const entry = stats.get(match.mode) ?? { games: 0, wins: 0 };
-      entry.games++;
-      if (this.isPlayerWinner(match, player)) entry.wins++;
-      stats.set(match.mode, entry);
-    }
-
-    return [...stats.entries()]
-      .map(([mode, s]) => ({ mode, ...s, winRate: s.games > 0 ? (s.wins / s.games) * 100 : 0 }))
-      .sort((a, b) => b.games - a.games);
-  });
 
   // --- Head-to-Head ---
 
@@ -1492,8 +1262,5 @@ export class StatsTab {
     }
 
     this.closeResetConfirm();
-    this.selectedPlayer.set(null);
-    this.selectedCommanderDetail.set(null);
-    this.selectedDeckDetail.set(null);
   }
 }
