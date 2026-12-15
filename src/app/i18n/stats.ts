@@ -15,10 +15,17 @@ export const stats = {
       'Noch keine Matches gespeichert. Trage im Tab „Match" dein erstes Ergebnis ein!',
     'stats.lockedHint':
       'Der Stats-Tab ist gerade von der veranstaltenden Person gesperrt (z.B. bis zur Jahresend-Enthüllung). Schau später nochmal vorbei!',
-    'stats.periodAndMode': 'Zeitraum, Modus & Format',
-    'stats.modeAndFormat': 'Modus & Format',
     'stats.allTime': 'Alle Zeiten',
     'stats.allModes': 'Alle Modi',
+    'stats.filter.title': 'Filter',
+    'stats.filter.infoAria': 'Was die Filter bedeuten',
+    'stats.filter.info':
+      'Die Auswahl gilt für die ganze Statistik - Persönlich, Gruppe und Global - und bleibt beim Wechsel stehen. Ein Jahr ist das Statistik-Jahr: Es endet mit dem Jahresabschluss-Turnier der Gruppe, nicht an Silvester. Partien danach zählen schon zum nächsten Jahr.',
+    'stats.filter.noYear': 'Die weltweite Statistik kennt kein Jahr, hier gelten nur Format und Modus.',
+    'stats.filter.year': 'Jahr',
+    'stats.filter.noYearShort': 'alle Jahre (weltweit ohne Jahresauswahl)',
+    'stats.filter.showing': 'Zeige: {{summary}}',
+    'stats.filter.reset': 'Zurücksetzen',
     'stats.modes': 'Spielmodi',
     'stats.allFormats': 'Alle Spielformate',
     'stats.chooseFormatForDecksHint':
@@ -44,7 +51,6 @@ export const stats = {
     'stats.compare.playersTitle': 'Winrate je Spieler (Partien)',
     'stats.lockedModesSuffix':
       'und daher nicht auswählbar. Wende dich an den Admin der Gruppe, falls du Zugriff haben möchtest.',
-    'stats.chooseModeHint': 'Wähle mindestens einen Modus aus, um Stats zu sehen.',
 
     // --- Stats-Tab: Spieler-Details ---
     'stats.playerDetails': 'Spieler ansehen',
@@ -263,7 +269,6 @@ export const stats = {
     'stats.personal.tapHint':
       'Tipp auf einen Spieler zeigt seine Statistik und den Vergleich mit dir.',
     'stats.friends.title': 'Freunde',
-    'stats.friends.filterTitle': 'Zeitraum & Format',
     'stats.friends.unavailable': 'Die Freunde-Funktion ist gerade nicht verfügbar.',
     'stats.friends.noFriends':
       'Noch keine Freunde. Im Profil unter „Freunde“ findest du Spieler und schickst Anfragen - danach siehst du hier deine Bilanz gegen sie.',
@@ -327,10 +332,17 @@ export const stats = {
     'stats.noMatchesYet': 'No matches saved yet. Enter your first result in the "Match" tab!',
     'stats.lockedHint':
       'The Stats tab is currently locked by the organizer (e.g. until the year-end reveal). Check back later!',
-    'stats.periodAndMode': 'Period, mode & format',
-    'stats.modeAndFormat': 'Mode & format',
     'stats.allTime': 'All time',
     'stats.allModes': 'All modes',
+    'stats.filter.title': 'Filters',
+    'stats.filter.infoAria': 'What the filters mean',
+    'stats.filter.info':
+      'Your choice applies to all statistics - Personal, Group and Global - and stays when you switch. A year is the stats year: it ends with the group’s year-end tournament, not on New Year’s Eve. Games after it already count for the next year.',
+    'stats.filter.noYear': 'Global statistics have no year; only format and mode apply here.',
+    'stats.filter.year': 'Year',
+    'stats.filter.noYearShort': 'all years (no year choice globally)',
+    'stats.filter.showing': 'Showing: {{summary}}',
+    'stats.filter.reset': 'Reset',
     'stats.modes': 'Game modes',
     'stats.allFormats': 'All game formats',
     'stats.chooseFormatForDecksHint':
@@ -356,7 +368,6 @@ export const stats = {
     'stats.compare.playersTitle': 'Winrate per player (games)',
     'stats.lockedModesSuffix':
       'and therefore not selectable. Contact the group admin if you would like access.',
-    'stats.chooseModeHint': 'Choose at least one mode to see stats.',
 
     // --- Stats tab: player details ---
     'stats.playerDetails': 'View a player',
@@ -574,7 +585,6 @@ export const stats = {
     'stats.personal.openFull': 'Full stats of {{name}}',
     'stats.personal.tapHint': 'Tap a player to see their stats and how you compare.',
     'stats.friends.title': 'Friends',
-    'stats.friends.filterTitle': 'Period & format',
     'stats.friends.unavailable': 'The friends feature is currently unavailable.',
     'stats.friends.noFriends':
       'No friends yet. Under “Friends” in your profile you can find players and send requests - then you see your record against them here.',

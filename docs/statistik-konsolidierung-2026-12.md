@@ -122,7 +122,7 @@ Statistik-Jahr freigegeben **und** Modus für mein Konto nicht gesperrt. **Verwa
 3. **Flache Navigation** (aufgeteilt in drei PRs; 3a umgesetzt 15.12.2026: oben `Persönlich |
    Gruppe | Global` (Bezeichnung „Persönlich“ statt „Ich“, Wunsch des Users), Gruppe mit
    Unterreitern `Übersicht | Turniere`, Freunde als dritte Wahl `Mit Freunden` in Persönlich;
-   3b Filterbalken und Statistik-Jahr, 3c Import-Block folgen). Ursprünglicher Plan: Statistik-Tab `Ich | Gruppe | Global`, Turniere als Abschnitt der
+   3b umgesetzt 15.12.2026: eine Filterleiste `ui/stats-filter-bar` mit Jahr, Format und Modus als einfache Auswahl in allen Ansichten, gemeinsamer Zustand `StatsFilterService`, der beim Wechsel stehen bleibt, Start Commander überall, Jahr überall Statistik-Jahr der Gruppe der Partie; offen: Karten-/Farb- und gruppenübergreifende Server-Zahlen im Profil und auf der Personen-Seite rechnen noch nach Kalenderjahr (Schritt 5), Partien aus `public_player_matches()` ohne `group_id` nach den Jahren der aktiven Gruppe; 3c Import-Block folgt). Ursprünglicher Plan: Statistik-Tab `Ich | Gruppe | Global`, Turniere als Abschnitt der
    Gruppe, Freunde als Abschnitt von Ich; ein Filterbalken-Baustein in `ui/`; Statistik-Jahr
    überall; Import-Block im Verlauf; Tour-Texte (`i18n/tutorial.ts`) nachziehen.
 4. **Admin-Seite „Statistik verwalten“** statt drei Dialoge: Jahre als Zeitleiste, Modi für alle

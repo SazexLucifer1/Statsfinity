@@ -78,16 +78,6 @@
   font-size: 1.6rem;
 }
 
-.filters {
-  display: flex;
-  gap: var(--sp-2);
-
-  select {
-    flex: 1;
-    min-width: 0;
-  }
-}
-
 .weight-toggle {
   align-self: flex-start;
 

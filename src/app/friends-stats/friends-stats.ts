@@ -6,6 +6,10 @@ import { ProfileService } from '../profile.service';
 import { FriendsService } from '../friends.service';
 import { MtgService } from '../mtg.service';
 import { Match } from '../models';
+import { StatsFilterService } from '../stats-filter.service';
+import { StatsAccessService } from '../stats-access.service';
+import { statYearOf } from '../stat-years';
+import { StatsFilterBar } from '../ui/stats-filter-bar/stats-filter-bar';
 import {
   PersonMatches,
   commanderRecords,
@@ -41,7 +45,7 @@ interface Person {
  */
 @Component({
   selector: 'app-friends-stats',
-  imports: [FormsModule, MatchInsights, PlayerAvatar, Meter, InfoToggle, CardThumb],
+  imports: [FormsModule, StatsFilterBar, MatchInsights, PlayerAvatar, Meter, InfoToggle, CardThumb],
   templateUrl: './friends-stats.html',
   styleUrl: './friends-stats.scss',
 })
@@ -80,29 +84,31 @@ export class FriendsStats {
     Object.fromEntries(this.people().map((p) => [p.name, p.userId])),
   );
 
-  readonly selectedYear = signal<string>('Alle');
-  readonly selectedFormat = signal<string>('Alle');
   readonly selectedPerson = signal<string | null>(null);
 
+  /**
+   * Jahr, Format und Modus aus der gemeinsamen Auswahl des Statistik-Tabs (StatsFilterService,
+   * Schritt 3b). Jahr = Statistik-Jahr der Gruppe der Partie, Freundesspiele ohne Gruppe nach
+   * Kalenderjahr.
+   */
+  private readonly statsFilter = inject(StatsFilterService);
+  private readonly statsAccess = inject(StatsAccessService);
+
+  private yearOf(m: Match): number {
+    return statYearOf(m.date, this.statsAccess.accessFor(m.groupId).statYears);
+  }
+
   readonly availableYears = computed(() =>
-    [...new Set(this.sharedMatches().map((m) => m.date.slice(0, 4)))].sort().reverse(),
-  );
-  readonly availableFormats = computed(() =>
-    [
-      ...new Set(
-        this.sharedMatches()
-          .map((m) => m.format)
-          .filter((f): f is NonNullable<typeof f> => !!f),
-      ),
-    ].sort(),
+    [...new Set(this.sharedMatches().map((m) => this.yearOf(m)))].sort((a, b) => b - a),
   );
 
   private filter(matches: readonly Match[]): Match[] {
-    const year = this.selectedYear();
-    const format = this.selectedFormat();
+    const year = this.statsFilter.yearIn(this.availableYears());
     return matches.filter(
       (m) =>
-        (year === 'Alle' || m.date.startsWith(year)) && (format === 'Alle' || m.format === format),
+        (year === 'Alle' || this.yearOf(m) === year) &&
+        this.statsFilter.matchesFormat(m.format) &&
+        this.statsFilter.matchesMode(m.mode),
     );
   }
 

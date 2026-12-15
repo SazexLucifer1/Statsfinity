@@ -8,27 +8,7 @@
 </section>
 
 <section class="glass-card" data-tutorial="stats-global-filters">
-  <h2>{{ i18n.t('stats.modeAndFormat') }}</h2>
-  <!-- [ngModel]/[ngValue] statt [value]: sonst greift die Vorauswahl "Commander" nicht sichtbar,
-       siehe Kommentar im Stats-Tab. -->
-  <select
-    class="glass-input"
-    [attr.aria-label]="i18n.t('stats.allFormats')"
-    [ngModel]="selectedFormat()"
-    (ngModelChange)="setSelectedFormat($event)"
-  >
-    <option [ngValue]="'Alle'">{{ i18n.t('stats.allFormats') }}</option>
-    @for (f of deckFormats; track f) {
-    <option [ngValue]="f">{{ f }}</option>
-    }
-  </select>
-  <app-multi-select
-    [options]="gameModes"
-    [value]="selectedModes()"
-    (valueChange)="setSelectedModes($event)"
-    [allLabel]="i18n.t('stats.allModes')"
-    [label]="i18n.t('stats.modes')"
-  />
+  <app-stats-filter-bar [years]="null" />
 </section>
 
 @if (loading()) {

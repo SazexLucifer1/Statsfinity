@@ -4,6 +4,7 @@ import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { MtgService } from '../mtg.service';
 import { I18nService } from '../i18n.service';
 import { LIVE_TRACKING_START_DATE, Match } from '../models';
+import { statYearOf } from '../stat-years';
 import { DRAW, gameModeLabel, isPlayerWinner } from '../match-utils';
 import { PlayerAvatar } from '../player-avatar/player-avatar';
 import { CardImage } from '../card-image/card-image';
@@ -105,7 +106,8 @@ export class PlayerMatchHistory {
       // Dieselbe Grenze wie im Match-Tab: alte Excel-Importe bleiben in der Statistik, aber aus
       // dem sichtbaren Verlauf raus (siehe LIVE_TRACKING_START_DATE in models.ts).
       if (new Date(match.date) < LIVE_TRACKING_START_DATE) continue;
-      if (year !== 'Alle' && new Date(match.date).getFullYear() !== year) continue;
+      // Jahr = Statistik-Jahr der Gruppe der Partie (R7), Freundesspiele nach Kalenderjahr.
+      if (year !== 'Alle' && statYearOf(match.date, this.statsAccess.accessFor(match.groupId).statYears) !== year) continue;
 
       const me = match.players.find((p) => p.name === name);
       if (!me) continue;

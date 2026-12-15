@@ -58,9 +58,11 @@ wegen des harten Style-Budgets von 12 kB: `deck-detail-view` hat vier weitere St
 
 ### Wiederverwendbare UI-Bausteine — hier zuerst nachsehen
 
-`src/app/ui/` enthält: `bar-chart`, `life-chart`, `radar-chart`, `meter`, `split-bar`, `pager`, `podium`, `overflow-menu`, `multi-select`, `filter-panel`, `effect-filter`, `color-filter`, `cmc-filter`, `rarity-filter`, `type-filter`, `stat-filter`, `print-search`, `mana-symbol`, `bracket-badge`, `icon`, `info-toggle`, `performance-summary`, `card-thumb`, `group-select` sowie `chart-scale.ts`.
+`src/app/ui/` enthält: `bar-chart`, `life-chart`, `radar-chart`, `meter`, `split-bar`, `pager`, `podium`, `overflow-menu`, `multi-select`, `filter-panel`, `effect-filter`, `color-filter`, `cmc-filter`, `rarity-filter`, `type-filter`, `stat-filter`, `print-search`, `mana-symbol`, `bracket-badge`, `icon`, `info-toggle`, `performance-summary`, `card-thumb`, `group-select`, `stats-filter-bar` sowie `chart-scale.ts`.
 
 `group-select` ist die Auswahl der aktiven Gruppe als Aufklappliste (Wunsch des Users, 15.12.2026), im Match-Tab (neues Match) und im Gruppen-Tab (Spieler-Abschnitt); nur bei mehr als einer Gruppe sichtbar. `GroupService` merkt sich die zuletzt gewählte Gruppe je Konto im localStorage (`statsfinity.activeGroup.<userId>`) und nimmt sie beim Laden wieder, sonst die erste - mit nur einer Gruppe ist die immer gewählt.
+
+`stats-filter-bar` ist die eine Filterleiste des Statistik-Tabs (Schritt 3b der Statistik-Konsolidierung, 15.12.2026): Jahr, Format und Spielmodus als einfache Aufklapplisten in Persönlich, Mit Freunden, Gruppe und Global (dort ohne Jahr), darunter immer „Zeige: …“ und bei Abweichung vom Start „Zurücksetzen“. Der Zustand liegt in `stats-filter.service.ts` und gilt für alle Ansichten - er bleibt beim Wechsel stehen. Start: laufendes Statistik-Jahr, Commander, alle Modi. Steht das gewählte Jahr in einer Ansicht nicht zur Auswahl, gilt dort „Alle Zeiten“ (`yearIn()`). Jahr ist überall das **Statistik-Jahr der Gruppe der Partie** (`statYearOf()` mit `StatsAccessService.accessFor(m.groupId).statYears`), Freundesspiele ohne Gruppe nach Kalenderjahr. Die Mehrfachauswahl der Modi ist dabei entfallen.
 
 `info-toggle` ist die Überschrift mit ⓘ-Knopf, der eine Erklärung aufklappt (`<app-info-toggle [label]="…"><h3 info-title>…</h3> Erklärtext </app-info-toggle>`). **Erklärtexte gehören dahinter, nicht als Dauertext auf die Karte** (Wunsch des Users, 05.10.2026) - sichtbar bleibt nur, was man zum Ablesen braucht.
 
@@ -91,7 +93,7 @@ wegen des harten Style-Budgets von 12 kB: `deck-detail-view` hat vier weitere St
 | Spiel & Turnier       | `game-session.service.ts`, `goldfish.service.ts`, `tournament.service.ts`, `tournament-realtime.ts`, `year-quiz.service.ts`, `year-quiz-sound.ts`                                                                                                                                                                           |
 | Sammlung              | `collection.service.ts`, `collection-coverage.ts`, `collection-filter.ts`, `print-info-store.ts`, `collection-stats.ts`, `card-scan.service.ts`, `scan-sample.service.ts`, `card-bounds.ts`, `art-hash.ts`, `print-look.ts`, `collector-line.ts`, `foil-sheen.ts`, `cube.service.ts`, `cube-layout.ts`, `cube-packs.ts` |
 | Konto & Gruppe        | `auth.service.ts`, `profile.service.ts`, `group.service.ts`, `group-permissions.ts`, `login-overlay.service.ts`, `friends.service.ts`                                                                                                                                     |
-| Infrastruktur         | `navigation.service.ts`, `dialog.service.ts`, `i18n.service.ts`, `art-language.service.ts`, `app-recovery.service.ts`, `global-error-handler.ts`, `page-visibility.service.ts`, `background.service.ts`, `feedback.service.ts`, `legal-page.service.ts`, `tutorial.service.ts`, `stats-access.service.ts` (Freigaben je Gruppe für `stats-access.ts`) |
+| Infrastruktur         | `navigation.service.ts`, `dialog.service.ts`, `i18n.service.ts`, `art-language.service.ts`, `app-recovery.service.ts`, `global-error-handler.ts`, `page-visibility.service.ts`, `background.service.ts`, `feedback.service.ts`, `legal-page.service.ts`, `tutorial.service.ts`, `stats-access.service.ts` (Freigaben je Gruppe für `stats-access.ts`), `stats-filter.service.ts` (gemeinsame Filterauswahl des Statistik-Tabs) |
 | Hilfsfunktionen       | `array-utils.ts`, `art-languages.ts`, `match-utils.ts`, `color-filter-match.ts`, `color-combo-names.ts`, `card-effect-filters.ts`, `commander-archetype-filters.ts`, `rank-sort.ts`, `bracket.ts`, `primer-html.ts`, `steckbrief-canvas.ts`, `card-image-datauri.ts`, `combo-finder.ts`, `deck-regeln.ts`, `deck-analyse.ts`, `match-insights.ts`, `deck-check.ts`, `deck-variants.ts`, `year-review-canvas.ts`, `event-flyer-canvas.ts`, `year-quiz.ts`, `year-quiz-rounds.ts`, `year-quiz-plan.ts`, `stat-years.ts`, `stats-access.ts` (wer welche Partie in welcher Statistik sieht)                                                  |
 
 ### Weitere Orte
@@ -210,7 +212,7 @@ Bei diesen Dateien grundsätzlich `grep`/`Glob` vor `Read`; wenn doch gelesen we
 | 1844   | `src/app/tournament.service.ts`                  |
 | 2459   | `src/app/deck.service.ts`                        |
 | 1764   | `src/app/mtg.service.ts`                         |
-| 1386   | `src/app/stats-tab/stats-tab.ts`                 |
+| 1231   | `src/app/stats-tab/stats-tab.ts`                 |
 | 1739   | `src/app/game-session.service.ts`                |
 | 1332   | `src/app/match-tab/match-tab.ts`                 |
 | 1122   | `src/app/profile-tab/profile-tab.ts`             |

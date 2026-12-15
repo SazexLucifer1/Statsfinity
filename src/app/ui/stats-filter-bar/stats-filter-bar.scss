@@ -1,0 +1,26 @@
+:host {
+  display: block;
+}
+
+.filter-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
+
+  select {
+    min-width: 0;
+    width: 100%;
+  }
+}
+
+.filter-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin: var(--sp-3) 0 0;
+  font-size: 0.85rem;
+  opacity: 0.85;
+}

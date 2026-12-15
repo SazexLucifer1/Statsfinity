@@ -8,7 +8,7 @@ import {
   ColorStat,
   ColorComboStat,
 } from '../deck.service';
-import { DECK_FORMATS, DeckFormat, GAME_MODES, GameMode } from '../models';
+import { GameMode } from '../models';
 import { DeckViewerService } from '../deck-viewer.service';
 import { AuthService } from '../auth.service';
 import { CardPreviewService } from '../card-preview.service';
@@ -19,7 +19,8 @@ import { Meter } from '../ui/meter/meter';
 import { Pager } from '../ui/pager/pager';
 import { RadarChart, RadarChartDatum } from '../ui/radar-chart/radar-chart';
 import { ManaSymbol } from '../ui/mana-symbol/mana-symbol';
-import { MultiSelect } from '../ui/multi-select/multi-select';
+import { StatsFilterBar } from '../ui/stats-filter-bar/stats-filter-bar';
+import { StatsFilterService } from '../stats-filter.service';
 import { colorComboLabel, colorLabel, colorRadarData, colorVar, sortColors } from '../color-combo-names';
 import {
   RankSortMode,
@@ -143,7 +144,7 @@ class QualifiedRanking<T extends { name: string; games: number; wins: number; wi
     Pager,
     RadarChart,
     ManaSymbol,
-    MultiSelect,
+    StatsFilterBar,
     Podium,
   ],
   templateUrl: './global-stats.html',
@@ -226,36 +227,23 @@ export class GlobalStats {
   // Matches) müssen hier die Filter als Parameter an die serverseitige Aggregation gehen, da
   // einzelne Match-Zeilen die Datenbank nie verlassen. ---
 
-  readonly gameModes = GAME_MODES;
-  readonly selectedModes = signal<Set<GameMode>>(new Set(GAME_MODES));
-  readonly deckFormats = DECK_FORMATS;
-
   /**
-   * Genau EIN Format oder "Alle". Startet bewusst auf "Commander" statt auf "Alle": diese Ansicht
-   * besteht fast nur aus Deck-/Commander-Ranglisten, und die sind über alle Formate hinweg nicht
-   * vergleichbar (siehe deckComparisonAvailable) - mit "Alle" als Start stünde hier beim ersten
-   * Aufruf eine praktisch leere Seite.
+   * Format und Modus aus der gemeinsamen Auswahl des Statistik-Tabs (StatsFilterService); ein Jahr
+   * kennen die Server-Zahlen nicht. Startformat Commander: diese Ansicht besteht fast nur aus
+   * Deck-/Commander-Ranglisten, und die sind über alle Formate hinweg nicht vergleichbar.
    */
-  readonly selectedFormat = signal<DeckFormat | 'Alle'>('Commander');
-
-  readonly isAllModesSelected = computed(() => GAME_MODES.every((m) => this.selectedModes().has(m)));
+  readonly filter = inject(StatsFilterService);
+  readonly selectedFormat = computed(() => this.filter.format());
 
   /** Deck-/Commander-Ranglisten sind nur innerhalb eines Formats vergleichbar - siehe Stats-Tab. */
   readonly deckComparisonAvailable = computed(() => this.selectedFormat() !== 'Alle');
-
-  setSelectedModes(next: Set<string>): void {
-    this.selectedModes.set(new Set(GAME_MODES.filter((m) => next.has(m))));
-  }
-
-  setSelectedFormat(format: DeckFormat | 'Alle'): void {
-    this.selectedFormat.set(format);
-  }
 
   constructor() {
     effect(() => {
       // "Alles ausgewählt" wird als null (= kein Filter) durchgereicht statt als volle Liste - das
       // ist der unveränderte Default-Aufruf von vorher und spart der DB die Filterprüfung.
-      const modes = this.isAllModesSelected() ? null : [...this.selectedModes()];
+      const mode = this.filter.mode();
+      const modes = mode === 'Alle' ? null : [mode];
       const format = this.selectedFormat();
       const formats = format === 'Alle' ? null : [format];
 

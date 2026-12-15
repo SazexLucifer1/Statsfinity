@@ -111,46 +111,10 @@
 </section>
 } @else {
 <section class="glass-card" data-tutorial="stats-filters">
-  <div class="section-header-row">
-    <h2>{{ i18n.t('stats.periodAndMode') }}</h2>
-  </div>
-  <!-- [ngModel]/[ngValue] statt [value]/(change) aus demselben Grund wie beim Format-Feld darunter:
-       bei [value] setzt Angular den Wert, bevor die @for-Optionen im DOM stehen. Solange hier "Alle"
-       vorausgewählt war, fiel das nicht auf (das ist die erste Option); mit dem laufenden Jahr als
-       Vorauswahl stünde sichtbar "Alle Zeit" im Feld, obwohl intern das Jahr gefiltert wird. -->
-  <select
-    class="glass-input"
-    [attr.aria-label]="i18n.t('stats.allTime')"
-    [ngModel]="selectedYear()"
-    (ngModelChange)="setSelectedYear($event)"
-  >
-    <option [ngValue]="'Alle'">{{ i18n.t('stats.allTime') }}</option>
-    @for (year of availableYears(); track year) {
-    <option [ngValue]="year">{{ isYearLocked(year) ? i18n.t('stats.yearLockedOption', { year }) : year }}</option>
-    }
-  </select>
-  <!-- [ngModel]/[ngValue] statt [value]/(change) wie beim Jahr-Feld daneben: bei [value] setzt
-       Angular den Wert, bevor die @for-Optionen im DOM stehen, und der Browser fällt sichtbar auf
-       den ersten Eintrag zurück - in der Global-Ansicht (Vorauswahl "Commander") stand dann "Alle
-       Spielformate" im Feld, obwohl intern gefiltert wurde. -->
-  <select
-    class="glass-input"
-    [attr.aria-label]="i18n.t('stats.allFormats')"
-    [ngModel]="selectedFormat()"
-    (ngModelChange)="setSelectedFormat($event)"
-  >
-    <option [ngValue]="'Alle'">{{ i18n.t('stats.allFormats') }}</option>
-    @for (f of deckFormats; track f) {
-    <option [ngValue]="f">{{ f }}</option>
-    }
-  </select>
-  <app-multi-select
-    [options]="gameModes"
-    [value]="selectedModes()"
-    (valueChange)="setSelectedModes($event)"
-    [disabledOptions]="blockedModes()"
-      [allLabel]="i18n.t('stats.allModes')"
-    [label]="i18n.t('stats.modes')"
+  <app-stats-filter-bar
+    [years]="availableYears()"
+    [lockedYears]="lockedYears()"
+    [blockedModes]="blockedModes()"
   />
 </section>
 
@@ -170,11 +134,6 @@
 </section>
 }
 
-@if (selectedModes().size === 0) {
-<section class="glass-card">
-  <p class="hint">{{ i18n.t('stats.chooseModeHint') }}</p>
-</section>
-} @else {
 
 <!-- Zwei Statistik-Jahre nebeneinander, nachgeladen: das Startpaket steht an seiner Grenze -->
 @defer (on viewport) {
@@ -560,7 +519,7 @@
 </section>
 }
 }
-} }
+}
 }
 <!-- NEU: ganz am Ende der Datei anfügen -->
 
