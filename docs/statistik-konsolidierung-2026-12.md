@@ -93,10 +93,11 @@ Statistik-Jahr freigegeben **und** Modus für mein Konto nicht gesperrt. **Verwa
   Jahressperre über das Stöbern). **Die weltweite Statistik zählt alles**, auch gesperrte Jahre.
 - **R7 Eine Frage, eine Antwort.** Jahr überall Statistik-Jahr; gleiche Frage, gleiche
   Partienmenge; bewusste Abweichungen stehen an der Zahl; ein Filter (Jahr, Format, Modus) für
-  alle Zahlen einer Ansicht. Die Grenze `LIVE_TRACKING_START_DATE` (17.07.2026) bleibt **nur im
-  Jahresquiz** (Datums-/Reihenfolgefragen). **Excel-Importe erscheinen im Match-Verlauf** als
-  zugeklappter Block ganz unten: „Importiert aus der Excel-Tabelle (N Spiele, ohne Datum und
-  Mitspieler)“ – nicht unter dem Import-Tag einsortiert.
+  alle Zahlen einer Ansicht. Die Grenze `LIVE_TRACKING_START_DATE` (17.07.2026) gilt im
+  Jahresquiz (Datums-/Reihenfolgefragen) und im Match-Verlauf. **Excel-Importe erscheinen nicht im
+  Match-Verlauf** und zählen in jeder Statistik mit (Entscheidung des Users, 15.12.2026, ersetzt den
+  zuerst geplanten zugeklappten Import-Block: Der Import war nur für 2026 nötig, wichtig ist, dass
+  die Partien gewertet werden). So ist es bereits gebaut (`match-tab.ts`, `player-match-history.ts`).
 
 ### Wer sieht was
 
@@ -122,9 +123,9 @@ Statistik-Jahr freigegeben **und** Modus für mein Konto nicht gesperrt. **Verwa
 3. **Flache Navigation** (aufgeteilt in drei PRs; 3a umgesetzt 15.12.2026: oben `Persönlich |
    Gruppe | Global` (Bezeichnung „Persönlich“ statt „Ich“, Wunsch des Users), Gruppe mit
    Unterreitern `Übersicht | Turniere`, Freunde als dritte Wahl `Mit Freunden` in Persönlich;
-   3b umgesetzt 15.12.2026: eine Filterleiste `ui/stats-filter-bar` mit Jahr, Format und Modus als einfache Auswahl in allen Ansichten, gemeinsamer Zustand `StatsFilterService`, der beim Wechsel stehen bleibt, Start Commander überall, Jahr überall Statistik-Jahr der Gruppe der Partie; offen: Karten-/Farb- und gruppenübergreifende Server-Zahlen im Profil und auf der Personen-Seite rechnen noch nach Kalenderjahr (Schritt 5), Partien aus `public_player_matches()` ohne `group_id` nach den Jahren der aktiven Gruppe; 3c Import-Block folgt). Ursprünglicher Plan: Statistik-Tab `Ich | Gruppe | Global`, Turniere als Abschnitt der
+   3b umgesetzt 15.12.2026: eine Filterleiste `ui/stats-filter-bar` mit Jahr, Format und Modus als einfache Auswahl in allen Ansichten, gemeinsamer Zustand `StatsFilterService`, der beim Wechsel stehen bleibt, Start Commander überall, Jahr überall Statistik-Jahr der Gruppe der Partie; offen: Karten-/Farb- und gruppenübergreifende Server-Zahlen im Profil und auf der Personen-Seite rechnen noch nach Kalenderjahr (Schritt 5), Partien aus `public_player_matches()` ohne `group_id` nach den Jahren der aktiven Gruppe; 3c entfällt: Excel-Importe bleiben aus dem Verlauf, zählen aber, siehe R7). Ursprünglicher Plan: Statistik-Tab `Ich | Gruppe | Global`, Turniere als Abschnitt der
    Gruppe, Freunde als Abschnitt von Ich; ein Filterbalken-Baustein in `ui/`; Statistik-Jahr
-   überall; Import-Block im Verlauf; Tour-Texte (`i18n/tutorial.ts`) nachziehen.
+   überall; Tour-Texte (`i18n/tutorial.ts`) nachziehen.
 4. **Admin-Seite „Statistik verwalten“** statt drei Dialoge: Jahre als Zeitleiste, Modi für alle
    mit Ausnahmen je Person, Spoiler-Schutz, Schwelle, Schalter Match-Verlauf, „Ansehen als …“.
    Der Schalter Match-Verlauf braucht eine Spalte an `groups` (Migration).
