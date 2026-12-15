@@ -1,0 +1,8 @@
+# Signaturschlüssel und Passwort NIE einchecken
+signing/
+.gradle/
+build/
+app/build/
+local.properties
+*.apk
+*.aab

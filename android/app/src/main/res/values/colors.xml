@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- wie theme_color/background_color in public/manifest.webmanifest -->
+    <color name="statsfinity_dark">#0c0817</color>
+</resources>
