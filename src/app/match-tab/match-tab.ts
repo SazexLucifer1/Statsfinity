@@ -21,6 +21,7 @@ import { Pager } from '../ui/pager/pager';
 import { DeckViewerService } from '../deck-viewer.service';
 import { storedDeckBracket } from '../bracket';
 import { Icon } from '../ui/icon/icon';
+import { GroupSelect } from '../ui/group-select/group-select';
 import { ColorFilter } from '../ui/color-filter/color-filter';
 import { ColorSelection, EMPTY_COLOR_SELECTION, matchesColorSelection } from '../color-filter-match';
 import { DeckVariantService } from '../deck-variant.service';
@@ -47,7 +48,7 @@ export type HistoryRow =
 
 @Component({
   selector: 'app-match-tab',
-  imports: [FormsModule, DatePipe, NgTemplateOutlet, PlayerAvatar, CardImage, BracketBadge, Pager, Icon, LifeChart, ColorFilter],
+  imports: [FormsModule, DatePipe, NgTemplateOutlet, PlayerAvatar, CardImage, BracketBadge, Pager, Icon, GroupSelect, LifeChart, ColorFilter],
   templateUrl: './match-tab.html',
   styleUrl: './match-tab.scss',
 })

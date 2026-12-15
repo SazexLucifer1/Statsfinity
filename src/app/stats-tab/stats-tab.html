@@ -1,16 +1,3 @@
-<div class="stats-view-toggle segmented">
-  <button [class.active]="viewMode() === 'stats'" (click)="viewMode.set('stats')">
-    {{ i18n.t('stats.viewStats') }}
-  </button>
-  <button [class.active]="viewMode() === 'tournaments'" (click)="viewMode.set('tournaments')">
-    {{ i18n.t('stats.viewTournaments') }}
-  </button>
-</div>
-
-@if (viewMode() === 'tournaments') {
-  <app-tournament-history />
-} @else {
-
 <div class="stats-scope-toggle segmented">
   <!-- Eigene Statistik, aus dem Profil hierher umgezogen (personal-stats/). Nur mit Login. -->
   @if (myPerson()) {
@@ -24,12 +11,6 @@
   <button [class.active]="viewScope() === 'global'" (click)="setViewScope('global')">
     {{ i18n.t('stats.viewScopeGlobal') }}
   </button>
-  <!-- Ich und meine Freunde über alle Gruppen (friends-stats/). Nur mit Login und Freunde-Migration. -->
-  @if (auth.currentUser() && friends.verfuegbar()) {
-  <button [class.active]="viewScope() === 'friends'" (click)="setViewScope('friends')">
-    {{ i18n.t('stats.viewScopeFriends') }}
-  </button>
-  }
 </div>
 
 @if (personTarget(); as target) {
@@ -38,16 +19,27 @@
 
 } @else if (viewScope() === 'personal' && myPerson()) {
 
-<app-personal-stats [person]="myPerson()!" />
+<!-- Freunde-Ansicht als dritte Wahl in Persönlich (Schritt 3a, docs/statistik-konsolidierung-2026-12.md). -->
+<app-personal-stats [person]="myPerson()!" [friendsOption]="!!auth.currentUser() && friends.verfuegbar()" />
 
 } @else if (viewScope() === 'global') {
 
 <app-global-stats />
 
-} @else if (viewScope() === 'friends') {
+} @else {
 
-<app-friends-stats />
+<!-- Turniere sind ein Unterreiter der Gruppe, kein eigener Umschalter über allem mehr. -->
+<div class="stats-group-toggle segmented">
+  <button [class.active]="viewMode() === 'stats'" (click)="viewMode.set('stats')">
+    {{ i18n.t('stats.viewOverview') }}
+  </button>
+  <button [class.active]="viewMode() === 'tournaments'" (click)="viewMode.set('tournaments')">
+    {{ i18n.t('stats.viewTournaments') }}
+  </button>
+</div>
 
+@if (viewMode() === 'tournaments') {
+  <app-tournament-history />
 } @else {
 
 <!-- Jahresquiz (year-quiz-view/): auch für Spieler, deren Statistik gesperrt ist - mitspielen darf jeder. -->

@@ -19,17 +19,34 @@
     }
   </div>
 
-  @if (canChooseScope()) {
-    <div class="segmented">
-      <button [class.active]="effectiveScope() === 'all'" (click)="scope.set('all')">
+  @if (showScopeSwitch()) {
+    <div class="segmented compact">
+      <button [class.active]="!showFriends() && effectiveScope() === 'all'" (click)="scope.set('all')">
         {{ i18n.t('stats.personal.allGroups') }}
       </button>
-      <button [class.active]="effectiveScope() === 'group'" (click)="scope.set('group')">
-        {{ i18n.t('stats.personal.activeGroup') }}
-      </button>
+      @if (canChooseScope()) {
+        <select
+          class="group-select"
+          [class.active]="groupSelectValue() !== ''"
+          [attr.aria-label]="i18n.t('stats.personal.chooseGroup')"
+          [ngModel]="groupSelectValue()"
+          (ngModelChange)="chooseGroup($event)"
+        >
+          <option value="" disabled hidden>{{ i18n.t('stats.personal.group') }}</option>
+          @for (g of groupChoices(); track g.id) {
+            <option [value]="g.id">{{ g.name }}</option>
+          }
+        </select>
+      }
+      @if (friendsOption()) {
+        <button [class.active]="showFriends()" (click)="scope.set('friends')">
+          {{ i18n.t('stats.personal.withFriends') }}
+        </button>
+      }
     </div>
   }
 
+  @if (!showFriends()) {
   <div class="filters">
     <select
       class="glass-input"
@@ -54,10 +71,15 @@
       }
     </select>
   </div>
-  @if (effectiveScope() === 'all' && loading()) {
+  @if ((effectiveScope() === 'all' || otherGroup()) && loading()) {
     <p class="hint">{{ i18n.t('stats.personal.loading') }}</p>
   }
+  }
 </section>
+
+@if (showFriends()) {
+<app-friends-stats />
+} @else {
 
 @if (headToHead(); as h) {
   <section class="glass-card">
@@ -126,7 +148,7 @@
   [player]="person().name"
   [allMatches]="reviewMatches()"
   [groupTotals]="false"
-  [personLinks]="effectiveScope() === 'group'"
+  [personLinks]="effectiveScope() === 'group' && !otherGroup()"
 />
 
 <app-performance-stats [matches]="personMatches()" [player]="person().name" part="lists" />
@@ -208,3 +230,4 @@
     <app-player-match-history [playerName]="person().groupName" [year]="year()" />
   }
 </section>
+}

@@ -56,14 +56,13 @@ import { Icon } from '../ui/icon/icon';
 import { YearQuizService } from '../year-quiz.service';
 import { MatchInsights } from '../match-insights/match-insights';
 import { PerformanceStats } from '../performance-stats/performance-stats';
-import { FriendsStats } from '../friends-stats/friends-stats';
 import { PersonalStats, StatsPerson } from '../personal-stats/personal-stats';
 import { AuthService } from '../auth.service';
 import { FriendsService } from '../friends.service';
 
 export type StatsViewMode = 'stats' | 'tournaments';
 export type ColorStatsWeightMode = 'games' | 'decks';
-export type StatsScope = 'personal' | 'group' | 'global' | 'friends';
+export type StatsScope = 'personal' | 'group' | 'global';
 
 const PAGE_SIZE = 10;
 
@@ -121,7 +120,6 @@ interface CombinedRankEntry {
     Podium,
     CardThumb,
     GlobalStats,
-    FriendsStats,
     StatsYearCompare,
    Icon],
   templateUrl: './stats-tab.html',
