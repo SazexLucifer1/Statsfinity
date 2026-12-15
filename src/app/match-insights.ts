@@ -452,6 +452,23 @@ export interface PersonMatches {
   entries: readonly { match: Match; selfName: string }[];
 }
 
+/** Eine meiner Partien mit den Konten der Mitspieler (MtgService.loadMyMatches()). */
+export interface AccountMatch {
+  match: Match;
+  /** Konto-ID -> Name, unter dem dieses Konto in der Partie gespielt hat. */
+  accounts: Readonly<Record<string, string>>;
+}
+
+/** Die Partien aus loadMyMatches(), an denen ein Konto teilnahm, im Zuschnitt von PersonMatches. */
+export function accountEntries(
+  rows: readonly AccountMatch[],
+  userId: string,
+): { match: Match; selfName: string }[] {
+  return rows
+    .filter((r) => !!r.accounts[userId])
+    .map((r) => ({ match: r.match, selfName: r.accounts[userId] }));
+}
+
 /**
  * Führt die Partien mehrerer Personen zu einer Liste zusammen. Dieselbe Partie kommt dabei
  * mehrfach herein (einmal je beteiligtem Freund) und zählt nur einmal. Weil dieselbe Person in

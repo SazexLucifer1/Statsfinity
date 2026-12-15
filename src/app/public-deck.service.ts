@@ -1,6 +1,8 @@
-import { Injectable } from '@angular/core';
+import { Injectable, Injector, inject } from '@angular/core';
 import { supabase } from './supabase.client';
 import { DeckService } from './deck.service';
+import { StatsAccessService } from './stats-access.service';
+import { AuthService } from './auth.service';
 
 export interface PublicDeck {
   id: string;
@@ -45,6 +47,9 @@ const MAX_RESULTS = 300;
  */
 @Injectable({ providedIn: 'root' })
 export class PublicDeckService {
+  /** Lazy: DeckService und Freigaben braucht nur der Rückfall für Decks der eigenen Gruppen. */
+  private readonly injector = inject(Injector);
+
   /**
    * Sucht öffentliche Decks über die gegebenen Filter. Begrenzt auf die MAX_RESULTS zuletzt
    * aktualisierten Treffer, bevor sortiert/angezeigt wird - eine "Winrate"-Sortierung über
@@ -93,7 +98,7 @@ export class PublicDeckService {
     const deckIds = (data as any[]).map((row) => row.id);
     const [commanders, stats] = await Promise.all([
       this.getCommanders(deckIds),
-      this.getStats(deckIds),
+      this.getStats(deckIds, (data as any[]).map((row) => ({ id: row.id as string, userId: row.user_id as string | null }))),
     ]);
 
     const decks: PublicDeck[] = (data as any[]).map((row) => ({
@@ -198,7 +203,10 @@ export class PublicDeckService {
   /** Liest die vorab aggregierten Sieg-/Partienzahlen über die deck_public_stats()-Funktion (SECURITY
    * DEFINER mit fest gesetztem search_path, siehe deck-public-stats-function-2026-08-30.sql - vorher
    * eine View, die der Supabase Security Advisor als "Security Definer View" kritisch einstufte). */
-  private async getStats(deckIds: string[]): Promise<Map<string, PublicDeckStats>> {
+  private async getStats(
+    deckIds: string[],
+    owners: { id: string; userId: string | null }[] = [],
+  ): Promise<Map<string, PublicDeckStats>> {
     const result = new Map<string, PublicDeckStats>();
     if (deckIds.length === 0) return result;
 
@@ -209,10 +217,34 @@ export class PublicDeckService {
       return result;
     }
 
+    // Decks von Personen aus meinen Gruppen kommen ohne Zahlen (R6, sql/statistik-server-2026-12-15.sql):
+    // für sie gelten die Freigaben der Gruppe, eigene Decks zählen ganz (R1).
+    const groupDeckIds: string[] = [];
     for (const row of data as any[]) {
-      const games = row.games ?? 0;
-      const wins = row.wins ?? 0;
+      if (row.in_my_group === true) {
+        groupDeckIds.push(row.deck_id);
+        continue;
+      }
+      const games = Number(row.games ?? 0);
+      const wins = Number(row.wins ?? 0);
       result.set(row.deck_id, { games, wins, winRate: games > 0 ? (wins / games) * 100 : 0 });
+    }
+    if (groupDeckIds.length > 0) {
+      const deckService = this.injector.get(DeckService);
+      const access = this.injector.get(StatsAccessService);
+      const me = this.injector.get(AuthService).currentUser()?.id;
+      const ownerOf = new Map(owners.map((o) => [o.id, o.userId]));
+      const own = groupDeckIds.filter((id) => !!me && ownerOf.get(id) === me);
+      const others = groupDeckIds.filter((id) => !own.includes(id));
+      await access.ready();
+      const [ownStats, otherStats] = await Promise.all([
+        deckService.getDeckStatsForDecks(own),
+        deckService.getDeckStatsForDecks(others, (m) => access.countsForOthers(m)),
+      ]);
+      for (const id of groupDeckIds) {
+        const s = ownStats.get(id) ?? otherStats.get(id) ?? { games: 0, wins: 0, winRate: 0 };
+        result.set(id, { games: s.games, wins: s.wins, winRate: s.winRate });
+      }
     }
     return result;
   }

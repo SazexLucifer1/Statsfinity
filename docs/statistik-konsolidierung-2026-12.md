@@ -128,7 +128,14 @@ Statistik-Jahr freigegeben **und** Modus für mein Konto nicht gesperrt. **Verwa
 4. **Admin-Seite „Statistik verwalten“** statt drei Dialoge: Jahre als Zeitleiste, Modi für alle
    mit Ausnahmen je Person, Spoiler-Schutz, Schwelle, Schalter Match-Verlauf, „Ansehen als …“.
    Der Schalter Match-Verlauf braucht eine Spalte an `groups` (Migration).
-5. **Server zieht nach:** `public_player_matches()` durch eine Funktion ersetzen, die nur
+5. (Umgesetzt 15.12.2026, `sql/statistik-server-2026-12-15.sql`: `public_player_matches()`
+   entfernt, ersetzt durch `my_matches()` nur mit eigenen Partien und `group_id`; `deck_public_stats()`
+   liefert Fremden Spiele und Siege über alle Jahre, für Decks aus gemeinsamen Gruppen nur die
+   Markierung `in_my_group`, die App rechnet dann nach den Freigaben; Karten/Farben und „Gesamt
+   über alle Gruppen“ nach Statistik-Jahr. Entscheidungen des Users: Sperre bleibt eine Sperre der
+   Oberfläche (keine RLS-Änderung an `matches`), `head_to_head()` bleibt, Ø Siegzug je Deck steht
+   auf keiner Kachel und kommt nicht dazu.) Ursprünglicher Plan:
+   **Server zieht nach:** `public_player_matches()` durch eine Funktion ersetzen, die nur
    Deck-Zahlen liefert (R6); `head_to_head()` je Gruppe; Deck-Statistik achtet für
    Gruppenmitglieder auf die Freigabe. Die globale Statistik bleibt unverändert. Migrationen von
    Hand im Supabase-SQL-Editor.

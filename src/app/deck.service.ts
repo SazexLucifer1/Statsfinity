@@ -481,6 +481,13 @@ export function deckKopieName(original: string, vorhandene: string[]): string {
   return `${basis} (${nummer})`;
 }
 
+/**
+ * Jahresfilter für Server-Zahlen über mehrere Gruppen: Partie (Datum, Gruppe) liegt im gewählten
+ * Jahr. Die Aufrufer prüfen das Statistik-Jahr der Gruppe (statYearOf() mit StatsAccessService),
+ * DeckService selbst kennt die Jahre der Gruppen nicht.
+ */
+export type YearTest = (playedAt: string, groupId: string | null) => boolean;
+
 /** Was getDeckStats*() je Partie an den Filter (Freigaben, stats-access.ts) weitergibt. */
 export interface DeckStatsMatchRef {
   date: string;
@@ -1896,6 +1903,26 @@ export class DeckService {
     return result;
   }
 
+  /**
+   * Deck-Zahlen über alle Jahre aus deck_public_stats() (R6, sql/statistik-server-2026-12-15.sql).
+   * Nur Decks, deren Besitzer mit mir in KEINER Gruppe ist (inMyGroup false) - für die übrigen
+   * gelten die Freigaben der Gruppe, die getDeckStatsForDecks() mit Filter rechnet. Vor der
+   * Migration fehlt die Markierung; dann kommt hier nichts zurück und es bleibt beim alten Weg.
+   */
+  async getForeignDeckStats(deckIds: string[]): Promise<Map<string, DeckGameStats>> {
+    const result = new Map<string, DeckGameStats>();
+    if (deckIds.length === 0) return result;
+    const { data, error } = await supabase.rpc('deck_public_stats', { p_deck_ids: deckIds });
+    if (error || !data) return result;
+    for (const row of data as any[]) {
+      if (row.in_my_group !== false) continue;
+      const games = Number(row.games ?? 0);
+      const wins = Number(row.wins ?? 0);
+      result.set(row.deck_id, { games, wins, winRate: games > 0 ? (wins / games) * 100 : 0 });
+    }
+    return result;
+  }
+
   /** Fehlt sql/private-decks-im-match-2026-10-15.sql, nach dem ersten Versuch gar nicht mehr fragen. */
   private static privateMatchDecksVerfuegbar = true;
 
@@ -2382,9 +2409,9 @@ export class DeckService {
 
   /**
    * Persönliche Gesamtstatistik über alle Gruppen: zählt jedes Spiel, ignoriert stats_locked
-   * (sperrt nur die geteilte Rangliste). year = nur dieses Kalenderjahr.
+   * (sperrt nur die geteilte Rangliste). inYear = nur Partien dieses Statistik-Jahres (YearTest).
    */
-  async getCrossGroupPersonalStats(userId: string, year?: number): Promise<CrossGroupPersonalStats> {
+  async getCrossGroupPersonalStats(userId: string, inYear?: YearTest): Promise<CrossGroupPersonalStats> {
     const { data: playerRows, error: playerError } = await supabase
       .from('players')
       .select('id, group_id')
@@ -2401,7 +2428,7 @@ export class DeckService {
     const { data, error } = await supabase
       .from('match_players')
       .select(
-        'commander_name, team, is_archenemy, players ( display_name ), matches ( game_mode, winner_name, counts_in_general_stats, played_at )'
+        'commander_name, team, is_archenemy, players ( display_name ), matches ( game_mode, winner_name, counts_in_general_stats, played_at, group_id )'
       )
       .in('player_id', playerIds);
 
@@ -2418,9 +2445,9 @@ export class DeckService {
       const match = row.matches;
       const playerName = row.players?.display_name;
       if (!match || !playerName || match.counts_in_general_stats === false) continue;
-      // Jahresfilter im Client: Filter auf eingebettete Tabellen bräuchte einen Inner-Join, die
-      // Zeilenzahl ist klein.
-      if (year != null && new Date(match.played_at).getFullYear() !== year) continue;
+      // Jahresfilter im Client (Statistik-Jahr der Gruppe der Partie, siehe YearTest): Filter auf
+      // eingebettete Tabellen bräuchte einen Inner-Join, die Zeilenzahl ist klein.
+      if (inYear && !inYear(match.played_at, match.group_id ?? null)) continue;
 
       totalGames++;
       const won = isPlayerWinner(match.game_mode, match.winner_name, playerName, row.team, row.is_archenemy);
@@ -2458,16 +2485,16 @@ export class DeckService {
    * Meistgespielte Karten (ohne Länder), Farben (5 + farblos) und Farbkombinationen über alle
    * Gruppen, je Eintrag gameCount (nach Partien gewichtet) und deckCount. Eine Karte zählt je Deck
    * einmal; Länder per Typzeile; Precons zählen mit (sie werden genauso gespielt, Wunsch des Users
-   * 08.12.2026). year wie bei getCrossGroupPersonalStats().
+   * 08.12.2026). inYear wie bei getCrossGroupPersonalStats().
    */
-  async getCardAndColorStats(owner: DeckOwner, year?: number): Promise<CardAndColorStats> {
+  async getCardAndColorStats(owner: DeckOwner, inYear?: YearTest): Promise<CardAndColorStats> {
     const empty: CardAndColorStats = { mostUsedCards: [], colorRanking: [], colorComboRanking: [] };
     const playerIds = await this.resolvePlayerIds(owner);
     if (playerIds.length === 0) return empty;
 
     const { data: matchData, error: matchError } = await supabase
       .from('match_players')
-      .select('deck_id, matches ( counts_in_general_stats, played_at )')
+      .select('deck_id, matches ( counts_in_general_stats, played_at, group_id )')
       .in('player_id', playerIds)
       .not('deck_id', 'is', null);
 
@@ -2482,7 +2509,7 @@ export class DeckService {
       if (!deckId || row.matches?.counts_in_general_stats === false) continue;
       // Siehe getCrossGroupPersonalStats(): Jahresfilter clientseitig. Ein Deck, das im gewählten
       // Jahr nicht gespielt wurde, fällt damit ganz aus der Karten-/Farbstatistik heraus.
-      if (year != null && new Date(row.matches?.played_at).getFullYear() !== year) continue;
+      if (inYear && !inYear(row.matches?.played_at, row.matches?.group_id ?? null)) continue;
       gamesPerDeck.set(deckId, (gamesPerDeck.get(deckId) ?? 0) + 1);
     }
 

@@ -8,6 +8,7 @@ import { ProfileService } from './profile.service';
 import { PageVisibilityService } from './page-visibility.service';
 import { chunk } from './array-utils';
 import { mapMatchRow } from './match-utils';
+import type { AccountMatch } from './match-insights';
 import { StatYear, championYear, yearChampion } from './stat-years';
 
 /** Select-Liste für die "matches"-Query, gemeinsam genutzt von loadHistory() (echte aktive Gruppe)
@@ -1127,9 +1128,32 @@ export class MtgService {
   }
 
   /**
-   * Alle Matches eines Accounts aus ALLEN Gruppen - für fremde Profile
-   * (sql/oeffentliche-matches-2026-09-23.sql). selfName = Name im jeweiligen Match. null = Funktion
-   * fehlt oder Fehler.
+   * Meine Partien aus ALLEN Gruppen (sql/statistik-server-2026-12-15.sql, R1), je Partie die
+   * Konten der Mitspieler mit ihrem Namen dort - darüber ordnet mergePeopleMatches() Personen zu.
+   * null = Funktion fehlt (Migration noch nicht gelaufen) oder Fehler.
+   */
+  async loadMyMatches(): Promise<AccountMatch[] | null> {
+    if (!this.auth.currentUser()) return [];
+    const { data, error } = await supabase.rpc('my_matches');
+    if (error) {
+      if (error.code !== 'PGRST202' && error.code !== '42883') {
+        console.error('Konnte eigene Partien nicht laden:', error);
+      }
+      return null;
+    }
+    return ((data as any[] | null) ?? []).map((row) => {
+      const accounts: Record<string, string> = {};
+      for (const mp of (row.match_players ?? []) as any[]) {
+        if (mp.account_id && mp.player_name) accounts[mp.account_id] = mp.player_name;
+      }
+      return { match: mapMatchRow(row), accounts };
+    });
+  }
+
+  /**
+   * Alle Matches eines Accounts aus ALLEN Gruppen (sql/oeffentliche-matches-2026-09-23.sql) - nur
+   * noch Rückfall, solange sql/statistik-server-2026-12-15.sql fehlt (die entfernt die Funktion).
+   * selfName = Name im jeweiligen Match. null = Funktion fehlt oder Fehler.
    */
   async loadPublicMatchesForUser(userId: string): Promise<{ match: Match; selfName: string }[] | null> {
     const { data, error } = await supabase.rpc('public_player_matches', { p_user_id: userId });

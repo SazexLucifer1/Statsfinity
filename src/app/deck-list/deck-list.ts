@@ -148,7 +148,7 @@ export class DeckList {
         await this.statsAccess.ready();
         const deckIds = decks.map((d) => d.id);
         const [stats, storedCommanders, groups, colors] = await Promise.all([
-          this.deckService.getDeckStatsForDecks(deckIds, this.statsFilter(owner)),
+          this.loadDeckStats(owner, deckIds),
           this.deckService.getStoredCommanders(deckIds),
           this.variantService.groupsFor(deckIds),
           this.deckService.getColorIdentities(deckIds),
@@ -397,13 +397,27 @@ export class DeckList {
     return (m) => this.statsAccess.countsForOthers(m);
   }
 
+  /**
+   * Eigene Decks: alle Partien (R1). Fremde: nach den Freigaben der gemeinsamen Gruppen; teilt der
+   * Besitzer keine Gruppe mit mir, Spiele und Siege über alle Jahre aus deck_public_stats() (R6).
+   */
+  private async loadDeckStats(owner: DeckOwner, deckIds: string[]): Promise<Map<string, DeckGameStats>> {
+    const filter = this.statsFilter(owner);
+    const [stats, foreign] = await Promise.all([
+      this.deckService.getDeckStatsForDecks(deckIds, filter),
+      filter ? this.deckService.getForeignDeckStats(deckIds) : Promise.resolve(new Map<string, DeckGameStats>()),
+    ]);
+    for (const [id, s] of foreign) stats.set(id, { ...s, commander: stats.get(id)?.commander });
+    return stats;
+  }
+
   async refreshDecks(): Promise<void> {
     const decks = await this.deckService.loadDecksForOwner(this.owner());
     this.decks.set(decks);
     await this.statsAccess.ready();
     const deckIds = decks.map((d) => d.id);
     const [stats, storedCommanders, groups, colors] = await Promise.all([
-      this.deckService.getDeckStatsForDecks(deckIds, this.statsFilter(this.owner())),
+      this.loadDeckStats(this.owner(), deckIds),
       this.deckService.getStoredCommanders(deckIds),
       this.variantService.groupsFor(deckIds),
       this.deckService.getColorIdentities(deckIds),
