@@ -23,6 +23,11 @@
               {{ i18n.t(devFullView() ? 'profile.devFullViewOff' : 'profile.devFullViewOn') }}
             </button>
           }
+          @if (!othersStatsHidden() && profileHistoryName(); as statsName) {
+            <button class="glass-button small" (click)="navigation.openPersonStats(statsName)">
+              <app-icon name="chart" /> {{ i18n.t('profile.openPersonStats') }}
+            </button>
+          }
           <button class="glass-button small" (click)="profileService.stopViewingProfile()">{{ i18n.t('profile.backToMyProfile') }}</button>
         </div>
       </div>
@@ -138,6 +143,11 @@
       @if (canDevFullView()) {
         <button class="glass-button small" (click)="toggleDevFullView()">
           {{ i18n.t(devFullView() ? 'profile.devFullViewOff' : 'profile.devFullViewOn') }}
+        </button>
+      }
+      @if (!othersStatsHidden() && profileHistoryName(); as statsName) {
+        <button class="glass-button small" (click)="navigation.openPersonStats(statsName)">
+          <app-icon name="chart" /> {{ i18n.t('profile.openPersonStats') }}
         </button>
       }
       <button class="glass-button small" (click)="profileService.stopViewingProfile()">{{ i18n.t('profile.backToMyProfile') }}</button>

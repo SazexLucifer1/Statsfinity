@@ -93,6 +93,26 @@
   </section>
 }
 
+@if (formatStats().length > 1) {
+  <section class="glass-card">
+    <h2>{{ i18n.t('stats.byGameFormat') }}</h2>
+    <ul class="stat-list">
+      @for (f of formatStats(); track f.format) {
+        <li class="stat-list-row">
+          <div class="stat-list-main">
+            <span class="stat-list-name">{{ f.format }}</span>
+            <span class="stat-list-meta"
+              >{{ f.wins }} / {{ f.games }} {{ i18n.t('stats.wins') }}</span
+            >
+            <app-meter [value]="f.winRate" />
+          </div>
+          <span class="stat-list-value">{{ f.winRate | number: '1.0-0' }}%</span>
+        </li>
+      }
+    </ul>
+  </section>
+}
+
 @if (placementChart().length > 0) {
   <section class="glass-card">
     <h2>{{ i18n.t('profile.placementDistribution') }}</h2>
@@ -106,6 +126,7 @@
   [player]="person().name"
   [allMatches]="reviewMatches()"
   [groupTotals]="false"
+  [personLinks]="effectiveScope() === 'group'"
 />
 
 <app-performance-stats [matches]="personMatches()" [player]="person().name" part="lists" />

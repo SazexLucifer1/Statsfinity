@@ -47,23 +47,16 @@ export const stats = {
     'stats.chooseModeHint': 'Wähle mindestens einen Modus aus, um Stats zu sehen.',
 
     // --- Stats-Tab: Spieler-Details ---
-    'stats.playerDetails': 'Spieler-Details',
-    'stats.statsForModeOnly': 'Zeigt Stats von {{player}} nur im Modus „{{mode}}".',
-    'stats.choosePlayerHint': 'Wähle einen Spieler aus, um seine Stats zu sehen.',
+    'stats.playerDetails': 'Spieler ansehen',
+    'stats.choosePlayerHint': 'Ein Name öffnet die Statistik-Seite dieser Person, wie ein Tipp in der Rangliste.',
     'stats.searchPlayerPlaceholder': 'Spieler suchen …',
     'stats.noPlayerFound': 'Kein Spieler gefunden.',
-    'stats.changePlayer': 'Ändern',
-    'stats.noMatchesForPlayer': '{{player}} hat noch keine Matches gespielt.',
-    'stats.noMatchesForPlayerInMode':
-      '{{player}} hat im Modus „{{mode}}" noch keine Matches gespielt.',
     'stats.games': 'Spiele',
     'stats.wins': 'Siege',
     'stats.winRate': 'Winrate',
-    'stats.avgPlacement': 'Ø-Platzierung ({{count}})',
     'stats.byGameMode': 'Nach Spielmodus',
     'stats.byGameFormat': 'Nach Format',
     'stats.decks': 'Decks',
-    'stats.playedCommanders': 'Gespielte Commander',
     'stats.from': 'von {{name}}',
 
     // --- Stats-Tab: Head-to-Head ---
@@ -365,23 +358,16 @@ export const stats = {
     'stats.chooseModeHint': 'Choose at least one mode to see stats.',
 
     // --- Stats tab: player details ---
-    'stats.playerDetails': 'Player Details',
-    'stats.statsForModeOnly': 'Shows stats for {{player}} only in mode "{{mode}}".',
-    'stats.choosePlayerHint': 'Choose a player to see their stats.',
+    'stats.playerDetails': 'View a player',
+    'stats.choosePlayerHint': 'A name opens that person\'s statistics page, just like tapping them in the ranking.',
     'stats.searchPlayerPlaceholder': 'Search player …',
     'stats.noPlayerFound': 'No player found.',
-    'stats.changePlayer': 'Change',
-    'stats.noMatchesForPlayer': '{{player}} has not played any matches yet.',
-    'stats.noMatchesForPlayerInMode':
-      '{{player}} has not played any matches in mode "{{mode}}" yet.',
     'stats.games': 'Games',
     'stats.wins': 'Wins',
     'stats.winRate': 'Win Rate',
-    'stats.avgPlacement': 'Avg. placement ({{count}})',
     'stats.byGameMode': 'By game mode',
     'stats.byGameFormat': 'By format',
     'stats.decks': 'Decks',
-    'stats.playedCommanders': 'Played commanders',
     'stats.from': 'from {{name}}',
 
     // --- Stats tab: head-to-head ---

@@ -114,8 +114,11 @@ Statistik-Jahr freigegeben **und** Modus für mein Konto nicht gesperrt. **Verwa
    `player-match-history`, `match-tab` (Verlauf, mit Admin-Schalter), `personal-stats` (auch
    Modussperre), `stats-tab` (Head-to-Head ohne Datumsgrenze, nur eigene Duelle im gesperrten
    Jahr), Jahresrückblick. Fremdes Profil nach R6 (Match-Liste raus, Deck-Zahlen mit Ø Siegzug).
-2. **Eine Personen-Seite:** Spieler-Details-Suche und Head-to-Head öffnen `personal-stats`;
-   Profile bekommen „Statistik ansehen“ statt eigener Zahlenblöcke.
+2. **Eine Personen-Seite** (umgesetzt 15.12.2026): Die Spieler-Details der Gruppe sind nur noch
+   eine Suche, die `personal-stats` öffnet (Bilanz je Format dorthin umgezogen); Profile von
+   Gruppenmitgliedern bekommen „Statistik ansehen“, ihr Match-Verlauf bleibt (Wunsch des Users);
+   Gegner in den Spiel-Analysen der Personen-Seite öffnen deren Personen-Seite statt des Profils.
+   Head-to-Head zweier beliebiger Spieler bleibt als Werkzeug in der Gruppen-Ansicht.
 3. **Flache Navigation:** Statistik-Tab `Ich | Gruppe | Global`, Turniere als Abschnitt der
    Gruppe, Freunde als Abschnitt von Ich; ein Filterbalken-Baustein in `ui/`; Statistik-Jahr
    überall; Import-Block im Verlauf; Tour-Texte (`i18n/tutorial.ts`) nachziehen.

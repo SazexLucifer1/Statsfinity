@@ -199,245 +199,42 @@
 <section class="glass-card" data-tutorial="stats-player-details">
   <h2>{{ i18n.t('stats.playerDetails') }}</h2>
 
-  @if (selectedPlayer(); as selected) {
-    <div class="chip-row">
-      <span class="glass-chip avatar-chip active">
-        <app-player-avatar [url]="mtg.playerAvatars()[selected] ?? null" />
-        {{ selected }}
-      </span>
-      <button class="glass-chip small" (click)="selectPlayer(selected)">{{ i18n.t('stats.changePlayer') }}</button>
-    </div>
+  <!-- Nur noch die Suche: ein Name öffnet die Personen-Seite (personal-stats/), dieselbe wie aus der
+       Rangliste (Schritt 2 in docs/statistik-konsolidierung-2026-12.md). -->
+  <input
+    class="glass-input"
+    type="text"
+    [placeholder]="i18n.t('stats.searchPlayerPlaceholder')"
+    [ngModel]="playerSearchQuery()"
+    (ngModelChange)="playerSearchQuery.set($event)"
+  />
+  @if (filteredPlayersForDetail().length === 0) {
+    <p class="hint">{{ i18n.t('stats.noPlayerFound') }}</p>
   } @else {
-    <input
-      class="glass-input"
-      type="text"
-      [placeholder]="i18n.t('stats.searchPlayerPlaceholder')"
-      [ngModel]="playerSearchQuery()"
-      (ngModelChange)="playerSearchQuery.set($event)"
-    />
-    @if (filteredPlayersForDetail().length === 0) {
-      <p class="hint">{{ i18n.t('stats.noPlayerFound') }}</p>
-    } @else {
-      <ul class="player-picker-list">
-        @for (player of filteredPlayersForDetail(); track player) {
-          <li (click)="selectPlayer(player)">
-            <app-player-avatar [url]="mtg.playerAvatars()[player] ?? null" />
-            <span class="player-name"
-              >@if (mtg.champion()?.name === player) {<app-icon
-                  name="crown"
-                  class="champion-crown"
-                  [label]="i18n.t('group.champion', { year: mtg.champion()!.year })"
-                />}{{ player }}</span
-            >
-          </li>
-        }
-      </ul>
-    }
+    <ul class="player-picker-list">
+      @for (player of filteredPlayersForDetail(); track player) {
+        <li (click)="selectPlayer(player)">
+          <app-player-avatar [url]="mtg.playerAvatars()[player] ?? null" />
+          <span class="player-name"
+            >@if (mtg.champion()?.name === player) {<app-icon
+                name="crown"
+                class="champion-crown"
+                [label]="i18n.t('group.champion', { year: mtg.champion()!.year })"
+              />}{{ player }}</span
+          >
+        </li>
+      }
+    </ul>
   }
-
-  @if (selectedPlayer() && isSingleMode() !== null) {
-  <p class="hint">{{ i18n.t('stats.statsForModeOnly', { player: selectedPlayer() ?? '', mode: isSingleMode() ?? '' }) }}</p>
-  } @if (!selectedPlayer()) {
   <p class="hint">{{ i18n.t('stats.choosePlayerHint') }}</p>
-  } @else if (playerTotalGames() === 0) { @if (isSingleMode() === null) {
-  <p class="hint">{{ i18n.t('stats.noMatchesForPlayer', { player: selectedPlayer() ?? '' }) }}</p>
-  } @else {
-  <p class="hint">
-    {{ i18n.t('stats.noMatchesForPlayerInMode', { player: selectedPlayer() ?? '', mode: isSingleMode() ?? '' }) }}
-  </p>
-  } } @else {
-  <div class="stat-tiles">
-    <div class="stat-tile">
-      <span class="stat-value">{{ playerTotalGames() }}</span>
-      <span class="stat-label">{{ i18n.t('stats.games') }}</span>
-    </div>
-    <div class="stat-tile">
-      <span class="stat-value">{{ playerTotalWins() }}</span>
-      <span class="stat-label">{{ i18n.t('stats.wins') }}</span>
-    </div>
-    <div class="stat-tile">
-      <span class="stat-value">{{ playerWinRate() | number: '1.0-0' }}%</span>
-      <span class="stat-label">{{ i18n.t('stats.winRate') }}</span>
-    </div>
-    @if (playerAveragePlacement(); as avgPlacement) {
-    <div class="stat-tile">
-      <span class="stat-value">{{ avgPlacement | number: '1.1-1' }}</span>
-      <span class="stat-label">{{ i18n.t('stats.avgPlacement', { count: playerPlacementCount() }) }}</span>
-    </div>
-    }
-  </div>
-
-  @if (isSingleMode() === null) {
-  <h3>{{ i18n.t('stats.byGameMode') }}</h3>
-  <ul class="ranking">
-    @for (m of playerModeStats(); track m.mode) {
-    <li>
-      <span class="name">{{ m.mode }}</span>
-      <span class="detail">{{ m.wins }} / {{ m.games }} {{ i18n.t('stats.wins') }}</span>
-      <span class="rate">{{ m.winRate | number: '1.0-0' }}%</span>
-      <app-meter [value]="m.winRate" />
-    </li>
-    }
-  </ul>
-  } @if (selectedFormat() === 'Alle' && playerFormatStats().length > 0) {
-  <h3>{{ i18n.t('stats.byGameFormat') }}</h3>
-  <ul class="ranking">
-    @for (f of playerFormatStats(); track f.format) {
-    <li>
-      <span class="rank"><app-icon name="layers" /></span>
-      <span class="name">{{ f.format }}</span>
-      <span class="detail">{{ f.wins }} / {{ f.games }} {{ i18n.t('stats.wins') }}</span>
-      <span class="rate">{{ f.winRate | number: '1.0-0' }}%</span>
-      <app-meter [value]="f.winRate" />
-    </li>
-    }
-  </ul>
-  } }
 </section>
 
 
-<!-- Gewählter Spieler: erst das Allgemeine (Kennzahlen, Spiel-Analysen), dann Decks und Commander. -->
-@if (selectedPlayer() && playerTotalGames() > 0) {
-<app-performance-stats
-  [matches]="filteredMatches()"
-  [player]="selectedPlayer()"
-  part="summary"
-/>
-<app-match-insights
-  [matches]="filteredMatches()"
-  [player]="selectedPlayer()"
-  [allMatches]="reviewMatches()"
-  [profileIds]="mtg.playerUserIds()"
-/>
-<section class="glass-card">
-  <h2>{{ i18n.t('stats.decksAndCommanders') }}</h2>
-  @if (!deckComparisonAvailable()) {
-  <p class="hint">{{ i18n.t('stats.chooseFormatForDecksHint') }}</p>
-  } @if (deckComparisonAvailable() && playerDeckStats().length > 0) {
-  <button class="glass-chip" (click)="togglePlayerDecks()">
-    {{ showPlayerDecks() ? '▾' : '▸' }} {{ i18n.t('stats.decks') }} ({{ playerDeckStats().length }})
-  </button>
-  @if (showPlayerDecks()) {
-  <div class="segmented sort-toggle">
-    <button [class.active]="playerDeckSortMode() === 'winRate'" (click)="playerDeckSortMode.set('winRate')">{{ i18n.t('sort.winRate') }}</button>
-    <button [class.active]="playerDeckSortMode() === 'wins'" (click)="playerDeckSortMode.set('wins')">{{ i18n.t('sort.wins') }}</button>
-    <button [class.active]="playerDeckSortMode() === 'games'" (click)="playerDeckSortMode.set('games')">{{ i18n.t('sort.games') }}</button>
-  </div>
-  <ul class="ranking">
-    @for (d of playerDeckStats(); track d.deckId; let i = $index) {
-    <li
-      class="commander-row"
-      [class.expandable]="isSingleMode() === null"
-      [class.expanded]="isSingleMode() === null && selectedDeckDetail() === d.deckId"
-      (click)="toggleDeckDetail(d.deckId)"
-    >
-      <span class="rank">{{ medal(i) }}</span>
-      <span class="name card-name-cell">
-        @if (commanderImage(d.commander, d.commanderImageUrl); as img) {
-          <button type="button" class="card-thumb" (click)="$event.stopPropagation(); cardPreview.open(img, commanderBackImage(d.commander), d.commander)">
-            <app-card-image [compact]="true" [imageUrl]="img" [backImageUrl]="commanderBackImage(d.commander)" [alt]="d.commander" />
-          </button>
-        }
-        <span class="card-name-text">
-          @if (d.isPrecon) {<span [title]="i18n.t('deck.preconBadge')"><app-icon name="package" [label]="i18n.t('deck.preconBadge')" /></span>}
-          {{ d.deckName }}
-          @if (d.isDeleted) {<span [title]="i18n.t('stats.deletedDeckBadge')"><app-icon name="trash" [label]="i18n.t('stats.deletedDeckBadge')" /></span>}
-          @if (d.borrowed) {<span class="borrowed-badge">{{ i18n.t('stats.from', { name: d.ownerName ?? '' }) }}</span>}
-        </span>
-        @if (isSingleMode() === null) {
-          <span class="chevron">{{ selectedDeckDetail() === d.deckId ? '▾' : '▸' }}</span>
-        }
-      </span>
-      <span class="detail">{{ rankDetail(d, playerDeckSortMode()) }}</span>
-      <span class="rate">{{ rankValue(d, playerDeckSortMode()) }}</span>
-      <app-meter
-        [value]="barValue(d, playerDeckSortMode())"
-        [max]="barMax(playerDeckStats(), playerDeckSortMode())"
-      />
-
-      @if (isSingleMode() === null && selectedDeckDetail() === d.deckId) {
-      <div class="commander-detail">
-        @for (m of deckDetailStats(); track m.mode) {
-        <div class="commander-detail-row">
-          <span class="mode-name">{{ m.mode }}</span>
-          <span class="mode-detail">{{ m.wins }} / {{ m.games }} {{ i18n.t('stats.wins') }}</span>
-          <span class="mode-rate">{{ m.winRate | number: '1.0-0' }}%</span>
-          <app-meter [value]="m.winRate" />
-        </div>
-        }
-      </div>
-      }
-    </li>
-    }
-  </ul>
-  }
-  } @if (deckComparisonAvailable() && playerCommanderStats().length > 0) {
-  <button class="glass-chip" (click)="togglePlayerCommanders()">
-    {{ showPlayerCommanders() ? '▾' : '▸' }} {{ i18n.t('stats.playedCommanders') }} ({{ playerCommanderStats().length }})
-  </button>
-  @if (showPlayerCommanders()) {
-  <div class="segmented sort-toggle">
-    <button [class.active]="playerCommanderSortMode() === 'winRate'" (click)="playerCommanderSortMode.set('winRate')">{{ i18n.t('sort.winRate') }}</button>
-    <button [class.active]="playerCommanderSortMode() === 'wins'" (click)="playerCommanderSortMode.set('wins')">{{ i18n.t('sort.wins') }}</button>
-    <button [class.active]="playerCommanderSortMode() === 'games'" (click)="playerCommanderSortMode.set('games')">{{ i18n.t('sort.games') }}</button>
-  </div>
-  <ul class="ranking">
-    @for (c of playerCommanderStats(); track c.commander; let i = $index) {
-    <li
-      class="commander-row"
-      [class.expandable]="isSingleMode() === null"
-      [class.expanded]="isSingleMode() === null && selectedCommanderDetail() === c.commander"
-      (click)="toggleCommanderDetail(c.commander)"
-    >
-      <span class="rank">{{ medal(i) }}</span>
-      <span class="name card-name-cell">
-        @if (commanderImage(c.commander); as img) {
-          <button type="button" class="card-thumb" (click)="$event.stopPropagation(); cardPreview.open(img, commanderBackImage(c.commander), c.commander)">
-            <app-card-image [compact]="true" [imageUrl]="img" [backImageUrl]="commanderBackImage(c.commander)" [alt]="c.commander" />
-          </button>
-        }
-        <span class="card-name-text">{{ c.commander }}</span>
-        @if (isSingleMode() === null) {
-          <span class="chevron">{{ selectedCommanderDetail() === c.commander ? '▾' : '▸' }}</span>
-        }
-      </span>
-      <span class="detail">{{ rankDetail(c, playerCommanderSortMode()) }}</span>
-      <span class="rate">{{ rankValue(c, playerCommanderSortMode()) }}</span>
-      <app-meter
-        [value]="barValue(c, playerCommanderSortMode())"
-        [max]="barMax(playerCommanderStats(), playerCommanderSortMode())"
-      />
-
-      @if (isSingleMode() === null && selectedCommanderDetail() === c.commander) {
-      <div class="commander-detail">
-        @for (m of commanderDetailStats(); track m.mode) {
-        <div class="commander-detail-row">
-          <span class="mode-name">{{ m.mode }}</span>
-          <span class="mode-detail">{{ m.wins }} / {{ m.games }} {{ i18n.t('stats.wins') }}</span>
-          <span class="mode-rate">{{ m.winRate | number: '1.0-0' }}%</span>
-          <app-meter [value]="m.winRate" />
-        </div>
-        }
-      </div>
-      }
-    </li>
-    }
-  </ul>
-  }
-  }
-</section>
-<app-performance-stats
-  [matches]="filteredMatches()"
-  [player]="selectedPlayer()"
-  part="lists"
-/>
-}
-
-@if (totalGames() === 0) { @if (!selectedPlayer()) {
+@if (totalGames() === 0) {
 <section class="glass-card">
   <p class="hint">{{ i18n.t('stats.noMatchesInMode') }}</p>
 </section>
-} } @else { @if (!selectedPlayer()) {
+} @else {
 <section class="glass-card overview-card" data-tutorial="stats-overview">
   <h2>{{ i18n.t('stats.overview') }}</h2>
   <div class="stat-tiles">
@@ -608,18 +405,15 @@
 <!-- Gruppe: Kennzahlen und Spiel-Analysen vor den Deck- und Commander-Listen. -->
 <app-performance-stats
   [matches]="viewedFilteredMatches()"
-  [player]="selectedPlayer()"
   part="summary"
 />
 <app-match-insights
   [matches]="viewedFilteredMatches()"
-  [player]="selectedPlayer()"
   [allMatches]="reviewMatches()"
   [profileIds]="mtg.playerUserIds()"
 />
 <app-performance-stats
   [matches]="viewedFilteredMatches()"
-  [player]="selectedPlayer()"
   part="lists"
 />
 
@@ -774,7 +568,7 @@
 </section>
 }
 }
-} } }
+} }
 }
 <!-- NEU: ganz am Ende der Datei anfügen -->
 
