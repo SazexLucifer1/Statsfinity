@@ -111,6 +111,9 @@
             } @else {
               <div class="card-pick-placeholder">{{ card.name }}</div>
             }
+            @if (isGameChanger(card)) {
+              <span class="gc-badge on-card" [title]="i18n.t('deckView.gameChangerBadge')">GC</span>
+            }
           </div>
         </div>
       }

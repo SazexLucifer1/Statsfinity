@@ -9,7 +9,7 @@ import {
   ScryfallCard,
   ScryfallService,
 } from '../scryfall.service';
-import { CardDataService } from '../card-data.service';
+import { CardDataService, GameChangerCategory } from '../card-data.service';
 import { CardPreviewService } from '../card-preview.service';
 import { I18nService } from '../i18n.service';
 import { EffectFilter } from '../ui/effect-filter/effect-filter';
@@ -48,6 +48,23 @@ export class PublicCardSearch {
   private readonly cardData = inject(CardDataService);
   private readonly cardPreview = inject(CardPreviewService);
   readonly i18n = inject(I18nService);
+
+  /**
+   * Eigene Game-Changer-Liste (Tabelle game_changers) fürs GC-Abzeichen auf den Treffern. Die
+   * Treffer kommen live von Scryfall, dessen Kennzeichen nach einem Bracket-Update hinterherhängt;
+   * ohne Tabelle (leer) gilt Scryfalls Kennzeichen.
+   */
+  private readonly gameChangerList = signal<Map<string, GameChangerCategory>>(new Map());
+
+  constructor() {
+    void this.cardData.gameChangers().then((list) => this.gameChangerList.set(list));
+  }
+
+  isGameChanger(card: { name: string; gameChanger?: boolean }): boolean {
+    const list = this.gameChangerList();
+    if (list.size === 0) return card.gameChanger === true;
+    return this.cardData.gameChangerCategory(list, card.name) !== null;
+  }
 
   readonly query = signal('');
   readonly suggestions = signal<CardSuggestion[]>([]);
