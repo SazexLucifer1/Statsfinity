@@ -405,6 +405,17 @@ export class DeckDetailView {
     return this.viewer.state.viewingCardDetails().get(cardName.toLowerCase())?.gameChanger === true;
   }
 
+  /**
+   * GC-Abzeichen eines Treffers der Kartensuche: Die Treffer kommen live von Scryfall, dessen
+   * Kennzeichen nach einem Bracket-Update tagelang die alte Liste führt. Deshalb zählt die eigene
+   * Tabelle game_changers, Scryfall nur, solange sie fehlt.
+   */
+  isSearchResultGameChanger(card: { name: string; gameChanger?: boolean }): boolean {
+    const list = this.viewer.analysis.gameChangerList();
+    if (list.size === 0) return card.gameChanger === true;
+    return this.viewer.analysis.isOnGameChangerList(card.name);
+  }
+
   sectionCardCount(cards: DeckCard[]): number {
     return cards.reduce((sum, c) => sum + c.quantity, 0);
   }
