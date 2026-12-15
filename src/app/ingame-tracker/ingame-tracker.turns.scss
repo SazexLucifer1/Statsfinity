@@ -26,12 +26,11 @@
   gap: 8px;
   width: 100%;
   max-width: 260px;
-  margin-bottom: 6px;
   flex-shrink: 0;
 }
 
 .turn-clock-end {
-  padding: 10px 16px;
+  padding: 8px 14px;
   border: none;
   border-radius: 999px;
   background: #ffd34d;
@@ -71,6 +70,29 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+}
+
+// Quer liegende Felder (4 Spieler, vor allem im Browser mit Adressleiste) sind auf der kurzen
+// Achse nur gut 150 px hoch. Dort werden Zug-Uhr und Umschalter flacher, damit für die
+// Lebenszahl genug Höhe bleibt (sie schrumpft sonst über `cqh` in `.life-value`).
+.panel-content {
+  container: panel / size;
+}
+
+@container panel (max-height: 240px) {
+  .turn-clock-end {
+    padding: 6px 12px;
+  }
+
+  .turn-clock-undo {
+    width: 30px;
+    height: 30px;
+  }
+
+  .mode-toggle-button {
+    padding: 5px 6px;
+    line-height: 1.15;
+  }
 }
 
 .pause-overlay {
