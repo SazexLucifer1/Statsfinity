@@ -774,13 +774,37 @@ export class GameSessionService {
   readonly hasOddBottomSlot = computed(
     () => this.ingameColumns() === 2 && this.ingameUnits().length % 2 === 1
   );
-  /** Vertikale Position des ⋮-Knopfs: 50 %, bei Sonderslot unten die Mitte der übrigen Reihen. */
+  /**
+   * Vertikale Position des ⋮-Knopfs: immer auf einer Grenze zwischen zwei Reihen, nie mitten in
+   * einer Reihe - dort stehen bei quer liegenden Feldern die Namen (3 und 6 Spieler lagen darunter).
+   */
   readonly centerButtonTopPercent = computed(() => {
-    if (!this.hasOddBottomSlot()) return 50;
-    const cols = this.ingameColumns();
-    const totalRows = Math.ceil(this.ingameUnits().length / cols);
-    return ((totalRows - 1) / (2 * totalRows)) * 100;
+    const totalRows = Math.ceil(this.ingameUnits().length / this.ingameColumns());
+    if (totalRows <= 1) return 50;
+    return (Math.floor(totalRows / 2) / totalRows) * 100;
   });
+
+  /**
+   * Welche Kante eines Feldes (im Feld gesehen, also nach der Drehung) direkt am ⋮-Knopf liegt,
+   * wenn der Knopf mitten über dieser Kante sitzt: Das Feld lässt dort Platz, sonst liegt der
+   * Knopf über Name bzw. Umschaltern. An Ecken (Kreuzung mehrerer Felder) ist das nicht nötig.
+   */
+  menuEdge(index: number): 'top' | 'bottom' | null {
+    const count = this.ingameUnits().length;
+    if (this.ingameColumns() === 1 && count === 2) {
+      // Knopf zwischen den beiden Feldern: unten am oberen, oben am unteren Feld.
+      if (index === 1) return 'top';
+      return this.panelRotation(0) === 180 ? 'top' : 'bottom';
+    }
+    if (this.hasOddBottomSlot() && Math.ceil(count / 2) === 2 && index === count - 1) return 'top';
+    // Aufrecht nebeneinander: Der Knopf sitzt in der unteren inneren Ecke der Felder darüber,
+    // genau dort, wo die Umschalter stehen.
+    const rows = Math.ceil(count / 2);
+    if (this.uprightLayout() && this.ingameColumns() === 2 && rows > 1 && Math.floor(index / 2) === Math.floor(rows / 2) - 1) {
+      return 'bottom';
+    }
+    return null;
+  }
 
   constructor() {
     this.watchViewportWidth();

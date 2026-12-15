@@ -46,7 +46,13 @@
       >
         <div class="panel-tint"></div>
 
-        <div class="panel-content" [class.dead]="session.isDead(p.key)">
+        <div
+          class="panel-content"
+          [ngClass]="'icons-' + iconPairCorner(i)"
+          [class.dead]="session.isDead(p.key)"
+          [class.menu-edge-top]="session.menuEdge(i) === 'top'"
+          [class.menu-edge-bottom]="session.menuEdge(i) === 'bottom'"
+        >
           @if (reorderMode()) {
           <div
             class="reorder-tap-overlay"
@@ -91,6 +97,17 @@
             >
               <app-icon name="skull" />
             </button>
+            <!-- Schmale, hohe Felder: Play-Knopf in der Symbol-Spalte statt an der Seite (CSS). -->
+            @if (showsClockStart(i) && !reorderMode()) {
+            <button
+              class="panel-icon-button turn-button turn-button--column"
+              (click)="openStarterPicker()"
+              [attr.aria-label]="i18n.t('ingame.startTurnClock')"
+              [title]="i18n.t('ingame.startTurnClock')"
+            >
+              <app-icon name="play" />
+            </button>
+            }
           </div>
 
           @if (showsClockStart(i) && !reorderMode()) {
@@ -286,7 +303,7 @@
               {{ i18n.t('ingame.endTurn') }}
             </button>
             <span class="turn-clock-time">
-              {{ i18n.t('ingame.roundShort', { round: session.turn() }) }} · {{ turnClockLabel() }}
+              <span class="turn-clock-round">{{ i18n.t('ingame.roundShort', { round: session.turn() }) }} · </span>{{ turnClockLabel() }}
             </span>
           </div>
           }

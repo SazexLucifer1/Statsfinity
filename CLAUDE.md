@@ -54,7 +54,7 @@ Die Shell `src/app/app.ts` / `app.html` schaltet per `@if` zwischen rund 22 Komp
 Jede Komponente ist ein Trio `name/name.ts` + `name.html` + `name.scss`. Zwei Ausnahmen, beide
 wegen des harten Style-Budgets von 12 kB: `deck-detail-view` hat vier weitere Stylesheets,
 `deck-detail-view.bracket.scss` (alles zum Bracket), `deck-detail-view.artwork.scss` (Artwork-Auswahl mit Suchfeld) `deck-detail-view.add-card.scss` (Kopf der Kartensuche: Umschalter, Filter-Knopf, aufklappbare Filtergruppen) und `deck-detail-view.head.scss` (Kopf der Ansicht am Desktop: Name/Format/Tag in einer Zeile, Kennzahlen als Leiste), `ingame-tracker` ein zweites
-`ingame-tracker.overlays.scss` (Sieger-Dialog, Hintergrundwahl, Auslosung, Spieler-Sheet) und ein drittes `ingame-tracker.turns.scss` (Zug-Uhr: Hervorhebung, „Zug beenden“, Pause).
+`ingame-tracker.overlays.scss` (Sieger-Dialog, Hintergrundwahl, Auslosung, Spieler-Sheet) und ein drittes `ingame-tracker.turns.scss` (Zug-Uhr: Hervorhebung, „Zug beenden“, Pause; dazu die Container-Abfragen für enge Felder und der Platz am ⋮-Knopf, `GameSessionService.menuEdge()`).
 
 ### Wiederverwendbare UI-Bausteine — hier zuerst nachsehen
 

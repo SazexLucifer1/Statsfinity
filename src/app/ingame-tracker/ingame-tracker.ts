@@ -553,6 +553,8 @@ export class IngameTracker implements AfterViewInit, OnDestroy {
 
   iconPairCorner(index: number): string {
     const cols = this.session.ingameColumns();
+    // Aufrecht: Symbole immer in der äußeren Ecke - die inneren Ecken treffen sich am ⋮-Knopf.
+    if (this.session.uprightLayout() && cols === 2) return index % cols === 0 ? 'corner-tl' : 'corner-tr';
     const row = Math.floor(index / cols);
     const col = index % cols;
     const isTopRight = (row + col) % 2 !== 0;

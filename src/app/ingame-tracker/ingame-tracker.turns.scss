@@ -79,6 +79,148 @@
   container: panel / size;
 }
 
+// Am ⋮-Knopf (Kante zwischen zwei Feldern, siehe menuEdge()) Platz lassen.
+.panel-content.menu-edge-top {
+  padding-top: 34px;
+}
+
+.panel-content.menu-edge-bottom {
+  padding-bottom: 34px;
+}
+
+// Play-Knopf der Zug-Uhr mittig an der Seite statt in der Ecke: In der Ecke saß er an der
+// Kreuzung der Felder unter dem ⋮-Knopf, weiter innen über dem Namen.
+.panel-icon-pair.turn-pair {
+  top: 50%;
+  bottom: auto;
+  transform: translateY(-50%);
+}
+
+.turn-button--column {
+  display: none;
+}
+
+// Schmale, hohe Felder (aufrecht nebeneinander): Name, Lebenszahl und Zug-Uhr rücken neben die
+// Symbol-Spalte, der Play-Knopf der Zug-Uhr kommt mit in die Spalte.
+@container panel (max-width: 240px) and (orientation: portrait) {
+  .icons-corner-tl {
+    .panel-header,
+    .life-tap-area,
+    .turn-clock-row {
+      align-self: stretch;
+      width: auto;
+      max-width: none;
+      margin-left: 46px;
+    }
+  }
+
+  .icons-corner-tr {
+    .panel-header,
+    .life-tap-area,
+    .turn-clock-row {
+      align-self: stretch;
+      width: auto;
+      max-width: none;
+      margin-right: 46px;
+    }
+  }
+
+  .turn-button--column {
+    display: flex;
+  }
+
+  .turn-pair {
+    display: none;
+  }
+}
+
+// Flache Felder (quer liegend ab 3 Spielern): Die Symbol-Spalte in der oberen Ecke reicht fast
+// über die ganze Höhe (eingeloggt drei Knöpfe). Zug-Uhr und Umschalter rücken deshalb zur
+// anderen Seite; in schmalen Feldern entfällt die Runde, in ganz schmalen auch die Zeit.
+// Sehr kleine aufrechte Felder (5-6 Spieler auf kleinen Handys): Symbole und Zug-Uhr kleiner,
+// sonst reicht die Symbol-Spalte bis zu den Umschaltern.
+@container panel (max-width: 240px) and (max-height: 225px) and (orientation: portrait) {
+  .panel-icon-pair .panel-icon-button {
+    width: 36px;
+    height: 36px;
+    font-size: 0.95rem;
+  }
+
+  .icons-corner-tl .turn-clock-row,
+  .icons-corner-tl .panel-header,
+  .icons-corner-tl .life-tap-area {
+    margin-left: 34px;
+  }
+
+  .icons-corner-tr .turn-clock-row,
+  .icons-corner-tr .panel-header,
+  .icons-corner-tr .life-tap-area {
+    margin-right: 34px;
+  }
+
+  .turn-clock-row {
+    gap: 4px;
+  }
+
+  .turn-clock-end {
+    padding: 4px 8px;
+    font-size: 0.75rem;
+    line-height: 1.1;
+    white-space: normal;
+  }
+
+  .turn-clock-undo {
+    width: 28px;
+    height: 28px;
+  }
+
+  .mode-toggle-row,
+  .icons-corner-tl .mode-toggle-row,
+  .icons-corner-tr .mode-toggle-row {
+    align-self: center;
+    max-width: 240px;
+  }
+}
+
+@container panel (max-height: 225px) and (orientation: landscape) {
+  .turn-clock-row,
+  .mode-toggle-row {
+    width: auto;
+    max-width: min(260px, calc(100% - 46px));
+  }
+
+  .mode-toggle-row {
+    width: 100%;
+    max-width: min(240px, calc(100% - 46px));
+  }
+
+  .icons-corner-tl {
+    .turn-clock-row,
+    .mode-toggle-row {
+      align-self: flex-end;
+    }
+  }
+
+  .icons-corner-tr {
+    .turn-clock-row,
+    .mode-toggle-row {
+      align-self: flex-start;
+    }
+  }
+}
+
+@container panel (max-width: 340px) {
+  .turn-clock-round {
+    display: none;
+  }
+}
+
+@container panel (max-width: 250px) {
+  .turn-clock-time {
+    display: none;
+  }
+}
+
 @container panel (max-height: 240px) {
   .turn-clock-end {
     padding: 6px 12px;
