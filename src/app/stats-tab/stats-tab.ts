@@ -22,7 +22,6 @@ import {
   DeckFormat,
   GAME_MODES,
   GameMode,
-  LIVE_TRACKING_START_DATE,
   Match,
   PlayerStats,
 } from '../models';
@@ -1355,18 +1354,37 @@ export class StatsTab {
   }
 
   /**
-   * Head-to-Head nur mit live getrackten Spielen (ab LIVE_TRACKING_START_DATE) - Excel-Importe
-   * bilden Gruppenrunden ab und taugen nicht für 1-gegen-1.
+   * Head-to-Head (R4, docs/statistik-konsolidierung-2026-12.md): alle Partien der aktiven Gruppe,
+   * in denen beide mitgespielt haben - auch Excel-Importe, ohne die frühere Grenze 17.07.2026.
+   * Spiele ich selbst mit, ist es mein eigenes Duell: dann zählen auch gesperrte Jahre und Modi
+   * (Jahr, gewählte Modi und Format der Auswahl gelten weiter). Ein Duell zweier anderer folgt
+   * den Freigaben wie die übrige Gruppenstatistik.
    */
   private readonly h2hMatches = computed<Match[]>(() => {
     const a = this.h2hPlayerA();
     const b = this.h2hPlayerB();
     if (!a || !b || a === b) return [];
-    return this.filteredMatches().filter(
-      (m) =>
-        new Date(m.date) >= LIVE_TRACKING_START_DATE &&
-        m.players.some((p) => p.name === a) &&
-        m.players.some((p) => p.name === b)
+    const me = this.mtg.myPlayerName();
+    let source: Match[];
+    if (me && (a === me || b === me)) {
+      const year = this.selectedYear();
+      const years = this.mtg.statYears();
+      const modes = this.selectedModes();
+      source = this.applyFormatFilter(
+        this.mtg
+          .history()
+          .filter(
+            (m) =>
+              m.countsInGeneralStats !== false &&
+              (year === 'Alle' || statYearOf(m.date, years) === year) &&
+              modes.has(m.mode),
+          ),
+      );
+    } else {
+      source = this.filteredMatches();
+    }
+    return source.filter(
+      (m) => m.players.some((p) => p.name === a) && m.players.some((p) => p.name === b),
     );
   });
 

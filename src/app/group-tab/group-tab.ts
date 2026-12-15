@@ -15,6 +15,7 @@ import { GROUP_PERMISSION_CATEGORIES, GroupPermission, GroupRole } from '../grou
 import { OverflowMenu } from '../ui/overflow-menu/overflow-menu';
 import { Icon } from '../ui/icon/icon';
 import { isYearReleased, statYearsOf } from '../stat-years';
+import { StatsAccessService } from '../stats-access.service';
 
 @Component({
   selector: 'app-group-tab',
@@ -365,6 +366,7 @@ export class GroupTab {
   // --- Statistik-Jahre (Recht "stats.visibility"): Freigabe und Jahresabschluss ---
 
   readonly showStatYearsDialog = signal(false);
+  readonly statsAccess = inject(StatsAccessService);
 
   /** Alle Jahre mit Partien, das laufende und die schon eingestellten; neuestes zuerst. */
   readonly statYearList = computed<number[]>(() => {
@@ -405,6 +407,13 @@ export class GroupTab {
     await this.mtg.setStatYear(year, { released: true, closedAt: new Date().toISOString() }, known);
     // Das neue Jahr ausdrücklich sperren, bis es selbst abgeschlossen wird
     if (!this.mtg.statYears().has(year + 1)) await this.mtg.setStatYear(year + 1, { released: false });
+  }
+
+  /** Match-Verlauf gesperrter Jahre für alle öffnen bzw. auf die eigenen Partien beschränken. */
+  async setHistoryOpen(open: boolean): Promise<void> {
+    const groupId = this.groupService.groupId();
+    if (!groupId || this.statsAccess.activeHistoryOpen() === open) return;
+    await this.statsAccess.setHistoryOpen(groupId, open);
   }
 
   async reopenYear(year: number): Promise<void> {

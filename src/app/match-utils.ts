@@ -91,6 +91,8 @@ export function teamMemberLabel(players: { name: string; team?: string }[], team
 export function mapMatchRow(row: any): Match {
   const match: Match = {
     id: row.id,
+    // null = Freundesspiel ohne Gruppe, undefined = Abfrage kennt die Spalte nicht (stats-access.ts).
+    ...(row.group_id !== undefined ? { groupId: row.group_id } : {}),
     date: row.played_at,
     mode: row.game_mode,
     format: row.game_format ?? null,

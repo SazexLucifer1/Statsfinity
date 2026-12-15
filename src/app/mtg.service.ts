@@ -14,6 +14,7 @@ import { StatYear, championYear, yearChampion } from './stat-years';
  * und loadMatchesForGroups() (gruppenübergreifende Auswertungen im Stats-Tab). */
 const MATCH_HISTORY_SELECT = `
   id,
+  group_id,
   played_at,
   game_mode,
   game_format,

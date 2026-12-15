@@ -481,6 +481,17 @@ export function deckKopieName(original: string, vorhandene: string[]): string {
   return `${basis} (${nummer})`;
 }
 
+/** Was getDeckStats*() je Partie an den Filter (Freigaben, stats-access.ts) weitergibt. */
+export interface DeckStatsMatchRef {
+  date: string;
+  mode: GameMode;
+  groupId: string | null;
+}
+
+function deckStatsMatchRef(match: { played_at: string; group_id: string | null; game_mode: GameMode }): DeckStatsMatchRef {
+  return { date: match.played_at, mode: match.game_mode, groupId: match.group_id };
+}
+
 @Injectable({ providedIn: 'root' })
 export class DeckService {
   private readonly scryfall = inject(ScryfallService);
@@ -1800,10 +1811,16 @@ export class DeckService {
    * Deck-Statistik über ALLE Gruppen. Mit pilotPlayerIds nur Partien dieser Spieler ("Meine/Alle
    * Spiele").
    */
-  async getDeckStats(deckId: string, pilotPlayerIds?: string[]): Promise<DeckGameStats> {
+  async getDeckStats(
+    deckId: string,
+    pilotPlayerIds?: string[],
+    include?: (m: DeckStatsMatchRef) => boolean,
+  ): Promise<DeckGameStats> {
     let query = supabase
       .from('match_players')
-      .select('team, is_archenemy, players ( display_name ), matches ( game_mode, winner_name, counts_in_general_stats )')
+      .select(
+        'team, is_archenemy, players ( display_name ), matches ( played_at, group_id, game_mode, winner_name, counts_in_general_stats )',
+      )
       .eq('deck_id', deckId);
     if (pilotPlayerIds && pilotPlayerIds.length > 0) {
       query = query.in('player_id', pilotPlayerIds);
@@ -1821,6 +1838,7 @@ export class DeckService {
       const match = row.matches;
       const playerName = row.players?.display_name;
       if (!match || !playerName || match.counts_in_general_stats === false) continue;
+      if (include && !include(deckStatsMatchRef(match))) continue;
       games++;
       if (isPlayerWinner(match.game_mode, match.winner_name, playerName, row.team, row.is_archenemy)) {
         wins++;
@@ -1831,14 +1849,17 @@ export class DeckService {
   }
 
   /** Wie getDeckStats() für viele Decks in einer Anfrage. */
-  async getDeckStatsForDecks(deckIds: string[]): Promise<Map<string, DeckGameStats>> {
+  async getDeckStatsForDecks(
+    deckIds: string[],
+    include?: (m: DeckStatsMatchRef) => boolean,
+  ): Promise<Map<string, DeckGameStats>> {
     const result = new Map<string, DeckGameStats>();
     if (deckIds.length === 0) return result;
 
     const { data, error } = await supabase
       .from('match_players')
       .select(
-        'deck_id, commander_name, team, is_archenemy, players ( display_name ), matches ( game_mode, winner_name, counts_in_general_stats )'
+        'deck_id, commander_name, team, is_archenemy, players ( display_name ), matches ( played_at, group_id, game_mode, winner_name, counts_in_general_stats )'
       )
       .in('deck_id', deckIds);
 
@@ -1853,6 +1874,7 @@ export class DeckService {
       const match = row.matches;
       const playerName = row.players?.display_name;
       if (!deckId || !match || !playerName || match.counts_in_general_stats === false) continue;
+      if (include && !include(deckStatsMatchRef(match))) continue;
 
       const entry = raw.get(deckId) ?? { games: 0, wins: 0 };
       entry.games++;

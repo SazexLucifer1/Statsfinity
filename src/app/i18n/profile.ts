@@ -120,6 +120,8 @@ export const profile = {
     'profile.matchHistoryGames': 'Spiele',
     'profile.matchHistoryWins': 'Siege',
     'profile.matchHistoryRate': 'Siegquote',
+    'profile.matchHistoryLockedHint':
+      'Partien aus gesperrten Jahren stehen nur in der Liste - in die Zahlen oben zählen sie erst nach der Freigabe.',
     'profile.matchHistoryWin': 'Sieg',
     'profile.matchHistoryLoss': 'Niederlage',
     'profile.matchHistoryDraw': 'Unentschieden',
@@ -658,6 +660,8 @@ export const profile = {
     'profile.matchHistoryGames': 'Games',
     'profile.matchHistoryWins': 'Wins',
     'profile.matchHistoryRate': 'Win rate',
+    'profile.matchHistoryLockedHint':
+      'Games from locked years only appear in the list - they count towards the numbers above once the year is released.',
     'profile.matchHistoryWin': 'Win',
     'profile.matchHistoryLoss': 'Loss',
     'profile.matchHistoryDraw': 'Draw',

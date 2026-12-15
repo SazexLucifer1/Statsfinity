@@ -1,7 +1,9 @@
 import { Component, ElementRef, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { DeckService, Deck, DeckGameStats, DeckOwner, deckKopieName } from '../deck.service';
+import { DeckService, Deck, DeckGameStats, DeckOwner, DeckStatsMatchRef, deckKopieName } from '../deck.service';
+import { StatsAccessService } from '../stats-access.service';
+import { AuthService } from '../auth.service';
 import { DeckViewerService } from '../deck-viewer.service';
 import { DeckImportService } from '../deck-import.service';
 import { ScryfallCard } from '../scryfall.service';
@@ -85,6 +87,8 @@ export class DeckList {
   readonly banlist = inject(BanlistService);
   private readonly dialog = inject(DialogService);
   private readonly variantService = inject(DeckVariantService);
+  private readonly statsAccess = inject(StatsAccessService);
+  private readonly auth = inject(AuthService);
 
   readonly decks = signal<Deck[]>([]);
   private readonly deckStats = signal<Map<string, DeckGameStats>>(new Map());
@@ -141,9 +145,10 @@ export class DeckList {
       this.page.set(0);
       this.deckService.loadDecksForOwner(owner).then(async (decks) => {
         this.decks.set(decks);
+        await this.statsAccess.ready();
         const deckIds = decks.map((d) => d.id);
         const [stats, storedCommanders, groups, colors] = await Promise.all([
-          this.deckService.getDeckStatsForDecks(deckIds),
+          this.deckService.getDeckStatsForDecks(deckIds, this.statsFilter(owner)),
           this.deckService.getStoredCommanders(deckIds),
           this.variantService.groupsFor(deckIds),
           this.deckService.getColorIdentities(deckIds),
@@ -385,12 +390,20 @@ export class DeckList {
 
 
 
+  /** R2: Zahlen fremder Decks nur aus freigegebenen Jahren und Modi (stats-access.ts). */
+  private statsFilter(owner: DeckOwner): ((m: DeckStatsMatchRef) => boolean) | undefined {
+    const me = this.auth.currentUser()?.id;
+    if (owner.kind === 'user' && owner.userId === me) return undefined;
+    return (m) => this.statsAccess.countsForOthers(m);
+  }
+
   async refreshDecks(): Promise<void> {
     const decks = await this.deckService.loadDecksForOwner(this.owner());
     this.decks.set(decks);
+    await this.statsAccess.ready();
     const deckIds = decks.map((d) => d.id);
     const [stats, storedCommanders, groups, colors] = await Promise.all([
-      this.deckService.getDeckStatsForDecks(deckIds),
+      this.deckService.getDeckStatsForDecks(deckIds, this.statsFilter(this.owner())),
       this.deckService.getStoredCommanders(deckIds),
       this.variantService.groupsFor(deckIds),
       this.deckService.getColorIdentities(deckIds),

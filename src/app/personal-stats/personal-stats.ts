@@ -11,6 +11,7 @@ import {
 import { FormsModule } from '@angular/forms';
 import { DecimalPipe } from '@angular/common';
 import { I18nService } from '../i18n.service';
+import { StatsAccessService } from '../stats-access.service';
 import { MtgService } from '../mtg.service';
 import { DeckService, CardAndColorStats, DeckOwner } from '../deck.service';
 import { CardPreviewService } from '../card-preview.service';
@@ -19,7 +20,7 @@ import { NavigationService } from '../navigation.service';
 import { DECK_FORMATS, GameMode, Match } from '../models';
 import { PersonMatches, didWin, headToHeadRecord, mergePeopleMatches } from '../match-insights';
 import { countsForPlayers } from '../match-utils';
-import { isYearReleased, statYearOf } from '../stat-years';
+import { statYearOf } from '../stat-years';
 import { colorComboLabel, colorRadarData, sortColors } from '../color-combo-names';
 import { splitPodium } from '../rank-sort';
 import { PerformanceStats } from '../performance-stats/performance-stats';
@@ -102,6 +103,8 @@ export class PersonalStats {
     this.profileService.viewNpcProfile(playerId, p.groupName);
   }
 
+  private readonly statsAccess = inject(StatsAccessService);
+
   readonly person = input.required<StatsPerson>();
   /** Gesetzt = fremde Person, verglichen mit mir. */
   readonly compareWith = input<StatsPerson | null>(null);
@@ -116,11 +119,17 @@ export class PersonalStats {
   readonly year = signal<number | 'Alle'>(new Date().getFullYear());
   readonly format = signal<string>('Alle');
 
-  /** Ohne Konto gibt es nur die Gruppe, ohne Platz in der Gruppe nur "alle". */
-  readonly canChooseScope = computed(() => !!this.person().userId && !!this.person().groupName);
+  /**
+   * Ohne Konto gibt es nur die Gruppe, ohne Platz in der Gruppe nur "alle". Andere Personen nur in
+   * der aktiven Gruppe (R2, stats-access.ts): deren Freigaben gelten je Gruppe, eine Summe über
+   * fremde Gruppen hinweg ließe sich nicht ehrlich freigeben.
+   */
+  readonly canChooseScope = computed(
+    () => !this.compareWith() && !!this.person().userId && !!this.person().groupName,
+  );
   readonly effectiveScope = computed<'all' | 'group'>(() => {
     const p = this.person();
-    if (!p.userId) return 'group';
+    if (this.compareWith() || !p.userId) return 'group';
     if (!p.groupName) return 'all';
     return this.scope();
   });
@@ -137,10 +146,9 @@ export class PersonalStats {
    */
   readonly yearLock = computed(() => !!this.compareWith() && !this.mtg.canSeeLockedYears());
 
+  /** Andere Person: nur freigegebene Jahre und Modi (R2); die eigene Seite bleibt offen (R1). */
   private unlocked(matches: Match[]): Match[] {
-    if (!this.yearLock()) return matches;
-    const years = this.mtg.statYears();
-    return matches.filter((m) => isYearReleased(statYearOf(m.date, years), years));
+    return this.compareWith() ? this.statsAccess.forOthers(matches) : matches;
   }
 
   /** Jahr einer Partie: mit Sperre das Statistik-Jahr (wie in der Gruppen-Ansicht), sonst Kalenderjahr. */
@@ -163,7 +171,8 @@ export class PersonalStats {
     effect(() => {
       const person = this.person();
       const other = this.compareWith();
-      if (!person.userId) return;
+      // Über alle Gruppen nur die eigene Seite (siehe canChooseScope).
+      if (!person.userId || other) return;
       untracked(() => void this.loadAllGroups(person, other));
     });
 
@@ -256,7 +265,8 @@ export class PersonalStats {
    * Jahressperre immer diese Partien - die eigene Quelle der Gruppe kennt die Sperre nicht.
    */
   readonly historyEntries = computed(() => {
-    if (this.effectiveScope() === 'group' && !this.yearLock()) return null;
+    // In der Gruppe filtert der Verlauf selbst nach den Regeln (R2: gemeinsame Partien bleiben).
+    if (this.effectiveScope() === 'group') return null;
     const name = this.person().name;
     return this.personMatches().map((match) => ({ match, selfName: name }));
   });
@@ -300,7 +310,17 @@ export class PersonalStats {
   readonly headToHead = computed(() => {
     const other = this.compareWith();
     if (!other) return null;
-    return headToHeadRecord(this.sourceMatches(), this.person().name, other.name);
+    // R4: das eigene Duell zählt alle gemeinsamen Partien der Gruppe, auch aus gesperrten Jahren
+    // und Modi - es sind die eigenen. Nur Jahr und Format der Auswahl gelten.
+    const year = this.year();
+    const format = this.format();
+    const shared = this.groupMatches().filter(
+      (m) =>
+        m.countsInGeneralStats !== false &&
+        (year === 'Alle' || this.yearOf(m) === year) &&
+        (format === 'Alle' || m.format === format || m.format === null),
+    );
+    return headToHeadRecord(shared, this.person().name, other.name);
   });
 
   readonly headToHeadSegments = computed<SplitSegment[]>(() => {

@@ -12,6 +12,7 @@ import { DeckService, DeckOwner } from '../deck.service';
 import { I18nService } from '../i18n.service';
 import { TournamentService } from '../tournament.service';
 import { DialogService } from '../dialog.service';
+import { StatsAccessService } from '../stats-access.service';
 import { GAME_MODES, TEAM_OPTIONS, Match, MatchPlayer, LIVE_TRACKING_START_DATE, DECK_FORMATS, DeckFormat, GameMode } from '../models';
 import { ARCHENEMY_OTHERS, DRAW, isPlayerWinner, teamMemberLabel, gameModeLabel } from '../match-utils';
 import { CardImage } from '../card-image/card-image';
@@ -52,6 +53,7 @@ export type HistoryRow =
 })
 export class MatchTab {
   readonly mtg = inject(MtgService);
+  private readonly statsAccess = inject(StatsAccessService);
   readonly session = inject(GameSessionService);
   readonly groupService = inject(GroupService);
   readonly auth = inject(AuthService);
@@ -846,11 +848,14 @@ export class MatchTab {
    * sie zählen weiterhin ganz normal in der Statistik mit (die liest direkt aus mtg.history()),
    * nur die Anzeige im Verlauf lässt sie weg.
    */
-  readonly visibleHistory = computed(() =>
-    (this.session.friendMode() ? this.mtg.friendHistory() : this.mtg.history()).filter(
-      (m) => new Date(m.date) >= LIVE_TRACKING_START_DATE,
-    ),
-  );
+  readonly visibleHistory = computed(() => {
+    if (this.session.friendMode()) {
+      return this.mtg.friendHistory().filter((m) => new Date(m.date) >= LIVE_TRACKING_START_DATE);
+    }
+    // R2 (stats-access.ts): eigene Partien immer, fremde aus gesperrten Jahren/Modi nur, wenn der
+    // Admin den Verlauf geöffnet hat bzw. man gesperrte Jahre sehen darf.
+    return this.statsAccess.forHistory(this.mtg.history()).filter((m) => new Date(m.date) >= LIVE_TRACKING_START_DATE);
+  });
 
   /**
    * Fasst die 2-3 Einzelspiele eines BO3-Turniertisches zu einer Karte zusammen (aufklappbar, siehe

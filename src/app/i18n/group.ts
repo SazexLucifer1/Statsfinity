@@ -30,6 +30,11 @@ export const group = {
     'group.statYears.closeConfirm':
       'Jahr {{year}} jetzt abschließen? Es wird für alle freigegeben, neue Partien zählen ab sofort zu {{next}} und bleiben gesperrt, bis auch dieses Jahr abgeschlossen ist.',
     'group.statYears.champion': 'Amtierender Meister: {{name}} ({{year}})',
+    'group.statYears.historyTitle': 'Match-Verlauf in gesperrten Jahren',
+    'group.statYears.historyOwn': 'Nur eigene Partien',
+    'group.statYears.historyAll': 'Für alle offen',
+    'group.statYears.historyHint':
+      'Gilt für Spieler ohne Verwaltungsrecht. Statistiken bleiben in gesperrten Jahren trotzdem verborgen - es geht nur darum, wer welche Partien im Verlauf sieht.',
     'group.qualification': 'Qualifikation',
     'group.lockAllPlayers': 'Alle Spieler sperren',
     'group.unlockAllPlayers': 'Alle Spieler freigeben',
@@ -212,6 +217,11 @@ export const group = {
     'group.statYears.closeConfirm':
       'Close {{year}} now? It will be released for everyone; new games count for {{next}} from now on and stay locked until that year is closed as well.',
     'group.statYears.champion': 'Reigning champion: {{name}} ({{year}})',
+    'group.statYears.historyTitle': 'Match history in locked years',
+    'group.statYears.historyOwn': 'Own games only',
+    'group.statYears.historyAll': 'Open to everyone',
+    'group.statYears.historyHint':
+      'Applies to players without management rights. Statistics stay hidden in locked years either way - this only decides who sees which games in the history.',
     'group.qualification': 'Qualification',
     'group.lockAllPlayers': 'Lock all players',
     'group.unlockAllPlayers': 'Unlock all players',

@@ -1,6 +1,7 @@
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { DeckVersionService } from './deck-version.service';
-import { DeckService, Deck, DeckCard, DeckChangeEntry, DeckGameStats } from './deck.service';
+import { DeckService, Deck, DeckCard, DeckChangeEntry, DeckGameStats, DeckStatsMatchRef } from './deck.service';
+import { StatsAccessService } from './stats-access.service';
 import { ScryfallService, ScryfallCard } from './scryfall.service';
 import { CardDataService } from './card-data.service';
 import { ManaPart, comboSteps } from './combo-finder';
@@ -144,6 +145,7 @@ export class DeckViewerService {
   private readonly auth = inject(AuthService);
   private readonly groupService = inject(GroupService);
   private readonly mtg = inject(MtgService);
+  private readonly statsAccess = inject(StatsAccessService);
   readonly i18n = inject(I18nService);
   /** Öffentlich, weil die Deck-Ansicht den Reiter direkt daran ausrichtet (gibt es einen Primer? ist die Spalte da?). */
   readonly primer = inject(DeckPrimerService);
@@ -243,10 +245,13 @@ export class DeckViewerService {
    */
   readonly deckStatsScope = signal<'mine' | 'all'>('mine');
   /** Beschriftung des "mine"-Knopfs: beim eigenen Deck "Meine Spiele", sonst "Vom Besitzer". */
-  readonly deckStatsScopeOwnLabel = computed(() => {
+  readonly deckStatsScopeOwnLabel = computed(() =>
+    this.i18n.t(this.isOwnViewingDeck() ? 'deckView.statsScopeMine' : 'deckView.statsScopeOwner'),
+  );
+  /** Gehört das geöffnete Deck mir? Sonst gelten für seine Zahlen die Freigaben (stats-access.ts, R2). */
+  readonly isOwnViewingDeck = computed(() => {
     const deck = this.state.viewingDeck();
-    const eigenes = !!deck?.userId && deck.userId === this.auth.currentUser()?.id;
-    return this.i18n.t(eigenes ? 'deckView.statsScopeMine' : 'deckView.statsScopeOwner');
+    return !!deck?.userId && deck.userId === this.auth.currentUser()?.id;
   });
   readonly detailBusy = signal(false);
   readonly viewMode = signal<'text' | 'visual'>('visual');
@@ -1033,10 +1038,14 @@ export class DeckViewerService {
    * Liste hieße sonst "kein Filter".
    */
   private async deckStatsFor(deck: Deck, scope: 'mine' | 'all'): Promise<DeckGameStats> {
-    if (scope === 'all') return this.deckService.getDeckStats(deck.id);
+    // R2: Zahlen über ein fremdes Deck nur aus freigegebenen Jahren und Modi (stats-access.ts).
+    const own = !!deck.userId && deck.userId === this.auth.currentUser()?.id;
+    if (!own) await this.statsAccess.ready();
+    const include = own ? undefined : (m: DeckStatsMatchRef) => this.statsAccess.countsForOthers(m);
+    if (scope === 'all') return this.deckService.getDeckStats(deck.id, undefined, include);
     const pilots = await this.ownerPlayerIds(deck);
     if (pilots.length === 0) return { games: 0, wins: 0, winRate: 0 };
-    return this.deckService.getDeckStats(deck.id, pilots);
+    return this.deckService.getDeckStats(deck.id, pilots, include);
   }
 
   async open(deck: Deck): Promise<void> {

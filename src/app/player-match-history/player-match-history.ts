@@ -13,6 +13,7 @@ import { CardDataService } from '../card-data.service';
 import { DeckService } from '../deck.service';
 import { DeckViewerService } from '../deck-viewer.service';
 import { Icon } from '../ui/icon/icon';
+import { StatsAccessService } from '../stats-access.service';
 
 /** Ein Teilnehmer eines Spiels, so wie ihn die Historie als Kachel zeigt. */
 export interface PlayerMatchEntry {
@@ -73,6 +74,12 @@ export class PlayerMatchHistory {
    */
   readonly includeFriendGames = input(false);
   private readonly profileService = inject(ProfileService);
+  private readonly statsAccess = inject(StatsAccessService);
+
+  /** Mein eigener Verlauf? Sonst gelten die Freigaben (stats-access.ts, R2). */
+  readonly viewingOwn = computed(
+    () => this.includeFriendGames() || (!!this.playerName() && this.playerName() === this.mtg.myPlayerName()),
+  );
 
   readonly page = signal(0);
   readonly pageSize = 10;
@@ -102,6 +109,9 @@ export class PlayerMatchHistory {
 
       const me = match.players.find((p) => p.name === name);
       if (!me) continue;
+      // R2: im Verlauf eines anderen nur eigene gemeinsame Partien und freigegebene - es sei denn,
+      // der Admin hat den Verlauf trotz Sperre geöffnet.
+      if (!this.viewingOwn() && !this.statsAccess.forHistory([match]).length) continue;
 
       const isDraw = match.winner === DRAW;
       rows.push({
@@ -129,10 +139,21 @@ export class PlayerMatchHistory {
     return rows;
   });
 
-  readonly wins = computed(() => this.rows().filter((r) => r.result === 'win').length);
+  /**
+   * Partien für die Bilanz über dem Verlauf. Bei anderen nur freigegebene (R2) - auch eine
+   * gemeinsame Partie aus einem gesperrten Jahr ergibt keine Winrate des anderen (R4).
+   */
+  private readonly summaryRows = computed(() =>
+    this.viewingOwn()
+      ? this.rows()
+      : this.rows().filter((r) => this.statsAccess.countsForOthers(r.match)),
+  );
+
+  readonly summaryCount = computed(() => this.summaryRows().length);
+  readonly wins = computed(() => this.summaryRows().filter((r) => r.result === 'win').length);
 
   readonly winRate = computed(() => {
-    const total = this.rows().length;
+    const total = this.summaryRows().length;
     return total === 0 ? 0 : Math.round((this.wins() / total) * 100);
   });
 
