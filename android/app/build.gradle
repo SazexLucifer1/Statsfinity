@@ -1,0 +1,48 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.statsfinity.app'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.statsfinity.app'
+        minSdk 21
+        targetSdk 35
+        versionCode 1
+        versionName '1.0'
+    }
+
+    // Schlüssel liegt NICHT im Repo: Pfad und Passwort kommen aus der Umgebung
+    // (STATSFINITY_KEYSTORE, STATSFINITY_KEYSTORE_PASSWORD), siehe android/README.md.
+    signingConfigs {
+        release {
+            def ks = System.getenv('STATSFINITY_KEYSTORE')
+            if (ks) {
+                storeFile file(ks)
+                storePassword System.getenv('STATSFINITY_KEYSTORE_PASSWORD')
+                keyAlias 'statsfinity'
+                keyPassword System.getenv('STATSFINITY_KEYSTORE_PASSWORD')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (System.getenv('STATSFINITY_KEYSTORE')) {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0'
+}

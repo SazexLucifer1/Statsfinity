@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.statsfinity.app",
+      "sha256_cert_fingerprints": [
+        "92:6A:3E:E2:68:60:D3:00:83:F0:E6:3D:B4:42:D1:05:94:B9:B0:8B:23:81:71:32:78:13:96:42:9E:96:0C:5B"
+      ]
+    }
+  }
+]
