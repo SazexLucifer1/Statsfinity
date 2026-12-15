@@ -12,6 +12,8 @@ import { FormsModule } from '@angular/forms';
 import { DecimalPipe } from '@angular/common';
 import { I18nService } from '../i18n.service';
 import { StatsAccessService } from '../stats-access.service';
+import { GroupService } from '../group.service';
+import { supabase } from '../supabase.client';
 import { MtgService } from '../mtg.service';
 import { DeckService, CardAndColorStats, DeckOwner } from '../deck.service';
 import { CardPreviewService } from '../card-preview.service';
@@ -132,8 +134,48 @@ export class PersonalStats {
    * fremde Gruppen hinweg ließe sich nicht ehrlich freigeben.
    */
   readonly canChooseScope = computed(
-    () => !this.compareWith() && !!this.person().userId && !!this.person().groupName,
+    () => !this.compareWith() && !!this.person().userId && this.groupChoices().length > 0,
   );
+
+  private readonly groupService = inject(GroupService);
+
+  /** Mein Spieler je Gruppe (players mit meiner user_id), für die Gruppen-Auswahl. */
+  private readonly myPlayers = signal<{ groupId: string; playerId: string; name: string }[]>([]);
+
+  /**
+   * Gruppen zur Wahl (Wunsch des Users, 15.12.2026: statt nur „Aktive Gruppe“ jede eigene Gruppe):
+   * alle, in denen ich einen Spieler habe. Die aktive steht zuerst.
+   */
+  readonly groupChoices = computed(() => {
+    const active = this.groupService.groupId();
+    const players = this.myPlayers();
+    return this.groupService
+      .myGroups()
+      .filter((g) => (g.id === active ? !!this.person().groupName : players.some((p) => p.groupId === g.id)))
+      .sort((a, b) => (a.id === active ? -1 : b.id === active ? 1 : a.name.localeCompare(b.name)));
+  });
+
+  /** Gewählte Gruppe, null = die aktive. */
+  readonly chosenGroupId = signal<string | null>(null);
+  /** Die gewählte Gruppe ist eine andere als die aktive (Partien selbst nachgeladen). */
+  readonly otherGroup = computed(() => {
+    const id = this.chosenGroupId();
+    if (!id || id === this.groupService.groupId() || this.compareWith()) return null;
+    return this.myPlayers().find((p) => p.groupId === id) ?? null;
+  });
+  private readonly otherGroupMatches = signal<Match[]>([]);
+
+  /** Wert der Auswahl: leer, solange nicht „Gruppe“ gewählt ist (jede Wahl löst dann aus). */
+  readonly groupSelectValue = computed(() =>
+    !this.showFriends() && this.effectiveScope() === 'group'
+      ? (this.otherGroup()?.groupId ?? this.groupService.groupId() ?? '')
+      : '',
+  );
+
+  chooseGroup(groupId: string): void {
+    this.chosenGroupId.set(groupId === this.groupService.groupId() ? null : groupId);
+    this.scope.set('group');
+  }
   /** Umschalter oben: auf der eigenen Seite, sobald es mehr als eine Wahl gibt. */
   readonly showScopeSwitch = computed(
     () => !this.compareWith() && !!this.person().userId && (this.canChooseScope() || this.friendsOption()),
@@ -145,7 +187,7 @@ export class PersonalStats {
   readonly effectiveScope = computed<'all' | 'group'>(() => {
     const p = this.person();
     if (this.compareWith() || !p.userId) return 'group';
-    if (!p.groupName) return 'all';
+    if (!p.groupName && !this.otherGroup()) return 'all';
     const scope = this.scope();
     // Während „Mit Freunden“ offen ist, nichts über alle Gruppen nachladen.
     return scope === 'friends' ? 'group' : scope;
@@ -191,6 +233,33 @@ export class PersonalStats {
       // Über alle Gruppen nur die eigene Seite (siehe canChooseScope).
       if (!person.userId || other) return;
       untracked(() => void this.loadAllGroups(person, other));
+    });
+
+    effect(() => {
+      const userId = this.person().userId;
+      if (!userId || this.compareWith()) return;
+      void supabase
+        .from('players')
+        .select('id, group_id, display_name')
+        .eq('user_id', userId)
+        .then(({ data }) => {
+          const rows = (data as { id: string; group_id: string; display_name: string }[] | null) ?? [];
+          this.myPlayers.set(rows.map((r) => ({ groupId: r.group_id, playerId: r.id, name: r.display_name })));
+        });
+    });
+
+    effect(() => {
+      const other = this.otherGroup();
+      this.otherGroupMatches.set([]);
+      if (!other) return;
+      untracked(() => {
+        this.loading.set(true);
+        void this.mtg.loadMatchesForGroups([other.groupId]).then((matches) => {
+          if (this.otherGroup()?.groupId !== other.groupId) return;
+          this.otherGroupMatches.set(matches);
+          this.loading.set(false);
+        });
+      });
     });
 
     effect(() => {
@@ -241,8 +310,16 @@ export class PersonalStats {
       .map((match) => ({ match, selfName: name }));
   }
 
-  /** Partien der aktiven Gruppe, die Personen auf ihren Anzeigenamen umbenannt. */
+  /** Partien der gewählten Gruppe, die Personen auf ihren Anzeigenamen umbenannt. */
   private readonly groupMatches = computed<Match[]>(() => {
+    const other = this.otherGroup();
+    if (other) {
+      const p = this.person();
+      const entries = this.otherGroupMatches()
+        .filter((m) => m.players.some((x) => x.name === other.name))
+        .map((match) => ({ match, selfName: other.name }));
+      return mergePeopleMatches([{ userId: p.userId ?? '', name: p.name, entries }]);
+    }
     const people = [this.person(), ...(this.compareWith() ? [this.compareWith()!] : [])];
     return mergePeopleMatches(
       people.map((p) => ({ userId: p.userId ?? '', name: p.name, entries: this.groupEntries(p) })),
@@ -283,7 +360,7 @@ export class PersonalStats {
    */
   readonly historyEntries = computed(() => {
     // In der Gruppe filtert der Verlauf selbst nach den Regeln (R2: gemeinsame Partien bleiben).
-    if (this.effectiveScope() === 'group') return null;
+    if (this.effectiveScope() === 'group' && !this.otherGroup()) return null;
     const name = this.person().name;
     return this.personMatches().map((match) => ({ match, selfName: name }));
   });
@@ -384,6 +461,8 @@ export class PersonalStats {
     if (this.effectiveScope() === 'all') {
       return p.userId && !this.compareWith() ? { kind: 'user', userId: p.userId } : null;
     }
+    const other = this.otherGroup();
+    if (other) return { kind: 'player', playerId: other.playerId };
     const playerId = p.groupName ? this.mtg.playerIdFor(p.groupName) : null;
     return playerId ? { kind: 'player', playerId } : null;
   });

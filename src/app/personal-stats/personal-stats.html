@@ -25,9 +25,18 @@
         {{ i18n.t('stats.personal.allGroups') }}
       </button>
       @if (canChooseScope()) {
-        <button [class.active]="!showFriends() && effectiveScope() === 'group'" (click)="scope.set('group')">
-          {{ i18n.t('stats.personal.activeGroup') }}
-        </button>
+        <select
+          class="group-select"
+          [class.active]="groupSelectValue() !== ''"
+          [attr.aria-label]="i18n.t('stats.personal.chooseGroup')"
+          [ngModel]="groupSelectValue()"
+          (ngModelChange)="chooseGroup($event)"
+        >
+          <option value="" disabled hidden>{{ i18n.t('stats.personal.group') }}</option>
+          @for (g of groupChoices(); track g.id) {
+            <option [value]="g.id">{{ g.name }}</option>
+          }
+        </select>
       }
       @if (friendsOption()) {
         <button [class.active]="showFriends()" (click)="scope.set('friends')">
@@ -62,7 +71,7 @@
       }
     </select>
   </div>
-  @if (effectiveScope() === 'all' && loading()) {
+  @if ((effectiveScope() === 'all' || otherGroup()) && loading()) {
     <p class="hint">{{ i18n.t('stats.personal.loading') }}</p>
   }
   }
@@ -139,7 +148,7 @@
   [player]="person().name"
   [allMatches]="reviewMatches()"
   [groupTotals]="false"
-  [personLinks]="effectiveScope() === 'group'"
+  [personLinks]="effectiveScope() === 'group' && !otherGroup()"
 />
 
 <app-performance-stats [matches]="personMatches()" [player]="person().name" part="lists" />
