@@ -10,9 +10,11 @@
 --    Bracket-Update wird diese Liste von Hand nachgezogen.
 -- 2. decks.is_cedh: B5-Decks kann der Besitzer selbst als cEDH markieren.
 -- 3. Alle selbst gesetzten Brackets zurück auf Automatik (Entscheidung des Users, 15.12.2026): Die
---    Stufen bedeuten seit dem Update etwas anderes, jeder soll neu wählen. bracket_auto wird
---    ebenfalls geleert, damit Listen keine Stufe nach den alten Regeln mehr zeigen - die neue
---    Stufe schreibt die App beim nächsten Öffnen des Decks durch den Besitzer.
+--    Stufen bedeuten seit dem Update etwas anderes, jeder soll neu wählen.
+-- 4. Die Automatik-Stufe aller Commander-Decks gleich hier nach den neuen Regeln ausrechnen, damit
+--    niemand jedes Deck einmal öffnen muss. Dieselben Regeln wie analyzeBracket() in
+--    src/app/bracket.ts - wer dort etwas ändert, muss diesen Teil nicht nachziehen (er läuft nur
+--    einmal), die App schreibt die Stufe beim nächsten Öffnen durch den Besitzer ohnehin neu.
 
 -- --- 1. Game Changer mit Kategorie ---------------------------------------------------------------
 
@@ -108,6 +110,67 @@ alter table public.decks add column if not exists is_cedh boolean not null defau
 update public.decks
 set bracket = null, bracket_auto = null, bracket_auto_at = null, is_cedh = false
 where bracket is not null or bracket_auto is not null or is_cedh;
+
+-- --- 4. Automatik-Stufe nach den neuen Regeln ---------------------------------------------------
+-- Gezählt wie in der App: ohne Maybeboard und Marken, Name = Vorderseite, klein, Apostrophe gerade.
+-- Markierungen (MLD, Extrazüge) und Zwei-Karten-Combos aus dem Spellbook-Nachtlauf.
+-- Grabsteine haben keine deck_cards mehr und bleiben deshalb von selbst ohne Stufe.
+
+with karten as (
+  select
+    c.deck_id,
+    lower(translate(btrim(split_part(c.card_name, ' // ', 1)), '’‘´`', '''''''''')) as k,
+    sum(c.quantity) as q,
+    bool_or(coalesce(c.is_commander, false)) as ist_commander
+  from public.deck_cards c
+  join public.decks d on d.id = c.deck_id
+  where d.format = 'Commander'
+    and not coalesce(c.is_maybeboard, false)
+    and not coalesce(c.is_token, false)
+  group by 1, 2
+),
+zahlen as (
+  select
+    k.deck_id,
+    coalesce(sum(k.q) filter (where g.name_normalized is not null), 0) as game_changer,
+    coalesce(sum(k.q) filter (where g.category = 'fast_mana'), 0) as fast_mana,
+    coalesce(sum(k.q) filter (where f.extra_turn), 0) as extrazuege,
+    coalesce(bool_or(f.mass_land_denial), false) as mld
+  from karten k
+  left join public.game_changers g on g.name_normalized = k.k
+  left join public.spellbook_card_flags f on f.name_normalized = k.k
+  group by k.deck_id
+),
+mit_combo as (
+  select distinct a.deck_id
+  from public.spellbook_two_card_combos sc
+  join karten a on a.k = sc.card_a_normalized
+  join karten b on b.deck_id = a.deck_id and b.k = sc.card_b_normalized
+  where (not sc.a_must_be_commander or a.ist_commander)
+    and (not sc.b_must_be_commander or b.ist_commander)
+),
+stufen as (
+  select
+    z.deck_id,
+    greatest(
+      2,
+      case when z.mld then 5 else 2 end,
+      case when z.game_changer > 6 then 5 when z.game_changer > 3 then 4
+           when z.game_changer >= 1 then 3 else 2 end,
+      case when z.fast_mana > 3 then 5 when z.fast_mana >= 1 then 4 else 2 end,
+      case when z.extrazuege >= 2 then 4 else 2 end,
+      case when m.deck_id is not null then 4 else 2 end
+    ) as stufe
+  from zahlen z
+  left join mit_combo m on m.deck_id = z.deck_id
+)
+update public.decks d
+set bracket_auto = s.stufe, bracket_auto_at = now()
+from stufen s
+where s.deck_id = d.id;
+
+-- Prüfen: Verteilung der neuen Automatik-Stufen.
+-- select bracket_auto, count(*) from public.decks where format = 'Commander' group by 1 order by 1;
 
 -- Prüfen: muss 59 ergeben, davon 12 fast_mana.
 -- select category, count(*) from public.game_changers group by category order by category;
