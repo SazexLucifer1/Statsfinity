@@ -270,6 +270,11 @@ export class DeckAnalysisService {
    */
   readonly gameChangerList = signal<Map<string, GameChangerCategory>>(new Map());
 
+  /** Steht die Karte auf der eigenen Game-Changer-Liste? */
+  isOnGameChangerList(cardName: string): boolean {
+    return this.cardData.gameChangerCategory(this.gameChangerList(), cardName) !== null;
+  }
+
   /**
    * Game Changer des Decks nach den fünf Kategorien des Updates vom 14.12.2026, für die Kachel in
    * der Analyse. Karten, die Scryfall als Game Changer führt, die Liste aber nicht kennt (nur ohne
