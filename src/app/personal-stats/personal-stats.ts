@@ -22,7 +22,7 @@ import { CardPreviewService } from '../card-preview.service';
 import { ProfileService } from '../profile.service';
 import { NavigationService } from '../navigation.service';
 import { GameMode, Match } from '../models';
-import { PersonMatches, didWin, headToHeadRecord, mergePeopleMatches } from '../match-insights';
+import { PersonMatches, accountEntries, didWin, headToHeadRecord, mergePeopleMatches } from '../match-insights';
 import { countsForPlayers } from '../match-utils';
 import { statYearOf } from '../stat-years';
 import { colorComboLabel, colorRadarData, sortColors } from '../color-combo-names';
@@ -53,7 +53,7 @@ export interface StatsPerson {
 /**
  * Persönliche Statistik einer Person im Statistik-Tab (Wunsch des Users, 20.10.2026): vorher stand
  * die eigene Statistik im Profil, die der anderen nur verstreut. Umschaltbar zwischen allen Gruppen
- * (public_player_matches() plus Freundesspiele, wie friends-stats/) und der aktiven Gruppe
+ * (my_matches() plus Freundesspiele, wie friends-stats/) und der aktiven Gruppe
  * (mtg.history()). Mit `compareWith` (ich) kommt der direkte Vergleich dazu.
  */
 @Component({
@@ -274,8 +274,16 @@ export class PersonalStats {
         this.cardAndColorStats.set(null);
         return;
       }
-      void this.deckService
-        .getCardAndColorStats(owner, year === 'Alle' ? undefined : year)
+      void this.statsAccess
+        .ready()
+        .then(() =>
+          this.deckService.getCardAndColorStats(
+            owner,
+            year === 'Alle'
+              ? undefined
+              : (playedAt, groupId) => statYearOf(playedAt, this.statsAccess.accessFor(groupId).statYears) === year,
+          ),
+        )
         .then((stats) => {
           if (this.cardStatsOwner() === owner) this.cardAndColorStats.set(stats);
         });
@@ -288,15 +296,16 @@ export class PersonalStats {
     const token = ++this.loadToken;
     this.loading.set(true);
     const people = [person, ...(other ? [other] : [])];
-    const [entries, friendGames] = await Promise.all([
-      Promise.all(
-        people.map((p) => (p.userId ? this.mtg.loadPublicMatchesForUser(p.userId) : null)),
-      ),
-      this.mtg.loadFriendMatches(),
-    ]);
+    const [mine, friendGames] = await Promise.all([this.mtg.loadMyMatches(), this.mtg.loadFriendMatches()]);
+    // Rückfall, solange sql/statistik-server-2026-12-15.sql fehlt: die alte öffentliche Liste.
+    const entries = mine
+      ? people.map((p) => (p.userId ? accountEntries(mine, p.userId) : null))
+      : await Promise.all(
+          people.map((p) => (p.userId ? this.mtg.loadPublicMatchesForUser(p.userId) : null)),
+        );
     if (token !== this.loadToken) return;
     // Die Partien der aktiven Gruppe zuerst: Sie kommen vollständig (auch mit privaten Decks),
-    // die öffentliche Liste lässt deren Namen weg - mergePeopleMatches behält je Partie die erste.
+    // die Liste aller Gruppen lässt deren Namen weg - mergePeopleMatches behält je Partie die erste.
     const sources: PersonMatches[] = people.map((p, i) => ({
       userId: p.userId ?? '',
       name: p.name,

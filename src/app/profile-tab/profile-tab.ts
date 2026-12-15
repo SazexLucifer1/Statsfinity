@@ -22,7 +22,9 @@ import {
   CrossGroupPersonalStats,
   CardAndColorStats,
   DeckOwner,
+  YearTest,
 } from '../deck.service';
+import { StatsAccessService } from '../stats-access.service';
 import { ManualDeckLinkService } from '../manual-deck-link.service';
 import { CardPreviewService } from '../card-preview.service';
 import { AuthService } from '../auth.service';
@@ -108,6 +110,7 @@ export class ProfileTab {
   readonly mtg = inject(MtgService);
   readonly groupService = inject(GroupService);
   private readonly deckService = inject(DeckService);
+  private readonly statsAccess = inject(StatsAccessService);
   private readonly deckViewer = inject(DeckViewerService);
   readonly manualDeckLink = inject(ManualDeckLinkService);
   readonly cardPreview = inject(CardPreviewService);
@@ -353,6 +356,12 @@ export class ProfileTab {
    * rechnen noch nach Kalenderjahr - das zieht Schritt 5 nach.
    */
   private readonly chosenStatsYear = signal<number | 'Alle' | null>(null);
+  /** Jahresfilter der Server-Zahlen: Statistik-Jahr der Gruppe der Partie (undefined = alle Jahre). */
+  private yearTest(year: number | 'Alle'): YearTest | undefined {
+    if (year === 'Alle') return undefined;
+    return (playedAt, groupId) => statYearOf(playedAt, this.statsAccess.accessFor(groupId).statYears) === year;
+  }
+
   readonly statsYear = computed<number | 'Alle'>(
     () => this.chosenStatsYear() ?? statYearOf(new Date().toISOString(), this.mtg.statYears()),
   );
@@ -534,8 +543,9 @@ export class ProfileTab {
         return;
       }
       const year = this.statsYear();
-      this.deckService
-        .getCrossGroupPersonalStats(userId, year === 'Alle' ? undefined : year)
+      void this.statsAccess
+        .ready()
+        .then(() => this.deckService.getCrossGroupPersonalStats(userId, this.yearTest(year)))
         .then((stats) => this.crossGroupStats.set(stats));
     });
 
@@ -546,8 +556,9 @@ export class ProfileTab {
         return;
       }
       const year = this.statsYear();
-      this.deckService
-        .getCardAndColorStats(owner, year === 'Alle' ? undefined : year)
+      void this.statsAccess
+        .ready()
+        .then(() => this.deckService.getCardAndColorStats(owner, this.yearTest(year)))
         .then((stats) => this.cardAndColorStats.set(stats));
     });
 

@@ -12,6 +12,7 @@ import { statYearOf } from '../stat-years';
 import { StatsFilterBar } from '../ui/stats-filter-bar/stats-filter-bar';
 import {
   PersonMatches,
+  accountEntries,
   commanderRecords,
   headToHeadRecord,
   mergePeopleMatches,
@@ -33,10 +34,10 @@ interface Person {
  * Statistik-Tab, Ansicht "Freunde": ich und meine Freunde über ALLE Gruppen und Freundesspiele
  * (Wunsch des Users, 06.10.2026 - nur Freundschaften mit Konto, keine Gruppen-Mitspieler).
  *
- * Die Partien kommen über public_player_matches() je Person (dieselbe Quelle wie die öffentliche
- * Match-Liste im Profil) plus die eigenen Freundesspiele; mergePeopleMatches() legt sie zusammen
+ * Die Partien kommen aus meinen eigenen Partien aller Gruppen (my_matches(), je Partie die Konten
+ * der Mitspieler) plus die eigenen Freundesspiele; mergePeopleMatches() legt sie zusammen
  * und benennt jede Person auf ihren Profilnamen um, weil sie in jeder Gruppe anders heißen kann.
- * Keine eigene Tabelle, keine Migration.
+ * Keine eigene Tabelle.
  *
  * Ausgewertet werden NUR Partien, in denen ich und mindestens ein Freund mitgespielt haben
  * (Wunsch des Users, 09.12.2026): Die Gesamt-Winrate eines Freundes verriet, wie er in Gruppen
@@ -170,10 +171,12 @@ export class FriendsStats {
   private async load(people: Person[]): Promise<void> {
     const token = ++this.loadToken;
     this.loading.set(true);
-    const [entries, friendGames] = await Promise.all([
-      Promise.all(people.map((p) => this.mtg.loadPublicMatchesForUser(p.userId))),
-      this.mtg.loadFriendMatches(),
-    ]);
+    const [mine, friendGames] = await Promise.all([this.mtg.loadMyMatches(), this.mtg.loadFriendMatches()]);
+    // Gezählt werden nur Partien mit mir (sharedMatches) - also reichen meine eigenen. Rückfall,
+    // solange sql/statistik-server-2026-12-15.sql fehlt: die alte öffentliche Liste je Person.
+    const entries = mine
+      ? people.map((p) => accountEntries(mine, p.userId))
+      : await Promise.all(people.map((p) => this.mtg.loadPublicMatchesForUser(p.userId)));
     if (token !== this.loadToken) return;
     const sources: PersonMatches[] = people.map((p, i) => ({
       userId: p.userId,

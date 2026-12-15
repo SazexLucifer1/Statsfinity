@@ -66,7 +66,7 @@ export class PlayerMatchHistory {
   /**
    * Gesetzt = statt der Matches der aktiven Gruppe (mtg.history()) genau diese zeigen, samt dem
    * Namen, unter dem die Person im jeweiligen Match gespielt hat. Für ein fremdes Profil, dessen
-   * Besitzer nicht in der Gruppe des Betrachters spielt (MtgService.loadPublicMatchesForUser()).
+   * Besitzer nicht in der Gruppe des Betrachters spielt (zurzeit nirgends gesetzt: fremde Profile zeigen keine Partien, R6).
    */
   readonly externalMatches = input<{ match: Match; selfName: string }[] | null>(null);
   /**
