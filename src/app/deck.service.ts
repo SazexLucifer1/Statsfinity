@@ -51,6 +51,11 @@ export interface Deck {
    */
   bracketAuto: number | null;
   bracketAutoAt: string | null;
+  /**
+   * Vom Besitzer als cEDH markiert (decks.is_cedh, sql/bracket-update-2026-12-15.sql). Zählt nur,
+   * solange das Deck in Bracket 5 steht.
+   */
+  isCedh: boolean;
 }
 
 /**
@@ -508,6 +513,14 @@ export class DeckService {
    */
   private static grabsteinSpalteVerfuegbar = true;
 
+  /** Dasselbe für decks.is_cedh (sql/bracket-update-2026-12-15.sql). */
+  private static cedhSpalteVerfuegbar = true;
+
+  /** false, solange die cEDH-Spalte fehlt - dann bietet die Deck-Ansicht den Schalter nicht an. */
+  cedhAvailable(): boolean {
+    return DeckService.cedhSpalteVerfuegbar;
+  }
+
   private static readonly BASIS_SPALTEN =
     'id, user_id, player_id, name, format, updated_at, created_at, is_precon, precon_release_year, edhrec_tag, is_private, is_outdated, commander_types, players ( group_id )';
   private static readonly BRACKET_SPALTEN = 'bracket, bracket_auto, bracket_auto_at';
@@ -516,7 +529,8 @@ export class DeckService {
     const mitBracket = DeckService.bracketSpaltenVerfuegbar
       ? `${DeckService.BASIS_SPALTEN}, ${DeckService.BRACKET_SPALTEN}`
       : DeckService.BASIS_SPALTEN;
-    return DeckService.grabsteinSpalteVerfuegbar ? `${mitBracket}, deleted_at` : mitBracket;
+    const mitCedh = DeckService.cedhSpalteVerfuegbar ? `${mitBracket}, is_cedh` : mitBracket;
+    return DeckService.grabsteinSpalteVerfuegbar ? `${mitCedh}, deleted_at` : mitCedh;
   }
 
   /**
@@ -563,7 +577,20 @@ export class DeckService {
    * Migrationen, fällt je Versuch ein Schalter (bis zu zwei Wiederholungen).
    */
   static fehlendeSpalteAbgeschaltet(error: { code?: string; message?: string } | null): boolean {
-    return DeckService.istFehlendeBracketSpalte(error) || DeckService.istFehlendeGrabsteinSpalte(error);
+    return (
+      DeckService.istFehlendeBracketSpalte(error) ||
+      DeckService.istFehlendeGrabsteinSpalte(error) ||
+      DeckService.istFehlendeCedhSpalte(error)
+    );
+  }
+
+  /** true = Fehler kam von der fehlenden cEDH-Spalte (siehe cedhSpalteVerfuegbar). */
+  private static istFehlendeCedhSpalte(error: { code?: string; message?: string } | null): boolean {
+    if (!error || !DeckService.cedhSpalteVerfuegbar || error.code !== '42703') return false;
+    if (!(error.message ?? '').includes('is_cedh')) return false;
+    console.warn('decks.is_cedh fehlt noch - sql/bracket-update-2026-12-15.sql ausführen.');
+    DeckService.cedhSpalteVerfuegbar = false;
+    return true;
   }
 
   /**
@@ -619,6 +646,7 @@ export class DeckService {
       bracket: row.bracket ?? null,
       bracketAuto: row.bracket_auto ?? null,
       bracketAutoAt: row.bracket_auto_at ?? null,
+      isCedh: row.is_cedh === true,
     }));
   }
 
@@ -660,6 +688,7 @@ export class DeckService {
       bracket: row.bracket ?? null,
       bracketAuto: row.bracket_auto ?? null,
       bracketAutoAt: row.bracket_auto_at ?? null,
+      isCedh: row.is_cedh === true,
     };
   }
 
@@ -1593,6 +1622,16 @@ export class DeckService {
 
     if (error) {
       console.error('Konnte Outdated-Status nicht ändern:', error);
+      return false;
+    }
+    return true;
+  }
+
+  /** cEDH-Markierung setzen (nur sinnvoll bei Bracket 5, das prüft die Oberfläche). */
+  async setDeckCedh(deckId: string, isCedh: boolean): Promise<boolean> {
+    const { error } = await supabase.from('decks').update({ is_cedh: isCedh }).eq('id', deckId);
+    if (error) {
+      console.error('Konnte cEDH-Markierung nicht ändern:', error);
       return false;
     }
     return true;

@@ -53,7 +53,8 @@ interface ArchiveData {
   /** null = Lösungen nicht lesbar (Migration fehlt, Quiz läuft noch). */
   secrets: (QuizSecret | null)[] | null;
   votes: Map<number, { choice: string; votes: number }[]>;
-  tournamentWinner: string | null;
+  /** Turnier nach dem Quiz (abgeschlossen): Sieger = alle mit den meisten Punkten. */
+  tournament: { id: string; winners: string[]; points: number } | null;
 }
 
 /**
@@ -121,7 +122,7 @@ export class YearQuizArchive {
         revealed: (row.revealed ?? []) as (number | null)[],
         awards: (row.awards ?? []) as QuizAward[],
       };
-      const [parts, answers, buzzes, secrets, results, tournamentWinner] = await Promise.all([
+      const [parts, answers, buzzes, secrets, results, tournament] = await Promise.all([
         supabase
           .from('year_quiz_participants')
           .select('name, user_id')
@@ -137,7 +138,7 @@ export class YearQuizArchive {
           .eq('quiz_id', id),
         this.loadSecrets(id, quiz.createdBy),
         supabase.rpc('year_quiz_vote_results', { p_quiz: id }),
-        this.loadTournamentWinner(quiz.createdAt),
+        this.loadTournament(quiz.createdAt),
       ]);
       const votes = new Map<number, { choice: string; votes: number }[]>();
       for (const v of (results.data ?? []) as {
@@ -168,7 +169,7 @@ export class YearQuizArchive {
         })),
         secrets,
         votes,
-        tournamentWinner,
+        tournament,
       });
     } finally {
       this.loading.set(false);
@@ -191,8 +192,14 @@ export class YearQuizArchive {
     return (own.data?.secrets as (QuizSecret | null)[] | undefined) ?? null;
   }
 
-  /** Sieger des Turniers nach dem Quiz (erstes Turnier ab Quizbeginn, nur wenn abgeschlossen). */
-  private async loadTournamentWinner(after: string): Promise<string | null> {
+  /**
+   * Turnier nach dem Quiz (erstes Turnier ab Quizbeginn bis zum nächsten Quiz, nur wenn
+   * abgeschlossen). Sieger sind alle mit den meisten Punkten (Wunsch des Users, 14.12.2026), nicht
+   * nur der Erste nach Tiebreakern.
+   */
+  private async loadTournament(
+    after: string,
+  ): Promise<{ id: string; winners: string[]; points: number } | null> {
     const groupId = this.groups.groupId();
     if (!groupId) return null;
     await this.tournaments.loadTournamentHistory(groupId);
@@ -207,7 +214,15 @@ export class YearQuizArchive {
       .sort((a, b) => a.createdAt.localeCompare(b.createdAt))[0];
     if (!t || t.status !== 'completed') return null;
     const detail = await this.tournaments.loadTournamentDetail(t.id, t.tableSize);
-    return detail.standings[0]?.playerName ?? null;
+    const top = Math.max(...detail.standings.map((s) => s.points));
+    const winners = detail.standings.filter((s) => s.points === top).map((s) => s.playerName);
+    return winners.length ? { id: t.id, winners, points: top } : null;
+  }
+
+  /** Das Turnier in der Turnier-Historie des Statistik-Tabs öffnen. */
+  openTournament(id: string): void {
+    this.tournaments.pendingHistoryTournamentId.set(id);
+    this.quizService.closeArchive();
   }
 
   // --- Jahresrangliste (aus den Partien, wie die Siegerehrung) ---

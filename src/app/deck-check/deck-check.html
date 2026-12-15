@@ -14,16 +14,6 @@
       <app-info-toggle class="check-title" [label]="i18n.t('deckView.check.infoAria')">
         <h3 info-title>{{ i18n.t('deckView.check.title') }}</h3>
         <p class="hint small">{{ i18n.t('deckView.check.intro') }}</p>
-        @if (check.consistency(); as c) {
-          <p class="hint small">
-            {{
-              i18n.t('deckView.check.scoreVsConsistency', {
-                score: score(),
-                consistency: (c | percent: '1.0-0') ?? '',
-              })
-            }}
-          </p>
-        }
         @if (isCommanderFormat()) {
           <p class="hint small">
             {{ i18n.t('deckView.check.benchmarkSource') }}

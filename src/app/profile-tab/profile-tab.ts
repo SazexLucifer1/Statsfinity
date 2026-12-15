@@ -488,7 +488,24 @@ export class ProfileTab {
     else this.viewingUnassignedCommanderStats.set(stats);
   }
 
+  /** localStorage-Schlüssel: Hinweis auf das Bracket-Update schon gezeigt (je Gerät einmal). */
+  private static readonly BRACKET_UPDATE_SEEN = 'statsfinity.bracketUpdateNotice.2026-12-14';
+
   constructor() {
+    // Bracket-Update vom 14.12.2026: Alle Decks wurden auf Automatik zurückgesetzt
+    // (sql/bracket-update-2026-12-15.sql). Beim ersten Öffnen des eigenen Profils einmal sagen,
+    // dass man seine Brackets neu setzen soll (Wunsch des Users, 15.12.2026).
+    effect(() => {
+      if (!this.profileService.profile() || this.isViewingOther()) return;
+      try {
+        if (localStorage.getItem(ProfileTab.BRACKET_UPDATE_SEEN)) return;
+        localStorage.setItem(ProfileTab.BRACKET_UPDATE_SEEN, '1');
+      } catch {
+        return;
+      }
+      void this.dialog.alert(this.i18n.t('profile.bracketUpdateNotice'));
+    });
+
     // Anderes Profil: wieder mit den Decks beginnen.
     effect(() => {
       this.profileService.viewingUserId();

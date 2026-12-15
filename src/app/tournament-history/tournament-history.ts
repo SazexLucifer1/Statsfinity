@@ -47,6 +47,14 @@ export class TournamentHistory {
       this.tournament.loadTournamentHistory(groupId);
       this.tournament.loadAggregateStandings(groupId);
     });
+    // Aus dem Jahresquiz-Archiv: dieses Turnier gleich öffnen, sobald die Historie geladen ist.
+    effect(() => {
+      const id = this.tournament.pendingHistoryTournamentId();
+      const t = id ? this.tournaments().find((x) => x.id === id) : undefined;
+      if (!t) return;
+      this.tournament.pendingHistoryTournamentId.set(null);
+      void this.openTournament(t);
+    });
   }
 
   async openTournament(t: Tournament): Promise<void> {

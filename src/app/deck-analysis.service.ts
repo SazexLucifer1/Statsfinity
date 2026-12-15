@@ -1,7 +1,13 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Deck, DeckCard } from './deck.service';
 import { ScryfallService } from './scryfall.service';
-import { CardDataService, SpellbookCardFlags, SpellbookTwoCardCombo } from './card-data.service';
+import {
+  CardDataService,
+  GAME_CHANGER_CATEGORIES,
+  GameChangerCategory,
+  SpellbookCardFlags,
+  SpellbookTwoCardCombo,
+} from './card-data.service';
 import { BracketCard, presentCombos } from './bracket';
 import { comboSteps } from './combo-finder';
 import {
@@ -259,14 +265,52 @@ export class DeckAnalysisService {
   );
 
   /**
-   * Grobe Einordnung nur nach den Game-Changer-Grenzen (B1-2: keine, B3: bis 3, B4-5: beliebig) -
-   * ein Richtwert, keine Einstufung.
+   * Offizielle Game-Changer-Liste mit Kategorie (CardDataService.gameChangers()). Leer ohne
+   * Migration - dann stehen die Game Changer ungegliedert da und Fast Mana zählt nicht.
+   */
+  readonly gameChangerList = signal<Map<string, GameChangerCategory>>(new Map());
+
+  /** Steht die Karte auf der eigenen Game-Changer-Liste? */
+  isOnGameChangerList(cardName: string): boolean {
+    return this.cardData.gameChangerCategory(this.gameChangerList(), cardName) !== null;
+  }
+
+  /**
+   * Game Changer des Decks nach den fünf Kategorien des Updates vom 14.12.2026, für die Kachel in
+   * der Analyse. Karten, die Scryfall als Game Changer führt, die Liste aber nicht kennt (nur ohne
+   * Migration möglich), landen unter null.
+   */
+  readonly gameChangerGroups = computed(() => {
+    const list = this.gameChangerList();
+    const gruppen = new Map<GameChangerCategory | null, GameChangerEntry[]>();
+    for (const card of this.gameChangerCards()) {
+      const kategorie = this.cardData.gameChangerCategory(list, card.cardName);
+      gruppen.set(kategorie, [...(gruppen.get(kategorie) ?? []), card]);
+    }
+    const reihenfolge: (GameChangerCategory | null)[] = [...GAME_CHANGER_CATEGORIES, null];
+    return reihenfolge
+      .filter((k) => gruppen.has(k))
+      .map((category) => {
+        const cards = gruppen.get(category)!;
+        return { category, cards, count: cards.reduce((s, c) => s + c.quantity, 0) };
+      });
+  });
+
+  /** Anzahl Permanent-Fast-Mana-Karten (Bracket 3: keine, Bracket 4: höchstens drei). */
+  readonly fastManaCount = computed(
+    () => this.gameChangerGroups().find((g) => g.category === 'fast_mana')?.count ?? 0,
+  );
+
+  /**
+   * Grobe Einordnung nur nach den Game-Changer-Grenzen des Updates vom 14.12.2026 (B1-2: keine,
+   * B3: bis 3, B4: bis 6, B5: mehr) - ein Richtwert, keine Einstufung.
    */
   readonly estimatedBracketHint = computed(() => {
     const count = this.gameChangerCount();
-    if (count === 0) return this.i18n.t('deckViewer.bracketHint13');
+    if (count === 0) return this.i18n.t('deckViewer.bracketHint12');
     if (count <= 3) return this.i18n.t('deckViewer.bracketHintMin3');
-    return this.i18n.t('deckViewer.bracketHint45');
+    if (count <= 6) return this.i18n.t('deckViewer.bracketHintMin4');
+    return this.i18n.t('deckViewer.bracketHint5');
   });
 
   /**
@@ -424,6 +468,9 @@ export class DeckAnalysisService {
         quantity: c.quantity,
         cmc: detail?.cmc ?? c.cmc ?? 0,
         gameChanger: detail?.gameChanger === true,
+        fastMana:
+          detail?.gameChanger === true &&
+          this.cardData.gameChangerCategory(this.gameChangerList(), c.cardName) === 'fast_mana',
         isCommander: c.isCommander,
       };
     });
@@ -434,7 +481,7 @@ export class DeckAnalysisService {
    * nicht erreichbar ist.
    */
   readonly localTwoCardCombos = computed(() =>
-    presentCombos(this.bracketCards(), this.spellbookCombos(), this.spellbookCardFlags()),
+    presentCombos(this.bracketCards(), this.spellbookCombos()),
   );
 
   /** Laufender/abgeschlossener Preisabruf dieser Deck-Öffnung - siehe ensureCardPricesLoaded(). */

@@ -1142,9 +1142,14 @@
               >
                 {{ i18n.t('quiz.ceremony.next') }}
               </button>
-            } @else if (quizService.canCreate()) {
-              <button type="button" class="glass-button primary" (click)="newQuiz()">
-                {{ i18n.t('quiz.result.newQuiz') }}
+            } @else {
+              <button
+                type="button"
+                class="glass-button primary"
+                [disabled]="busy()"
+                (click)="finish()"
+              >
+                {{ i18n.t('quiz.finish') }}
               </button>
             }
           </div>

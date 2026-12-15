@@ -9,8 +9,6 @@ import {
   CheckItem,
   PlayStyle,
   colorRequirements,
-  consistencyParts,
-  consistencyScore,
   curveStyle,
   deckCheckItems,
   deckHealthScore,
@@ -20,9 +18,9 @@ import {
 } from './deck-check';
 
 /**
- * Zustand des Deck-Checks für das geöffnete Deck. Ein Service statt Komponenten-Zustand, weil die
- * Beständigkeit auch in den Power-Wert fließt (DeckBracketService) - und der steht oben im Deck,
- * auch wenn die Analyse mit dem Deck-Check zugeklappt ist.
+ * Zustand des Deck-Checks für das geöffnete Deck. Bis 15.12.2026 floss die daraus gerechnete
+ * Beständigkeit in den Power-Wert (deshalb ein Service statt Komponenten-Zustand) - den Power-Wert
+ * gibt es seitdem nicht mehr.
  *
  * Abhängigkeiten nur Richtung State/Analysis/Effects, nie zur Fassade DeckViewerService.
  */
@@ -85,7 +83,7 @@ export class DeckCheckService {
   readonly playStyles = signal<PlayStyle[]>([]);
   /** true = aus dem Archetyp des Decks vorgeschlagen, noch nicht vom Besitzer bestätigt. */
   readonly playStylesSuggested = signal(false);
-  /** false, bis die gespeicherte Spielweise geladen ist - so lange wartet der Power-Wert. */
+  /** false, bis die gespeicherte Spielweise geladen ist. */
   readonly playStylesLoaded = signal(false);
   readonly curve = computed(() => curveStyle(this.analysis.averageCmc()));
 
@@ -167,29 +165,4 @@ export class DeckCheckService {
     // Wahrscheinlichkeiten brauchen ganze Karten - anteilige Länder abrunden.
     return deckOdds(size, Math.floor(input.lands), input.ramp, input.draw);
   });
-
-  // --- Beständigkeit: Teil des Power-Werts (combinedTuning() in bracket.ts) ---
-
-  readonly consistencyParts = computed(() => {
-    const input = this.checkInput();
-    return consistencyParts({
-      librarySize: this.librarySize(),
-      lands: input.lands,
-      ramp: input.ramp,
-      draw: input.draw,
-      colors: this.colors(),
-      healthScore: this.score(),
-    });
-  });
-
-  readonly consistency = computed(() => consistencyScore(this.consistencyParts()));
-
-  /**
-   * true, sobald alles da ist, was die Beständigkeit braucht (Wirkungs-Kategorien, Spielweise).
-   * Bis dahin hält DeckBracketService die Einstufung zurück - sonst sprängen Power-Wert und
-   * gespeichertes Bracket, sobald die Kategorien nachgeladen sind.
-   */
-  readonly consistencyReady = computed(
-    () => !this.effects.effectCategoryCountsBusy() && this.playStylesLoaded(),
-  );
 }
