@@ -9,8 +9,6 @@ export const stats = {
 
     // --- Stats-Tab: Übersicht/Filter ---
     'stats.title': 'Statistiken',
-    'stats.admin.title': 'Statistik verwalten',
-    'stats.admin.loading': 'Lädt …',
     'stats.admin.yearsTitle': 'Statistik-Jahre',
     'stats.admin.modesTitle': 'Wer sieht welche Spielmodi',
     'stats.admin.modesInfo': 'Oben stellst du ein, welche Spielmodi alle Mitglieder in der Statistik der Gruppe sehen. Wer abweichen soll, bekommt darunter eine Ausnahme. Eigene Partien sieht jeder immer. Gespeichert wird je Mitglied mit Konto.',
@@ -343,8 +341,6 @@ export const stats = {
 
     // --- Stats tab: overview/filters ---
     'stats.title': 'Stats',
-    'stats.admin.title': 'Manage stats',
-    'stats.admin.loading': 'Loading …',
     'stats.admin.yearsTitle': 'Stat years',
     'stats.admin.modesTitle': 'Who sees which game modes',
     'stats.admin.modesInfo': 'At the top, choose which game modes all members see in the group stats. Anyone who should differ gets an exception below. Everyone always sees their own matches. Stored per member with an account.',

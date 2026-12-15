@@ -1,4 +1,4 @@
-<!-- „Ansehen als …“ (Seite „Statistik verwalten“): so sieht diese Person die Gruppe. Nur Anzeige. -->
+<!-- „Ansehen als …“ (Seite „Gruppe verwalten“): so sieht diese Person die Gruppe. Nur Anzeige. -->
 @if (mtg.viewAs(); as viewAsName) {
 <div class="view-as-bar" role="status">
   <span>{{ i18n.t('stats.admin.viewAsBar', { name: viewAsName }) }}</span>
@@ -46,10 +46,10 @@
     {{ i18n.t('stats.viewTournaments') }}
   </button>
 </div>
-<!-- Verwalter: Statistik-Jahre, Modi, Schwelle, Ansehen als (stats-admin-view/). -->
+<!-- Verwalter: Statistik-Jahre, Modi, Schwelle, Ansehen als (group-admin-view/). -->
 @if (canManageStats() && !mtg.viewAs() && groupService.groupId()) {
-<button type="button" class="glass-button small" (click)="navigation.openStatsAdmin(groupService.groupId()!)">
-  <app-icon name="lock" /> {{ i18n.t('stats.admin.title') }}
+<button type="button" class="glass-button small" (click)="navigation.openGroupAdmin(groupService.groupId()!)">
+  <app-icon name="lock" /> {{ i18n.t('group.admin.title') }}
 </button>
 }
 </div>

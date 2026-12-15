@@ -126,14 +126,16 @@ Statistik-Jahr freigegeben **und** Modus für mein Konto nicht gesperrt. **Verwa
    3b umgesetzt 15.12.2026: eine Filterleiste `ui/stats-filter-bar` mit Jahr, Format und Modus als einfache Auswahl in allen Ansichten, gemeinsamer Zustand `StatsFilterService`, der beim Wechsel stehen bleibt, Start Commander überall, Jahr überall Statistik-Jahr der Gruppe der Partie; offen: Karten-/Farb- und gruppenübergreifende Server-Zahlen im Profil und auf der Personen-Seite rechnen noch nach Kalenderjahr (Schritt 5), Partien aus `public_player_matches()` ohne `group_id` nach den Jahren der aktiven Gruppe; 3c entfällt: Excel-Importe bleiben aus dem Verlauf, zählen aber, siehe R7). Ursprünglicher Plan: Statistik-Tab `Ich | Gruppe | Global`, Turniere als Abschnitt der
    Gruppe, Freunde als Abschnitt von Ich; ein Filterbalken-Baustein in `ui/`; Statistik-Jahr
    überall; Tour-Texte (`i18n/tutorial.ts`) nachziehen.
-4. (Umgesetzt 15.12.2026, `stats-admin-view/`: eigene Seite wie Sammlung und Cubes, geöffnet aus
+4. (Umgesetzt 15.12.2026, `group-admin-view/`: eigene Seite wie Sammlung und Cubes, geöffnet aus
    dem ⋮ der Gruppe und über „Statistik verwalten“ in Statistik › Gruppe, nur für Verwalter. Darin
    Statistik-Jahre samt Abschluss, Meister und Schalter Match-Verlauf; Spielmodi als „Für alle“
    plus Ausnahmen je Person (gespeichert wie vorher in `player_stat_visibility`, keine Migration);
    Ranglisten-Schwelle; „Ansehen als …“: zeigt Statistik › Gruppe mit den Sperren eines Mitglieds
    und ohne gesperrte Jahre, Leiste „Ansicht als X – Beenden“, nur Anzeige
    (`MtgService.viewAs`/`viewerName`). Die drei Dialoge Sichtbarkeit, Statistik-Jahre und
-   Qualifikation im Gruppen-Tab sind entfallen.) Ursprünglicher Plan:
+   Qualifikation im Gruppen-Tab sind entfallen. Auf Wunsch des Users dazu: Rollen und Rechte
+   ebenfalls dort, die Seite heißt deshalb „Gruppe verwalten“, Gruppe oben umschaltbar; im
+   Gruppen-Tab eine Aufklappliste statt der Gruppen-Kacheln mit „✓ Aktiv“.) Ursprünglicher Plan:
    **Admin-Seite „Statistik verwalten“** statt drei Dialoge: Jahre als Zeitleiste, Modi für alle
    mit Ausnahmen je Person, Spoiler-Schutz, Schwelle, Schalter Match-Verlauf, „Ansehen als …“.
    Der Schalter Match-Verlauf braucht eine Spalte an `groups` (Migration).

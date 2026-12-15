@@ -8,22 +8,27 @@ import { DialogService } from '../dialog.service';
 import { StatsAccessService } from '../stats-access.service';
 import { GAME_MODES, GameMode } from '../models';
 import { isYearReleased, statYearsOf } from '../stat-years';
+import { GROUP_PERMISSION_CATEGORIES, GroupPermission, GroupRole } from '../group-permissions';
 import { InfoToggle } from '../ui/info-toggle/info-toggle';
+import { GroupSelect } from '../ui/group-select/group-select';
+import { Icon } from '../ui/icon/icon';
+import { FormsModule } from '@angular/forms';
 
 /**
- * „Statistik verwalten“ (Schritt 4 der Statistik-Konsolidierung, 15.12.2026): eine Seite für alles,
- * was ein Verwalter an der Statistik seiner Gruppe einstellt - Statistik-Jahre, wer welche Modi
- * sieht (für alle plus Ausnahmen), Ranglisten-Schwelle und „Ansehen als …“. Ersetzt die drei
- * Dialoge im ⋮ der Gruppe. Gespeichert wird wie vorher (group_stat_years, player_stat_visibility,
- * Qualifikationsschwellen) - keine Migration.
+ * „Gruppe verwalten“ (Schritt 4 der Statistik-Konsolidierung, 15.12.2026): eine Seite für alles,
+ * was ein Verwalter an seiner Gruppe einstellt - Rollen und Rechte (nur Besitzer), Statistik-Jahre,
+ * wer welche Modi sieht (für alle plus Ausnahmen), Ranglisten-Schwelle und „Ansehen als …“.
+ * Ersetzt die Dialoge Rechte, Sichtbarkeit, Statistik-Jahre und Qualifikation im ⋮ der Gruppe.
+ * Arbeitet immer auf der AKTIVEN Gruppe; oben lässt sie sich wechseln (ui/group-select).
+ * Gespeichert wird wie vorher - keine Migration.
  */
 @Component({
-  selector: 'app-stats-admin-view',
-  imports: [DatePipe, InfoToggle],
-  templateUrl: './stats-admin-view.html',
-  styleUrl: './stats-admin-view.scss',
+  selector: 'app-group-admin-view',
+  imports: [DatePipe, FormsModule, InfoToggle, GroupSelect, Icon],
+  templateUrl: './group-admin-view.html',
+  styleUrl: './group-admin-view.scss',
 })
-export class StatsAdminView {
+export class GroupAdminView {
   readonly i18n = inject(I18nService);
   readonly mtg = inject(MtgService);
   readonly groupService = inject(GroupService);
@@ -41,18 +46,34 @@ export class StatsAdminView {
     this.groupService.hasPermission('stats.qualificationThreshold'),
   );
 
+  /** Darf in der gerade gewählten Gruppe überhaupt etwas verwalten. */
+  readonly canManageAnything = computed(
+    () =>
+      this.groupService.isOwner() || this.canManageVisibility() || this.canManageQualification(),
+  );
+
   constructor() {
-    // Die Einstellungen hängen an der AKTIVEN Gruppe - aus dem ⋮ einer anderen Gruppe erst wechseln.
+    // Die Einstellungen hängen an der AKTIVEN Gruppe - aus dem ⋮ einer anderen Gruppe einmal
+    // dorthin wechseln. Danach wechselt nur noch die Auswahl oben.
+    const target = this.navigation.groupAdminGroupId();
+    if (target && this.groupService.groupId() !== target) this.groupService.switchGroup(target);
+
+    // Rollen und Mitglieder je Gruppe neu laden (nur der Besitzer verteilt Rechte).
     effect(() => {
-      const target = this.navigation.statsAdminGroupId();
-      if (target && untracked(() => this.groupService.groupId()) !== target) {
-        untracked(() => this.groupService.switchGroup(target));
-      }
+      const groupId = this.groupService.groupId();
+      const owner = this.groupService.isOwner();
+      untracked(() => {
+        this.closeRoleEditor();
+        this.addedExceptions.set([]);
+        this.groupRoles.set([]);
+        this.permissionsMembers.set([]);
+        if (groupId && owner) void this.loadRoles(groupId);
+      });
     });
   }
 
   close(): void {
-    this.navigation.closeStatsAdmin();
+    this.navigation.closeGroupAdmin();
   }
 
   // --- Statistik-Jahre ---
@@ -205,5 +226,103 @@ export class StatsAdminView {
     if (!name) return;
     this.navigation.openGroupStats();
     this.mtg.viewAs.set(name);
+  }
+
+  // --- Rollen und Rechte (nur Besitzer): benannte Rechte-Bündel anlegen und Mitgliedern
+  // zuweisen - siehe GroupService.loadGroupRoles()/createRole()/updateRole()/deleteRole()/
+  // assignRole(). Vorher ein Dialog im ⋮ der Gruppe. ---
+
+  readonly permissionCategories = GROUP_PERMISSION_CATEGORIES;
+  readonly permissionsMembers = signal<
+    { userId: string; displayName: string; role: string; customRoleId: string | null }[]
+  >([]);
+  readonly permissionsBusy = signal(false);
+  readonly groupRoles = signal<GroupRole[]>([]);
+
+  readonly showRoleEditor = signal(false);
+  /** null = neue Rolle wird angelegt, sonst ID der gerade bearbeiteten Rolle. */
+  readonly editingRoleId = signal<string | null>(null);
+  readonly roleNameDraft = signal('');
+  readonly rolePermissionsDraft = signal<Set<GroupPermission>>(new Set());
+
+  private async loadRoles(groupId: string): Promise<void> {
+    this.permissionsBusy.set(true);
+    const [members, roles] = await Promise.all([
+      this.groupService.loadGroupMembers(groupId),
+      this.groupService.loadGroupRoles(groupId),
+    ]);
+    if (this.groupService.groupId() !== groupId) return;
+    // Der Besitzer hat immer alle Rechte - eine Zeile für ihn hätte keine Wirkung.
+    this.permissionsMembers.set(members.filter((m) => m.role !== 'owner'));
+    this.groupRoles.set(roles);
+    this.permissionsBusy.set(false);
+  }
+
+  openRoleEditor(role?: GroupRole): void {
+    this.editingRoleId.set(role?.id ?? null);
+    this.roleNameDraft.set(role?.name ?? '');
+    this.rolePermissionsDraft.set(new Set(role?.permissions ?? []));
+    this.showRoleEditor.set(true);
+  }
+
+  closeRoleEditor(): void {
+    this.showRoleEditor.set(false);
+    this.editingRoleId.set(null);
+    this.roleNameDraft.set('');
+    this.rolePermissionsDraft.set(new Set());
+  }
+
+  toggleDraftPermission(permission: GroupPermission): void {
+    this.rolePermissionsDraft.update((set) => {
+      const next = new Set(set);
+      if (next.has(permission)) next.delete(permission);
+      else next.add(permission);
+      return next;
+    });
+  }
+
+  async saveRole(): Promise<void> {
+    const groupId = this.groupService.groupId();
+    const name = this.roleNameDraft().trim();
+    if (!groupId || !name) return;
+    const permissions = Array.from(this.rolePermissionsDraft());
+    const editingId = this.editingRoleId();
+    if (editingId) {
+      const ok = await this.groupService.updateRole(editingId, { name, permissions });
+      if (!ok) return;
+      this.groupRoles.update((roles) =>
+        roles.map((r) => (r.id === editingId ? { ...r, name, permissions } : r)),
+      );
+    } else {
+      const created = await this.groupService.createRole(groupId, name, permissions);
+      if (!created) return;
+      this.groupRoles.update((roles) => [...roles, created]);
+    }
+    this.closeRoleEditor();
+  }
+
+  async deleteRole(role: GroupRole): Promise<void> {
+    if (!(await this.dialog.confirm(this.i18n.t('group.deleteRoleConfirm', { name: role.name }))))
+      return;
+    const ok = await this.groupService.deleteRole(role.id);
+    if (!ok) return;
+    this.groupRoles.update((roles) => roles.filter((r) => r.id !== role.id));
+    this.permissionsMembers.update((members) =>
+      members.map((m) => (m.customRoleId === role.id ? { ...m, customRoleId: null } : m)),
+    );
+  }
+
+  async assignRoleToMember(userId: string, roleId: string): Promise<void> {
+    const groupId = this.groupService.groupId();
+    if (!groupId) return;
+    const resolvedRoleId = roleId || null;
+    const permissions = resolvedRoleId
+      ? (this.groupRoles().find((r) => r.id === resolvedRoleId)?.permissions ?? [])
+      : [];
+    const ok = await this.groupService.assignRole(groupId, userId, resolvedRoleId, permissions);
+    if (!ok) return;
+    this.permissionsMembers.update((members) =>
+      members.map((m) => (m.userId === userId ? { ...m, customRoleId: resolvedRoleId } : m)),
+    );
   }
 }

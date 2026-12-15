@@ -1,15 +1,120 @@
-<div class="stats-admin">
+<div class="group-admin">
   <div class="view-header">
     <button type="button" class="glass-button small back" (click)="close()">
       ‹ {{ i18n.t('collection.back') }}
     </button>
-    <div>
-      <h2>{{ i18n.t('stats.admin.title') }}</h2>
-      @if (groupService.activeGroupName(); as name) {
-        <p class="hint group-name">{{ name }}</p>
-      }
-    </div>
+    <h2>{{ i18n.t('group.admin.title') }}</h2>
   </div>
+
+  <!-- Gruppe wechseln wie im Match- und Gruppen-Tab; ohne zweite Gruppe steht nur der Name da. -->
+  <section class="glass-card admin-group">
+    @if (groupService.myGroups().length > 1) {
+      <app-group-select />
+    } @else if (groupService.activeGroupName(); as name) {
+      <p class="name">{{ name }}</p>
+    }
+    @if (!canManageAnything()) {
+      <p class="hint">{{ i18n.t('group.admin.noRights') }}</p>
+    }
+  </section>
+
+  @if (groupService.isOwner()) {
+    <section class="glass-card wide">
+      <app-info-toggle [label]="i18n.t('group.permissionsTitle')">
+        <h3 info-title>{{ i18n.t('group.permissionsTitle') }}</h3>
+        <p class="hint">{{ i18n.t('group.permissionsHint') }}</p>
+      </app-info-toggle>
+      @if (permissionsBusy()) {
+        <p class="hint">{{ i18n.t('group.loadingGroups') }}</p>
+      } @else {
+        <div class="roles-grid">
+          <div class="sub-block">
+            <div class="row">
+              <h4>{{ i18n.t('group.roles') }}</h4>
+              <button type="button" class="glass-button small" (click)="openRoleEditor()">{{ i18n.t('group.newRole') }}</button>
+            </div>
+            @if (groupRoles().length === 0) {
+              <p class="hint">{{ i18n.t('group.noRolesYet') }}</p>
+            }
+            <ul class="admin-list">
+              @for (role of groupRoles(); track role.id) {
+                <li>
+                  <div class="row">
+                    <span class="name">{{ role.name }}</span>
+                    <span class="chip-row">
+                      <button type="button" class="icon-button" (click)="openRoleEditor(role)" [attr.aria-label]="i18n.t('group.editRoleAria')"><app-icon name="pencil" /></button>
+                      <button type="button" class="icon-button" (click)="deleteRole(role)" [attr.aria-label]="i18n.t('group.deleteRoleAria')"><app-icon name="trash" /></button>
+                    </span>
+                  </div>
+                  <div class="chip-row">
+                    @for (permission of role.permissions; track permission) {
+                      <span class="glass-chip small active">{{ i18n.t('permission.' + permission) }}</span>
+                    }
+                  </div>
+                </li>
+              }
+            </ul>
+            @if (showRoleEditor()) {
+              <div class="role-editor">
+                <input
+                  class="glass-input"
+                  type="text"
+                  [placeholder]="i18n.t('group.roleNamePlaceholder')"
+                  [ngModel]="roleNameDraft()"
+                  (ngModelChange)="roleNameDraft.set($event)"
+                />
+                @for (category of permissionCategories; track category.labelKey) {
+                  <p class="hint">{{ i18n.t(category.labelKey) }}</p>
+                  <div class="chip-row">
+                    @for (permission of category.permissions; track permission) {
+                      <button
+                        type="button"
+                        class="glass-chip small"
+                        [class.active]="rolePermissionsDraft().has(permission)"
+                        [class.danger]="permission === 'group.resetAllData'"
+                        (click)="toggleDraftPermission(permission)"
+                      >
+                        {{ i18n.t('permission.' + permission) }}
+                      </button>
+                    }
+                  </div>
+                }
+                <div class="chip-row">
+                  <button type="button" class="glass-button primary small" [disabled]="!roleNameDraft().trim()" (click)="saveRole()">{{ i18n.t('group.saveRole') }}</button>
+                  <button type="button" class="glass-button small" (click)="closeRoleEditor()">{{ i18n.t('group.close') }}</button>
+                </div>
+              </div>
+            }
+          </div>
+          <div class="sub-block">
+            <h4>{{ i18n.t('group.assignRoles') }}</h4>
+            @if (permissionsMembers().length === 0) {
+              <p class="hint">{{ i18n.t('group.permissionsNoMembers') }}</p>
+            } @else {
+              <ul class="admin-list">
+                @for (member of permissionsMembers(); track member.userId) {
+                  <li class="row">
+                    <span class="name">{{ member.displayName }}</span>
+                    <select
+                      class="glass-input role-select"
+                      [attr.aria-label]="i18n.t('group.assignRoleAria')"
+                      [ngModel]="member.customRoleId ?? ''"
+                      (ngModelChange)="assignRoleToMember(member.userId, $event)"
+                    >
+                      <option value="">{{ i18n.t('group.noRole') }}</option>
+                      @for (role of groupRoles(); track role.id) {
+                        <option [value]="role.id">{{ role.name }}</option>
+                      }
+                    </select>
+                  </li>
+                }
+              </ul>
+            }
+          </div>
+        </div>
+      }
+    </section>
+  }
 
   @if (canManageVisibility() && mtg.statYearsAvailable()) {
     <section class="glass-card">

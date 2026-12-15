@@ -212,9 +212,10 @@ export class StatsTab implements OnDestroy {
     new Map(),
   );
 
-  /** Verwalter sehen den Knopf zur Seite „Statistik verwalten“ (stats-admin-view/). */
+  /** Verwalter sehen den Knopf zur Seite „Gruppe verwalten“ (group-admin-view/). */
   readonly canManageStats = computed(
     () =>
+      this.groupService.isOwner() ||
       this.groupService.hasPermission('stats.visibility') ||
       this.groupService.hasPermission('stats.qualificationThreshold'),
   );

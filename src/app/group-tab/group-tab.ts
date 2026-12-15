@@ -9,7 +9,7 @@ import { PlayerAvatar } from '../player-avatar/player-avatar';
 import { I18nService } from '../i18n.service';
 import { DialogService } from '../dialog.service';
 import { AuthService } from '../auth.service';
-import { GROUP_PERMISSION_CATEGORIES, GroupPermission, GroupRole } from '../group-permissions';
+import { GroupRole } from '../group-permissions';
 import { OverflowMenu } from '../ui/overflow-menu/overflow-menu';
 import { Icon } from '../ui/icon/icon';
 import { GroupSelect } from '../ui/group-select/group-select';
@@ -189,10 +189,19 @@ export class GroupTab {
   >([]);
   readonly membersBusy = signal(false);
 
+  /** Rollen der Gruppe, nur damit die Mitgliederliste den Rollennamen zeigen kann. Verteilt
+   * werden Rechte auf der Seite „Gruppe verwalten“ (group-admin-view/). */
+  readonly groupRoles = signal<GroupRole[]>([]);
+
+  roleName(roleId: string | null): string {
+    if (!roleId) return this.i18n.t('group.noRole');
+    return this.groupRoles().find((r) => r.id === roleId)?.name ?? this.i18n.t('group.noRole');
+  }
+
   async openMembers(groupId: string): Promise<void> {
     this.viewingMembersForGroupId.set(groupId);
     this.membersBusy.set(true);
-    // Rollen mitladen, damit roleName() (siehe Rollen-Verwaltung weiter unten) hier den
+    // Rollen mitladen, damit roleName() hier den
     // zugewiesenen Rollennamen statt nur "Member" anzeigen kann.
     const [members, roles] = await Promise.all([
       this.groupService.loadGroupMembers(groupId),
@@ -359,6 +368,11 @@ export class GroupTab {
   readonly playerErrorMessage = signal('');
 
   readonly champion = this.mtg.champion;
+
+  /** Die gewählte Gruppe samt Rolle - ihre Aktionen stehen neben der Auswahl. */
+  readonly activeGroup = computed(
+    () => this.groupService.myGroups().find((g) => g.id === this.groupService.groupId()) ?? null,
+  );
 
   readonly gamesPerPlayer = computed(() => {
     const counts = new Map<string, number>();
@@ -615,118 +629,4 @@ export class GroupTab {
     this.closeLinkDialog();
   }
 
-  // --- Rollen-Verwaltung (nur Host): eigene benannte Rechte-Bündel definieren und einzelnen
-  // Mitgliedern zuweisen - siehe GroupService.loadGroupRoles()/createRole()/updateRole()/
-  // deleteRole()/assignRole(). Ersetzt die frühere Einzel-Rechte-Vergabe pro Mitglied. ---
-
-  readonly permissionCategories = GROUP_PERMISSION_CATEGORIES;
-  readonly showPermissionsDialog = signal(false);
-  readonly permissionsGroupId = signal<string | null>(null);
-  readonly permissionsMembers = signal<{ userId: string; displayName: string; role: string; customRoleId: string | null }[]>([]);
-  readonly permissionsBusy = signal(false);
-  readonly groupRoles = signal<GroupRole[]>([]);
-
-  /** null = neue Rolle wird angelegt, sonst ID der gerade bearbeiteten Rolle. */
-  readonly showRoleEditor = signal(false);
-  readonly editingRoleId = signal<string | null>(null);
-  readonly roleNameDraft = signal('');
-  readonly rolePermissionsDraft = signal<Set<GroupPermission>>(new Set());
-
-  async openPermissionsDialog(groupId: string): Promise<void> {
-    this.permissionsGroupId.set(groupId);
-    this.permissionsBusy.set(true);
-    const [members, roles] = await Promise.all([
-      this.groupService.loadGroupMembers(groupId),
-      this.groupService.loadGroupRoles(groupId),
-    ]);
-    // Der Owner selbst hat implizit immer alle Rechte (siehe hasPermission) - eine Zeile für ihn in
-    // der Zuweisungsliste wäre irreführend (eine Rolle hätte keine Wirkung), deshalb ausgeblendet.
-    this.permissionsMembers.set(members.filter((m) => m.role !== 'owner'));
-    this.groupRoles.set(roles);
-    this.permissionsBusy.set(false);
-    this.showPermissionsDialog.set(true);
-  }
-
-  closePermissionsDialog(): void {
-    this.showPermissionsDialog.set(false);
-    this.permissionsGroupId.set(null);
-    this.permissionsMembers.set([]);
-    this.groupRoles.set([]);
-    this.closeRoleEditor();
-  }
-
-  roleName(roleId: string | null): string {
-    if (!roleId) return this.i18n.t('group.noRole');
-    return this.groupRoles().find((r) => r.id === roleId)?.name ?? this.i18n.t('group.noRole');
-  }
-
-  openRoleEditor(role?: GroupRole): void {
-    this.editingRoleId.set(role?.id ?? null);
-    this.roleNameDraft.set(role?.name ?? '');
-    this.rolePermissionsDraft.set(new Set(role?.permissions ?? []));
-    this.showRoleEditor.set(true);
-  }
-
-  closeRoleEditor(): void {
-    this.showRoleEditor.set(false);
-    this.editingRoleId.set(null);
-    this.roleNameDraft.set('');
-    this.rolePermissionsDraft.set(new Set());
-  }
-
-  toggleDraftPermission(permission: GroupPermission): void {
-    this.rolePermissionsDraft.update((set) => {
-      const next = new Set(set);
-      if (next.has(permission)) next.delete(permission);
-      else next.add(permission);
-      return next;
-    });
-  }
-
-  async saveRole(): Promise<void> {
-    const groupId = this.permissionsGroupId();
-    const name = this.roleNameDraft().trim();
-    if (!groupId || !name) return;
-
-    const permissions = Array.from(this.rolePermissionsDraft());
-    const editingId = this.editingRoleId();
-
-    if (editingId) {
-      const ok = await this.groupService.updateRole(editingId, { name, permissions });
-      if (!ok) return;
-      this.groupRoles.update((roles) => roles.map((r) => (r.id === editingId ? { ...r, name, permissions } : r)));
-    } else {
-      const created = await this.groupService.createRole(groupId, name, permissions);
-      if (!created) return;
-      this.groupRoles.update((roles) => [...roles, created]);
-    }
-    this.closeRoleEditor();
-  }
-
-  async deleteRole(role: GroupRole): Promise<void> {
-    if (!(await this.dialog.confirm(this.i18n.t('group.deleteRoleConfirm', { name: role.name })))) return;
-
-    const ok = await this.groupService.deleteRole(role.id);
-    if (!ok) return;
-
-    this.groupRoles.update((roles) => roles.filter((r) => r.id !== role.id));
-    this.permissionsMembers.update((members) =>
-      members.map((m) => (m.customRoleId === role.id ? { ...m, customRoleId: null } : m))
-    );
-  }
-
-  async assignRoleToMember(userId: string, roleId: string): Promise<void> {
-    const groupId = this.permissionsGroupId();
-    if (!groupId) return;
-
-    const resolvedRoleId = roleId || null;
-    const permissions = resolvedRoleId ? this.groupRoles().find((r) => r.id === resolvedRoleId)?.permissions ?? [] : [];
-
-    const ok = await this.groupService.assignRole(groupId, userId, resolvedRoleId, permissions);
-    if (!ok) return;
-
-    this.permissionsMembers.update((members) =>
-      members.map((m) => (m.userId === userId ? { ...m, customRoleId: resolvedRoleId } : m))
-    );
-  }
 }

@@ -11,7 +11,7 @@ import { CollectionService } from './collection.service';
 import { CommanderIdeasService } from './commander-ideas.service';
 import { YearQuizService } from './year-quiz.service';
 import { CommanderIdeasView } from './commander-ideas-view/commander-ideas-view';
-import { StatsAdminView } from './stats-admin-view/stats-admin-view';
+import { GroupAdminView } from './group-admin-view/group-admin-view';
 import { YearQuizView } from './year-quiz-view/year-quiz-view';
 import { YearQuizArchive } from './year-quiz-archive/year-quiz-archive';
 import { YearQuizScreen } from './year-quiz-screen/year-quiz-screen';
@@ -63,7 +63,7 @@ import { APP_VERSION, APP_COMMIT } from './version';
     DeckDetailView,
     CollectionView,
     CommanderIdeasView,
-    StatsAdminView,
+    GroupAdminView,
     YearQuizView,
     YearQuizArchive,
     YearQuizScreen,
@@ -134,7 +134,7 @@ export class App {
       this.collection.view() ||
       this.cubeService.view() ||
       this.ideas.view() ||
-      this.navigation.statsAdminGroupId() ||
+      this.navigation.groupAdminGroupId() ||
       this.yearQuiz.view() ||
       this.yearQuiz.archiveId() ||
       this.tournament.panelExpanded()

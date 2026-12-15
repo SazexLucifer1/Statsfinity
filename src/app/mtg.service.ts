@@ -232,7 +232,7 @@ export class MtgService {
   /** false, solange die Migration fehlt - dann gibt es keine Jahres-Einstellungen. */
   readonly statYearsAvailable = signal(true);
   /**
-   * „Ansehen als …“ (Seite „Statistik verwalten“, stats-admin-view/): Spielername eines Mitglieds,
+   * „Ansehen als …“ (Seite „Gruppe verwalten“, group-admin-view/): Spielername eines Mitglieds,
    * als das der Verwalter gerade die Statistik der Gruppe ansieht - dann gelten dessen Modus-Sperren
    * und gesperrte Jahre bleiben zu. Nur Anzeige im Statistik-Tab; endet beim Verlassen des Tabs und
    * beim Gruppenwechsel. myPlayerName() bleibt unberührt (Turnier, Quiz, Tracker hängen daran).
@@ -480,7 +480,7 @@ export class MtgService {
   }
 
   /**
-   * Mehrere Sichtbarkeits-Zellen auf einmal (Seite „Statistik verwalten“: ein Modus „für alle“
+   * Mehrere Sichtbarkeits-Zellen auf einmal (Seite „Gruppe verwalten“: ein Modus „für alle“
    * oder eine Ausnahme auf den Stand aller zurücksetzen) - eine Anfrage statt einer je Zelle.
    */
   async setStatVisibilityMany(

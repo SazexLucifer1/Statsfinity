@@ -11,11 +11,9 @@ export const group = {
     'group.cancelAria': 'Abbrechen',
     'group.roleAdmin': 'Admin',
     'group.roleMember': 'Mitglied',
-    'group.active': '✓ Aktiv',
     'group.activeGroupLabel': 'Gruppe',
     'group.invite': 'Einladen',
     'group.members': 'Mitglieder',
-    'group.permissions': 'Rechte',
     'group.champion': 'Meister {{year}}',
     'group.statYears.hint':
       'Ein Statistik-Jahr endet mit dem Jahresabschluss-Turnier: Partien danach zählen zum nächsten Jahr. Gesperrte Jahre sehen nur, wer die Sichtbarkeit verwalten darf, und der Developer. Meister (Krone) ist, wer im zuletzt abgeschlossenen, freigegebenen Jahr ab 10 Partien die beste Winrate hatte.',
@@ -158,6 +156,9 @@ export const group = {
     'group.qualificationHint':
       'Lege pro Modus fest, ab wie vielen Spielen jemand in den Ranglisten (Spieler, Decks UND Commander gemeinsam) auftaucht. 0 = keine Mindestspielzahl, jede*r erscheint sofort. "Alle Modi" gilt für die Aggregat-Ansicht, wenn mehrere Modi gleichzeitig ausgewählt sind.',
     'group.allModes': 'Alle Modi',
+    'group.admin.title': 'Gruppe verwalten',
+    'group.admin.loading': 'Lädt …',
+    'group.admin.noRights': 'In dieser Gruppe darfst du nichts verwalten.',
     'group.gamesLabel': 'Spiele',
     'group.msg.createFailed': 'Gruppe konnte nicht erstellt werden.',
     'group.msg.leaveFailed': 'Verlassen fehlgeschlagen.',
@@ -186,11 +187,9 @@ export const group = {
     'group.cancelAria': 'Cancel',
     'group.roleAdmin': 'Admin',
     'group.roleMember': 'Member',
-    'group.active': '✓ Active',
     'group.activeGroupLabel': 'Group',
     'group.invite': 'Invite',
     'group.members': 'Members',
-    'group.permissions': 'Permissions',
     'group.champion': 'Champion {{year}}',
     'group.statYears.hint':
       'A stat year ends with the year-end tournament: games after it count for the next year. Locked years are only visible to members who manage visibility and to the developer. The champion (crown) is whoever had the best winrate with at least 10 games in the latest closed, released year.',
@@ -332,6 +331,9 @@ export const group = {
     'group.qualificationHint':
       'Set per mode how many games someone needs before appearing in the rankings (players, decks AND commanders together). 0 = no minimum, everyone appears immediately. "All modes" applies to the combined view when multiple modes are selected at once.',
     'group.allModes': 'All modes',
+    'group.admin.title': 'Manage group',
+    'group.admin.loading': 'Loading …',
+    'group.admin.noRights': "You can't manage anything in this group.",
     'group.gamesLabel': 'Games',
     'group.msg.createFailed': 'Group could not be created.',
     'group.msg.leaveFailed': 'Failed to leave.',
