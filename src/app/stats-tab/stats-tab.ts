@@ -35,7 +35,8 @@ import { Pager } from '../ui/pager/pager';
 import { SplitBar, SplitSegment } from '../ui/split-bar/split-bar';
 import { RadarChart, RadarChartDatum } from '../ui/radar-chart/radar-chart';
 import { ManaSymbol } from '../ui/mana-symbol/mana-symbol';
-import { MultiSelect } from '../ui/multi-select/multi-select';
+import { StatsFilterBar } from '../ui/stats-filter-bar/stats-filter-bar';
+import { StatsFilterService } from '../stats-filter.service';
 import { colorComboLabel, colorLabel, colorRadarData, colorVar, sortColors } from '../color-combo-names';
 import { COLORLESS, COLOR_AXES, FILTER_COLORS } from '../color-filter-match';
 import {
@@ -116,7 +117,7 @@ interface CombinedRankEntry {
     SplitBar,
     RadarChart,
     ManaSymbol,
-    MultiSelect,
+    StatsFilterBar,
     Podium,
     CardThumb,
     GlobalStats,
@@ -366,9 +367,13 @@ export class StatsTab {
 
   // --- Zeitraum-Filter (Jahr) ---
 
-  /** Startet auf dem laufenden Jahr statt auf "Alle": gefragt ist beim Öffnen fast immer die
-   * aktuelle Saison, die Gesamtübersicht holt man sich gezielt über den Filter. */
-  readonly selectedYear = signal<number | 'Alle'>(new Date().getFullYear());
+  /**
+   * Jahr, Format und Modus kommen aus der gemeinsamen Auswahl des Statistik-Tabs
+   * (StatsFilterService, ui/stats-filter-bar). Startet auf dem laufenden Statistik-Jahr; steht das
+   * gewählte Jahr hier nicht zur Auswahl, gilt „Alle Zeiten“ (yearIn).
+   */
+  readonly filter = inject(StatsFilterService);
+  readonly selectedYear = computed<number | 'Alle'>(() => this.filter.yearIn(this.availableYears()));
 
   /**
    * Statistik-Jahre (stat-years.ts): enden mit dem Jahresabschluss-Turnier, nicht am 31.12.
@@ -403,17 +408,6 @@ export class StatsTab {
     return !isYearReleased(year, this.mtg.statYears());
   }
 
-  /** Steht das gewählte Jahr nicht (mehr) zur Auswahl, aufs neueste sichtbare springen. */
-  private readonly keepYearVisible = effect(() => {
-    const year = this.selectedYear();
-    const years = this.availableYears();
-    if (year === 'Alle' || years.includes(year)) return;
-    untracked(() => this.selectedYear.set(years[0] ?? 'Alle'));
-  });
-
-  setSelectedYear(year: number | 'Alle'): void {
-    this.selectedYear.set(year);
-  }
 
   /** Jahresfilter als reine Funktion für aktive und lokal gewählte Gruppe. */
   private applyYearFilter(matches: Match[]): Match[] {
@@ -433,49 +427,24 @@ export class StatsTab {
     this.applyYearFilter(this.mtg.history()),
   );
 
-  // --- Modus-Filter (Mehrfachauswahl: eigene Kombination aus mehreren Modi möglich) ---
+  // --- Modus-Filter: ein Modus oder alle (seit 3b eine einfache Auswahl statt Mehrfachauswahl) ---
 
-  readonly gameModes = GAME_MODES;
-
-  /** Aktuell gewählte Modi. Default: alle - die für den Account gesperrten werden trotzdem
-   * unten per canViewMode() rausgefiltert. */
-  readonly selectedModes = signal<Set<GameMode>>(new Set(GAME_MODES));
-
-  /** Der eine ausgewählte Modus, falls genau einer gewählt ist - sonst null (Mehrfach- oder Nullauswahl = Aggregat-Ansicht). */
+  /** Der gewählte Modus, null = alle Modi (Aggregat-Ansicht). */
   readonly isSingleMode = computed<GameMode | null>(() => {
-    const modes = [...this.selectedModes()];
-    return modes.length === 1 ? modes[0] : null;
+    const mode = this.filter.mode();
+    return mode === 'Alle' ? null : mode;
   });
 
-  /**
-   * Übernimmt die Mehrfachauswahl. Gesperrte Modi werden trotz gesperrtem Menü nochmals gefiltert
-   * (und in applyModeFilter() ein drittes Mal).
-   */
-  setSelectedModes(next: Set<string>): void {
-    const allowed = GAME_MODES.filter((m) => next.has(m) && this.canViewMode(m));
-    this.selectedModes.set(new Set(allowed));
-  }
-
-  /** Modus-Filter als reine Funktion - siehe applyYearFilter() für die Begründung. */
+  /** Modus-Filter als reine Funktion; gesperrte Modi bleiben immer draußen. */
   private applyModeFilter(matches: Match[]): Match[] {
-    const modes = this.selectedModes();
-    return matches.filter((m) => modes.has(m.mode) && this.canViewMode(m.mode));
+    return matches.filter((m) => this.filter.matchesMode(m.mode) && this.canViewMode(m.mode));
   }
 
   // --- Format-Filter, frei kombinierbar mit dem Modus-Filter; reine Ansicht, keine Berechtigung
   // ---
 
-  readonly deckFormats = DECK_FORMATS;
-
-  /**
-   * Genau EIN Format oder "Alle" - Deck-Ranglisten sind nur innerhalb eines Formats vergleichbar.
-   * Start auf Commander, sonst wäre "Decks & Commander" beim ersten Aufruf leer.
-   */
-  readonly selectedFormat = signal<DeckFormat | 'Alle'>('Commander');
-
-  setSelectedFormat(format: DeckFormat | 'Alle'): void {
-    this.selectedFormat.set(format);
-  }
+  /** Genau EIN Format oder "Alle" - Deck-Ranglisten sind nur innerhalb eines Formats vergleichbar. */
+  readonly selectedFormat = computed(() => this.filter.format());
 
   /**
    * Format-Filter als reine Funktion. Matches ohne Format (Spezialevent) zählen unter jedem Format:
@@ -485,9 +454,7 @@ export class StatsTab {
    * die Meister-Krone (Rückmeldung des Users, 08.12.2026).
    */
   private applyFormatFilter(matches: Match[]): Match[] {
-    const format = this.selectedFormat();
-    if (format === 'Alle') return matches;
-    return matches.filter((m) => m.format === format || m.format === null);
+    return matches.filter((m) => this.filter.matchesFormat(m.format));
   }
 
   /**
@@ -1137,7 +1104,6 @@ export class StatsTab {
     if (me && (a === me || b === me)) {
       const year = this.selectedYear();
       const years = this.mtg.statYears();
-      const modes = this.selectedModes();
       source = this.applyFormatFilter(
         this.mtg
           .history()
@@ -1145,7 +1111,7 @@ export class StatsTab {
             (m) =>
               m.countsInGeneralStats !== false &&
               (year === 'Alle' || statYearOf(m.date, years) === year) &&
-              modes.has(m.mode),
+              this.filter.matchesMode(m.mode),
           ),
       );
     } else {

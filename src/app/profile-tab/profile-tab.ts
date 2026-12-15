@@ -1,3 +1,4 @@
+import { statYearOf, statYearsOf } from '../stat-years';
 import { CollectionPanel } from '../collection-panel/collection-panel';
 import { CollectionService } from '../collection.service';
 import { CubeService } from '../cube.service';
@@ -241,7 +242,7 @@ export class ProfileTab {
     const counts = new Map<number, number>();
     for (const match of this.mtg.history()) {
       if (match.countsInGeneralStats === false) continue;
-      if (year !== 'Alle' && new Date(match.date).getFullYear() !== year) continue;
+      if (year !== 'Alle' && statYearOf(match.date, this.mtg.statYears()) !== year) continue;
       const placement = match.players.find((p) => p.name === name)?.placement;
       if (placement != null) counts.set(placement, (counts.get(placement) ?? 0) + 1);
     }
@@ -346,21 +347,23 @@ export class ProfileTab {
 
   // --- Zeitraum-Filter der Profil-Statistiken ---
 
-  /** Wie im Statistik-Tab: das laufende Jahr ist die Vorauswahl, 'Alle' fasst alle Jahre zusammen. */
-  readonly statsYear = signal<number | 'Alle'>(new Date().getFullYear());
-
   /**
-   * Jahre zur Auswahl: das laufende Jahr immer, dazu die Jahre aus dem Match-Verlauf der aktiven
-   * Gruppe.
+   * Wie im Statistik-Tab: das laufende Statistik-Jahr ist die Vorauswahl (R7, seit Schritt 3b),
+   * 'Alle' fasst alle Jahre zusammen. Die Server-Zahlen darunter (Karten, Farben, gruppenübergreifend)
+   * rechnen noch nach Kalenderjahr - das zieht Schritt 5 nach.
    */
-  readonly availableStatsYears = computed<number[]>(() => {
-    const years = new Set<number>([new Date().getFullYear()]);
-    for (const match of this.mtg.history()) years.add(new Date(match.date).getFullYear());
-    return [...years].sort((a, b) => b - a);
-  });
+  private readonly chosenStatsYear = signal<number | 'Alle' | null>(null);
+  readonly statsYear = computed<number | 'Alle'>(
+    () => this.chosenStatsYear() ?? statYearOf(new Date().toISOString(), this.mtg.statYears()),
+  );
+
+  /** Jahre zur Auswahl: Statistik-Jahre der aktiven Gruppe, das laufende immer. */
+  readonly availableStatsYears = computed<number[]>(() =>
+    statYearsOf(this.mtg.history(), this.mtg.statYears()),
+  );
 
   setStatsYear(year: number | 'Alle'): void {
-    this.statsYear.set(year);
+    this.chosenStatsYear.set(year);
   }
 
   setProfileViewTab(tab: 'stats' | 'decks'): void {

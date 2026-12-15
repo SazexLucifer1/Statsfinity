@@ -9,31 +9,7 @@
   </section>
 } @else {
   <section class="glass-card">
-    <h2>{{ i18n.t('stats.friends.filterTitle') }}</h2>
-    <div class="filters">
-      <select
-        class="glass-input"
-        [attr.aria-label]="i18n.t('stats.allTime')"
-        [ngModel]="selectedYear()"
-        (ngModelChange)="selectedYear.set($event)"
-      >
-        <option [ngValue]="'Alle'">{{ i18n.t('stats.allTime') }}</option>
-        @for (year of availableYears(); track year) {
-          <option [ngValue]="year">{{ year }}</option>
-        }
-      </select>
-      <select
-        class="glass-input"
-        [attr.aria-label]="i18n.t('stats.allFormats')"
-        [ngModel]="selectedFormat()"
-        (ngModelChange)="selectedFormat.set($event)"
-      >
-        <option [ngValue]="'Alle'">{{ i18n.t('stats.allFormats') }}</option>
-        @for (format of availableFormats(); track format) {
-          <option [ngValue]="format">{{ format }}</option>
-        }
-      </select>
-    </div>
+    <app-stats-filter-bar [years]="availableYears()" />
   </section>
 
   @if (loading()) {

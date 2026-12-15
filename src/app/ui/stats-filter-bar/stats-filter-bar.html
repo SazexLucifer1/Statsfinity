@@ -1,0 +1,54 @@
+<app-info-toggle [label]="i18n.t('stats.filter.infoAria')">
+  <h3 info-title>{{ i18n.t('stats.filter.title') }}</h3>
+  <p>{{ i18n.t('stats.filter.info') }}</p>
+  @if (!years()) {
+    <p>{{ i18n.t('stats.filter.noYear') }}</p>
+  }
+</app-info-toggle>
+
+<div class="filter-fields">
+  @if (years(); as years) {
+    <select
+      class="glass-input"
+      [attr.aria-label]="i18n.t('stats.filter.year')"
+      [ngModel]="year()"
+      (ngModelChange)="filter.setYear($event)"
+    >
+      <option [ngValue]="'Alle'">{{ i18n.t('stats.allTime') }}</option>
+      @for (y of years; track y) {
+        <option [ngValue]="y">{{ yearLabel(y) }}</option>
+      }
+    </select>
+  }
+  <select
+    class="glass-input"
+    [attr.aria-label]="i18n.t('stats.allFormats')"
+    [ngModel]="filter.format()"
+    (ngModelChange)="filter.format.set($event)"
+  >
+    <option [ngValue]="'Alle'">{{ i18n.t('stats.allFormats') }}</option>
+    @for (f of deckFormats; track f) {
+      <option [ngValue]="f">{{ f }}</option>
+    }
+  </select>
+  <select
+    class="glass-input"
+    [attr.aria-label]="i18n.t('stats.modes')"
+    [ngModel]="filter.mode()"
+    (ngModelChange)="filter.mode.set($event)"
+  >
+    <option [ngValue]="'Alle'">{{ i18n.t('stats.allModes') }}</option>
+    @for (m of gameModes; track m) {
+      <option [ngValue]="m" [disabled]="blockedModes().includes(m)">{{ m }}</option>
+    }
+  </select>
+</div>
+
+<p class="filter-summary">
+  <span>{{ i18n.t('stats.filter.showing', { summary: summary() }) }}</span>
+  @if (!filter.isDefault()) {
+    <button type="button" class="glass-button small" (click)="filter.reset()">
+      {{ i18n.t('stats.filter.reset') }}
+    </button>
+  }
+</p>
