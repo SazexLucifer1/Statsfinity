@@ -296,6 +296,10 @@
   width: 100%;
   display: flex;
   align-items: stretch;
+  // Größencontainer, damit die Lebenszahl mit der Höhe der Tippfläche schrumpft: In quer liegenden
+  // Feldern (4 Spieler) bleibt neben Name, Zug-Uhr und Umschaltern nur ein schmaler Streifen,
+  // und die nach Bildschirmbreite bemessene Zahl lag dann unter „Zug beenden“.
+  container-type: size;
 }
 
 .life-tap-zone {
@@ -321,13 +325,14 @@
   pointer-events: none;
   min-width: 60%;
   text-align: center;
-  font-size: clamp(3rem, 14vw, 5.5rem);
+  font-size: min(clamp(3rem, 14vw, 5.5rem), 85cqh);
+  line-height: 1;
   font-weight: 800;
   text-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
 
   &.poison {
     color: #8be9a3;
-    font-size: clamp(2.2rem, 10vw, 4rem);
+    font-size: min(clamp(2.2rem, 10vw, 4rem), 75cqh);
   }
 }
 
