@@ -1,6 +1,6 @@
 import { CustomCommanderService } from '../custom-commander.service';
 import { CardImageLookupService } from '../card-image-lookup.service';
-import { Component, computed, effect, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { CurrencyPipe, DatePipe, DecimalPipe, NgTemplateOutlet, PercentPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import {
@@ -39,6 +39,8 @@ import { StatFilter } from '../ui/stat-filter/stat-filter';
 import { PrintSearch } from '../ui/print-search/print-search';
 import { BracketBadge } from '../ui/bracket-badge/bracket-badge';
 import { ManaSymbol } from '../ui/mana-symbol/mana-symbol';
+import { DeckExtraCharts } from '../deck-extra-charts/deck-extra-charts';
+import { labOption } from '../design-lab/design-lab';
 import { Icon } from '../ui/icon/icon';
 import { FilterPanel } from '../ui/filter-panel/filter-panel';
 import { EffectFilter } from '../ui/effect-filter/effect-filter';
@@ -49,9 +51,12 @@ import { DeckSocial } from '../deck-social/deck-social';
 import { BanlistService } from '../banlist.service';
 import { DeckViewerState } from '../deck-viewer-state.service';
 
+type LabZone = 'cards' | 'analysis' | 'stats' | 'extras';
+type LabTab = 'cards' | 'analysis' | 'stats' | 'steckbrief' | 'primer';
+
 @Component({
   selector: 'app-deck-detail-view',
-  imports: [CurrencyPipe, DatePipe, DecimalPipe, NgTemplateOutlet, PercentPipe, FormsModule, CardImage, DeckCheck, DeckComments, DeckManualRecord, DeckPerformance, DeckCollection, DeckVariants, DeckVariantCompare, CardThumb, DeckPrimer, DeckSocial, DeckSteckbrief, BarChart, OverflowMenu, ColorFilter, CmcFilter, RarityFilter, TypeFilter, StatFilter, EffectFilter, PrintSearch, BracketBadge, ManaSymbol, Icon, FilterPanel],
+  imports: [CurrencyPipe, DatePipe, DecimalPipe, NgTemplateOutlet, PercentPipe, FormsModule, CardImage, DeckCheck, DeckComments, DeckManualRecord, DeckPerformance, DeckCollection, DeckVariants, DeckVariantCompare, CardThumb, DeckPrimer, DeckSocial, DeckSteckbrief, BarChart, OverflowMenu, ColorFilter, CmcFilter, RarityFilter, TypeFilter, StatFilter, EffectFilter, PrintSearch, BracketBadge, ManaSymbol, Icon, FilterPanel, DeckExtraCharts],
   templateUrl: './deck-detail-view.html',
   styleUrls: [
     './deck-detail-view.scss',
@@ -59,10 +64,74 @@ import { DeckViewerState } from '../deck-viewer-state.service';
     './deck-detail-view.artwork.scss',
     './deck-detail-view.add-card.scss',
     './deck-detail-view.head.scss',
+    './deck-detail-view.lab.scss',
   ],
 })
 export class DeckDetailView {
   readonly viewer = inject(DeckViewerService);
+
+  // --- Design-Labor (vorübergehend, 16.12.2026) - siehe design-lab/ ---
+  readonly labLayout = computed(() => labOption('dvlayout'));
+  readonly labHead = computed(() => labOption('dvhead'));
+  readonly labCharts = computed(() => labOption('dvcharts'));
+  /** Reihenfolge der Bereiche in den Labor-Varianten V1/V3. */
+  readonly zoneOrder = computed<LabZone[]>(() => {
+    switch (labOption('dvorder')) {
+      case 1:
+        return ['analysis', 'cards', 'stats', 'extras'];
+      case 2:
+        return ['stats', 'cards', 'analysis', 'extras'];
+      default:
+        return ['cards', 'analysis', 'stats', 'extras'];
+    }
+  });
+  /** Gewählter Reiter der Labor-Variante V2. */
+  readonly labTab = signal<LabTab>('cards');
+  readonly labTabs = computed(() => {
+    const tabs: { key: LabTab; label: string }[] = [
+      { key: 'cards', label: 'Karten' },
+      { key: 'analysis', label: 'Analyse' },
+      { key: 'stats', label: 'Statistik' },
+      { key: 'steckbrief', label: this.viewer.i18n.t('deckSteckbrief.tab') },
+    ];
+    if (this.viewer.primer.verfuegbar() && (this.viewer.state.canEditViewingDeck() || this.viewer.primer.hatPrimer())) {
+      tabs.push({ key: 'primer', label: this.viewer.i18n.t('deckPrimer.tabPrimer') });
+    }
+    return tabs;
+  });
+  /** Commander mit Bild für den Labor-Kopf. */
+  readonly heroCommanders = computed(() =>
+    this.viewer.state.viewingDeckCards().filter((c) => c.isCommander && !c.isMaybeboard && c.imageUrl),
+  );
+  /** Artwork des (ersten) Commanders als Hintergrund des Banner-Kopfs. */
+  readonly heroArt = computed(() => {
+    const url = this.heroCommanders()[0]?.imageUrl;
+    if (!url || this.labHead() !== 2) return null;
+    return `url("${url.replace(/\/(normal|large|png|small)\//, '/art_crop/')}")`;
+  });
+
+  zoneTitle(z: LabZone | 'comments'): string {
+    return { cards: 'Karten', analysis: 'Analyse', stats: 'Statistik', extras: 'Sammlung & Varianten', comments: 'Kommentare' }[z];
+  }
+
+  labTabActive(t: LabTab): boolean {
+    const tab = this.viewer.deckTab();
+    if (t === 'steckbrief' || t === 'primer') return tab === t;
+    return tab === 'cards' && this.labTab() === t;
+  }
+
+  setLabTab(t: LabTab): void {
+    if (t === 'steckbrief' || t === 'primer') {
+      this.viewer.deckTab.set(t);
+      return;
+    }
+    this.viewer.deckTab.set('cards');
+    this.labTab.set(t);
+  }
+
+  jumpTo(z: LabZone | 'comments'): void {
+    document.getElementById('dv-zone-' + z)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
   /** Karten hinzufügen sucht live bei Scryfall - dort gibt es nur Kategorien mit Abfrage. */
   readonly scryfallEffectFilters = CARD_EFFECT_FILTERS;
 
@@ -426,6 +495,17 @@ export class DeckDetailView {
   private readonly expandedEdhrecCategories = new Set<string>();
 
   constructor() {
+    // Labor: In den neuen Aufbauten ist die Analyse ein eigener Bereich und deshalb immer offen.
+    effect(() => {
+      if (this.labLayout() > 0 && this.viewer.state.viewingDeck() && !this.viewer.showDeckAnalysis()) {
+        untracked(() => this.viewer.toggleDeckAnalysis());
+      }
+    });
+    // Bearbeiten findet in der Kartenliste statt - im Reiter-Aufbau dorthin wechseln.
+    effect(() => {
+      if (this.viewer.state.editMode()) this.labTab.set('cards');
+    });
+
     const px = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--bp-lg'));
     const query = window.matchMedia(`(min-width: ${px || 1000}px)`);
     this.wideViewport.set(query.matches);

@@ -337,3 +337,12 @@
     background: var(--accent);
   }
 }
+
+// Design-Labor V3 (vorübergehend): in der schmalen Seitenspalte der Deck-Ansicht immer einspaltig.
+:host-context(.dv-col-side) .deck-check {
+  grid-template-columns: minmax(0, 1fr);
+
+  .check-col:nth-child(3) {
+    grid-column: auto;
+  }
+}

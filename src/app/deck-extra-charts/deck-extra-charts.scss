@@ -1,0 +1,46 @@
+// Steht im Raster der Deck-Analyse: die Abschnitte sollen dort wie eigene Kästen fließen.
+:host {
+  display: contents;
+}
+
+.balance {
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.balance-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+.balance-bars {
+  display: grid;
+  flex: 1;
+  gap: 4px;
+}
+
+.balance-bar {
+  display: grid;
+  grid-template-columns: 56px 1fr 44px;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: 0.78rem;
+
+  span {
+    opacity: 0.75;
+  }
+
+  b {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.analysis-section {
+  min-width: 0;
+
+  .deck-section-title {
+    margin: 0 0 var(--sp-3);
+  }
+}
