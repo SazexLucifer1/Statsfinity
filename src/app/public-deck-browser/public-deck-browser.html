@@ -7,9 +7,8 @@
       <p class="hint error">{{ i18n.t('publicDecks.deckLinkEmpty') }}</p>
     }
 
-    <!-- Suche im Aufbau der übrigen Kartensuchen (Design Stufe 2 Teil C, 16.12.2026): Name mit
-         "Suchen", dahinter Filter-Knopf und Sortierung. Vorher standen Farben, zwei Auswahllisten
-         und zwei Knöpfe offen untereinander. Gesucht wird beim Schließen der Filter erneut. -->
+    <!-- Name mit "Suchen", darunter die Filter fest offen (Wunsch des Users, 16.12.2026: bei drei
+         Filtern war das Auf- und Zuklappen ein Schritt zu viel). Jede Filteränderung sucht neu. -->
     <form class="public-deck-input-row" (submit)="$event.preventDefault(); search()">
       <input
         class="glass-input"
@@ -22,17 +21,13 @@
       <button type="submit" class="glass-button primary small">{{ i18n.t('publicDecks.searchButton') }}</button>
     </form>
 
-    <app-filter-panel [count]="browseFilterCount()" [(open)]="browseFiltersOpen" (openChange)="onBrowseFiltersToggle($event)" (reset)="resetFilters()">
-      <select filter-side class="glass-input small public-deck-sort" [ngModel]="sort()" (ngModelChange)="setSort($event)">
-        <option value="recent">{{ i18n.t('publicDecks.sortRecent') }}</option>
-        <option value="winRate">{{ i18n.t('publicDecks.sortWinRate') }}</option>
-      </select>
+    <app-filter-panel [count]="browseFilterCount()" [alwaysOpen]="true" (reset)="resetFilters()">
       <!-- Derselbe Farbfilter wie in der Kartensuche, nur ohne "farblos": die Auswahl sucht hier
            die exakte Farbidentität eines Decks, und die leere Identität ist kein Suchziel, sondern
            schlicht keine Auswahl. -->
       <div class="filter-group">
         <span class="filter-group-label">{{ i18n.t('publicDecks.filterGroupColors') }}</span>
-        <app-color-filter [(value)]="browseColors" [withColorless]="false" [withMode]="false" />
+        <app-color-filter [value]="browseColors()" (valueChange)="setColors($event)" [withColorless]="false" [withMode]="false" />
       </div>
       <div class="filter-group">
         <span class="filter-group-label">{{ i18n.t('publicDecks.filterGroupCommander') }}</span>
@@ -57,6 +52,13 @@
             }
           </select>
         </div>
+      </div>
+      <div class="filter-group">
+        <span class="filter-group-label">{{ i18n.t('publicDecks.filterGroupSort') }}</span>
+        <select class="glass-input small" [ngModel]="sort()" (ngModelChange)="setSort($event)">
+          <option value="recent">{{ i18n.t('publicDecks.sortRecent') }}</option>
+          <option value="winRate">{{ i18n.t('publicDecks.sortWinRate') }}</option>
+        </select>
       </div>
     </app-filter-panel>
 
@@ -156,28 +158,32 @@
                   }
                 }
               </div>
-              <!-- Name und Besitzer gehören mit in den Rahmen - je eine eigene Zeile darunter. Die
-                   Besitzer-Zeile steht auch ohne Namen da, damit alle Rahmen gleich hoch sind. -->
-              <div class="public-deck-row public-deck-name">
-                @if (deckProbleme(deck).length > 0) {
-                  <span class="ban-badge" role="img" [title]="deckProbleme(deck).join(' · ')" [attr.aria-label]="deckProbleme(deck).join(' · ')">!</span>
-                }
-                {{ deck.name }}
-              </div>
-              <div class="public-deck-row public-deck-owner">
-                <!-- Profilname des Besitzers; ein Tipp darauf öffnet sein Profil statt des Decks. -->
-                @if (social.statsFor(deck.id)?.ownerName; as owner) {
-                  @if (deck.userId; as ownerId) {
-                    <button
-                      type="button"
-                      class="public-deck-owner-link"
-                      [attr.aria-label]="i18n.t('publicDecks.ownerProfileAria', { name: owner })"
-                      (click)="$event.stopPropagation(); openOwnerProfile(ownerId)"
-                    >
-                      {{ i18n.t('publicDecks.byOwner', { name: owner }) }}
-                    </button>
+              <!-- Name und Besitzer als ein Block unter der Leiste, links bündig wie die Precon-Kacheln
+                   (Rückmeldung des Users, 16.12.2026: vorher zwei winzige, mittige Zeilen mit Linie
+                   dazwischen). Die Besitzer-Zeile steht auch ohne Namen da, damit alle Rahmen gleich
+                   hoch sind. -->
+              <div class="public-deck-caption">
+                <div class="public-deck-name">
+                  @if (deckProbleme(deck).length > 0) {
+                    <span class="ban-badge" role="img" [title]="deckProbleme(deck).join(' · ')" [attr.aria-label]="deckProbleme(deck).join(' · ')">!</span>
                   }
-                }
+                  {{ deck.name }}
+                </div>
+                <div class="public-deck-owner">
+                  <!-- Profilname des Besitzers; ein Tipp darauf öffnet sein Profil statt des Decks. -->
+                  @if (social.statsFor(deck.id)?.ownerName; as owner) {
+                    @if (deck.userId; as ownerId) {
+                      <button
+                        type="button"
+                        class="public-deck-owner-link"
+                        [attr.aria-label]="i18n.t('publicDecks.ownerProfileAria', { name: owner })"
+                        (click)="$event.stopPropagation(); openOwnerProfile(ownerId)"
+                      >
+                        {{ i18n.t('publicDecks.byOwner', { name: owner }) }}
+                      </button>
+                    }
+                  }
+                </div>
               </div>
             </div>
           </div>

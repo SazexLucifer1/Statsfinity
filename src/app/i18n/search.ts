@@ -187,6 +187,9 @@ export const search = {
     'precons.noResults': 'Keine Precons gefunden.',
     'precons.back': '← Zurück',
     'precons.loadFailed': 'Precon konnte nicht geladen werden.',
+    'precons.versionsCount': '{{count}} Versionen',
+    'precons.standardEdition': 'Standard',
+    'precons.collectorEdition': "Collector's Edition",
 
     // --- Öffentliche Deck-Suche, Suche-Tab ---
     'publicDecks.namePlaceholder': 'Deck-Name eingeben …',
@@ -195,6 +198,7 @@ export const search = {
     'publicDecks.searchButton': 'Suchen',
     'publicDecks.filterGroupColors': 'Farben',
     'publicDecks.filterGroupCommander': 'Commander',
+    'publicDecks.filterGroupSort': 'Sortieren nach',
     'publicDecks.noResults': 'Keine öffentlichen Decks gefunden.',
     'publicDecks.byOwner': 'von {{name}}',
     'publicDecks.legendViews': 'Aufrufe',
@@ -391,6 +395,9 @@ export const search = {
     'precons.noResults': 'No precons found.',
     'precons.back': '← Back',
     'precons.loadFailed': 'Could not load this precon.',
+    'precons.versionsCount': '{{count}} versions',
+    'precons.standardEdition': 'Standard',
+    'precons.collectorEdition': "Collector's Edition",
 
     // --- Public deck browser, Search tab ---
     'publicDecks.namePlaceholder': 'Enter deck name …',
@@ -399,6 +406,7 @@ export const search = {
     'publicDecks.searchButton': 'Search',
     'publicDecks.filterGroupColors': 'Colors',
     'publicDecks.filterGroupCommander': 'Commander',
+    'publicDecks.filterGroupSort': 'Sort by',
     'publicDecks.noResults': 'No public decks found.',
     'publicDecks.byOwner': 'by {{name}}',
     'publicDecks.legendViews': 'Views',

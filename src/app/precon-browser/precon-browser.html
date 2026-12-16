@@ -23,23 +23,24 @@
 
     @if (busy()) {
       <p class="hint">{{ i18n.t('login.pleaseWait') }}</p>
-    } @else if (filteredPrecons().length === 0) {
+    } @else if (filteredGroups().length === 0) {
       <p class="hint">{{ i18n.t('precons.noResults') }}</p>
     } @else {
       <!-- Kacheln wie im Deck-Stöbern: Bild des Commanders, darunter der Name des Precons
-           (Wunsch des Users, 21.10.2026). -->
+           (Wunsch des Users, 21.10.2026). Den Commander nennt das Bild, sein Name darunter ist
+           seit 16.12.2026 weg; die Collector's Edition ist keine eigene Kachel mehr. -->
       <ul class="precon-grid">
-        @for (p of filteredPrecons(); track p.fileName) {
+        @for (g of filteredGroups(); track g.key) {
           <li>
-            <button type="button" class="precon-tile" (click)="openPrecon(p)">
-              @if (commanderOf(p); as commander) {
+            <button type="button" class="precon-tile" (click)="openGroup(g)">
+              @if (commanderOf(g.versions[0]); as commander) {
                 <app-card-thumb [name]="commander" size="cover" />
               } @else {
                 <span class="precon-tile-placeholder"></span>
               }
-              <span class="precon-tile-name">{{ p.name }}</span>
-              @if (commanderOf(p); as commander) {
-                <span class="precon-tile-commander">{{ commander }}</span>
+              <span class="precon-tile-name">{{ g.name }}</span>
+              @if (g.versions.length > 1) {
+                <span class="precon-tile-versions">{{ i18n.t('precons.versionsCount', { count: g.versions.length }) }}</span>
               }
             </button>
           </li>
@@ -55,8 +56,21 @@
           <app-partner-card-image [cards]="commanderCards()" [compact]="true" (imageClick)="openPreview($event)" />
         </div>
       }
-      <h3>{{ selected()?.name }}</h3>
+      <h3>{{ selectedGroup()?.name ?? selected()?.name }}</h3>
     </div>
+
+    <!-- Standard und Collector's Edition: dieselben Karten, andere Artworks und Preise. -->
+    @if (selectedGroup(); as group) {
+      @if (group.versions.length > 1) {
+        <div class="segmented precon-versions">
+          @for (v of group.versions; track v.fileName) {
+            <button type="button" [class.active]="selected()?.fileName === v.fileName" (click)="openPrecon(v)">
+              {{ versionLabel(v) }}
+            </button>
+          }
+        </div>
+      }
+    }
 
     @if (deckBusy()) {
       <p class="hint">{{ i18n.t('login.pleaseWait') }}</p>

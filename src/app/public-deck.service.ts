@@ -66,6 +66,9 @@ export class PublicDeckService {
           .from('decks')
           .select('id, user_id, name, format, updated_at, edhrec_tag, color_identity, commander_types')
           .eq('is_private', false)
+          // Importierte Precons gehören nicht ins Stöbern (Wunsch des Users, 16.12.2026): Sie
+          // füllten die Liste, und es gibt dafür den eigenen Reiter "Precons".
+          .not('is_precon', 'is', true)
           .order('updated_at', { ascending: false })
           .limit(MAX_RESULTS)
       );

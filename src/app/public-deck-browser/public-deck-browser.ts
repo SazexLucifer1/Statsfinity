@@ -61,8 +61,6 @@ export class PublicDeckBrowser {
   readonly creatureTypeOptions = signal<string[]>([]);
   readonly creatureTypesLoading = signal(false);
 
-  /** Filter der Deck-Suche aufgeklappt? Beim Schließen wird neu gesucht. */
-  readonly browseFiltersOpen = signal(false);
   readonly browseFilterCount = computed(
     () => [this.browseColors().colors.length > 0, this.archetype() !== null, this.creatureType() !== null].filter(Boolean).length,
   );
@@ -212,15 +210,26 @@ export class PublicDeckBrowser {
     this.search();
   }
 
+  setColors(value: ColorSelection): void {
+    this.browseColors.set(value);
+    this.search();
+  }
+
   setArchetype(value: string): void {
     this.archetype.set(value === 'all' ? null : value);
+    this.search();
   }
 
   setCreatureType(value: string): void {
     this.creatureType.set(value === 'all' ? null : value);
+    this.search();
   }
 
+  /** Laufende Suche; jede Filteränderung sucht neu, eine überholte Antwort wird verworfen. */
+  private searchRun = 0;
+
   async search(): Promise<void> {
+    const run = ++this.searchRun;
     this.busy.set(true);
     const { decks, stats } = await this.publicDecks.searchPublicDecks({
       name: this.nameFilter(),
@@ -236,12 +245,15 @@ export class PublicDeckBrowser {
     // der Trefferliste in einer Anfrage. Ohne die Migrationen ist nichts geprüft - dann bleibt alles.
     await this.banlist.loadForDecks(decks.map((d) => d.id));
     const legal = decks.filter((d) => this.banlist.problemsFor(d.id, d.format).length === 0);
+    if (run !== this.searchRun) return;
 
     this.results.set(legal);
     this.stats.set(stats);
     this.page.set(0);
 
-    this.commanderCardsByDeck.set(await this.commanderKarten(legal));
+    const karten = await this.commanderKarten(legal);
+    if (run !== this.searchRun) return;
+    this.commanderCardsByDeck.set(karten);
 
     this.busy.set(false);
   }
@@ -270,10 +282,6 @@ export class PublicDeckBrowser {
     return byDeck;
   }
 
-  onBrowseFiltersToggle(open: boolean): void {
-    if (!open) this.search();
-  }
-
   /** Wie viele Filter der Kartenliste greifen - der Suchtext zählt nicht, er steht außen. */
   cardFilterCount(): number {
     const a = this.analyse;
@@ -293,13 +301,14 @@ export class PublicDeckBrowser {
   }
 
   /**
-   * Setzt die Filter zurück; Name und Sortierung bleiben, sie stehen außerhalb des Filters.
-   * Gesucht wird erst beim Schließen des Filters (onBrowseFiltersToggle).
+   * Setzt die Filter zurück; Name und Sortierung bleiben (der Name steht außerhalb, die
+   * Sortierung ist kein Filter und zählt nicht mit).
    */
   resetFilters(): void {
     this.browseColors.set(EMPTY_COLOR_SELECTION);
     this.archetype.set(null);
     this.creatureType.set(null);
+    this.search();
   }
 
   statsFor(deckId: string): PublicDeckStats | null {

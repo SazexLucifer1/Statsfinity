@@ -2,7 +2,6 @@ import { Component, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DecimalPipe, CurrencyPipe } from '@angular/common';
 import { PreconService, PreconSummary } from '../precon.service';
-import { DeckService } from '../deck.service';
 import { ScryfallCard, ScryfallService } from '../scryfall.service';
 import { CardDataService } from '../card-data.service';
 import { CardPreviewService } from '../card-preview.service';
@@ -14,6 +13,32 @@ import { BarChart } from '../ui/bar-chart/bar-chart';
 import { ColorFilter } from '../ui/color-filter/color-filter';
 import { ReadonlyDeckAnalysis, ReadonlyDeckEntry } from '../deck-analyse';
 import { CardThumb } from '../ui/card-thumb/card-thumb';
+import { CollectionService } from '../collection.service';
+import { printImageUrl } from '../collection-coverage';
+
+/** Eine Karte des geöffneten Precons samt Druck (für Preis und Bild der jeweiligen Fassung). */
+interface PreconEntry extends ReadonlyDeckEntry {
+  scryfallId: string | null;
+  isFoil: boolean;
+}
+
+/** Ein Precon mit seinen Versionen; die erste ist die Standardfassung. */
+export interface PreconGroup {
+  key: string;
+  name: string;
+  versions: PreconSummary[];
+}
+
+const COLLECTOR_EDITION = / Collector's Edition/i;
+
+function isCollectorEdition(name: string): boolean {
+  return COLLECTOR_EDITION.test(name);
+}
+
+/** "Counter Blitz Collector's Edition (FINAL FANTASY X)" → "Counter Blitz (FINAL FANTASY X)". */
+function editionBaseName(name: string): string {
+  return name.replace(COLLECTOR_EDITION, '');
+}
 
 /**
  * Precons (MTGJSON) nach Jahr und Name durchsuchen und lesend ansehen, auch ohne Account.
@@ -36,10 +61,10 @@ import { CardThumb } from '../ui/card-thumb/card-thumb';
 })
 export class PreconBrowser {
   private readonly precon = inject(PreconService);
-  private readonly deckService = inject(DeckService);
   private readonly scryfall = inject(ScryfallService);
   private readonly cardData = inject(CardDataService);
   private readonly cardPreview = inject(CardPreviewService);
+  private readonly collection = inject(CollectionService);
   readonly i18n = inject(I18nService);
 
   readonly year = signal(new Date().getFullYear());
@@ -47,15 +72,36 @@ export class PreconBrowser {
   readonly precons = signal<PreconSummary[]>([]);
   readonly busy = signal(false);
 
-  readonly filteredPrecons = computed(() => {
+  /**
+   * Precons mit ihrer Collector's Edition als EINE Kachel (Wunsch des Users, 16.12.2026): Die
+   * Sammlerfassung hat dieselben Karten, nur andere Artworks und damit einen anderen Preis - als
+   * eigene Kachel stand jedes Deck doppelt da. Umgeschaltet wird in der geöffneten Ansicht.
+   */
+  readonly preconGroups = computed<PreconGroup[]>(() => {
+    const groups = new Map<string, PreconGroup>();
+    for (const p of this.precons()) {
+      const key = `${p.code}|${editionBaseName(p.name)}`;
+      const group = groups.get(key);
+      if (group) group.versions.push(p);
+      else groups.set(key, { key, name: editionBaseName(p.name), versions: [p] });
+    }
+    for (const g of groups.values()) {
+      g.versions.sort((a, b) => Number(isCollectorEdition(a.name)) - Number(isCollectorEdition(b.name)));
+    }
+    return [...groups.values()];
+  });
+
+  readonly filteredGroups = computed(() => {
     const query = this.nameFilter().trim().toLowerCase();
-    if (!query) return this.precons();
-    return this.precons().filter((p) => p.name.toLowerCase().includes(query));
+    if (!query) return this.preconGroups();
+    return this.preconGroups().filter((g) => g.versions.some((p) => p.name.toLowerCase().includes(query)));
   });
 
   readonly selected = signal<PreconSummary | null>(null);
+  /** Die Versionen des geöffneten Precons (Standard und ggf. Collector's Edition). */
+  readonly selectedGroup = signal<PreconGroup | null>(null);
   readonly commanderCards = signal<ScryfallCard[]>([]);
-  readonly allCards = signal<ReadonlyDeckEntry[]>([]);
+  readonly allCards = signal<PreconEntry[]>([]);
   readonly deckBusy = signal(false);
   readonly deckFailed = signal(false);
 
@@ -78,7 +124,7 @@ export class PreconBrowser {
 
     // Commander der sichtbaren Precons nachladen (je Gerät nur einmal, siehe PreconService).
     effect(() => {
-      for (const p of this.filteredPrecons()) {
+      for (const p of this.filteredGroups().map((g) => g.versions[0])) {
         if (this.commanders()[p.fileName]) continue;
         void this.precon.commandersOf(p.fileName).then((names) =>
           this.commanders.update((map) => ({ ...map, [p.fileName]: names })),
@@ -105,7 +151,17 @@ export class PreconBrowser {
     this.busy.set(false);
   }
 
+  openGroup(group: PreconGroup): void {
+    this.selectedGroup.set(group);
+    void this.openPrecon(group.versions[0]);
+  }
+
+  versionLabel(p: PreconSummary): string {
+    return this.i18n.t(isCollectorEdition(p.name) ? 'precons.collectorEdition' : 'precons.standardEdition');
+  }
+
   async openPrecon(p: PreconSummary): Promise<void> {
+    if (this.selected()?.fileName === p.fileName) return;
     this.selected.set(p);
     this.commanderCards.set([]);
     this.allCards.set([]);
@@ -114,23 +170,34 @@ export class PreconBrowser {
     this.deckBusy.set(true);
     this.deckFailed.set(false);
 
-    const text = await this.precon.loadPreconAsText(p.fileName);
-    if (!text) {
+    const preconCards = await this.precon.loadPreconCards(p.fileName);
+    // Inzwischen eine andere Version gewählt? Dann gehört diese Antwort nicht mehr angezeigt.
+    if (this.selected()?.fileName !== p.fileName) return;
+    if (!preconCards) {
       this.deckFailed.set(true);
       this.deckBusy.set(false);
       return;
     }
 
-    const parsed = this.deckService.parseDecklistText(text);
-    const cardMap = await this.cardData.findCardsBulk(parsed.map((p) => p.name));
+    const cardMap = await this.cardData.findCardsBulk(preconCards.map((c) => c.name));
+    if (this.selected()?.fileName !== p.fileName) return;
 
+    // Bild des genauen Drucks dieses Precons, damit sich Standard und Collector's Edition
+    // unterscheiden; die übrigen Kartendaten (Typ, Kosten) kommen wie überall über den Namen.
     const commanders: ScryfallCard[] = [];
-    const all: ReadonlyDeckEntry[] = [];
-    for (const entry of parsed) {
-      const card = cardMap.get(entry.name.toLowerCase());
-      if (!card) continue;
+    const all: PreconEntry[] = [];
+    for (const entry of preconCards) {
+      const base = cardMap.get(entry.name.toLowerCase());
+      if (!base) continue;
+      const card: ScryfallCard = entry.scryfallId
+        ? {
+            ...base,
+            imageUrl: printImageUrl(entry.scryfallId),
+            backImageUrl: base.backImageUrl ? printImageUrl(entry.scryfallId).replace('/front/', '/back/') : base.backImageUrl,
+          }
+        : base;
       if (entry.isCommander) commanders.push(card);
-      all.push({ card, quantity: entry.quantity, isCommander: entry.isCommander });
+      all.push({ card, quantity: entry.count, isCommander: entry.isCommander, scryfallId: entry.scryfallId, isFoil: entry.isFoil });
     }
 
     this.commanderCards.set(commanders);
@@ -140,16 +207,28 @@ export class PreconBrowser {
     this.loadCardPrices(all);
   }
 
-  private async loadCardPrices(cards: ReadonlyDeckEntry[]): Promise<void> {
+  /**
+   * Preis des Decks aus den Drucken dieses Precons (Foil-Preis bei Foil-Karten), damit die
+   * Collector's Edition ihren eigenen Preis hat. Fehlt für einen Druck der Preis, gilt der
+   * günstigste Druck der Karte wie in der Deck-Ansicht.
+   */
+  private async loadCardPrices(cards: PreconEntry[]): Promise<void> {
+    const fileName = this.selected()?.fileName;
     this.priceBusy.set(true);
+    const ids = cards.map((c) => c.scryfallId).filter((id): id is string => !!id);
     const names = [...new Set(cards.map((c) => c.card.name))];
     // Nur die Preise; das incomplete-Flag wertet bislang allein die Deck-Ansicht aus ("ab X €",
-    // siehe deckPriceIncomplete in deck-analysis.service.ts). Von der geduldigeren Wiederholung
-    // in cheapestPrices() profitiert diese Ansicht trotzdem.
-    const { prices } = await this.cardData.cheapestPrices(names);
+    // siehe deckPriceIncomplete in deck-analysis.service.ts).
+    const [printInfos, { prices }] = await Promise.all([
+      this.collection.printInfo(ids),
+      this.cardData.cheapestPrices(names),
+    ]);
+    if (this.selected()?.fileName !== fileName) return;
     let total = 0;
     for (const c of cards) {
-      const price = prices.get(normalizeCardName(c.card.name.split(' // ')[0].trim()));
+      const info = c.scryfallId ? printInfos.get(c.scryfallId) : null;
+      const printPrice = c.isFoil ? (info?.eurFoil ?? info?.eur) : (info?.eur ?? info?.eurFoil);
+      const price = printPrice ?? prices.get(normalizeCardName(c.card.name.split(' // ')[0].trim()));
       if (price != null) total += price * c.quantity;
     }
     this.totalDeckPrice.set(total);
@@ -158,6 +237,7 @@ export class PreconBrowser {
 
   backToList(): void {
     this.selected.set(null);
+    this.selectedGroup.set(null);
     this.commanderCards.set([]);
     this.allCards.set([]);
   }

@@ -7,6 +7,15 @@ export interface PreconSummary {
   releaseYear: number;
 }
 
+/** Eine Karte eines Precons samt Druck, siehe PreconService.loadPreconCards(). */
+export interface PreconCard {
+  name: string;
+  count: number;
+  isCommander: boolean;
+  scryfallId: string | null;
+  isFoil: boolean;
+}
+
 const DECK_LIST_URL = 'https://mtgjson.com/api/v5/DeckList.json';
 const deckUrl = (fileName: string) => `https://mtgjson.com/api/v5/decks/${fileName}.json`;
 
@@ -128,6 +137,32 @@ export class PreconService {
    * schon getesteten Pfad (Scryfall-Bildersuche, Commander-Erkennung, Backfill) wie ein
    * manuell eingefügter Decklist-Text.
    */
+  /**
+   * Karten eines Precons mit dem genauen Druck (Scryfall-ID aus MTGJSON). Die Collector's Edition
+   * hat dieselben Karten wie die Standardfassung, nur andere Drucke - erst über den Druck stimmen
+   * Bilder und Preise der beiden Fassungen (Precon-Stöbern, 16.12.2026).
+   */
+  async loadPreconCards(fileName: string): Promise<PreconCard[] | null> {
+    try {
+      const res = await fetch(deckUrl(fileName));
+      if (!res.ok) return null;
+      const deck = (await res.json()).data;
+      const toCard = (c: any, isCommander: boolean): PreconCard => ({
+        name: c.name,
+        count: c.count ?? 1,
+        isCommander,
+        scryfallId: c.identifiers?.scryfallId ?? null,
+        isFoil: !!c.isFoil,
+      });
+      return [
+        ...((deck.commander as any[] | undefined) ?? []).map((c) => toCard(c, true)),
+        ...((deck.mainBoard as any[] | undefined) ?? []).map((c) => toCard(c, false)),
+      ];
+    } catch {
+      return null;
+    }
+  }
+
   async loadPreconAsText(fileName: string): Promise<string | null> {
     try {
       const res = await fetch(deckUrl(fileName));

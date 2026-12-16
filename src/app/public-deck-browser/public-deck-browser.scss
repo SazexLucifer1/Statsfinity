@@ -23,12 +23,6 @@
   }
 }
 
-.public-deck-sort {
-  width: auto;
-  // Neben dem Filter-Knopf, auch auf dem Handy (sonst bricht die Sortierung in eine eigene Zeile).
-  max-width: calc(100% - 120px);
-}
-
 // Decktitel: ein echter Titel statt der versalen h3-Beschriftung (Design Stufe 2 Teil C).
 .public-deck-title {
   font-size: 1.25rem;
@@ -210,24 +204,30 @@
   }
 }
 
-// Name und Besitzer: eigene Zeilen im Rahmen, wie die Leiste durch eine Linie abgetrennt.
-.public-deck-row {
-  padding: 4px 6px;
+// Name und Besitzer: ein Block unter der Leiste, links bündig wie die Precon-Kacheln.
+.public-deck-caption {
+  display: grid;
+  gap: 2px;
+  padding: 6px 8px 8px;
   border-top: 1px solid var(--glass-border);
-  font-size: 0.72rem;
-  text-align: center;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   line-height: 1.25;
 }
 
+.public-deck-name,
+.public-deck-owner {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .public-deck-name {
-  font-weight: 600;
+  font-size: 0.88rem;
+  font-weight: 700;
 }
 
 .public-deck-owner {
-  min-height: calc(0.72rem * 1.25 + 8px);
+  min-height: calc(0.75rem * 1.25);
+  font-size: 0.75rem;
 }
 
 // Profilname als Link: Knopf ohne Knopf-Optik. Eigene color, weil ein Knopf die Textfarbe nicht
