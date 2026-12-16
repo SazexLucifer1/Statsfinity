@@ -22,6 +22,8 @@ import { FormsModule } from '@angular/forms';
  * Arbeitet immer auf der AKTIVEN Gruppe; oben lässt sie sich wechseln (ui/group-select).
  * Gespeichert wird wie vorher - keine Migration.
  */
+type AdminTab = 'roles' | 'years' | 'modes' | 'ranking';
+
 @Component({
   selector: 'app-group-admin-view',
   imports: [DatePipe, FormsModule, InfoToggle, GroupSelect, Icon],
@@ -74,6 +76,38 @@ export class GroupAdminView {
 
   close(): void {
     this.navigation.closeGroupAdmin();
+  }
+
+  // --- Reiter (Aufräumen 16.12.2026): ein Bereich zur Zeit, nur die mit Recht ---
+
+  readonly tabs = computed<{ id: AdminTab; label: string }[]>(() => {
+    const list: { id: AdminTab; label: string }[] = [];
+    if (this.groupService.isOwner()) list.push({ id: 'roles', label: 'group.admin.tabRoles' });
+    if (this.canManageVisibility() && this.mtg.statYearsAvailable())
+      list.push({ id: 'years', label: 'group.admin.tabYears' });
+    if (this.canManageVisibility() || this.viewAsCandidates().length > 0)
+      list.push({ id: 'modes', label: 'group.admin.tabModes' });
+    if (this.canManageQualification())
+      list.push({ id: 'ranking', label: 'group.admin.tabRanking' });
+    return list;
+  });
+
+  private readonly chosenTab = signal<AdminTab | null>(null);
+
+  /** Gewählter Reiter; fehlt das Recht dafür (z. B. nach Gruppenwechsel), der erste erlaubte. */
+  readonly tab = computed<AdminTab | null>(() => {
+    const ids = this.tabs().map((t) => t.id);
+    const chosen = this.chosenTab();
+    return chosen && ids.includes(chosen) ? chosen : (ids[0] ?? null);
+  });
+
+  setTab(id: AdminTab): void {
+    this.chosenTab.set(id);
+  }
+
+  /** Alle Rechte einer Rolle als Text - für den Tooltip in der kompakten Rollenliste. */
+  rolePermissionText(role: GroupRole): string {
+    return role.permissions.map((p) => this.i18n.t('permission.' + p)).join(', ');
   }
 
   // --- Statistik-Jahre ---

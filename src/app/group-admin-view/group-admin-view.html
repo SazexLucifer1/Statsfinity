@@ -1,132 +1,119 @@
 <div class="group-admin">
+  <!-- Kopf: Zurück, Titel und Gruppenwahl in einer Zeile (Aufräumen 16.12.2026). -->
   <div class="view-header">
     <button type="button" class="glass-button small back" (click)="close()">
       ‹ {{ i18n.t('collection.back') }}
     </button>
     <h2>{{ i18n.t('group.admin.title') }}</h2>
+    <div class="header-group">
+      @if (groupService.myGroups().length > 1) {
+        <app-group-select />
+      } @else if (groupService.activeGroupName(); as name) {
+        <span class="group-name">{{ name }}</span>
+      }
+    </div>
   </div>
 
-  <!-- Gruppe wechseln wie im Match- und Gruppen-Tab; ohne zweite Gruppe steht nur der Name da. -->
-  <section class="glass-card admin-group">
-    @if (groupService.myGroups().length > 1) {
-      <app-group-select />
-    } @else if (groupService.activeGroupName(); as name) {
-      <p class="name">{{ name }}</p>
-    }
-    @if (!canManageAnything()) {
-      <p class="hint">{{ i18n.t('group.admin.noRights') }}</p>
-    }
-  </section>
+  @if (!canManageAnything()) {
+    <p class="hint">{{ i18n.t('group.admin.noRights') }}</p>
+  }
 
-  @if (groupService.isOwner()) {
-    <section class="glass-card wide">
-      <app-info-toggle [label]="i18n.t('group.permissionsTitle')">
-        <h3 info-title>{{ i18n.t('group.permissionsTitle') }}</h3>
-        <p class="hint">{{ i18n.t('group.permissionsHint') }}</p>
-      </app-info-toggle>
-      @if (permissionsBusy()) {
-        <p class="hint">{{ i18n.t('group.loadingGroups') }}</p>
-      } @else {
-        <div class="roles-grid">
-          <div class="sub-block">
-            <div class="row">
-              <h4>{{ i18n.t('group.roles') }}</h4>
-              <button type="button" class="glass-button small" (click)="openRoleEditor()">{{ i18n.t('group.newRole') }}</button>
-            </div>
-            @if (groupRoles().length === 0) {
-              <p class="hint">{{ i18n.t('group.noRolesYet') }}</p>
-            }
-            <ul class="admin-list">
-              @for (role of groupRoles(); track role.id) {
-                <li>
-                  <div class="row">
-                    <span class="name">{{ role.name }}</span>
+  <!-- Ein Bereich zur Zeit statt aller Kästen untereinander (Rückmeldung des Users, 16.12.2026:
+       „sieht overloaded aus“). Nur Reiter, für die man das Recht hat. -->
+  @if (tabs().length > 1) {
+    <div class="segmented top-tabs admin-tabs" role="tablist">
+      @for (t of tabs(); track t.id) {
+        <button type="button" role="tab" [class.active]="tab() === t.id" (click)="setTab(t.id)">
+          {{ i18n.t(t.label) }}
+        </button>
+      }
+    </div>
+  }
+
+  @switch (tab()) {
+    @case ('roles') {
+      <section class="glass-card">
+        <app-info-toggle [label]="i18n.t('group.permissionsTitle')">
+          <h3 info-title>{{ i18n.t('group.permissionsTitle') }}</h3>
+          <p class="hint">{{ i18n.t('group.permissionsHint') }}</p>
+        </app-info-toggle>
+        @if (permissionsBusy()) {
+          <p class="hint">{{ i18n.t('group.loadingGroups') }}</p>
+        } @else {
+          <div class="two-col">
+            <div class="sub-block">
+              <div class="row">
+                <h4>{{ i18n.t('group.roles') }}</h4>
+                <button type="button" class="glass-button small" (click)="openRoleEditor()">
+                  {{ i18n.t('group.newRole') }}
+                </button>
+              </div>
+              @if (groupRoles().length === 0) {
+                <p class="hint">{{ i18n.t('group.noRolesYet') }}</p>
+              }
+              <ul class="admin-list">
+                @for (role of groupRoles(); track role.id) {
+                  <li class="row">
+                    <button type="button" class="role-name" (click)="openRoleEditor(role)" [title]="rolePermissionText(role)">
+                      <span class="name">{{ role.name }}</span>
+                      <span class="hint">{{ i18n.t('group.admin.permissionCount', { count: role.permissions.length }) }}</span>
+                    </button>
                     <span class="chip-row">
                       <button type="button" class="icon-button" (click)="openRoleEditor(role)" [attr.aria-label]="i18n.t('group.editRoleAria')"><app-icon name="pencil" /></button>
                       <button type="button" class="icon-button" (click)="deleteRole(role)" [attr.aria-label]="i18n.t('group.deleteRoleAria')"><app-icon name="trash" /></button>
                     </span>
-                  </div>
-                  <div class="chip-row">
-                    @for (permission of role.permissions; track permission) {
-                      <span class="glass-chip small active">{{ i18n.t('permission.' + permission) }}</span>
-                    }
-                  </div>
-                </li>
-              }
-            </ul>
-            @if (showRoleEditor()) {
-              <div class="role-editor">
-                <input
-                  class="glass-input"
-                  type="text"
-                  [placeholder]="i18n.t('group.roleNamePlaceholder')"
-                  [ngModel]="roleNameDraft()"
-                  (ngModelChange)="roleNameDraft.set($event)"
-                />
-                @for (category of permissionCategories; track category.labelKey) {
-                  <p class="hint">{{ i18n.t(category.labelKey) }}</p>
-                  <div class="chip-row">
-                    @for (permission of category.permissions; track permission) {
-                      <button
-                        type="button"
-                        class="glass-chip small"
-                        [class.active]="rolePermissionsDraft().has(permission)"
-                        [class.danger]="permission === 'group.resetAllData'"
-                        (click)="toggleDraftPermission(permission)"
-                      >
-                        {{ i18n.t('permission.' + permission) }}
-                      </button>
-                    }
-                  </div>
-                }
-                <div class="chip-row">
-                  <button type="button" class="glass-button primary small" [disabled]="!roleNameDraft().trim()" (click)="saveRole()">{{ i18n.t('group.saveRole') }}</button>
-                  <button type="button" class="glass-button small" (click)="closeRoleEditor()">{{ i18n.t('group.close') }}</button>
-                </div>
-              </div>
-            }
-          </div>
-          <div class="sub-block">
-            <h4>{{ i18n.t('group.assignRoles') }}</h4>
-            @if (permissionsMembers().length === 0) {
-              <p class="hint">{{ i18n.t('group.permissionsNoMembers') }}</p>
-            } @else {
-              <ul class="admin-list">
-                @for (member of permissionsMembers(); track member.userId) {
-                  <li class="row">
-                    <span class="name">{{ member.displayName }}</span>
-                    <select
-                      class="glass-input role-select"
-                      [attr.aria-label]="i18n.t('group.assignRoleAria')"
-                      [ngModel]="member.customRoleId ?? ''"
-                      (ngModelChange)="assignRoleToMember(member.userId, $event)"
-                    >
-                      <option value="">{{ i18n.t('group.noRole') }}</option>
-                      @for (role of groupRoles(); track role.id) {
-                        <option [value]="role.id">{{ role.name }}</option>
-                      }
-                    </select>
                   </li>
                 }
               </ul>
-            }
+            </div>
+            <div class="sub-block">
+              <h4>{{ i18n.t('group.assignRoles') }}</h4>
+              @if (permissionsMembers().length === 0) {
+                <p class="hint">{{ i18n.t('group.permissionsNoMembers') }}</p>
+              } @else {
+                <ul class="admin-list">
+                  @for (member of permissionsMembers(); track member.userId) {
+                    <li class="row">
+                      <span class="name">{{ member.displayName }}</span>
+                      <select
+                        class="glass-input small role-select"
+                        [attr.aria-label]="i18n.t('group.assignRoleAria')"
+                        [ngModel]="member.customRoleId ?? ''"
+                        (ngModelChange)="assignRoleToMember(member.userId, $event)"
+                      >
+                        <option value="">{{ i18n.t('group.noRole') }}</option>
+                        @for (role of groupRoles(); track role.id) {
+                          <option [value]="role.id">{{ role.name }}</option>
+                        }
+                      </select>
+                    </li>
+                  }
+                </ul>
+              }
+            </div>
           </div>
-        </div>
-      }
-    </section>
-  }
+        }
+      </section>
+    }
 
-  @if (canManageVisibility() && mtg.statYearsAvailable()) {
-    <section class="glass-card">
-      <app-info-toggle [label]="i18n.t('stats.admin.yearsTitle')">
-        <h3 info-title>{{ i18n.t('stats.admin.yearsTitle') }}</h3>
-        <p class="hint">{{ i18n.t('group.statYears.hint') }}</p>
-      </app-info-toggle>
-      <ul class="admin-list">
-        @for (year of statYearList(); track year) {
-          <li>
-            <div class="row">
-              <span class="name">{{ year }}</span>
+    @case ('years') {
+      <section class="glass-card">
+        <app-info-toggle [label]="i18n.t('stats.admin.yearsTitle')">
+          <h3 info-title>{{ i18n.t('stats.admin.yearsTitle') }}</h3>
+          <p class="hint">{{ i18n.t('group.statYears.hint') }}</p>
+        </app-info-toggle>
+        <ul class="admin-list">
+          @for (year of statYearList(); track year) {
+            <li class="year-row">
+              <div class="year-label">
+                <span class="name">{{ year }}</span>
+                @if (yearClosedAt(year); as closed) {
+                  <span class="hint">
+                    {{ i18n.t('group.statYears.closedAt', { date: (closed | date: 'dd.MM.yyyy') ?? '' }) }}
+                    · <button type="button" class="link-button" (click)="reopenYear(year)">{{ i18n.t('group.statYears.reopen') }}</button>
+                  </span>
+                }
+              </div>
               <div class="segmented" role="group" [attr.aria-label]="i18n.t('group.statYears.visibility', { year })">
                 <button type="button" [class.active]="isYearReleased(year)" (click)="setYearReleased(year, true)">
                   {{ i18n.t('group.statYears.released') }}
@@ -135,116 +122,133 @@
                   {{ i18n.t('group.statYears.locked') }}
                 </button>
               </div>
-            </div>
-            @if (yearClosedAt(year); as closed) {
-              <div class="row">
-                <span class="hint">{{ i18n.t('group.statYears.closedAt', { date: (closed | date: 'dd.MM.yyyy HH:mm') ?? '' }) }}</span>
-                <button type="button" class="glass-chip small" (click)="reopenYear(year)">{{ i18n.t('group.statYears.reopen') }}</button>
-              </div>
-            } @else if (year === currentStatYear()) {
-              <button type="button" class="glass-button" (click)="closeYear(year)">
-                {{ i18n.t('group.statYears.close', { year, next: year + 1 }) }}
-              </button>
-            }
-          </li>
-        }
-      </ul>
-      @if (champion(); as c) {
-        <p class="hint">{{ i18n.t('group.statYears.champion', { name: c.name, year: c.year }) }}</p>
-      }
-      @if (statsAccess.historySwitchAvailable()) {
-        <div class="sub-block">
-          <app-info-toggle [label]="i18n.t('group.statYears.historyTitle')">
-            <h4 info-title>{{ i18n.t('group.statYears.historyTitle') }}</h4>
-            <p class="hint">{{ i18n.t('group.statYears.historyHint') }}</p>
-          </app-info-toggle>
-          <div class="segmented" role="group" [attr.aria-label]="i18n.t('group.statYears.historyTitle')">
-            <button type="button" [class.active]="!statsAccess.activeHistoryOpen()" (click)="setHistoryOpen(false)">
-              {{ i18n.t('group.statYears.historyOwn') }}
-            </button>
-            <button type="button" [class.active]="statsAccess.activeHistoryOpen()" (click)="setHistoryOpen(true)">
-              {{ i18n.t('group.statYears.historyAll') }}
-            </button>
-          </div>
-        </div>
-      }
-    </section>
-  }
-
-  @if (canManageVisibility()) {
-    <section class="glass-card">
-      <app-info-toggle [label]="i18n.t('stats.admin.modesTitle')">
-        <h3 info-title>{{ i18n.t('stats.admin.modesTitle') }}</h3>
-        <p class="hint">{{ i18n.t('stats.admin.modesInfo') }}</p>
-      </app-info-toggle>
-      @if (members().length === 0) {
-        <p class="hint">{{ i18n.t('stats.admin.noMembers') }}</p>
-      } @else {
-        <h4>{{ i18n.t('stats.admin.forEveryone') }}</h4>
-        <div class="chip-row">
-          @for (mode of modes; track mode) {
-            <button type="button" class="glass-chip small" [class.active]="isBaseVisible(mode)" (click)="toggleBase(mode)">
-              {{ mode }}
-            </button>
-          }
-        </div>
-
-        <h4>{{ i18n.t('stats.admin.exceptions') }}</h4>
-        @if (exceptions().length === 0) {
-          <p class="hint">{{ i18n.t('stats.admin.noExceptions') }}</p>
-        }
-        <ul class="admin-list">
-          @for (name of exceptions(); track name) {
-            <li>
-              <div class="row">
-                <span class="name">{{ name }}</span>
-                <button type="button" class="glass-chip small" (click)="removeException(name)">
-                  {{ i18n.t('stats.admin.removeException') }}
+              @if (!yearClosedAt(year) && year === currentStatYear()) {
+                <button type="button" class="glass-button small close-year" (click)="closeYear(year)">
+                  {{ i18n.t('group.statYears.close', { year, next: year + 1 }) }}
                 </button>
-              </div>
-              <div class="chip-row">
-                @for (mode of modes; track mode) {
-                  <button
-                    type="button"
-                    class="glass-chip small"
-                    [class.active]="isVisible(name, mode)"
-                    [class.differs]="isVisible(name, mode) !== isBaseVisible(mode)"
-                    (click)="toggleException(name, mode)"
-                  >
-                    {{ mode }}
-                  </button>
-                }
-              </div>
+              }
             </li>
           }
         </ul>
-        @if (exceptionCandidates().length > 0) {
-          <select
-            class="glass-input"
-            [attr.aria-label]="i18n.t('stats.admin.addException')"
-            (change)="addException($any($event.target).value); $any($event.target).value = ''"
-          >
-            <option value="">{{ i18n.t('stats.admin.addException') }}</option>
-            @for (name of exceptionCandidates(); track name) {
-              <option [value]="name">{{ name }}</option>
-            }
-          </select>
+        @if (champion(); as c) {
+          <p class="hint">{{ i18n.t('group.statYears.champion', { name: c.name, year: c.year }) }}</p>
         }
-      }
-    </section>
-  }
+        @if (statsAccess.historySwitchAvailable()) {
+          <div class="sub-block divided">
+            <app-info-toggle [label]="i18n.t('group.statYears.historyTitle')">
+              <h4 info-title>{{ i18n.t('group.statYears.historyTitle') }}</h4>
+              <p class="hint">{{ i18n.t('group.statYears.historyHint') }}</p>
+            </app-info-toggle>
+            <div class="segmented" role="group" [attr.aria-label]="i18n.t('group.statYears.historyTitle')">
+              <button type="button" [class.active]="!statsAccess.activeHistoryOpen()" (click)="setHistoryOpen(false)">
+                {{ i18n.t('group.statYears.historyOwn') }}
+              </button>
+              <button type="button" [class.active]="statsAccess.activeHistoryOpen()" (click)="setHistoryOpen(true)">
+                {{ i18n.t('group.statYears.historyAll') }}
+              </button>
+            </div>
+          </div>
+        }
+      </section>
+    }
 
-  @if (canManageQualification()) {
-    <section class="glass-card">
-      <app-info-toggle [label]="i18n.t('group.qualificationTitle')">
-        <h3 info-title>{{ i18n.t('group.qualificationTitle') }}</h3>
-        <p class="hint">{{ i18n.t('group.qualificationHint') }}</p>
-      </app-info-toggle>
-      <ul class="admin-list">
-        @for (mode of qualificationModes; track mode) {
-          <li class="row">
-            <span class="name">{{ mode === 'Alle' ? i18n.t('group.allModes') : mode }}</span>
-            <span class="qualification">
+    @case ('modes') {
+      <section class="glass-card">
+        @if (canManageVisibility()) {
+          <app-info-toggle [label]="i18n.t('stats.admin.modesTitle')">
+            <h3 info-title>{{ i18n.t('stats.admin.modesTitle') }}</h3>
+            <p class="hint">{{ i18n.t('stats.admin.modesInfo') }}</p>
+          </app-info-toggle>
+          @if (members().length === 0) {
+            <p class="hint">{{ i18n.t('stats.admin.noMembers') }}</p>
+          } @else {
+            <h4>{{ i18n.t('stats.admin.forEveryone') }}</h4>
+            <div class="chip-row">
+              @for (mode of modes; track mode) {
+                <button type="button" class="glass-chip small" [class.active]="isBaseVisible(mode)" (click)="toggleBase(mode)">
+                  {{ mode }}
+                </button>
+              }
+            </div>
+
+            <h4>{{ i18n.t('stats.admin.exceptions') }}</h4>
+            @if (exceptions().length === 0) {
+              <p class="hint">{{ i18n.t('stats.admin.noExceptions') }}</p>
+            }
+            <ul class="admin-list">
+              @for (name of exceptions(); track name) {
+                <li>
+                  <div class="row">
+                    <span class="name">{{ name }}</span>
+                    <button type="button" class="glass-chip small" (click)="removeException(name)">
+                      {{ i18n.t('stats.admin.removeException') }}
+                    </button>
+                  </div>
+                  <div class="chip-row">
+                    @for (mode of modes; track mode) {
+                      <button
+                        type="button"
+                        class="glass-chip small"
+                        [class.active]="isVisible(name, mode)"
+                        [class.differs]="isVisible(name, mode) !== isBaseVisible(mode)"
+                        (click)="toggleException(name, mode)"
+                      >
+                        {{ mode }}
+                      </button>
+                    }
+                  </div>
+                </li>
+              }
+            </ul>
+            @if (exceptionCandidates().length > 0) {
+              <select
+                class="glass-input small"
+                [attr.aria-label]="i18n.t('stats.admin.addException')"
+                (change)="addException($any($event.target).value); $any($event.target).value = ''"
+              >
+                <option value="">{{ i18n.t('stats.admin.addException') }}</option>
+                @for (name of exceptionCandidates(); track name) {
+                  <option [value]="name">{{ name }}</option>
+                }
+              </select>
+            }
+          }
+        }
+
+        <!-- „Ansehen als …“ steht hier, weil es genau zeigt, was die Einstellungen oben bewirken. -->
+        @if (viewAsCandidates().length > 0) {
+          <div class="sub-block" [class.divided]="canManageVisibility()">
+            <app-info-toggle [label]="i18n.t('stats.admin.viewAsTitle')">
+              <h4 info-title>{{ i18n.t('stats.admin.viewAsTitle') }}</h4>
+              <p class="hint">{{ i18n.t('stats.admin.viewAsInfo') }}</p>
+            </app-info-toggle>
+            <select
+              class="glass-input small"
+              [attr.aria-label]="i18n.t('stats.admin.viewAsTitle')"
+              (change)="viewAs($any($event.target).value)"
+            >
+              <option value="">{{ i18n.t('stats.admin.viewAsPick') }}</option>
+              @for (name of viewAsCandidates(); track name) {
+                <option [value]="name">{{ name }}</option>
+              }
+            </select>
+          </div>
+        }
+      </section>
+    }
+
+    @case ('ranking') {
+      <section class="glass-card">
+        <app-info-toggle [label]="i18n.t('group.qualificationTitle')">
+          <h3 info-title>{{ i18n.t('group.qualificationTitle') }}</h3>
+          <p class="hint">{{ i18n.t('group.qualificationHint') }}</p>
+        </app-info-toggle>
+        <p class="hint">{{ i18n.t('group.admin.minGames') }}</p>
+        <!-- Ein kleines Raster statt einer Zeile je Modus mit „Spiele“ dahinter. -->
+        <div class="q-grid">
+          @for (mode of qualificationModes; track mode) {
+            <label class="q-cell" [class.all]="mode === 'Alle'">
+              <span>{{ mode === 'Alle' ? i18n.t('group.allModes') : mode }}</span>
               <input
                 type="number"
                 min="0"
@@ -253,30 +257,48 @@
                 [value]="qualificationValue(mode)"
                 (change)="updateQualificationValue(mode, $any($event.target).value)"
               />
-              <span class="hint">{{ i18n.t('group.gamesLabel') }}</span>
-            </span>
-          </li>
-        }
-      </ul>
-    </section>
-  }
-
-  @if (viewAsCandidates().length > 0) {
-    <section class="glass-card">
-      <app-info-toggle [label]="i18n.t('stats.admin.viewAsTitle')">
-        <h3 info-title>{{ i18n.t('stats.admin.viewAsTitle') }}</h3>
-        <p class="hint">{{ i18n.t('stats.admin.viewAsInfo') }}</p>
-      </app-info-toggle>
-      <select
-        class="glass-input"
-        [attr.aria-label]="i18n.t('stats.admin.viewAsTitle')"
-        (change)="viewAs($any($event.target).value)"
-      >
-        <option value="">{{ i18n.t('stats.admin.viewAsPick') }}</option>
-        @for (name of viewAsCandidates(); track name) {
-          <option [value]="name">{{ name }}</option>
-        }
-      </select>
-    </section>
+            </label>
+          }
+        </div>
+      </section>
+    }
   }
 </div>
+
+<!-- Rolle anlegen/bearbeiten als Fenster statt mitten in der Liste. -->
+@if (showRoleEditor()) {
+  <div class="options-menu-overlay" (click)="closeRoleEditor()">
+    <div class="options-menu-sheet role-sheet" (click)="$event.stopPropagation()">
+      <h3>{{ i18n.t(editingRoleId() ? 'group.admin.editRole' : 'group.admin.newRoleTitle') }}</h3>
+      <input
+        class="glass-input"
+        type="text"
+        [placeholder]="i18n.t('group.roleNamePlaceholder')"
+        [ngModel]="roleNameDraft()"
+        (ngModelChange)="roleNameDraft.set($event)"
+      />
+      @for (category of permissionCategories; track category.labelKey) {
+        <div class="perm-group">
+          <span class="perm-label">{{ i18n.t(category.labelKey) }}</span>
+          <div class="chip-row">
+            @for (permission of category.permissions; track permission) {
+              <button
+                type="button"
+                class="glass-chip small"
+                [class.active]="rolePermissionsDraft().has(permission)"
+                [class.danger]="permission === 'group.resetAllData'"
+                (click)="toggleDraftPermission(permission)"
+              >
+                {{ i18n.t('permission.' + permission) }}
+              </button>
+            }
+          </div>
+        </div>
+      }
+      <button type="button" class="glass-button primary" [disabled]="!roleNameDraft().trim()" (click)="saveRole()">
+        {{ i18n.t('group.saveRole') }}
+      </button>
+      <button type="button" class="glass-button" (click)="closeRoleEditor()">{{ i18n.t('group.close') }}</button>
+    </div>
+  </div>
+}
