@@ -8,6 +8,7 @@ export const common = {
     // --- Wiederverwendbare Bausteine (Overflow-Menü, Mehrfachauswahl, Diagramme) ---
     'common.moreActions': 'Weitere Aktionen',
     'common.close': 'Schließen',
+    'common.loading': 'Lädt …',
     'common.filters': 'Filter',
     'common.filtersReset': 'Zurücksetzen',
     'common.filtersDone': 'Fertig',
@@ -46,6 +47,7 @@ export const common = {
     // --- Reusable building blocks (overflow menu, multi-select, charts) ---
     'common.moreActions': 'More actions',
     'common.close': 'Close',
+    'common.loading': 'Loading …',
     'common.filters': 'Filters',
     'common.filtersReset': 'Reset',
     'common.filtersDone': 'Done',

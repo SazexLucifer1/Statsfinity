@@ -599,7 +599,10 @@ export class MtgService {
     const map: Record<string, string> = {};
     for (const row of data as any[]) {
       const name = row.players?.display_name;
-      if (name) map[name] = row.background_url;
+      // Die vier mitgelieferten PNG-Hintergründe gibt es seit 16.12.2026 als deutlich kleinere
+      // JPGs (je ~2 MB → ~130 kB, Ladezeit auf alten Handys). Gespeicherte Auswahlen zeigen noch
+      // auf die PNG-Adresse, die Dateien bleiben deshalb liegen - geladen wird aber das JPG.
+      if (name) map[name] = String(row.background_url ?? '').replace(/^(\/backgrounds\/Gemini_Generated_Image_[1-4])\.png$/, '$1.jpg');
     }
     this.playerBackgrounds.set(map);
   }
