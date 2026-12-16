@@ -14,9 +14,9 @@ const PIP_COLORS: Record<string, string> = {
 };
 
 /**
- * Zusätzliche Grafiken der Deck-Analyse (Design-Labor, 16.12.2026: Wunsch des Users nach mehr
+ * Zusätzliche Grafiken der Deck-Analyse (16.12.2026, Wunsch des Users nach mehr
  * Grafiken für die Statistik eines Decks). Rechnet nur aus dem, was die Analyse ohnehin geladen
- * hat - keine eigene Abfrage. Texte bewusst ohne i18n, solange es eine Labor-Variante ist.
+ * hat - keine eigene Abfrage.
  */
 @Component({
   selector: 'app-deck-extra-charts',

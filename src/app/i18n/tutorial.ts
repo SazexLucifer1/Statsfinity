@@ -203,9 +203,9 @@ export const tutorial = {
     'tutorial.deckDetail.bracket.title': 'Bracket',
     'tutorial.deckDetail.bracket.text':
       'Die Einstufung des Decks (Bracket 1-5) nach den offiziellen Commander-Regeln - aus Game Changern, Fast Mana, Combos, Extrazügen und Mass Land Denial. Das i zeigt, was die Stufe treibt. Du kannst auch selbst eine Stufe angeben und ein Deck in Bracket 5 als cEDH markieren.',
-    'tutorial.deckDetail.tabs.title': 'Deckliste, Steckbrief & Primer',
+    'tutorial.deckDetail.tabs.title': 'Karten, Analyse, Statistik & Primer',
     'tutorial.deckDetail.tabs.text':
-      'Die Deckliste zeigt alle Karten. Der Steckbrief ist ein Bild des Decks zum Teilen, mit QR-Code zum Deck. Im Primer beschreibt der Besitzer, wie das Deck funktioniert.',
+      'Karten zeigt die Deckliste, Analyse die Auswertung mit Deck-Check und Grafiken, Statistik die gespielten Partien. Im Primer beschreibt der Besitzer, wie das Deck funktioniert. Den Steckbrief - ein Bild des Decks zum Teilen mit QR-Code - öffnet der Knopf oben im Kopf.',
     'tutorial.deckDetail.toggles.title': 'Ansicht & Aktionen',
     'tutorial.deckDetail.toggles.text':
       'Zwischen Bildern und Text wechseln und den Bearbeiten-Modus starten. Im ⋮-Menü: Änderungsverlauf, Export als druckfertiges PDF, Kartenliste neu einfügen und „Outdated“ markieren.',
@@ -214,7 +214,7 @@ export const tutorial = {
       'Verstößt das Deck gegen die Regeln seines Formats - gebannte Karten, falsche Kartenzahl, zu viele Kopien -, steht oben ein roter Hinweis und die betroffenen Karten sind rot umrandet.',
     'tutorial.deckDetail.analysis.title': 'Deck-Analyse',
     'tutorial.deckDetail.analysis.text':
-      'Manakurve, Farbverteilung, Manaquellen, Kartentypen, Preis und Combos aus Commander Spellbook - aufklappen und auf einen Blick sehen.',
+      'Manakurve, Farbverteilung, Manaquellen, Kartentypen, Preis und Combos aus Commander Spellbook - im Reiter Analyse auf einen Blick.',
     'tutorial.deckDetail.check.title': 'Deck-Check',
     'tutorial.deckDetail.check.text':
       'Oben in der Analyse: Passen Länder, Rampe, Kartenziehen, Removal und Bretträumung zur Spielweise des Decks? Dazu Farbquellen, Wahrscheinlichkeiten, Win Cons und eine Testhand. Die Spielweise legst du über „Spielweise wählen“ fest.',
@@ -497,9 +497,9 @@ export const tutorial = {
     'tutorial.deckDetail.bracket.title': 'Bracket',
     'tutorial.deckDetail.bracket.text':
       "The deck's rating (bracket 1-5) under the official Commander rules - from game changers, fast mana, combos, extra turns and mass land denial. The i shows what drives the bracket. You can also set a bracket yourself and mark a Bracket 5 deck as cEDH.",
-    'tutorial.deckDetail.tabs.title': 'Decklist, passport & primer',
+    'tutorial.deckDetail.tabs.title': 'Cards, analysis, stats & primer',
     'tutorial.deckDetail.tabs.text':
-      'The decklist shows every card. The passport is a shareable image of the deck, with a QR code leading to it. In the primer, the owner explains how the deck works.',
+      'Cards shows the decklist, Analysis the evaluation with deck check and charts, Stats the games played. In the primer, the owner explains how the deck works. The passport - a shareable image of the deck with a QR code - opens from the button in the header.',
     'tutorial.deckDetail.toggles.title': 'View & actions',
     'tutorial.deckDetail.toggles.text':
       'Switch between images and text and start edit mode. In the ⋮ menu: change history, export as print-ready PDF, paste the card list again and mark as “outdated”.',
@@ -508,7 +508,7 @@ export const tutorial = {
       'If the deck breaks the rules of its format - banned cards, wrong card count, too many copies - a red note appears at the top and the affected cards get a red border.',
     'tutorial.deckDetail.analysis.title': 'Deck analysis',
     'tutorial.deckDetail.analysis.text':
-      'Mana curve, colour distribution, mana sources, card types, price and combos from Commander Spellbook - expand it for everything at a glance.',
+      'Mana curve, colour distribution, mana sources, card types, price and combos from Commander Spellbook - everything at a glance in the Analysis tab.',
     'tutorial.deckDetail.check.title': 'Deck check',
     'tutorial.deckDetail.check.text':
       'At the top of the analysis: do lands, ramp, card draw, removal and board wipes fit the deck\'s play style? Plus color sources, odds, win cons and a test hand. You set the play style via “Choose play style”.',

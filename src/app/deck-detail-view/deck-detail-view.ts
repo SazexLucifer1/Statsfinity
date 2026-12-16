@@ -40,7 +40,6 @@ import { PrintSearch } from '../ui/print-search/print-search';
 import { BracketBadge } from '../ui/bracket-badge/bracket-badge';
 import { ManaSymbol } from '../ui/mana-symbol/mana-symbol';
 import { DeckExtraCharts } from '../deck-extra-charts/deck-extra-charts';
-import { labOption } from '../design-lab/design-lab';
 import { Icon } from '../ui/icon/icon';
 import { FilterPanel } from '../ui/filter-panel/filter-panel';
 import { EffectFilter } from '../ui/effect-filter/effect-filter';
@@ -51,8 +50,7 @@ import { DeckSocial } from '../deck-social/deck-social';
 import { BanlistService } from '../banlist.service';
 import { DeckViewerState } from '../deck-viewer-state.service';
 
-type LabZone = 'cards' | 'analysis' | 'stats' | 'extras';
-type LabTab = 'cards' | 'analysis' | 'stats' | 'steckbrief' | 'primer';
+type DeckViewTab = 'cards' | 'analysis' | 'stats' | 'primer';
 
 @Component({
   selector: 'app-deck-detail-view',
@@ -64,76 +62,49 @@ type LabTab = 'cards' | 'analysis' | 'stats' | 'steckbrief' | 'primer';
     './deck-detail-view.artwork.scss',
     './deck-detail-view.add-card.scss',
     './deck-detail-view.head.scss',
-    './deck-detail-view.lab.scss',
+    './deck-detail-view.sections.scss',
   ],
 })
 export class DeckDetailView {
   readonly viewer = inject(DeckViewerService);
 
-  // --- Design-Labor (vorübergehend, 16.12.2026) - siehe design-lab/ ---
-  readonly labLayout = computed(() => labOption('dvlayout'));
-  readonly labHead = computed(() => labOption('dvhead'));
-  readonly labCharts = computed(() => labOption('dvcharts'));
-  /** Reihenfolge der Bereiche in den Labor-Varianten V1/V3. */
-  readonly zoneOrder = computed<LabZone[]>(() => {
-    switch (labOption('dvorder')) {
-      case 1:
-        return ['analysis', 'cards', 'stats', 'extras'];
-      case 2:
-        return ['stats', 'cards', 'analysis', 'extras'];
-      default:
-        return ['cards', 'analysis', 'stats', 'extras'];
-    }
-  });
-  /** Gewählter Reiter der Labor-Variante V2. */
-  readonly labTab = signal<LabTab>('cards');
-  /** Steckbrief-Popup aus dem Labor-Kopf. */
+  /** Gewählter Bereich der Kartenansicht (Reiter Karten | Analyse | Statistik). */
+  readonly tab = signal<Exclude<DeckViewTab, 'primer'>>('cards');
+  /** Steckbrief-Popup aus dem Deck-Kopf. */
   readonly steckbriefOpen = signal(false);
-  readonly labTabs = computed(() => {
-    const tabs: { key: LabTab; label: string }[] = [
-      { key: 'cards', label: 'Karten' },
-      { key: 'analysis', label: 'Analyse' },
-      { key: 'stats', label: 'Statistik' },
+  readonly tabs = computed(() => {
+    const t = (key: string) => this.viewer.i18n.t(key);
+    const tabs: { key: DeckViewTab; label: string }[] = [
+      { key: 'cards', label: t('deckView.tabCards') },
+      { key: 'analysis', label: t('deckView.tabAnalysis') },
+      { key: 'stats', label: t('deckView.tabStats') },
     ];
-    // Mit dem Labor-Kopf öffnet der Steckbrief über einen Knopf im Kopf statt als Reiter.
-    if (this.labHead() === 0) tabs.push({ key: 'steckbrief', label: this.viewer.i18n.t('deckSteckbrief.tab') });
     if (this.viewer.primer.verfuegbar() && (this.viewer.state.canEditViewingDeck() || this.viewer.primer.hatPrimer())) {
-      tabs.push({ key: 'primer', label: this.viewer.i18n.t('deckPrimer.tabPrimer') });
+      tabs.push({ key: 'primer', label: t('deckPrimer.tabPrimer') });
     }
     return tabs;
   });
-  /** Commander mit Bild für den Labor-Kopf. */
-  readonly heroCommanders = computed(() =>
-    this.viewer.state.viewingDeckCards().filter((c) => c.isCommander && !c.isMaybeboard && c.imageUrl),
-  );
-  /** Artwork des (ersten) Commanders als Hintergrund des Banner-Kopfs. */
+  /** Artwork des (ersten) Commanders für den Deck-Kopf. */
   readonly heroArt = computed(() => {
-    const url = this.heroCommanders()[0]?.imageUrl;
-    if (!url || this.labHead() !== 2) return null;
-    return url.replace(/\/(normal|large|png|small)\//, '/art_crop/');
+    const url = this.viewer.state
+      .viewingDeckCards()
+      .find((c) => c.isCommander && !c.isMaybeboard && c.imageUrl)?.imageUrl;
+    return url ? url.replace(/\/(normal|large|png|small)\//, '/art_crop/') : null;
   });
 
-  zoneTitle(z: LabZone | 'comments'): string {
-    return { cards: 'Karten', analysis: 'Analyse', stats: 'Statistik', extras: 'Sammlung & Varianten', comments: 'Kommentare' }[z];
-  }
-
-  labTabActive(t: LabTab): boolean {
+  tabActive(t: DeckViewTab): boolean {
     const tab = this.viewer.deckTab();
-    if (t === 'steckbrief' || t === 'primer') return tab === t;
-    return tab === 'cards' && this.labTab() === t;
+    if (t === 'primer') return tab === 'primer';
+    return tab === 'cards' && this.tab() === t;
   }
 
-  setLabTab(t: LabTab): void {
-    if (t === 'steckbrief' || t === 'primer') {
-      this.viewer.deckTab.set(t);
+  setTab(t: DeckViewTab): void {
+    if (t === 'primer') {
+      this.viewer.deckTab.set('primer');
       return;
     }
     this.viewer.deckTab.set('cards');
-    this.labTab.set(t);
-  }
-
-  jumpTo(z: LabZone | 'comments'): void {
-    document.getElementById('dv-zone-' + z)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    this.tab.set(t);
   }
   /** Karten hinzufügen sucht live bei Scryfall - dort gibt es nur Kategorien mit Abfrage. */
   readonly scryfallEffectFilters = CARD_EFFECT_FILTERS;
@@ -498,15 +469,16 @@ export class DeckDetailView {
   private readonly expandedEdhrecCategories = new Set<string>();
 
   constructor() {
-    // Labor: In den neuen Aufbauten ist die Analyse ein eigener Bereich und deshalb immer offen.
+    // Die Analyse ist ein eigener Reiter: beim ersten Öffnen aufklappen (und damit laden) -
+    // vorher kostet sie nichts.
     effect(() => {
-      if (this.labLayout() > 0 && this.viewer.state.viewingDeck() && !this.viewer.showDeckAnalysis()) {
+      if (this.tab() === 'analysis' && this.viewer.state.viewingDeck() && !this.viewer.showDeckAnalysis()) {
         untracked(() => this.viewer.toggleDeckAnalysis());
       }
     });
-    // Bearbeiten findet in der Kartenliste statt - im Reiter-Aufbau dorthin wechseln.
+    // Bearbeiten findet in der Kartenliste statt - dorthin wechseln.
     effect(() => {
-      if (this.viewer.state.editMode()) this.labTab.set('cards');
+      if (this.viewer.state.editMode()) this.tab.set('cards');
     });
 
     const px = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--bp-lg'));

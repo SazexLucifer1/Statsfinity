@@ -1,0 +1,200 @@
+@use '../../styles/breakpoints' as bp;
+
+// Aufbau der Deck-Ansicht (16.12.2026, aus dem Design-Labor übernommen): Reiter für die Bereiche,
+// Bereiche durch Linien getrennt, Kopf auf dem Artwork des Commanders.
+
+// --- Bereiche ----------------------------------------------------------------------------------
+.dv-zone {
+  margin: var(--sp-5) 0;
+
+  & + .dv-zone {
+    padding-top: var(--sp-5);
+    border-top: 2px solid var(--glass-border);
+  }
+}
+
+// Analyse-Abschnitte durch eine Linie oben getrennt statt frei im Raum.
+.deck-analysis .analysis-section {
+  padding-top: var(--sp-3);
+  border-top: 1px solid var(--glass-border);
+}
+
+.segmented.top-tabs.dv-tabs {
+  margin: var(--sp-3) 0 var(--sp-4);
+
+  button {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 0 6px;
+    font-size: 0.85rem;
+  }
+}
+
+@include bp.up(md) {
+  .segmented.top-tabs.dv-tabs button {
+    padding: 0 var(--sp-4);
+    font-size: 1rem;
+  }
+}
+
+// --- Deck-Kopf ------------------------------------------------------------------------------
+.dv-hero {
+  position: relative;
+  display: flex;
+  gap: var(--sp-4);
+  align-items: flex-start;
+  margin: 0 0 var(--sp-4);
+  padding: var(--sp-4);
+  overflow: hidden;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--r-lg);
+  // Das ganze Artwork rechts in seinem Seitenverhältnis, links ins Dunkle ausgeblendet - über die
+  // volle Breite gestreckt zeigte "cover" nur einen zufälligen Streifen des Bildes.
+  min-height: 200px;
+  background: rgba(10, 6, 20, 0.85);
+}
+
+// Schmal liegt das Bild hinter dem Text: oben voll, nach unten ins Dunkle.
+.dv-hero-art {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.55) 0%, transparent 100%);
+  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.55) 0%, transparent 100%);
+  pointer-events: none;
+}
+
+.dv-hero .dv-hero-info {
+  position: relative;
+  z-index: 1;
+}
+
+@include bp.up(md) {
+  .dv-hero-art {
+    width: auto;
+    height: 100%;
+    max-width: 75%;
+    aspect-ratio: auto;
+    -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 40%);
+    mask-image: linear-gradient(90deg, transparent 0%, #000 40%);
+  }
+}
+
+.dv-hero-info {
+  display: grid;
+  gap: var(--sp-2);
+  min-width: 0;
+  justify-items: start;
+}
+
+.dv-hero-name {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.dv-hero-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  font-size: 0.9rem;
+  opacity: 0.85;
+
+  span {
+    margin-left: 4px;
+  }
+}
+
+.dv-hero-numbers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+
+  span {
+    padding: 4px 10px;
+    border: 1px solid var(--glass-border);
+    border-radius: var(--r-pill);
+    background: rgba(255, 255, 255, 0.06);
+    font-size: 0.8rem;
+  }
+
+  b {
+    font-size: 0.95rem;
+  }
+}
+
+@include bp.up(md) {
+  .dv-hero-name {
+    font-size: 2rem;
+  }
+}
+
+.dv-head-details {
+  margin: 0 0 var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--r-md);
+
+  summary {
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.9rem;
+  }
+
+  &[open] summary {
+    margin-bottom: var(--sp-3);
+  }
+}
+
+.dv-hero-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+.dv-hero-share {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text);
+}
+
+.options-menu-sheet.dv-steckbrief-sheet {
+  max-width: 560px;
+}
+
+.dv-steckbrief-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+
+  h3 {
+    margin: 0;
+  }
+
+  .icon-button {
+    color: var(--text);
+  }
+}
+
+// Karten einer Effekt-Kachel: am Desktop ein breites Fenster mit großen Karten statt einer
+// 300-px-Spalte mit Briefmarken (Rückmeldung des Users, 16.12.2026).
+@include bp.up(md) {
+  .options-menu-sheet.effect-popup-sheet {
+    max-width: min(1200px, 92vw);
+
+    .analysis-card-grid {
+      grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+      gap: var(--sp-3);
+    }
+  }
+}

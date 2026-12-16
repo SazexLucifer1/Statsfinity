@@ -105,4 +105,61 @@ export class DeckVersionService {
     }
     if (this.deckId() === deckId) this.current.set(next);
   }
+
+  /**
+   * Änderungen der Kartenliste seit `since` (ISO-Zeit) aus deck_change_log, als Menge je Karte:
+   * + hinzugekommen, - entfernt. null, wenn der Verlauf nicht lesbar ist (fremdes Deck ohne Recht).
+   */
+  async changesSince(
+    deckId: string,
+    since: string,
+  ): Promise<Map<string, { name: string; delta: number }> | null> {
+    const { data, error } = await supabase
+      .from('deck_change_log')
+      .select('card_name, change_type, quantity')
+      .eq('deck_id', deckId)
+      .gt('changed_at', since);
+    if (error) {
+      console.error('Konnte Änderungsverlauf für den Versionsvergleich nicht laden:', error);
+      return null;
+    }
+    const changes = new Map<string, { name: string; delta: number }>();
+    for (const row of (data ?? []) as {
+      card_name: string;
+      change_type: string;
+      quantity: number;
+    }[]) {
+      const key = row.card_name.toLowerCase();
+      const entry = changes.get(key) ?? { name: row.card_name, delta: 0 };
+      entry.delta += (row.change_type === 'added' ? 1 : -1) * (row.quantity ?? 1);
+      changes.set(key, entry);
+    }
+    return changes;
+  }
+}
+
+export interface VersionCardDiff {
+  /** Karten, die die alte Version hatte und die heute fehlen (Anzahl je Karte). */
+  removed: { name: string; count: number }[];
+  /** Karten, die seitdem dazugekommen sind. */
+  added: { name: string; count: number }[];
+}
+
+/**
+ * Unterschied einer alten Version zur aktuellen Liste: Die alte Liste ist die aktuelle minus
+ * alles, was seitdem laut Verlauf dazukam, plus alles, was seitdem entfernt wurde. Es reicht
+ * deshalb, die Änderungen seit dem Ende der alten Version zu kennen - eine eigene Kopie jeder
+ * Version muss nicht gespeichert werden.
+ */
+export function versionCardDiff(
+  changes: ReadonlyMap<string, { name: string; delta: number }>,
+): VersionCardDiff {
+  const removed: { name: string; count: number }[] = [];
+  const added: { name: string; count: number }[] = [];
+  for (const { name, delta } of changes.values()) {
+    if (delta > 0) added.push({ name, count: delta });
+    else if (delta < 0) removed.push({ name, count: -delta });
+  }
+  const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name);
+  return { removed: removed.sort(byName), added: added.sort(byName) };
 }

@@ -1,4 +1,4 @@
-<!-- Labor: Steckbrief-Popup aus dem Deck-Kopf. Ganz oben, damit es nicht in einem Kasten mit
+<!-- Steckbrief als Popup aus dem Deck-Kopf. Ganz oben, damit es nicht in einem Kasten mit
      backdrop-filter hängt (dort wäre position: fixed an den Kasten gebunden). -->
 @if (steckbriefOpen()) {
   <div class="options-menu-overlay" (click)="steckbriefOpen.set(false)">
@@ -113,21 +113,12 @@
     @if (viewer.detailBusy()) {
       <p class="hint">{{ viewer.i18n.t('deckView.loadingDeck') }}</p>
     } @else {
-      <!-- Labor "Deck-Kopf": Commander-Bild und das Wichtigste auf einen Blick. V2 legt das Ganze
-           auf das Artwork des Commanders. -->
-      @if (labHead() > 0) {
-        <header class="dv-hero" [class.dv-hero-banner]="labHead() === 2">
+      <!-- Deck-Kopf: Name, Farben, Format, Bracket und die wichtigsten Zahlen auf dem Artwork des
+           Commanders. Das Bild steht ganz und rechts, über die volle Breite gestreckt zeigte es nur
+           einen zufälligen Streifen. -->
+      <header class="dv-hero">
           @if (heroArt(); as art) {
             <img class="dv-hero-art" [src]="art" alt="" />
-          }
-          @if (heroCommanders().length > 0) {
-            <div class="dv-hero-cards" [class.pair]="heroCommanders().length > 1">
-              @for (c of heroCommanders(); track c.cardName) {
-                <button type="button" class="dv-hero-card" (click)="viewer.openCardPreview(c.cardName)" [attr.aria-label]="c.cardName">
-                  <img [src]="c.imageUrl" [alt]="c.cardName" />
-                </button>
-              }
-            </div>
           }
           <div class="dv-hero-info">
             <h1 class="dv-hero-name">{{ deck.name }}</h1>
@@ -142,26 +133,25 @@
             }
             <div class="dv-hero-numbers">
               @if (!viewer.hideViewingDeckStats() && viewer.viewingDeckGameStats(); as g) {
-                <span><b>{{ g.games }}</b> Spiele</span>
-                <span><b>{{ g.winRate | number: '1.0-0' }} %</b> Winrate</span>
+                <span><b>{{ g.games }}</b> {{ viewer.i18n.t('deckView.played') }}</span>
+                <span><b>{{ g.winRate | number: '1.0-0' }} %</b> {{ viewer.i18n.t('stats.winRate') }}</span>
               }
               @if (viewer.analysis.averageCmc(); as cmc) {
-                <span><b>{{ cmc | number: '1.1-2' }}</b> Ø Manawert</span>
+                <span><b>{{ cmc | number: '1.1-2' }}</b> {{ viewer.i18n.t('deckView.heroAvgCmc') }}</span>
               }
               @if (viewer.analysis.displayedDeckPrice(); as price) {
-                <span><b>{{ price | currency: 'EUR' : 'symbol' : '1.0-0' }}</b> Preis</span>
+                <span><b>{{ price | currency: 'EUR' : 'symbol' : '1.0-0' }}</b> {{ viewer.i18n.t('deckView.heroPrice') }}</span>
               }
             </div>
             <div class="dv-hero-foot">
               <app-deck-social data-tutorial="deck-social" [deckId]="deck.id" [ownerUserId]="deck.userId" [isPrivate]="deck.isPrivate" [countView]="true" />
-              <!-- Labor: der Steckbrief ist kein eigener Reiter mehr, sondern ein Knopf mit Popup. -->
+              <!-- Der Steckbrief ist kein eigener Reiter, sondern ein Knopf mit Popup zum Teilen. -->
               <button type="button" class="glass-button small dv-hero-share" (click)="steckbriefOpen.set(true)">
                 <app-icon name="share" /> {{ viewer.i18n.t('deckSteckbrief.tab') }}
               </button>
             </div>
           </div>
         </header>
-      }
       <!-- Verknüpfte Varianten: in der Deckliste eine Kachel, hier umschaltbar. Im Bearbeiten-Modus
            aus, sonst wären die ungespeicherten Änderungen mit einem Klick weg. -->
       @if (variantOptions().length > 1 && !viewer.state.editMode()) {
@@ -181,17 +171,6 @@
           </div>
         </div>
       }
-      @if (labHead() === 0) {
-        <ng-container *ngTemplateOutlet="dvInfoEdit" />
-      }
-      @if (labHead() === 0) {
-        @if (deck.format) {
-          <p class="hint">{{ deck.format }} · {{ viewer.i18n.t('deckView.cardsCount', { count: viewer.state.viewingTotalCards() }) }}</p>
-        } @else {
-          <p class="hint">{{ viewer.i18n.t('deckView.cardsCount', { count: viewer.state.viewingTotalCards() }) }}</p>
-        }
-      }
-
       <!-- Verstöße gegen Bannliste und Bauregeln: was, steht hier; welche Karten, zeigt der rote Rahmen. -->
       @for (text of pruefung().texte; track text) {
         <p class="ban-hint deck-ban-notice">
@@ -200,22 +179,12 @@
         </p>
       }
 
-      <!-- Aufrufe und Likes: wie oft andere Leute das Deck geöffnet haben und wie vielen es
-           gefällt. Der Besitzer sieht beide Zahlen, liken kann er das eigene Deck nicht. -->
-      @if (labHead() === 0) {
-        <app-deck-social data-tutorial="deck-social" [deckId]="deck.id" [ownerUserId]="deck.userId" [isPrivate]="deck.isPrivate" [countView]="true" />
-      }
-
-      @if (labHead() === 0) {
-        <ng-container *ngTemplateOutlet="dvBracket" />
-      } @else {
-        <!-- Labor-Kopf: Name, Format und Bracket stehen oben im Kopf; geändert wird hier. -->
+        <!-- Name, Format und Bracket stehen oben im Kopf; geändert bzw. erklärt wird hier. -->
         <details class="dv-head-details">
-          <summary>{{ viewer.state.canEditViewingDeck() ? 'Name, Format & Bracket ändern' : 'Bracket im Detail' }}</summary>
+          <summary>{{ viewer.i18n.t(viewer.state.canEditViewingDeck() ? 'deckView.headEdit' : 'deckView.headBracket') }}</summary>
           <ng-container *ngTemplateOutlet="dvInfoEdit" />
           <ng-container *ngTemplateOutlet="dvBracket" />
         </details>
-      }
 
       <ng-template #dvInfoEdit>
       @if (viewer.state.canEditViewingDeck()) {
@@ -404,133 +373,36 @@
       }
       </ng-template>
 
-      <!-- Reiter-Umschalter (Vorbild Moxfield): Kopfbereich - Name, Format, Bracket - steht
-           darüber und bleibt in allen Reitern sichtbar, ebenso die Kommentare ganz unten.
-           Umgeschaltet wird alles dazwischen: Kartenliste, Spiel-Statistik und Deck-Analyse
-           gegen den Steckbrief zum Teilen und die selbst geschriebene Beschreibung.
-           Der Steckbrief-Reiter steht immer da - sein Inhalt wird aus dem Deck gerechnet, er ist
-           also nie leer. Für Fremde erscheint der Primer-Reiter dagegen nur, wenn es auch einen
-           Primer gibt - ein Reiter, hinter dem nie etwas steht, ist nur im Weg. Der Besitzer
-           sieht ihn immer, sonst gäbe es keinen Weg, den ersten Primer zu schreiben. -->
-      @if (labLayout() === 2) {
-        <!-- Labor V2: alle Bereiche als oberste Reiter. -->
-        <div class="segmented top-tabs dv-lab-tabs">
-          @for (t of labTabs(); track t.key) {
-            <button type="button" [class.active]="labTabActive(t.key)" (click)="setLabTab(t.key)">{{ t.label }}</button>
-          }
-        </div>
-      } @else {
-        <div class="segmented deck-tab-switch" data-tutorial="deck-tab-switch">
-          <button [class.active]="viewer.deckTab() === 'cards'" (click)="viewer.deckTab.set('cards')">
-            {{ viewer.i18n.t('deckPrimer.tabCards') }}
-          </button>
-@if (labHead() === 0) {
-                    <button [class.active]="viewer.deckTab() === 'steckbrief'" (click)="viewer.deckTab.set('steckbrief')">
-            {{ viewer.i18n.t('deckSteckbrief.tab') }}
-          </button>
-          }
-          @if (viewer.primer.verfuegbar() && (viewer.state.canEditViewingDeck() || viewer.primer.hatPrimer())) {
-            <button [class.active]="viewer.deckTab() === 'primer'" (click)="viewer.deckTab.set('primer')">
-              {{ viewer.i18n.t('deckPrimer.tabPrimer') }}
-            </button>
-          }
-        </div>
-      }
+      <!-- Reiter (Vorbild Moxfield): Der Kopf steht darüber und bleibt in allen Reitern sichtbar,
+           ebenso die Kommentare ganz unten. Karten | Analyse | Statistik | Primer; der Primer-Reiter
+           erscheint für Fremde nur, wenn es einen Primer gibt, für den Besitzer immer. Der
+           Steckbrief ist ein Knopf im Kopf. -->
+      <div class="segmented top-tabs dv-tabs" data-tutorial="deck-tab-switch">
+        @for (t of tabs(); track t.key) {
+          <button type="button" [class.active]="tabActive(t.key)" (click)="setTab(t.key)">{{ t.label }}</button>
+        }
+      </div>
 
       @if (viewer.deckTab() === 'primer') {
         <app-deck-primer [deckId]="deck.id" [canEdit]="viewer.state.canEditViewingDeck()" />
-      } @else if (viewer.deckTab() === 'steckbrief') {
-        @if (viewer.steckbriefDeck(); as steckbriefDeck) {
-          <app-deck-steckbrief
-            [deck]="steckbriefDeck"
-            [karten]="viewer.steckbriefKarten()"
-            [schnittMv]="viewer.analysis.averageCmc()"
-            [canEdit]="viewer.state.canEditViewingDeck()"
-          />
-        }
       } @else {
 
-      <!-- Design-Labor (vorübergehend, 16.12.2026): Die Bereiche der Kartenansicht stehen als
-           ng-template weiter unten und werden je Labor-Variante anders angeordnet - in der
-           heutigen Reihenfolge, als Abschnitte mit Titel, als Reiter oder in zwei Spalten. -->
-      @switch (labLayout()) {
-        @case (1) {
-          <ng-container *ngTemplateOutlet="dvJumpNav" />
-          @for (z of zoneOrder(); track z) {
-            <ng-container *ngTemplateOutlet="dvZone; context: { $implicit: z }" />
-          }
+      <!-- Die Bereiche als ng-template weiter unten, je Reiter einer. -->
+      @switch (tab()) {
+        @case ('analysis') {
+          <section class="dv-zone"><ng-container *ngTemplateOutlet="dvAnalysis" /></section>
         }
-        @case (2) {
-          @switch (labTab()) {
-            @case ('analysis') {
-              <ng-container *ngTemplateOutlet="dvZone; context: { $implicit: 'analysis' }" />
-            }
-            @case ('stats') {
-              <ng-container *ngTemplateOutlet="dvZone; context: { $implicit: 'stats' }" />
-            }
-            @default {
-              <ng-container *ngTemplateOutlet="dvZone; context: { $implicit: 'cards' }" />
-              <ng-container *ngTemplateOutlet="dvZone; context: { $implicit: 'extras' }" />
-            }
-          }
-        }
-        @case (3) {
-          <ng-container *ngTemplateOutlet="dvJumpNav" />
-          <div class="dv-cols" [class.dv-cols-cards-first]="zoneOrder()[0] === 'cards'">
-            <div class="dv-col-side">
-              @for (z of zoneOrder(); track z) {
-                @if (z !== 'cards') {
-                  <ng-container *ngTemplateOutlet="dvZone; context: { $implicit: z }" />
-                }
-              }
-            </div>
-            <div class="dv-col-main">
-              <ng-container *ngTemplateOutlet="dvZone; context: { $implicit: 'cards' }" />
-            </div>
-          </div>
+        @case ('stats') {
+          <section class="dv-zone"><ng-container *ngTemplateOutlet="dvStats" /></section>
         }
         @default {
-          <ng-container *ngTemplateOutlet="dvStats" />
-          <ng-container *ngTemplateOutlet="dvExtras" />
-          <ng-container *ngTemplateOutlet="dvTools" />
-          <ng-container *ngTemplateOutlet="dvAnalysis" />
-          <ng-container *ngTemplateOutlet="dvList" />
+          <section class="dv-zone">
+            <ng-container *ngTemplateOutlet="dvTools" />
+            <ng-container *ngTemplateOutlet="dvList" />
+          </section>
+          <section class="dv-zone"><ng-container *ngTemplateOutlet="dvExtras" /></section>
         }
       }
-
-      <!-- Ein Bereich als eigener Abschnitt mit Titel (Labor-Varianten). -->
-      <ng-template #dvZone let-z>
-        <section class="dv-zone" [id]="'dv-zone-' + z" [attr.data-zone]="z">
-          @if (labLayout() !== 2) {
-            <h2 class="dv-zone-title">{{ zoneTitle(z) }}</h2>
-          }
-          @switch (z) {
-            @case ('cards') {
-              <ng-container *ngTemplateOutlet="dvTools" />
-              <ng-container *ngTemplateOutlet="dvList" />
-            }
-            @case ('analysis') {
-              <ng-container *ngTemplateOutlet="dvAnalysis" />
-            }
-            @case ('stats') {
-              <ng-container *ngTemplateOutlet="dvStats" />
-            }
-            @case ('extras') {
-              <ng-container *ngTemplateOutlet="dvExtras" />
-            }
-          }
-        </section>
-      </ng-template>
-
-      <!-- Sprungleiste: führt zu den Abschnitten (Labor V1/V3). -->
-      <ng-template #dvJumpNav>
-        <nav class="dv-jump-nav" aria-label="Bereiche">
-          @for (z of zoneOrder(); track z) {
-            <button type="button" class="glass-chip small" (click)="jumpTo(z)">{{ zoneTitle(z) }}</button>
-          }
-          <button type="button" class="glass-chip small" (click)="jumpTo('comments')">Kommentare</button>
-        </nav>
-      </ng-template>
 
       <ng-template #dvStats>
       @if (viewer.hideViewingDeckStats()) {
@@ -564,7 +436,15 @@
           </button>
           @if (viewer.showDeckStatsInfo()) {
             <p class="hint">
-              {{ viewer.i18n.t('deckView.statsInfoHint') }}
+              {{
+                viewer.i18n.t(
+                  viewer.deckStatsScope() === 'all'
+                    ? 'deckView.statsInfoHint'
+                    : viewer.isOwnViewingDeck()
+                      ? 'deckView.statsInfoHintMine'
+                      : 'deckView.statsInfoHintOwner'
+                )
+              }}
             </p>
           }
         </div>
@@ -1119,11 +999,7 @@
       <ng-template #dvAnalysis>
       @if (viewer.state.viewingDeckCards().length > 0) {
         <div class="deck-analysis-header-row" data-tutorial="deck-analysis-toggle">
-          @if (labLayout() === 0) {
-            <button class="glass-chip small" (click)="viewer.toggleDeckAnalysis()">
-              {{ viewer.showDeckAnalysis() ? '▾' : '▸' }} {{ viewer.i18n.t('deckView.deckAnalysis') }}
-            </button>
-          }
+
           @if (viewer.showDeckAnalysis()) {
             <button
               class="glass-chip small"
@@ -1257,9 +1133,7 @@
                 <app-bar-chart [data]="viewer.analysis.typeBreakdownChart()" labelWidth="110px" />
               </section>
 
-              @if (labCharts() > 0) {
                 <app-deck-extra-charts />
-              }
 
               <section class="analysis-section analysis-section-wide">
                 <div class="effect-tiles-head">
@@ -1855,7 +1729,7 @@
 @if (viewer.effects.effectCategoryPopup(); as popup) {
   <!-- Bewusst außerhalb von .deck-detail-page - gleicher Grund wie beim Artwork-Dialog oben. -->
   <div class="options-menu-overlay" (click)="viewer.effects.closeEffectCategoryPopup()">
-    <div class="options-menu-sheet" (click)="$event.stopPropagation()">
+    <div class="options-menu-sheet effect-popup-sheet" (click)="$event.stopPropagation()">
       <h3>{{ popup.label }}</h3>
       <ng-container [ngTemplateOutlet]="analysisCardGrid" [ngTemplateOutletContext]="{ $implicit: popup.cards, maybeboardToggle: viewer.state.canEditViewingDeck() }"></ng-container>
       @if (viewer.state.editMode() && viewer.edit.pendingMaybeboardChangeDetails().length > 0) {
