@@ -61,10 +61,11 @@
   cursor: zoom-in;
 }
 
-// Zwei Commander: zwei schmalere Karten nebeneinander statt nur der ersten.
+// Zwei Commander: beide Karten so groß wie eine einzelne, der Text rückt dafür nach rechts
+// (Wunsch des Users, 16.12.2026: halb so große Bilder wirkten wie ein Fehler, Platz war genug da).
 .deck-thumb.pair {
-  flex-basis: 96px;
-  width: 96px;
+  flex-basis: 132px;
+  width: 132px;
   aspect-ratio: auto;
   display: flex;
   gap: 4px;
@@ -73,8 +74,8 @@
   overflow: visible;
 
   .deck-thumb-zoom {
-    flex: 1 1 0;
-    min-width: 0;
+    flex: 0 0 64px;
+    width: 64px;
     height: auto;
     aspect-ratio: 63 / 88;
     border-radius: 6px;
