@@ -423,10 +423,11 @@ html.light-cards {
   margin: 4px 14px 12px;
   padding: 0;
   gap: 0;
-  border: none;
-  border-bottom: 1px solid var(--glass-border);
-  border-radius: 0;
-  background: transparent;
+  border: 1px solid var(--glass-border);
+  // Eigene dunkle Leiste, sonst verschwinden die Reiter auf hellen Stellen des Hintergrundbilds
+  // (Rückmeldung des Users, 16.12.2026).
+  border-radius: var(--r-md) var(--r-md) 0 0;
+  background: rgba(12, 8, 23, 0.72);
 
   button {
     flex: 1 1 0;
@@ -438,7 +439,7 @@ html.light-cards {
     margin-bottom: -1px;
     background: transparent;
     font-size: 1rem;
-    opacity: 0.65;
+    opacity: 0.75;
 
     &.active {
       background: transparent;
