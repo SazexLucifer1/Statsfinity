@@ -1,3 +1,4 @@
+import { AppearanceService } from './appearance.service';
 import { Component, computed, inject } from '@angular/core';
 import { MatchTab } from './match-tab/match-tab';
 import { StatsTab } from './stats-tab/stats-tab';
@@ -94,6 +95,8 @@ import { APP_VERSION, APP_COMMIT } from './version';
 })
 export class App {
   readonly auth = inject(AuthService);
+  // Setzt beim Start die Darstellung der Kästen (dunkel/hell) am <html>.
+  private readonly appearance = inject(AppearanceService);
   readonly profiles = inject(ProfileService);
   readonly session = inject(GameSessionService);
   readonly goldfish = inject(GoldfishService);

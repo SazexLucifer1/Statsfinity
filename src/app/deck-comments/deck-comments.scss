@@ -6,6 +6,11 @@
 }
 
 .deck-comments-title {
+  // Eigener Kasten, also Kastentitel (Ebene 2) statt Abschnitt.
+  font-size: 1.25rem;
+  text-transform: none;
+  letter-spacing: 0;
+  opacity: 1;
   display: flex;
   align-items: center;
   gap: var(--sp-3);

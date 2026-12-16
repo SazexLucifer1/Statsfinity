@@ -343,6 +343,19 @@
             </button>
           </div>
         </div>
+
+        <!-- Kästen dunkel (Standard) oder hell wie früher, je Gerät (AppearanceService). -->
+        <div class="art-language-block">
+          <span class="art-language-label" id="card-theme-label">{{ i18n.t('profile.cardTheme') }}</span>
+          <div class="segmented card-theme-toggle" role="group" aria-labelledby="card-theme-label">
+            <button type="button" [class.active]="appearance.cardTheme() === 'dark'" (click)="appearance.setCardTheme('dark')">
+              {{ i18n.t('profile.cardThemeDark') }}
+            </button>
+            <button type="button" [class.active]="appearance.cardTheme() === 'light'" (click)="appearance.setCardTheme('light')">
+              {{ i18n.t('profile.cardThemeLight') }}
+            </button>
+          </div>
+        </div>
       </div>
 
       <div class="favorite-commanders-col" data-tutorial="profile-favorites">
@@ -671,7 +684,7 @@
   }
   @if (profileService.profile()) {
     <!-- Reiter sind Navigation, deshalb .segmented und nicht zwei Aktions-Knöpfe mit .active. -->
-    <div class="segmented block profile-view-toggle" data-tutorial="profile-view-toggle">
+    <div class="segmented top-tabs profile-view-toggle" data-tutorial="profile-view-toggle">
       <!-- Die eigene Statistik steht seit 20.10.2026 im Statistik-Tab unter "Persönlich"
            (personal-stats/) - der Reiter springt dorthin. -->
       @if (!devFullView()) {

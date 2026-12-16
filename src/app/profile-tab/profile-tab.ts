@@ -1,3 +1,4 @@
+import { AppearanceService } from '../appearance.service';
 import { statYearOf, statYearsOf } from '../stat-years';
 import { CollectionPanel } from '../collection-panel/collection-panel';
 import { CollectionService } from '../collection.service';
@@ -91,6 +92,7 @@ import { FriendStatus } from '../friend-status/friend-status';
 })
 export class ProfileTab {
   readonly profileService = inject(ProfileService);
+  readonly appearance = inject(AppearanceService);
   readonly collection = inject(CollectionService);
   readonly cubes = inject(CubeService);
   readonly ideas = inject(CommanderIdeasService);

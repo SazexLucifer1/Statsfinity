@@ -46,20 +46,12 @@
 }
 
 .profile-view-toggle {
-  // Seitlich so weit eingerückt wie die Kästen im Profil-Raster (.profile-grid, 14px).
-  margin: 4px 14px 12px;
-  width: auto;
-  // Alle Reiter (Statistik, Decks, Sammlung, Cubes, Ideen) immer in EINER Zeile (Wunsch des
-  // Users, 19.10.2026): .block bricht ab 130px je Spalte um - hier eine Spalte je Reiter. Breite
-  // nach Inhalt statt gleich breit: bei fünf gleich breiten Spalten wurde "Statistik" auf dem
-  // iPhone abgeschnitten, der übrige Platz verteilt sich trotzdem auf alle.
-  grid-template-columns: none;
-  grid-auto-flow: column;
-  grid-auto-columns: auto;
-
+  // Fünf Reiter (Statistik, Decks, Sammlung, Cubes, Ideen) immer in EINER Zeile (Wunsch des
+  // Users, 19.10.2026): Breite nach Inhalt statt gleich breit, sonst wird „Statistiken“ auf dem
+  // iPhone abgeschnitten; dazu etwas kleinere Schrift als die übrigen obersten Reiter.
   button {
-    padding-inline: var(--sp-1);
-    font-size: 0.82rem;
+    flex: 1 1 auto;
+    font-size: 0.88rem;
   }
 }
 
@@ -115,6 +107,8 @@
 
   h3 {
     margin-top: 0;
+    // Abschnitte stehen überall linksbündig (Überschriften-System), auch über den mittigen Bildern.
+    text-align: left;
   }
 }
 
@@ -555,9 +549,12 @@
 .art-language-block {
   margin-top: var(--sp-6);
 
+  // Beschriftung eines Felds, keine Überschrift (Ebene 4 im Überschriften-System, styles.scss).
   .art-language-label {
     display: block;
+    font-size: 0.85rem;
     font-weight: 600;
+    opacity: 0.75;
     margin-bottom: var(--sp-2);
   }
 }
@@ -603,4 +600,9 @@
 // nebeneinander passen (16.12.2026).
 .favorite-commander-sheet {
   max-width: 440px;
+}
+
+// Zwei kurze Segmente in der schmalen linken Spalte: nebeneinander statt umgebrochen.
+.card-theme-toggle {
+  flex-wrap: nowrap;
 }
