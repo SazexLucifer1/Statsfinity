@@ -1,0 +1,174 @@
+// Bearbeiten der Lieblingscommander (16.12.2026): Kacheln mit Kartenbild statt einer Namensliste.
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4, 12px);
+}
+
+.fav-grid,
+.suggest-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.fav-tile,
+.suggest-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.fav-tile.picking app-card-thumb {
+  outline: 2px solid #a9c7ff;
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+.fav-tile.empty {
+  aspect-ratio: 63.5 / 88.9;
+  align-items: center;
+  justify-content: center;
+  border: 1px dashed rgba(255, 255, 255, 0.25);
+  border-radius: 8px;
+}
+
+.fav-slot {
+  font-size: 0.8rem;
+  opacity: 0.6;
+  text-align: center;
+  padding: 4px;
+}
+
+.fav-name {
+  font-size: 0.78rem;
+  line-height: 1.25;
+  text-align: center;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  word-break: break-word;
+}
+
+.fav-actions {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+
+  .icon-button {
+    min-width: 40px;
+    min-height: 40px;
+  }
+
+  .icon-button.active {
+    background: rgba(169, 199, 255, 0.92);
+    color: #0f0b1e;
+  }
+}
+
+.art-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.25);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.art-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.art-title {
+  font-weight: 600;
+  font-size: 0.9rem;
+  min-width: 0;
+}
+
+.art-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 8px;
+  max-height: 46dvh;
+  overflow-y: auto;
+}
+
+.art-option {
+  position: relative;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 7px;
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+  overflow: hidden;
+
+  img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 63.5 / 88.9;
+    object-fit: cover;
+  }
+
+  &.active {
+    border-color: #a9c7ff;
+  }
+
+  &.default {
+    aspect-ratio: 63.5 / 88.9;
+    border: 1px dashed rgba(255, 255, 255, 0.35);
+    font: inherit;
+    font-size: 0.78rem;
+    padding: 6px;
+  }
+}
+
+.art-set {
+  position: absolute;
+  left: 4px;
+  bottom: 4px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.7);
+  font-size: 0.68rem;
+}
+
+.glass-input.search {
+  max-width: none;
+}
+
+.suggest-tile {
+  position: relative;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.5;
+  }
+}
+
+.suggest-add {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: rgba(169, 199, 255, 0.92);
+  color: #0f0b1e;
+  font-size: 1rem;
+}

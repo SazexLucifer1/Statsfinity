@@ -8,7 +8,7 @@ import { Component, computed, effect, inject, signal, viewChild } from '@angular
 import { FormsModule } from '@angular/forms';
 import { DatePipe, DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import QRCode from 'qrcode';
-import { ProfileService } from '../profile.service';
+import { FavoriteCommanderArt, FavoriteCommanderArtMap, ProfileService } from '../profile.service';
 import { Match } from '../models';
 import { MtgService } from '../mtg.service';
 import { GroupService } from '../group.service';
@@ -662,12 +662,29 @@ export class ProfileTab {
     return this.commanderCards()[name.toLowerCase()]?.backImageUrl ?? null;
   };
 
+  /** Bild eines Lieblingscommanders: das im Profil gewählte Artwork, sonst das Standardbild. */
+  favoriteImage(
+    name: string,
+    art: FavoriteCommanderArtMap | undefined,
+  ): { imageUrl: string; backImageUrl: string | null } | null {
+    const chosen = art?.[name];
+    if (chosen) return { imageUrl: chosen.imageUrl, backImageUrl: chosen.backImageUrl ?? null };
+    const card = this.favoriteCommanderCards()[name];
+    return card?.imageUrl ? { imageUrl: card.imageUrl, backImageUrl: card.backImageUrl ?? null } : null;
+  }
+
+  readonly setFavoriteCommanderArt = async (name: string, art: FavoriteCommanderArt | null): Promise<void> => {
+    this.favoriteCommanderBusy.set(true);
+    await this.profileService.setFavoriteCommanderArt(name, art);
+    this.favoriteCommanderBusy.set(false);
+  };
+
   /** Öffnet die große Kartenvorschau für einen Lieblingscommander (fremdes Profil - beim eigenen
    * öffnet der Klick stattdessen den Bearbeiten-Dialog, siehe openFavoriteCommanderDialog()). */
   openFavoriteCommanderPreview(name: string): void {
-    const card = this.favoriteCommanderCards()[name];
-    if (!card?.imageUrl) return;
-    this.cardPreview.open(card.imageUrl, card.backImageUrl, name);
+    const fav = this.favoriteImage(name, this.profileService.viewingProfile()?.favoriteCommanderArt);
+    if (!fav) return;
+    this.cardPreview.open(fav.imageUrl, fav.backImageUrl, name);
   }
 
   /** Feedback-Einträge für die Admin-Ansicht - "erledigt" standardmäßig ausgeblendet. */
@@ -814,6 +831,8 @@ export class ProfileTab {
         onAdd: this.addNpcFavoriteCommander,
         onRemove: this.removeNpcFavoriteCommander,
         onAutofill: () => this.autofillNpcFavoriteCommanders(),
+        art: {} as FavoriteCommanderArtMap,
+        onArt: null,
       };
     }
     return {
@@ -824,6 +843,8 @@ export class ProfileTab {
       onAdd: this.addFavoriteCommander,
       onRemove: this.removeFavoriteCommander,
       onAutofill: () => this.autofillFavoriteCommanders(),
+      art: this.profileService.profile()?.favoriteCommanderArt ?? {},
+      onArt: this.profileService.favoriteArtAvailable() ? this.setFavoriteCommanderArt : null,
     };
   });
 

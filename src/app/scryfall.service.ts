@@ -73,6 +73,8 @@ export interface ScryfallPrinting {
   collectorNumber: string;
   releasedAt: string | null;
   imageUrl: string | null;
+  /** Rückseite doppelseitiger Karten (nur wenn der Druck zwei Bildseiten hat), sonst null. */
+  backImageUrl?: string | null;
 }
 
 export interface ScryfallSet {
@@ -1017,15 +1019,16 @@ export class ScryfallService {
       url = data.has_more ? data.next_page : null;
     }
     return rows
-      .map((c) => ({
+      .map((c): ScryfallPrinting => ({
         id: c.id as string,
         setName: c.set_name as string,
         setCode: c.set as string,
         collectorNumber: (c.collector_number as string | undefined) ?? '',
         releasedAt: (c.released_at as string | undefined) ?? null,
         imageUrl: c.image_uris?.normal ?? c.card_faces?.[0]?.image_uris?.normal ?? null,
+        backImageUrl: c.image_uris ? null : (c.card_faces?.[1]?.image_uris?.normal ?? null),
       }))
-      .filter((p): p is ScryfallPrinting => !!p.imageUrl);
+      .filter((p) => !!p.imageUrl);
   }
 
   /**

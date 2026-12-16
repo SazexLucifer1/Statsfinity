@@ -598,3 +598,9 @@
   line-height: 1.4;
   margin: 10px 0;
 }
+
+// Lieblingscommander bearbeiten: breiter als die übrigen Blätter, damit drei Kartenbilder
+// nebeneinander passen (16.12.2026).
+.favorite-commander-sheet {
+  max-width: 440px;
+}
