@@ -275,6 +275,11 @@
 // Das Steckbrief-Bild braucht mehr Breite als die 300px der üblichen Dialoge.
 .options-menu-sheet.passport-sheet {
   max-width: 520px;
+
+  // Am Desktop größer, aber nie höher als der Bildschirm (das Bild ist quadratisch).
+  @include bp.up(md) {
+    max-width: min(720px, 72dvh);
+  }
 }
 
 .passport-head {

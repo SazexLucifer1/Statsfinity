@@ -1762,7 +1762,7 @@
   <div class="options-menu-overlay" (click)="viewer.analysis.closeComboPopup()">
     <!-- "wide": Kartenbilder und mehrzeilige Ablaufbeschreibungen sind in den 300px eines
          normalen Sheets auf dem Desktop viel zu eng (siehe styles.scss). -->
-    <div class="options-menu-sheet wide" (click)="$event.stopPropagation()">
+    <div class="options-menu-sheet wide combo-popup-sheet" (click)="$event.stopPropagation()">
       <h3>{{ viewer.i18n.t(kind === 'more' ? 'deckView.moreCardComboDialogTitle' : 'deckView.twoCardComboDialogTitle') }}</h3>
       <div class="combo-list">
       @for (combo of viewer.analysis.comboPopupCombos(); track combo.id) {
@@ -1804,7 +1804,7 @@
        Teilt sich Raster und Kartendeckel mit dem Combo-Fenster (.combo-list/.combo-entry in
        styles.scss): ein Eintrag ist hier die fehlende Karte statt eines fertigen Paares. -->
   <div class="options-menu-overlay" (click)="viewer.comboFinder.closeComboFinder()">
-    <div class="options-menu-sheet wide" (click)="$event.stopPropagation()">
+    <div class="options-menu-sheet wide combo-popup-sheet" (click)="$event.stopPropagation()">
       <h3>{{ viewer.i18n.t('deckView.comboFinderDialogTitle') }}</h3>
       @if (viewer.comboFinder.comboFinderBusy()) {
         <p class="hint">{{ viewer.i18n.t('deckView.comboFinderLoading') }}</p>
@@ -1880,7 +1880,7 @@
   <!-- Liegt bewusst NACH dem Finder-Fenster im Dokument: beide tragen dieselbe Ebene, das spätere
        gewinnt und legt sich darüber. Schließen führt zurück in die Vorschlagsliste. -->
   <div class="options-menu-overlay" (click)="viewer.comboFinder.closeComboFinderDetail()">
-    <div class="options-menu-sheet wide" (click)="$event.stopPropagation()">
+    <div class="options-menu-sheet wide combo-popup-sheet" (click)="$event.stopPropagation()">
       <h3>{{ viewer.i18n.t('deckView.comboFinderStepsTitle') }}</h3>
       @if (combo.produces.length > 0) {
         <p class="hint combo-entry-label">{{ viewer.i18n.t('deckView.comboProducesLabel') }}</p>

@@ -1,3 +1,5 @@
+@use '../../styles/breakpoints' as bp;
+
 :host {
   display: block;
 }
@@ -332,6 +334,16 @@
 .add-sheet {
   max-width: 560px;
 
+  // Am Desktop breiter mit größeren Drucken (Rückmeldung des Users, 16.12.2026).
+  @include bp.up(md) {
+    max-width: min(1100px, 92vw);
+
+    .print-grid {
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: var(--sp-3);
+    }
+  }
+
   h3 {
     margin: 0;
   }
@@ -414,6 +426,14 @@
 // Verteilung einer Karte über die eigenen Drucke
 .detail-sheet {
   max-width: 640px;
+
+  @include bp.up(md) {
+    max-width: min(1100px, 92vw);
+
+    .detail-grid {
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    }
+  }
 
   h3 {
     margin: 0;

@@ -171,6 +171,13 @@
   max-width: 560px;
 }
 
+// Am Desktop größer, aber nie höher als der Bildschirm (das Bild ist quadratisch).
+@include bp.up(md) {
+  .options-menu-sheet.dv-steckbrief-sheet {
+    max-width: min(720px, 72dvh);
+  }
+}
+
 .dv-steckbrief-head {
   display: flex;
   align-items: center;
@@ -189,6 +196,11 @@
 // Karten einer Effekt-Kachel: am Desktop ein breites Fenster mit großen Karten statt einer
 // 300-px-Spalte mit Briefmarken (Rückmeldung des Users, 16.12.2026).
 @include bp.up(md) {
+  // Die Combo-Fenster genauso breit (Rückmeldung des Users, 16.12.2026: gleiches Problem).
+  .options-menu-sheet.combo-popup-sheet {
+    max-width: min(1200px, 92vw);
+  }
+
   .options-menu-sheet.effect-popup-sheet {
     max-width: min(1200px, 92vw);
 
