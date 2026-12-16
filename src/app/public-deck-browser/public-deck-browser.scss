@@ -172,8 +172,26 @@
 }
 
 .public-deck-winrate {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+}
+
+.public-deck-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0 0 var(--sp-2, 8px);
+  font-size: 0.78rem;
+  color: var(--text-muted, rgba(255, 255, 255, 0.7));
+
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
 }
 
 // Name und Besitzer: eigene Zeilen im Rahmen, wie die Leiste durch eine Linie abgetrennt.

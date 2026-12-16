@@ -5,6 +5,20 @@
   width: 30px;
 }
 
+:host(.pair) {
+  width: 62px;
+  gap: 2px;
+}
+
+:host(.pair) .thumb {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+:host(.pair.large) {
+  width: calc(2 * clamp(40px, 3vw + 22px, 64px) + 2px);
+}
+
 :host(.large) {
   width: clamp(40px, 3vw + 22px, 64px);
 }

@@ -184,6 +184,8 @@ export class DeckImportService {
   readonly newDeckName = signal('');
   readonly newDeckCommanderQuery = signal('');
   readonly newDeckCommanderSuggestions = signal<string[]>([]);
+  /** Eingabe, zu der newDeckCommanderSuggestions gehört - solange sie nicht zur aktuellen passt, wird noch gesucht. */
+  readonly newDeckCommanderSuggestionsFor = signal<string | null>(null);
   readonly newDeckCommanderSelected = signal<string | null>(null);
   readonly newDeckFormat = signal<DeckFormat>('Commander');
   readonly newDeckBusy = signal(false);
@@ -236,6 +238,7 @@ export class DeckImportService {
     if (this.emptyDeckCommanderSearchTimer) clearTimeout(this.emptyDeckCommanderSearchTimer);
     this.emptyDeckCommanderSearchTimer = setTimeout(async () => {
       this.newDeckCommanderSuggestions.set(await this.scryfall.autocomplete(value));
+      this.newDeckCommanderSuggestionsFor.set(value);
     }, 250);
   }
 

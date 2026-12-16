@@ -9,7 +9,9 @@ import { CardPreviewService } from '../../card-preview.service';
  * übliche Kartenvorschau. Das Bild kommt gebündelt aus CardImageLookupService; ein schon bekanntes
  * Bild (z. B. deck_cards.image_url) lässt sich als imageUrl mitgeben und spart die Suche.
  *
- * Bei Partner-Commandern ("A + B") zeigt das Bild den ersten. Solange gesucht wird, hält ein
+ * Bei Partner-Commandern ("A + B") stehen beide Bilder nebeneinander, jedes öffnet seine Karte
+ * (Design-Audit 16.12.2026: vorher nur der erste). Ausnahme size 'cover' - eine Kachel hat Platz
+ * für genau ein Bild. Solange gesucht wird, hält ein
  * leerer Rahmen den Platz frei (kein Springen der Zeile); gibt es kein Bild, verschwindet er.
  */
 @Component({
@@ -21,6 +23,7 @@ import { CardPreviewService } from '../../card-preview.service';
     '[class.large]': "size() === 'large'",
     '[class.cover]': "size() === 'cover'",
     '[class.hidden]': 'missing()',
+    '[class.pair]': '!!partnerImage()',
   },
 })
 export class CardThumb {
@@ -49,11 +52,35 @@ export class CardThumb {
   /** Gesucht und nichts gefunden (bzw. gar kein Name) - dann nimmt der Baustein keinen Platz ein. */
   readonly missing = computed(() => !this.image() && (!this.cardName() || this.entry() === null));
 
+  /** Zweiter Name bei Partnern ("A + B"), sonst null. */
+  readonly partnerName = computed(() => {
+    if (this.size() === 'cover') return null;
+    return (this.name() ?? '').split(' + ')[1]?.trim() || null;
+  });
+
+  private readonly partnerEntry = computed(() => {
+    const name = this.partnerName();
+    return name ? this.lookup.entries().get(CardImageLookupService.key(name)) : null;
+  });
+
+  readonly partnerImage = computed(() => this.partnerEntry()?.imageUrl ?? null);
+
   constructor() {
     effect(() => {
       const name = this.cardName();
       if (name && !this.imageUrl()) this.lookup.request(name);
     });
+    effect(() => {
+      const partner = this.partnerName();
+      if (partner) this.lookup.request(partner);
+    });
+  }
+
+  openPartner(event: Event): void {
+    event.stopPropagation();
+    const img = this.partnerImage();
+    const name = this.partnerName();
+    if (img && name) this.preview.open(img, this.partnerEntry()?.backImageUrl ?? null, name);
   }
 
   open(event: Event): void {

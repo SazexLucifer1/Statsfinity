@@ -206,8 +206,16 @@ export class GlobalStats {
     };
   }
 
+  /** Bild des zweiten Commanders je Deck auf dem Treppchen (Partner) - nachgeladen, die globale
+   * Statistik kennt nur den ersten (Design-Audit 16.12.2026). */
+  private readonly podiumPartnerImages = signal<ReadonlyMap<string, string | null>>(new Map());
+
   readonly deckPodium = computed<PodiumEntry[]>(() =>
-    this.decks.podium().map((e) => ({ key: e.deckId, ...this.podiumFields(e, this.decks.sortMode()) })),
+    this.decks.podium().map((e) => ({
+      key: e.deckId,
+      ...this.podiumFields(e, this.decks.sortMode()),
+      secondImageUrl: this.podiumPartnerImages().get(e.deckId) ?? null,
+    })),
   );
 
   readonly commanderPodium = computed<PodiumEntry[]>(() =>
@@ -239,6 +247,18 @@ export class GlobalStats {
   readonly deckComparisonAvailable = computed(() => this.selectedFormat() !== 'Alle');
 
   constructor() {
+    effect(() => {
+      const ids = this.decks.podium().map((e) => e.deckId).filter((id) => !this.podiumPartnerImages().has(id));
+      if (ids.length === 0) return;
+      void this.deckService.getStoredCommanders(ids).then((found) => {
+        this.podiumPartnerImages.update((current) => {
+          const next = new Map(current);
+          for (const id of ids) next.set(id, found.get(id)?.partner?.imageUrl ?? null);
+          return next;
+        });
+      });
+    });
+
     effect(() => {
       // "Alles ausgewählt" wird als null (= kein Filter) durchgereicht statt als volle Liste - das
       // ist der unveränderte Default-Aufruf von vorher und spart der DB die Filterprüfung.

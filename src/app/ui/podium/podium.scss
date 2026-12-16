@@ -199,3 +199,18 @@
 .place.third .step {
   height: 26px;
 }
+
+// Partner: zwei Karten nebeneinander, zusammen etwa so breit wie eine einzelne plus ein Drittel -
+// sonst sprengt der Platz das Treppchen.
+.card-pair {
+  display: flex;
+  gap: 3px;
+
+  .card-frame {
+    width: clamp(34px, 9vw, 60px);
+  }
+}
+
+.place.first .card-pair .card-frame {
+  width: clamp(42px, 11vw, 72px);
+}

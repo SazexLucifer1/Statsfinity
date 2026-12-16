@@ -1005,7 +1005,7 @@
                     <span class="stat-value">{{ viewer.analysis.nonBasicLandPercent() != null ? (viewer.analysis.nonBasicLandPercent() + '%') : '–' }}</span>
                     <span class="stat-label">{{ viewer.i18n.t('deckView.nonBasicLandTile') }}</span>
                   </div>
-                  <div class="stat-tile">
+                  <div class="stat-tile price-tile">
                     @if (viewer.analysis.priceBusy()) {
                       <span class="stat-value">…</span>
                     } @else if (viewer.analysis.displayedDeckPrice(); as price) {
