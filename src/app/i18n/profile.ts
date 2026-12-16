@@ -204,6 +204,15 @@ export const profile = {
     'profile.msg.pleaseSelectImage': 'Bitte ein Bild auswählen.',
     'profile.msg.avatarTooLarge': 'Bild ist zu groß (max. 10 MB).',
     'profile.msg.avatarUploadFailed': 'Profilbild konnte nicht hochgeladen werden.',
+    'profile.msg.avatarSaveFailed': 'Profilbild konnte nicht gespeichert werden.',
+    'profile.avatar.title': 'Profilbild',
+    'profile.avatar.upload': 'Eigenes Bild hochladen',
+    'profile.avatar.commanderHint': 'Oder das Artwork eines Commanders nehmen:',
+    'profile.avatar.searchPlaceholder': 'Commander-Name …',
+    'profile.avatar.back': 'Zurück',
+    'profile.avatar.pickArt': 'Tippe ein Artwork an - der Ausschnitt im Kreis wird dein Profilbild.',
+    'profile.avatar.noArt': 'Keine Artworks gefunden.',
+    'profile.avatar.saving': 'Wird gespeichert …',
     'profile.msg.repairNothingToCheck':
       'Nichts zu prüfen – alle Commander sind bereits verknüpft oder es gibt keine offenen Matches.',
     'profile.msg.repairDone':
@@ -751,6 +760,15 @@ export const profile = {
     'profile.msg.pleaseSelectImage': 'Please choose an image.',
     'profile.msg.avatarTooLarge': 'Image is too large (max. 10 MB).',
     'profile.msg.avatarUploadFailed': 'Profile picture could not be uploaded.',
+    'profile.msg.avatarSaveFailed': 'Profile picture could not be saved.',
+    'profile.avatar.title': 'Profile picture',
+    'profile.avatar.upload': 'Upload your own picture',
+    'profile.avatar.commanderHint': "Or use a commander's artwork:",
+    'profile.avatar.searchPlaceholder': 'Commander name …',
+    'profile.avatar.back': 'Back',
+    'profile.avatar.pickArt': 'Tap an artwork - the part inside the circle becomes your profile picture.',
+    'profile.avatar.noArt': 'No artworks found.',
+    'profile.avatar.saving': 'Saving …',
     'profile.msg.repairNothingToCheck':
       'Nothing to check – all commanders are already linked or there are no open matches.',
     'profile.msg.repairDone':

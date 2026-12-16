@@ -1,3 +1,4 @@
+import { AvatarPicker } from '../avatar-picker/avatar-picker';
 import { AppearanceService } from '../appearance.service';
 import { statYearOf, statYearsOf } from '../stat-years';
 import { CollectionPanel } from '../collection-panel/collection-panel';
@@ -66,6 +67,7 @@ import { FriendStatus } from '../friend-status/friend-status';
   selector: 'app-profile-tab',
   imports: [
     FormsModule,
+    AvatarPicker,
     PublicCubeBrowser,
     DatePipe,
     DecimalPipe,
@@ -879,6 +881,22 @@ export class ProfileTab {
 
   readonly avatarUploading = signal(false);
   readonly avatarError = signal('');
+  /** Fenster „Profilbild“: hochladen oder Commander-Artwork (avatar-picker/). */
+  readonly avatarPickerOpen = signal(false);
+
+  openAvatarPicker(): void {
+    this.avatarError.set('');
+    this.avatarPickerOpen.set(true);
+  }
+
+  async onAvatarArtPicked(url: string): Promise<void> {
+    this.avatarError.set('');
+    this.avatarUploading.set(true);
+    const success = await this.profileService.setAvatarUrl(url);
+    this.avatarUploading.set(false);
+    if (success) this.avatarPickerOpen.set(false);
+    else this.avatarError.set(this.i18n.t('profile.msg.avatarSaveFailed'));
+  }
 
   async onAvatarSelected(event: Event): Promise<void> {
     const input = event.target as HTMLInputElement;
@@ -902,6 +920,8 @@ export class ProfileTab {
 
     if (!success) {
       this.avatarError.set(this.i18n.t('profile.msg.avatarUploadFailed'));
+    } else {
+      this.avatarPickerOpen.set(false);
     }
   }
 

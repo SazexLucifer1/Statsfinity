@@ -242,7 +242,8 @@
           <button class="glass-button small" (click)="profileService.retryLoadProfile()">{{ i18n.t('profile.retry') }}</button>
         } @else {
           <div class="avatar-row">
-            <label
+            <button
+              type="button"
               class="avatar-circle"
               [attr.aria-label]="i18n.t('profile.changeAvatarAria')"
               [title]="i18n.t('profile.changeAvatarAria')"
@@ -251,21 +252,16 @@
                   ? 'url(' + profileService.profile()?.avatarUrl + ')'
                   : null
               "
+              (click)="openAvatarPicker()"
             >
               @if (avatarUploading()) {
                 <span class="spinner"></span>
               } @else if (!profileService.profile()?.avatarUrl) {
                 <span class="avatar-placeholder"><app-icon name="user" /></span>
               }
-              <input
-                type="file"
-                accept="image/*"
-                [disabled]="avatarUploading()"
-                (change)="onAvatarSelected($event)"
-              />
-            </label>
+            </button>
           </div>
-          @if (avatarError()) {
+          @if (avatarError() && !avatarPickerOpen()) {
             <p class="error">{{ avatarError() }}</p>
           }
 
@@ -922,3 +918,14 @@
   }
   }
 </ng-template>
+
+<!-- Profilbild wählen - auf oberster Ebene, damit kein Vorfahr mit backdrop-filter das Fenster einfängt. -->
+@if (avatarPickerOpen()) {
+  <app-avatar-picker
+    [busy]="avatarUploading()"
+    [error]="avatarError()"
+    (fileChosen)="onAvatarSelected($event)"
+    (artPicked)="onAvatarArtPicked($event)"
+    (closed)="avatarPickerOpen.set(false)"
+  />
+}
