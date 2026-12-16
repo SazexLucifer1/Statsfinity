@@ -6,7 +6,7 @@
 </div>
 }
 
-<div class="stats-scope-toggle segmented">
+<div class="stats-scope-toggle segmented top-tabs">
   <!-- Eigene Statistik, aus dem Profil hierher umgezogen (personal-stats/). Nur mit Login. -->
   @if (myPerson()) {
   <button [class.active]="viewScope() === 'personal'" (click)="setViewScope('personal')">

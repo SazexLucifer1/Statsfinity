@@ -44,6 +44,9 @@ export const profile = {
     'profile.friends.h2h': 'Du gegen {{name}}: {{mine}} : {{theirs}} in {{games}} gemeinsamen Partien',
     'profile.friends.h2hNone': 'Du und {{name}} habt noch keine gemeinsame Partie.',
     'profile.artLanguage': 'Sprache der Kartenbilder',
+    'profile.cardTheme': 'Kästen',
+    'profile.cardThemeDark': 'Dunkel',
+    'profile.cardThemeLight': 'Hell (wie früher)',
     'profile.artLanguageInfoAria': 'Was bewirkt diese Einstellung?',
     'profile.artLanguageHint':
       'Gilt nur für die Bilder: Kartennamen, Typzeilen und alles Gespeicherte bleiben englisch. Nicht jede Karte ist in jeder Sprache gedruckt worden - was es nicht gibt, bleibt englisch. Andere Sprachen als Englisch laden außerdem etwas langsamer.',
@@ -590,6 +593,9 @@ export const profile = {
     'profile.friends.h2hNone': 'You and {{name}} have no game together yet.',
     // --- Profile tab ---
     'profile.artLanguage': 'Card image language',
+    'profile.cardTheme': 'Panels',
+    'profile.cardThemeDark': 'Dark',
+    'profile.cardThemeLight': 'Light (classic)',
     'profile.artLanguageInfoAria': 'What does this setting do?',
     'profile.artLanguageHint':
       'Applies to the images only: card names, type lines and everything stored stay English. Not every card has been printed in every language - whatever is missing stays English. Languages other than English also load a little slower.',

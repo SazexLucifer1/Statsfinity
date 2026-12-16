@@ -3,16 +3,3 @@
   max-width: var(--content-measure);
   margin: 0 auto;
 }
-
-.search-mode-toggle {
-  margin-bottom: 10px;
-  // Vier kurze Reiter passen auch auf dem Handy in eine Zeile - das globale auto-fit (130px je
-  // Spalte) würde sie sonst auf zwei Zeilen verteilen, mit einem einzelnen Reiter unten links.
-  &.block {
-    grid-template-columns: repeat(4, 1fr);
-  }
-
-  button {
-    padding-inline: var(--sp-2);
-  }
-}

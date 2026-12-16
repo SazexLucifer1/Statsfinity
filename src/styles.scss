@@ -2,7 +2,6 @@
 
 @use 'styles/breakpoints' as bp;
 @use 'styles/mana';
-@use 'styles/design-lab';
 
 :root {
   @include bp.custom-properties;
@@ -12,7 +11,9 @@
   --text: #f4f2fa;
   // Angehoben von 0.1 - die Karten liegen auf einem kontrastreichen Fantasy-Bild, bei 0.1 schlug
   // das Motiv so stark durch, dass die Lesbarkeit je nach Bildstelle schwankte.
-  --glass-bg: rgba(255, 255, 255, 0.14);
+  // Kästen standardmäßig dunkel, damit Inhalt und Knöpfe hervortreten (Design-Labor, Wahl des
+  // Users 16.12.2026). „Hell wie bisher“ ist eine Einstellung im Profil (AppearanceService).
+  --glass-bg: rgba(16, 11, 30, 0.62);
   --glass-border: rgba(255, 255, 255, 0.22);
   --glass-highlight: rgba(255, 255, 255, 0.35);
   // Obergrenze für die Breite des Hauptinhalts (app.scss, deck-detail-view.scss) - eine einzige
@@ -159,6 +160,29 @@ h3 {
   letter-spacing: 0.06em;
 }
 
+/* --- Überschriften-System (Design-Labor, Wahl des Users 16.12.2026) ---
+   1. Seite: Kopfzeile (h1).  2. Kastentitel: h2.  3. Abschnitt im Kasten: h3 ohne eigene Klasse,
+   dazu die Abschnittstitel der Deck-Ansicht und Aufklappzeilen - immer linksbündig, normal
+   geschrieben, mit blauem Strich davor.  4. Beschriftung (Feldnamen, Filtergruppen, Listenköpfe):
+   klein und gedämpft, siehe .stat-list-title, .filter-group-label.
+   h3 MIT eigener Klasse (Quiz, Turnier, Postfach …) behalten ihre eigenen Stilregeln. */
+h3:not([class]),
+.deck-section-title,
+.stat-disclosure-title {
+  font-size: 1.05rem;
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: 0;
+  opacity: 1;
+  line-height: 1.25;
+  border-left: 3px solid var(--accent);
+  padding-left: 8px;
+}
+
+html.light-cards {
+  --glass-bg: rgba(255, 255, 255, 0.14);
+}
+
 /* --- Liquid-Glass-Bausteine ---
    Unschärfe (backdrop-filter) NUR an Karten und Overlays, nicht an Knöpfen, Chips, Umschaltern
    und Eingabefeldern (16.12.2026, alte Handys ruckelten): Die stehen fast immer auf einer Karte,
@@ -208,8 +232,14 @@ h3 {
     }
   }
 
+  // Gesperrt: blass, grau und flach - vorher sah ein gesperrter Knopf fast aus wie ein aktiver
+  // (Design-Labor, Wahl des Users 16.12.2026).
   &:disabled {
-    opacity: 0.45;
+    opacity: 0.3;
+    filter: grayscale(1);
+    box-shadow: none;
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--text);
     cursor: default;
   }
 
@@ -226,6 +256,17 @@ h3 {
       }
     }
   }
+}
+
+.glass-button.primary:disabled,
+.glass-chip:disabled {
+  opacity: 0.3;
+  filter: grayscale(1);
+  box-shadow: none;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text);
+  text-shadow: none;
+  cursor: default;
 }
 
 .glass-chip {
@@ -302,14 +343,16 @@ h3 {
 
   button {
     flex: 1 1 auto;
-    min-height: 38px;
-    padding: var(--sp-2) var(--sp-5);
+    // Kleiner als die obersten Reiter (.top-tabs), damit man die Ebenen auseinanderhält
+    // (Design-Labor, Wahl des Users 16.12.2026; vorher 38px und 0.88rem).
+    min-height: 34px;
+    padding: var(--sp-1) var(--sp-4);
     border: none;
     border-radius: var(--r-sm);
     background: transparent;
     color: var(--text);
     font: inherit;
-    font-size: 0.88rem;
+    font-size: 0.82rem;
     font-weight: 600;
     white-space: nowrap;
     cursor: pointer;
@@ -365,6 +408,46 @@ h3 {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
     width: 100%;
+  }
+}
+
+/* Oberste Reiter eines Tabs (Statistik: Persönlich | Gruppe | Global, Suche, Profil): groß und
+   über die volle Breite wie ein Block, aber als Reiter mit Unterstrich statt als gefülltes
+   Segment - so sind sie klar die Ebene über den kleineren Umschaltern darunter (Mischung aus
+   „Unterstrich“ und „großer Block“, Wahl des Users 16.12.2026). Seitlich so weit eingerückt wie
+   die Kästen (14px), vorher klebte der Umschalter in der Statistik am Rand. */
+.segmented.top-tabs {
+  display: flex;
+  flex-wrap: nowrap;
+  width: auto;
+  margin: 4px 14px 12px;
+  padding: 0;
+  gap: 0;
+  border: none;
+  border-bottom: 1px solid var(--glass-border);
+  border-radius: 0;
+  background: transparent;
+
+  button {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 46px;
+    padding: var(--sp-1) var(--sp-2);
+    border-radius: 0;
+    border-bottom: 3px solid transparent;
+    margin-bottom: -1px;
+    background: transparent;
+    font-size: 1rem;
+    opacity: 0.65;
+
+    &.active {
+      background: transparent;
+      color: var(--text);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+      box-shadow: none;
+      border-bottom-color: var(--accent);
+      opacity: 1;
+    }
   }
 }
 
@@ -555,11 +638,12 @@ h3 {
 
 .stat-list-title {
   margin: var(--sp-7) 0 var(--sp-2);
-  font-size: 0.75rem;
+  // Ebene 4 im Überschriften-System: Beschriftung, klein und gedämpft, normal geschrieben.
+  font-size: 0.85rem;
   font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  opacity: 0.65;
+  letter-spacing: 0;
+  text-transform: none;
+  opacity: 0.75;
   text-shadow: none;
 }
 
@@ -1396,11 +1480,11 @@ h3 {
 
 // Kleine Überschrift über einem Bedienelement - ruhig, damit sie nicht mit den Knöpfen konkurriert.
 .filter-group-label {
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  opacity: 0.6;
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  opacity: 0.75;
   white-space: nowrap;
 }
 
