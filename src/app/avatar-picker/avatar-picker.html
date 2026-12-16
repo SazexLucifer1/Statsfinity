@@ -1,0 +1,71 @@
+<div class="options-menu-overlay" (click)="closed.emit()">
+  <div class="options-menu-sheet avatar-sheet" (click)="$event.stopPropagation()">
+    <h3>{{ i18n.t('profile.avatar.title') }}</h3>
+
+    @if (!commander()) {
+      <label class="glass-button upload" [class.disabled]="busy()">
+        <app-icon name="image" /> {{ i18n.t('profile.avatar.upload') }}
+        <input
+          type="file"
+          accept="image/*"
+          [disabled]="busy()"
+          (change)="fileChosen.emit($event)"
+        />
+      </label>
+
+      <p class="hint">{{ i18n.t('profile.avatar.commanderHint') }}</p>
+      <input
+        class="glass-input"
+        type="search"
+        [placeholder]="i18n.t('profile.avatar.searchPlaceholder')"
+        [value]="query()"
+        (input)="onSearchInput($any($event.target).value)"
+      />
+      @if (suggestions().length > 0) {
+        <div class="suggest-grid">
+          @for (name of suggestions(); track name) {
+            <button type="button" class="suggest-tile" (click)="pickCommander(name)">
+              <app-card-thumb size="cover" [name]="name" />
+              <span>{{ name }}</span>
+            </button>
+          }
+        </div>
+      }
+    } @else {
+      <div class="art-head">
+        <button type="button" class="glass-button small back" (click)="backToSearch()">
+          ‹ {{ i18n.t('profile.avatar.back') }}
+        </button>
+        <strong>{{ commander() }}</strong>
+      </div>
+      <p class="hint">{{ i18n.t('profile.avatar.pickArt') }}</p>
+      @if (loading()) {
+        <p class="hint">{{ i18n.t('common.loading') }}</p>
+      } @else if (printings().length === 0) {
+        <p class="hint">{{ i18n.t('profile.avatar.noArt') }}</p>
+      } @else {
+        <div class="art-grid">
+          @for (p of printings(); track p.id) {
+            <button type="button" class="art-tile" [disabled]="busy()" (click)="pickArt(p)">
+              <span
+                class="art-circle"
+                [style.background-image]="'url(' + artCrop(p.imageUrl) + ')'"
+              ></span>
+              <span class="art-set">{{ p.setCode.toUpperCase() }}</span>
+            </button>
+          }
+        </div>
+      }
+    }
+
+    @if (busy()) {
+      <p class="hint">{{ i18n.t('profile.avatar.saving') }}</p>
+    }
+    @if (error()) {
+      <p class="error">{{ error() }}</p>
+    }
+    <button type="button" class="glass-button" (click)="closed.emit()">
+      {{ i18n.t('common.close') }}
+    </button>
+  </div>
+</div>

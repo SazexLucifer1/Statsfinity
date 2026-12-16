@@ -464,6 +464,22 @@ export class ProfileService {
   }
 
   /**
+   * Setzt eine fertige Bildadresse als Profilbild - z. B. Scryfalls Artwork-Ausschnitt eines
+   * Commanders (siehe avatar-picker/). Kein Upload, dieselbe Spalte wie beim eigenen Bild.
+   */
+  async setAvatarUrl(avatarUrl: string): Promise<boolean> {
+    const current = this.profile();
+    if (!current) return false;
+    const { error } = await supabase.from('profiles').update({ avatar_url: avatarUrl }).eq('id', current.id);
+    if (error) {
+      console.error('Konnte Profilbild-URL nicht speichern:', error);
+      return false;
+    }
+    this.profile.update((p) => (p ? { ...p, avatarUrl } : p));
+    return true;
+  }
+
+  /**
    * Sammelt die eigenen Daten für den Selbstbedienungs-Export (Art. 20 DSGVO) und liefert sie als
    * einfaches JSON-Objekt - der Aufrufer bietet es zum Download an (siehe profile-tab.ts). Deckt
    * die Kern-Tabellen ab, bei denen die Zuordnung zum eigenen Account eindeutig ist: eigenes
