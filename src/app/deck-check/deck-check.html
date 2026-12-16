@@ -87,7 +87,7 @@
       <ul class="cc-list">
         @for (item of items(); track item.key) {
           @let sc = scale(item);
-          <li [class]="'lvl-' + item.level" [title]="influenceText(item) ?? ''">
+          <li [class]="'lvl-' + item.level" [title]="influenceText(item)">
             <span class="cc-name">{{ itemLabel(item) }}</span>
             <span class="cc-advice">{{ item.level === 'good' ? '✓' : advice(item) }}</span>
             <strong class="cc-value">{{ num(item.value) }}</strong>
