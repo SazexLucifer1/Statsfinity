@@ -11,7 +11,7 @@ import { CardDataService } from '../card-data.service';
 import { I18nService } from '../i18n.service';
 import { DialogService } from '../dialog.service';
 import { GoldfishService } from '../goldfish.service';
-import { CardImage } from '../card-image/card-image';
+import { PartnerCardImage } from '../partner-card-image/partner-card-image';
 import { OverflowMenu } from '../ui/overflow-menu/overflow-menu';
 import { Pager } from '../ui/pager/pager';
 import { BracketBadge } from '../ui/bracket-badge/bracket-badge';
@@ -68,7 +68,7 @@ function gridBreakpointPx(): number {
 
 @Component({
   selector: 'app-deck-list',
-  imports: [DecimalPipe, FormsModule, CardImage, OverflowMenu, Pager, BracketBadge, Icon, DeckSocial, ManaSymbol],
+  imports: [DecimalPipe, FormsModule, PartnerCardImage, OverflowMenu, Pager, BracketBadge, Icon, DeckSocial, ManaSymbol],
   templateUrl: './deck-list.html',
   styleUrl: './deck-list.scss',
 })
@@ -274,17 +274,36 @@ export class DeckList {
     return deck.partnerImageUrl ?? this.cardDetails()[deck.partnerCommander.toLowerCase()]?.imageUrl ?? null;
   }
 
-  openPartnerPreview(deck: DeckWithStats): void {
-    const img = this.partnerImage(deck);
-    if (!img || !deck.partnerCommander) return;
-    const back = this.cardDetails()[deck.partnerCommander.toLowerCase()]?.backImageUrl ?? null;
-    this.cardPreview.open(img, back, deck.partnerCommander);
+  /**
+   * Commander-Karten je Deck für app-partner-card-image: bei Partnern beide als Stapel mit
+   * Umschaltknopf wie im Stöbern (Wunsch des Users, 16.12.2026). Als computed, damit jedes Deck
+   * dieselbe Liste behält und der Stapel beim Neuzeichnen nicht zurückspringt.
+   */
+  private readonly commanderCardsById = computed(() => {
+    const map = new Map<string, ScryfallCard[]>();
+    for (const deck of this.decksWithStats()) {
+      const img = this.commanderImage(deck);
+      if (!img) continue;
+      const cards: ScryfallCard[] = [
+        { name: deck.commander ?? deck.name, imageUrl: img, backImageUrl: this.commanderBackImage(deck) ?? undefined },
+      ];
+      const partnerImg = this.partnerImage(deck);
+      if (partnerImg && deck.partnerCommander) {
+        const back = this.cardDetails()[deck.partnerCommander.toLowerCase()]?.backImageUrl;
+        cards.push({ name: deck.partnerCommander, imageUrl: partnerImg, backImageUrl: back ?? undefined });
+      }
+      map.set(deck.id, cards);
+    }
+    return map;
+  });
+
+  commanderCards(deck: DeckWithStats): ScryfallCard[] | null {
+    return this.commanderCardsById().get(deck.id) ?? null;
   }
 
-  /** Antippen des Commander-Bilds zeigt die Karte groß (übliche Kartenvorschau). */
-  openCommanderPreview(deck: DeckWithStats): void {
-    const img = this.commanderImage(deck);
-    if (img) this.cardPreview.open(img, this.commanderBackImage(deck), deck.commander ?? deck.name);
+  /** Antippen eines Commander-Bilds zeigt die Karte groß (übliche Kartenvorschau). */
+  openCardPreview(card: ScryfallCard): void {
+    if (card.imageUrl) this.cardPreview.open(card.imageUrl, card.backImageUrl ?? null, card.name);
   }
 
   /** Rückseite bei Doppelkarten - kommt immer aus der Namenssuche, nie aus deck_cards.image_url (das speichert nie eine Rückseite). */

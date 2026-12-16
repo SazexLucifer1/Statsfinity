@@ -59,32 +59,11 @@
     @for (row of pagedRows(); track row.key) {
       @let deck = row.selected;
       <li>
-        <!-- Partner: beide Commander nebeneinander, jeder einzeln antippbar (Design-Audit 16.12.2026). -->
-        <div class="deck-thumb" [class.pair]="!!partnerImage(deck)">
-          @if (commanderImage(deck); as img) {
-            <!-- Antippen zeigt den Commander groß (Wunsch eines Spielers, 14.12.2026). -->
-            <div
-              class="deck-thumb-zoom"
-              role="button"
-              tabindex="0"
-              [attr.aria-label]="i18n.t('deck.commanderZoomAria', { name: deck.commander ?? deck.name })"
-              (click)="openCommanderPreview(deck)"
-              (keydown.enter)="openCommanderPreview(deck)"
-            >
-              <app-card-image [imageUrl]="img" [backImageUrl]="commanderBackImage(deck)" [alt]="deck.commander" />
-            </div>
-            @if (partnerImage(deck); as partnerImg) {
-              <div
-                class="deck-thumb-zoom"
-                role="button"
-                tabindex="0"
-                [attr.aria-label]="i18n.t('deck.commanderZoomAria', { name: deck.partnerCommander ?? '' })"
-                (click)="openPartnerPreview(deck)"
-                (keydown.enter)="openPartnerPreview(deck)"
-              >
-                <app-card-image [imageUrl]="partnerImg" [alt]="deck.partnerCommander" />
-              </div>
-            }
+        <!-- Partner: beide Commander als Stapel mit Umschaltknopf wie im Stöbern, jede Karte öffnet
+             ihre Vorschau (Wunsch des Users, 16.12.2026). -->
+        <div class="deck-thumb">
+          @if (commanderCards(deck); as cards) {
+            <app-partner-card-image [cards]="cards" [compact]="true" (imageClick)="openCardPreview($event)" />
           } @else {
             <div class="deck-thumb-placeholder">{{ deck.name }}</div>
           }
