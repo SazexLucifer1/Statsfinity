@@ -1,7 +1,7 @@
 import { Component, ElementRef, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { DeckService, Deck, DeckGameStats, DeckOwner, DeckStatsMatchRef, deckKopieName } from '../deck.service';
+import { DeckService, Deck, DeckGameStats, DeckOwner, DeckStatsMatchRef, StoredCommander, deckKopieName } from '../deck.service';
 import { StatsAccessService } from '../stats-access.service';
 import { AuthService } from '../auth.service';
 import { DeckViewerService } from '../deck-viewer.service';
@@ -42,6 +42,9 @@ interface DeckWithStats extends Deck {
   commander?: string;
   /** Individuell gewähltes Artwork des markierten Commanders (deck_cards.image_url) - hat Vorrang vor dem generischen Scryfall-Bild zum Namen. */
   commanderImageUrl?: string | null;
+  /** Zweiter Commander (Partner, Hintergrund ...) - dann zeigt die Liste beide Bilder. */
+  partnerCommander?: string;
+  partnerImageUrl?: string | null;
 }
 
 /** Obergrenze für die Seitengröße - auf dem Handy (1 Spalte) weiterhin genau dieser Wert. */
@@ -93,7 +96,7 @@ export class DeckList {
   readonly decks = signal<Deck[]>([]);
   private readonly deckStats = signal<Map<string, DeckGameStats>>(new Map());
   /** Fallback-Commander direkt aus dem Deck (deck_cards), falls noch keine Partie mit Commander-Angabe existiert. */
-  private readonly storedCommanders = signal<Map<string, { name: string; imageUrl: string | null }>>(new Map());
+  private readonly storedCommanders = signal<Map<string, StoredCommander>>(new Map());
   readonly loading = signal(true);
   /** Variantengruppe je Deck-ID (decks.variant_group) - verknüpfte Varianten stehen als eine Kachel da. */
   private readonly variantGroups = signal<ReadonlyMap<string, string>>(new Map());
@@ -166,7 +169,7 @@ export class DeckList {
       // DB-Feld deck_cards.image_url speichert nie eine Rückseite, die kommt für Doppelkarten immer
       // erst aus dieser Namenssuche, auch wenn die Vorderseite schon aus der DB bekannt ist.
       const names = this.pagedDecks()
-        .map((d) => d.commander)
+        .flatMap((d) => [d.commander, d.partnerCommander])
         .filter((n): n is string => !!n);
       const cache = this.cardDetails();
       const missing = [...new Set(names)].filter((n) => !(n.toLowerCase() in cache));
@@ -265,6 +268,19 @@ export class DeckList {
     return farbSymbole(colors);
   }
 
+  /** Bild des zweiten Commanders (Partner) - null, wenn das Deck nur einen hat. */
+  partnerImage(deck: DeckWithStats): string | null {
+    if (!deck.partnerCommander) return null;
+    return deck.partnerImageUrl ?? this.cardDetails()[deck.partnerCommander.toLowerCase()]?.imageUrl ?? null;
+  }
+
+  openPartnerPreview(deck: DeckWithStats): void {
+    const img = this.partnerImage(deck);
+    if (!img || !deck.partnerCommander) return;
+    const back = this.cardDetails()[deck.partnerCommander.toLowerCase()]?.backImageUrl ?? null;
+    this.cardPreview.open(img, back, deck.partnerCommander);
+  }
+
   /** Antippen des Commander-Bilds zeigt die Karte groß (übliche Kartenvorschau). */
   openCommanderPreview(deck: DeckWithStats): void {
     const img = this.commanderImage(deck);
@@ -285,7 +301,14 @@ export class DeckList {
       // hinterlegten Namen, da der markierte Commander die aktuelle Wahrheit ist und sich
       // nach der letzten Partie geändert haben kann.
       const commander = stored?.name ?? s.commander;
-      return { ...d, ...s, commander, commanderImageUrl: stored?.imageUrl };
+      return {
+        ...d,
+        ...s,
+        commander,
+        commanderImageUrl: stored?.imageUrl,
+        partnerCommander: stored?.partner?.name,
+        partnerImageUrl: stored?.partner?.imageUrl,
+      };
     })
   );
 

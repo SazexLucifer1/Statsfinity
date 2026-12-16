@@ -45,13 +45,25 @@
       </span>
     }
     @default {
-      <span class="card-frame">
-        @if (p.entry.imageUrl; as img) {
-          <img [src]="img" [alt]="p.entry.name" loading="lazy" />
-        } @else {
-          <span class="frame-placeholder"><app-icon name="card" /></span>
-        }
-      </span>
+      @if (p.entry.imageUrl && p.entry.secondImageUrl) {
+        <!-- Partner: beide Commander nebeneinander (Design-Audit 16.12.2026). -->
+        <span class="card-pair">
+          <span class="card-frame"
+            ><img [src]="p.entry.imageUrl" [alt]="p.entry.name" loading="lazy"
+          /></span>
+          <span class="card-frame"
+            ><img [src]="p.entry.secondImageUrl" [alt]="p.entry.name" loading="lazy"
+          /></span>
+        </span>
+      } @else {
+        <span class="card-frame">
+          @if (p.entry.imageUrl; as img) {
+            <img [src]="img" [alt]="p.entry.name" loading="lazy" />
+          } @else {
+            <span class="frame-placeholder"><app-icon name="card" /></span>
+          }
+        </span>
+      }
     }
   }
   <span class="name">

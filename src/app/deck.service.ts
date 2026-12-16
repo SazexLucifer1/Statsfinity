@@ -499,6 +499,13 @@ function deckStatsMatchRef(match: { played_at: string; group_id: string | null; 
   return { date: match.played_at, mode: match.game_mode, groupId: match.group_id };
 }
 
+/** Hinterlegter Commander eines Decks (deck_cards.is_commander), bei Partnern mit dem zweiten. */
+export interface StoredCommander {
+  name: string;
+  imageUrl: string | null;
+  partner?: { name: string; imageUrl: string | null };
+}
+
 @Injectable({ providedIn: 'root' })
 export class DeckService {
   private readonly scryfall = inject(ScryfallService);
@@ -1963,10 +1970,11 @@ export class DeckService {
 
   /**
    * Hinterlegter Commander (is_commander) je Deck samt gewähltem Bild - Rückfall für Listen ohne
-   * Partie. Bei Partnern nur einer.
+   * Partie. Bei Partnern steht der zweite unter partner (Design-Audit 16.12.2026: Listen zeigten nur
+   * den ersten Commander).
    */
-  async getStoredCommanders(deckIds: string[]): Promise<Map<string, { name: string; imageUrl: string | null }>> {
-    const result = new Map<string, { name: string; imageUrl: string | null }>();
+  async getStoredCommanders(deckIds: string[]): Promise<Map<string, StoredCommander>> {
+    const result = new Map<string, StoredCommander>();
     if (deckIds.length === 0) return result;
 
     const { data, error } = await supabase
@@ -1981,7 +1989,11 @@ export class DeckService {
     }
 
     for (const row of data) {
-      if (!result.has(row.deck_id)) result.set(row.deck_id, { name: row.card_name, imageUrl: row.image_url });
+      const known = result.get(row.deck_id);
+      if (!known) result.set(row.deck_id, { name: row.card_name, imageUrl: row.image_url });
+      else if (!known.partner && known.name !== row.card_name) {
+        known.partner = { name: row.card_name, imageUrl: row.image_url };
+      }
     }
 
     // Gelöschte Decks haben keine Kartenzeilen mehr - ihr Commander steht im Grabstein. Ohne

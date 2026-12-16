@@ -24,6 +24,8 @@ export interface PodiumEntry {
   value: string;
   /** Kartenbild bzw. Avatar-URL - fehlt sie, kommt ein Platzhalter. Bei shape 'symbols' ungenutzt. */
   imageUrl?: string | null;
+  /** Bild des zweiten Commanders (Partner) - dann stehen beide Karten nebeneinander. */
+  secondImageUrl?: string | null;
   /** Nur bei shape 'symbols': die Manasymbole der Farbkombination ('C' für farblos). */
   symbols?: readonly string[];
   /** Kleines Piktogramm vor dem Namen, z.B. 'package' für ein Precon. */

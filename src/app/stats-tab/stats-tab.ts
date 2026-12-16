@@ -12,7 +12,7 @@ import { CardPreviewService } from '../card-preview.service';
 import { PlayerAvatar } from '../player-avatar/player-avatar';
 import { ScryfallCard } from '../scryfall.service';
 import { CardDataService } from '../card-data.service';
-import { DeckService } from '../deck.service';
+import { DeckService, StoredCommander } from '../deck.service';
 import { DeckViewerService } from '../deck-viewer.service';
 import { CardImage } from '../card-image/card-image';
 import {
@@ -87,6 +87,9 @@ interface CombinedRankEntry {
   cardName?: string;
   /** Nur bei Deck-Einträgen gesetzt (deck_cards.image_url) - hat Vorrang vor der Namenssuche in commanderImage(). */
   cardImageUrl?: string | null;
+  /** Zweiter Commander eines Decks (Partner) - das Treppchen zeigt dann beide Bilder. */
+  partnerName?: string;
+  partnerImageUrl?: string | null;
   games: number;
   wins: number;
   winRate: number;
@@ -195,7 +198,7 @@ export class StatsTab implements OnDestroy {
    * Deck-ID → im Deck markierter Commander + Bild. Hat Vorrang vor dem Namen aus den Partien
    * (aktueller, und dort fehlt er manchmal).
    */
-  private readonly storedDeckCommanders = signal<Map<string, { name: string; imageUrl: string | null }>>(new Map());
+  private readonly storedDeckCommanders = signal<Map<string, StoredCommander>>(new Map());
 
   /**
    * Deck-IDs, hinter denen nur ein Grabstein steht: Partien zählen weiter, die Rangliste bietet
@@ -748,6 +751,8 @@ export class StatsTab implements OnDestroy {
           })),
           commander: storedCommander?.name ?? s.commander,
           commanderImageUrl: storedCommander?.imageUrl ?? null,
+          partnerName: storedCommander?.partner?.name,
+          partnerImageUrl: storedCommander?.partner?.imageUrl ?? null,
         };
       })
       .sort((a, b) => b.wins - a.wins || b.winRate - a.winRate);
@@ -781,6 +786,8 @@ export class StatsTab implements OnDestroy {
       name: d.deckName,
       cardName: d.commander,
       cardImageUrl: d.commanderImageUrl,
+      partnerName: d.partnerName,
+      partnerImageUrl: d.partnerImageUrl,
       games: d.games,
       wins: d.wins,
       winRate: d.winRate,
@@ -855,6 +862,7 @@ export class StatsTab implements OnDestroy {
       detail: this.rankDetail(e, this.deckSortMode()),
       value: this.rankValue(e, this.deckSortMode()),
       imageUrl: this.commanderImage(e.cardName, e.cardImageUrl),
+      secondImageUrl: e.partnerName ? this.commanderImage(e.partnerName, e.partnerImageUrl) : null,
     }))
   );
 

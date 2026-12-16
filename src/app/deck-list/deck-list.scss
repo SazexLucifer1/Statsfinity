@@ -61,6 +61,28 @@
   cursor: zoom-in;
 }
 
+// Zwei Commander: zwei schmalere Karten nebeneinander statt nur der ersten.
+.deck-thumb.pair {
+  flex-basis: 96px;
+  width: 96px;
+  aspect-ratio: auto;
+  display: flex;
+  gap: 4px;
+  border: none;
+  background: none;
+  overflow: visible;
+
+  .deck-thumb-zoom {
+    flex: 1 1 0;
+    min-width: 0;
+    height: auto;
+    aspect-ratio: 63 / 88;
+    border-radius: 6px;
+    overflow: hidden;
+    border: 1px solid var(--glass-border);
+  }
+}
+
 .deck-colors {
   display: flex;
   gap: 3px;

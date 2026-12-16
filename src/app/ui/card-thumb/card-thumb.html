@@ -10,3 +10,13 @@
 } @else {
   <span class="thumb placeholder" aria-hidden="true"></span>
 }
+@if (partnerImage(); as img2) {
+  <button
+    type="button"
+    class="thumb partner"
+    [attr.aria-label]="partnerName()"
+    (click)="openPartner($event)"
+  >
+    <app-card-image [compact]="true" [imageUrl]="img2" [alt]="partnerName()" />
+  </button>
+}

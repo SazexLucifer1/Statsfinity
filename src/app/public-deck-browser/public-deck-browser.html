@@ -62,6 +62,13 @@
     } @else if (results().length === 0) {
       <p class="hint">{{ i18n.t('publicDecks.noResults') }}</p>
     } @else {
+      <!-- Legende zu den Zeichen auf den Kacheln: Auge, Herz und Pokal ohne Beschriftung waren
+           nicht zu deuten (Design-Audit 16.12.2026). Ein title hilft auf dem Handy nicht. -->
+      <p class="public-deck-legend">
+        <span><app-icon name="eye" /> {{ i18n.t('publicDecks.legendViews') }}</span>
+        <span><app-icon name="heart" /> {{ i18n.t('publicDecks.legendLikes') }}</span>
+        <span><app-icon name="trophy" /> {{ i18n.t('publicDecks.legendRecord') }}</span>
+      </p>
       <div class="card-pick-grid">
         @for (deck of pagedResults(); track deck.id) {
           <div class="card-pick-tile" (click)="openDeck(deck)">
@@ -135,7 +142,14 @@
                 }
                 @if (statsFor(deck.id); as s) {
                   @if (s.games > 0) {
-                    <span class="public-deck-winrate">{{ s.wins }}/{{ s.games }} {{ s.winRate | number: '1.0-0' }}%</span>
+                    <span
+                      class="public-deck-winrate"
+                      [title]="i18n.t('publicDecks.recordAria', { wins: s.wins, games: s.games })"
+                      [attr.aria-label]="i18n.t('publicDecks.recordAria', { wins: s.wins, games: s.games })"
+                    >
+                      <app-icon name="trophy" />
+                      <span aria-hidden="true">{{ s.wins }}/{{ s.games }} · {{ s.winRate | number: '1.0-0' }}%</span>
+                    </span>
                   }
                 }
               </div>
@@ -244,11 +258,12 @@
           <span class="stat-value">{{ analyse.nonBasicLandPercent() != null ? (analyse.nonBasicLandPercent() + '%') : '–' }}</span>
           <span class="stat-label">{{ i18n.t('deckView.nonBasicLandTile') }}</span>
         </div>
-        <div class="stat-tile">
+        <div class="stat-tile price-tile">
           @if (priceBusy()) {
             <span class="stat-value">…</span>
           } @else if (totalDeckPrice(); as price) {
-            <span class="stat-value">{{ price | currency: 'EUR' }}</span>
+            <!-- ab 1000 € ohne Cent, sonst passt die Zahl nicht in die Kachel -->
+            <span class="stat-value">{{ price | currency: 'EUR' : 'symbol' : (price >= 1000 ? '1.0-0' : '1.2-2') }}</span>
           } @else {
             <span class="stat-value">–</span>
           }

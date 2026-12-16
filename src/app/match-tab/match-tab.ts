@@ -88,6 +88,8 @@ export class MatchTab {
   readonly searchTarget = signal<{ player: string; slot: 'commander' | 'partner' } | null>(null);
   readonly searchQuery = signal('');
   readonly suggestions = signal<string[]>([]);
+  /** Eingabe, zu der suggestions gehört (siehe canCreateCustom()). */
+  private readonly suggestionsFor = signal<string | null>(null);
   private searchTimer: ReturnType<typeof setTimeout> | null = null;
 
   readonly errorMessage = signal('');
@@ -212,6 +214,7 @@ export class MatchTab {
     if (this.searchTimer) clearTimeout(this.searchTimer);
     this.searchTimer = setTimeout(async () => {
       this.suggestions.set(await this.scryfall.autocomplete(value));
+      this.suggestionsFor.set(value);
     }, 250);
   }
 
@@ -278,6 +281,9 @@ export class MatchTab {
   canCreateCustom(query: string): boolean {
     const q = query.trim();
     if (q.length < 2 || !this.customCommanders.available() || !this.auth.currentUser()) return false;
+    // Erst anbieten, wenn die echten Vorschläge zu genau dieser Eingabe da sind - sonst stand der
+    // Eintrag kurz allein in der Liste und wurde statt der echten Karte angetippt (Design-Audit 16.12.2026).
+    if (query !== this.suggestionsFor() && query !== this.commanderEditSuggestionsFor()) return false;
     const lower = q.toLowerCase();
     return ![...this.suggestions(), ...this.commanderEditSuggestions()].some((s) => s.toLowerCase() === lower);
   }
@@ -1095,6 +1101,7 @@ export class MatchTab {
   readonly commanderEditTarget = signal<{ player: string; slot: 'commander' | 'partner' } | null>(null);
   readonly commanderEditQuery = signal('');
   readonly commanderEditSuggestions = signal<string[]>([]);
+  private readonly commanderEditSuggestionsFor = signal<string | null>(null);
   private commanderEditTimer: ReturnType<typeof setTimeout> | null = null;
 
   openCommanderEdit(playerName: string, slot: 'commander' | 'partner' = 'commander'): void {
@@ -1114,6 +1121,7 @@ export class MatchTab {
     if (this.commanderEditTimer) clearTimeout(this.commanderEditTimer);
     this.commanderEditTimer = setTimeout(async () => {
       this.commanderEditSuggestions.set(await this.scryfall.autocomplete(value));
+      this.commanderEditSuggestionsFor.set(value);
     }, 250);
   }
 
