@@ -34,6 +34,12 @@
       // blieb sonst leer, und die Bilder waren winzig (Wunsch des Users, 16.12.2026).
       container-type: inline-size;
       --deck-card-w: clamp(64px, 23cqi, 110px);
+
+      // Ein Commander steht mittig im Platz für zwei, damit Name und Knöpfe in jedem Kasten an
+      // derselben Stelle beginnen wie neben einem Partner-Paar (Wunsch des Users, 16.12.2026).
+      .deck-thumb:not(.pair) {
+        margin-inline: calc((var(--deck-card-w) + 4px) / 2);
+      }
       align-items: center;
       padding: 12px;
       border-bottom: none;
