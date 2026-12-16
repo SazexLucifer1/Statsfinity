@@ -225,15 +225,30 @@
   font-weight: 700;
 }
 
+// Besitzer links, Varianten-Umschalter rechts in derselben Zeile - so bleibt die Kachel so hoch
+// wie alle anderen.
+.public-deck-owner-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+  min-height: 22px;
+
+  .public-deck-owner {
+    min-width: 0;
+  }
+}
+
 .public-deck-variants {
-  justify-self: start;
+  flex-shrink: 0;
   flex-wrap: nowrap;
-  max-width: 100%;
+  margin: -3px 0;
 
   button {
-    min-height: 24px;
-    padding: 2px 10px;
-    font-size: 0.75rem;
+    min-height: 20px;
+    padding: 0 8px;
+    font-size: 0.7rem;
   }
 }
 

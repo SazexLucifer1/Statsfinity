@@ -130,16 +130,40 @@
   background: rgba(0, 0, 0, 0.22);
 }
 
+// Banner: das ganze Artwork rechts in seinem Seitenverhältnis, links ins Dunkle ausgeblendet -
+// über die volle Breite gestreckt zeigte "cover" nur einen zufälligen Streifen des Bildes.
 .dv-hero-banner {
-  min-height: 220px;
-  background:
-    linear-gradient(
-      90deg,
-      rgba(10, 6, 20, 0.92) 0%,
-      rgba(10, 6, 20, 0.7) 55%,
-      rgba(10, 6, 20, 0.35) 100%
-    ),
-    var(--dv-hero-art) center / cover no-repeat;
+  min-height: 200px;
+  background: rgba(10, 6, 20, 0.85);
+}
+
+// Schmal liegt das Bild hinter dem Text: oben voll, nach unten ins Dunkle.
+.dv-hero-art {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.55) 0%, transparent 100%);
+  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.55) 0%, transparent 100%);
+  pointer-events: none;
+}
+
+.dv-hero-banner .dv-hero-info {
+  position: relative;
+  z-index: 1;
+}
+
+@include bp.up(md) {
+  .dv-hero-art {
+    width: auto;
+    height: 100%;
+    max-width: 75%;
+    aspect-ratio: auto;
+    -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 40%);
+    mask-image: linear-gradient(90deg, transparent 0%, #000 40%);
+  }
 }
 
 .dv-hero-cards {
@@ -262,4 +286,24 @@
   &[open] summary {
     margin-bottom: var(--sp-3);
   }
+}
+
+// --- Abgrenzung der Analyse-Abschnitte (alle Labor-Aufbauten) --------------------------------------
+:host-context(html[data-dl-dvlayout]) .deck-analysis .analysis-section {
+  padding: var(--sp-4);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--r-lg);
+  background: rgba(255, 255, 255, 0.035);
+}
+
+:host-context(html[data-dl-dvlayout][data-dl-dvsep='1']) .deck-analysis .analysis-section {
+  padding: var(--sp-3) 0 0;
+  border: none;
+  border-top: 1px solid var(--glass-border);
+  border-radius: 0;
+  background: none;
+}
+
+:host-context(html[data-dl-dvlayout][data-dl-dvsep='2']) .deck-analysis .analysis-section {
+  border-left: 4px solid var(--accent);
 }

@@ -2,21 +2,8 @@ import { Component, computed, inject } from '@angular/core';
 import { DeckViewerService } from '../deck-viewer.service';
 import { BarChart, BarChartDatum } from '../ui/bar-chart/bar-chart';
 import { RadarChart, RadarChartDatum } from '../ui/radar-chart/radar-chart';
-import { SplitBar, SplitSegment } from '../ui/split-bar/split-bar';
 import { Meter } from '../ui/meter/meter';
 import { ManaSymbol } from '../ui/mana-symbol/mana-symbol';
-
-/** Farbe je Kartentyp im Anteilsbalken - die Legende darunter nennt Name und Zahl. */
-const TYPE_COLORS = [
-  '#5b8fe0',
-  '#b8862a',
-  '#4fb38a',
-  '#c0605a',
-  '#9a7ad6',
-  '#d98fb5',
-  '#7fb6c9',
-  '#8a8a8a',
-];
 
 const PIP_COLORS: Record<string, string> = {
   W: 'var(--pip-w)',
@@ -33,7 +20,7 @@ const PIP_COLORS: Record<string, string> = {
  */
 @Component({
   selector: 'app-deck-extra-charts',
-  imports: [BarChart, RadarChart, SplitBar, Meter, ManaSymbol],
+  imports: [BarChart, RadarChart, Meter, ManaSymbol],
   templateUrl: './deck-extra-charts.html',
   styleUrl: './deck-extra-charts.scss',
 })
@@ -88,30 +75,5 @@ export class DeckExtraCharts {
           have: srcSum ? Math.round((src / srcSum) * 100) : 0,
         };
       });
-  });
-
-  readonly typeShares = computed<SplitSegment[]>(() =>
-    this.viewer.analysis
-      .typeBreakdown()
-      .filter((t) => t.count > 0)
-      .map((t, i) => ({
-        label: t.label,
-        value: t.count,
-        color: TYPE_COLORS[i % TYPE_COLORS.length],
-      })),
-  );
-
-  /** Die acht teuersten Karten (Preis wie an der Karte). */
-  readonly priciest = computed<BarChartDatum[]>(() => {
-    const seen = new Set<string>();
-    const rows: BarChartDatum[] = [];
-    for (const c of this.cards()) {
-      if (seen.has(c.cardName)) continue;
-      seen.add(c.cardName);
-      const price = this.viewer.analysis.displayedCardPrice(c);
-      if (price != null && price > 0)
-        rows.push({ label: c.cardName, value: Math.round(price * 100) / 100 });
-    }
-    return rows.sort((a, b) => b.value - a.value).slice(0, 8);
   });
 }

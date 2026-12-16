@@ -107,7 +107,7 @@ export class DeckDetailView {
   readonly heroArt = computed(() => {
     const url = this.heroCommanders()[0]?.imageUrl;
     if (!url || this.labHead() !== 2) return null;
-    return `url("${url.replace(/\/(normal|large|png|small)\//, '/art_crop/')}")`;
+    return url.replace(/\/(normal|large|png|small)\//, '/art_crop/');
   });
 
   zoneTitle(z: LabZone | 'comments'): string {

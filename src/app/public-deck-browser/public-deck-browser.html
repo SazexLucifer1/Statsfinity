@@ -170,29 +170,31 @@
                   }
                   {{ deck.name }}
                 </div>
-                <!-- Verknüpfte Varianten: eine Kachel, umgeschaltet wird, welche Variante sie zeigt. -->
-                @if (row.variants.length > 1) {
-                  <div class="segmented public-deck-variants" [attr.aria-label]="i18n.t('deck.variantSwitchAria')">
-                    @for (v of row.variants; track v.id) {
-                      <button type="button" [class.active]="v.id === deck.id" (click)="$event.stopPropagation(); chooseVariant(row, v.id)">
-                        {{ variantLabel(v, row) }}
-                      </button>
+                <div class="public-deck-owner-row">
+                  <div class="public-deck-owner">
+                    <!-- Profilname des Besitzers; ein Tipp darauf öffnet sein Profil statt des Decks. -->
+                    @if (social.statsFor(deck.id)?.ownerName; as owner) {
+                      @if (deck.userId; as ownerId) {
+                        <button
+                          type="button"
+                          class="public-deck-owner-link"
+                          [attr.aria-label]="i18n.t('publicDecks.ownerProfileAria', { name: owner })"
+                          (click)="$event.stopPropagation(); openOwnerProfile(ownerId)"
+                        >
+                          {{ i18n.t('publicDecks.byOwner', { name: owner }) }}
+                        </button>
+                      }
                     }
                   </div>
-                }
-                <div class="public-deck-owner">
-                  <!-- Profilname des Besitzers; ein Tipp darauf öffnet sein Profil statt des Decks. -->
-                  @if (social.statsFor(deck.id)?.ownerName; as owner) {
-                    @if (deck.userId; as ownerId) {
-                      <button
-                        type="button"
-                        class="public-deck-owner-link"
-                        [attr.aria-label]="i18n.t('publicDecks.ownerProfileAria', { name: owner })"
-                        (click)="$event.stopPropagation(); openOwnerProfile(ownerId)"
-                      >
-                        {{ i18n.t('publicDecks.byOwner', { name: owner }) }}
-                      </button>
-                    }
+                  <!-- Verknüpfte Varianten: eine Kachel, umgeschaltet wird, welche Variante sie zeigt. -->
+                  @if (row.variants.length > 1) {
+                    <div class="segmented public-deck-variants" [attr.aria-label]="i18n.t('deck.variantSwitchAria')">
+                      @for (v of row.variants; track v.id) {
+                        <button type="button" [class.active]="v.id === deck.id" (click)="$event.stopPropagation(); chooseVariant(row, v.id)">
+                          {{ variantLabel(v, row) }}
+                        </button>
+                      }
+                    </div>
                   }
                 </div>
               </div>

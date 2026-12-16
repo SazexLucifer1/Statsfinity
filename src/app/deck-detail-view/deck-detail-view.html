@@ -95,7 +95,10 @@
       <!-- Labor "Deck-Kopf": Commander-Bild und das Wichtigste auf einen Blick. V2 legt das Ganze
            auf das Artwork des Commanders. -->
       @if (labHead() > 0) {
-        <header class="dv-hero" [class.dv-hero-banner]="labHead() === 2" [style.--dv-hero-art]="heroArt()">
+        <header class="dv-hero" [class.dv-hero-banner]="labHead() === 2">
+          @if (heroArt(); as art) {
+            <img class="dv-hero-art" [src]="art" alt="" />
+          }
           @if (heroCommanders().length > 0) {
             <div class="dv-hero-cards" [class.pair]="heroCommanders().length > 1">
               @for (c of heroCommanders(); track c.cardName) {

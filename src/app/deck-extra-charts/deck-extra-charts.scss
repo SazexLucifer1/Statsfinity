@@ -44,3 +44,23 @@
     margin: 0 0 var(--sp-3);
   }
 }
+
+// Abgrenzung wie die übrigen Analyse-Abschnitte im Design-Labor (deck-detail-view.lab.scss).
+:host-context(html[data-dl-dvlayout]) .analysis-section {
+  padding: var(--sp-4);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--r-lg);
+  background: rgba(255, 255, 255, 0.035);
+}
+
+:host-context(html[data-dl-dvlayout][data-dl-dvsep='1']) .analysis-section {
+  padding: var(--sp-3) 0 0;
+  border: none;
+  border-top: 1px solid var(--glass-border);
+  border-radius: 0;
+  background: none;
+}
+
+:host-context(html[data-dl-dvlayout][data-dl-dvsep='2']) .analysis-section {
+  border-left: 4px solid var(--accent);
+}

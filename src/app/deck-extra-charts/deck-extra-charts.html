@@ -35,17 +35,3 @@
     erzeugen. Liegen Quellen deutlich unter dem Bedarf, fehlt die Farbe oft.
   </p>
 </section>
-
-<section class="analysis-section">
-  <h4 class="deck-section-title">Kartentypen als Anteil</h4>
-  <app-split-bar [segments]="typeShares()" />
-</section>
-
-<section class="analysis-section">
-  <h4 class="deck-section-title">Teuerste Karten</h4>
-  @if (priciest().length > 0) {
-    <app-bar-chart [data]="priciest()" valueSuffix=" €" labelWidth="140px" />
-  } @else {
-    <p class="hint">Preise werden noch geladen …</p>
-  }
-</section>
