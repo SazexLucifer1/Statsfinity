@@ -1,6 +1,8 @@
 @use '../../styles/breakpoints' as bp;
 
 .deck-list {
+  // Breite EINER Commander-Karte; Partner-Decks zeigen zwei davon nebeneinander.
+  --deck-card-w: 64px;
   list-style: none;
   margin: 12px 0 0;
   padding: 0;
@@ -28,6 +30,10 @@
     gap: 12px;
 
     li {
+      // Im Raster richtet sich die Kartengröße nach der Breite des Kastens - der Platz rechts
+      // blieb sonst leer, und die Bilder waren winzig (Wunsch des Users, 16.12.2026).
+      container-type: inline-size;
+      --deck-card-w: clamp(64px, 23cqi, 110px);
       align-items: center;
       padding: 12px;
       border-bottom: none;
@@ -39,8 +45,8 @@
 }
 
 .deck-thumb {
-  flex: 0 0 64px;
-  width: 64px;
+  flex: 0 0 var(--deck-card-w);
+  width: var(--deck-card-w);
   aspect-ratio: 63 / 88;
   border-radius: 8px;
   overflow: hidden;
@@ -64,8 +70,8 @@
 // Zwei Commander: beide Karten so groß wie eine einzelne, der Text rückt dafür nach rechts
 // (Wunsch des Users, 16.12.2026: halb so große Bilder wirkten wie ein Fehler, Platz war genug da).
 .deck-thumb.pair {
-  flex-basis: 132px;
-  width: 132px;
+  flex-basis: calc(2 * var(--deck-card-w) + 4px);
+  width: calc(2 * var(--deck-card-w) + 4px);
   aspect-ratio: auto;
   display: flex;
   gap: 4px;
@@ -74,8 +80,8 @@
   overflow: visible;
 
   .deck-thumb-zoom {
-    flex: 0 0 64px;
-    width: 64px;
+    flex: 0 0 var(--deck-card-w);
+    width: var(--deck-card-w);
     height: auto;
     aspect-ratio: 63 / 88;
     border-radius: 6px;
