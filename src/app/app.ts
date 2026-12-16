@@ -124,6 +124,34 @@ export class App {
   readonly appVersion = APP_VERSION;
   readonly appCommit = APP_COMMIT;
 
+  constructor() {
+    this.prefetchTabs();
+  }
+
+  /**
+   * Die Tabs außer Match, die Deck-Ansicht und das Turnier liegen nicht mehr im Startpaket
+   * (@defer in app.html, 16.12.2026 - alte Handys brauchten zum Start zu lange). Sobald die App
+   * steht und der Browser Luft hat, werden sie im Hintergrund geholt, damit ein Tab-Wechsel nicht
+   * erst auf das Netz wartet. Ein Fehler hier ist egal: dann lädt @defer beim Öffnen.
+   */
+  private prefetchTabs(): void {
+    const load = () => {
+      void Promise.all([
+        import('./search-tab/search-tab'),
+        import('./stats-tab/stats-tab'),
+        import('./global-stats/global-stats'),
+        import('./group-tab/group-tab'),
+        import('./profile-tab/profile-tab'),
+        import('./deck-detail-view/deck-detail-view'),
+        import('./tournament-panel/tournament-panel'),
+      ]).catch(() => undefined);
+    };
+    const idle = (
+      window as { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }
+    ).requestIdleCallback;
+    setTimeout(() => (idle ? idle(load, { timeout: 4000 }) : load()), 2500);
+  }
+
   /**
    * Der gerade sichtbare Tab für den Seitentitel auf dem Handy (app.html) - null, solange eine
    * eigene Seite (Deck, Sammlung, Cube, Turnier) darüber liegt; dann steht dort "Statsfinity".

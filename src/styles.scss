@@ -158,7 +158,11 @@ h3 {
   letter-spacing: 0.06em;
 }
 
-/* --- Liquid-Glass-Bausteine --- */
+/* --- Liquid-Glass-Bausteine ---
+   Unschärfe (backdrop-filter) NUR an Karten und Overlays, nicht an Knöpfen, Chips, Umschaltern
+   und Eingabefeldern (16.12.2026, alte Handys ruckelten): Die stehen fast immer auf einer Karte,
+   die schon unscharf ist - Unschärfe auf Unschärfe sieht man kaum, aber jeder Chip rechnet sie
+   bei jedem Scrollbild neu, und davon gibt es auf manchen Seiten Dutzende. */
 
 .glass-card {
   margin: 14px;
@@ -182,8 +186,6 @@ h3 {
   // unterscheiden.
   border: 1px solid rgba(255, 255, 255, 0.34);
   background: rgba(255, 255, 255, 0.16);
-  backdrop-filter: blur(14px) saturate(160%);
-  -webkit-backdrop-filter: blur(14px) saturate(160%);
   box-shadow:
     0 2px 8px rgba(0, 0, 0, 0.28),
     inset 0 1px 0 var(--glass-highlight);
@@ -231,8 +233,6 @@ h3 {
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.3);
   background: rgba(255, 255, 255, 0.1);
-  backdrop-filter: blur(12px) saturate(160%);
-  -webkit-backdrop-filter: blur(12px) saturate(160%);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
   color: var(--text);
   font: inherit;
@@ -297,8 +297,6 @@ h3 {
   border-radius: var(--r-md);
   border: 1px solid var(--glass-border);
   background: rgba(0, 0, 0, 0.32);
-  backdrop-filter: blur(12px) saturate(160%);
-  -webkit-backdrop-filter: blur(12px) saturate(160%);
   max-width: 100%;
 
   button {
@@ -418,8 +416,6 @@ h3 {
   border-radius: 14px;
   border: 1px solid var(--glass-border);
   background: rgba(0, 0, 0, 0.25);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
   color: var(--text);
   font: inherit;
   outline: none;

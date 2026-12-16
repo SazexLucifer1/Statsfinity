@@ -107,7 +107,11 @@
   <!-- Die Deck-Detailansicht ist eine eigene Seite im Inhaltsbereich statt eines Vollbild-Popups:
        so scrollt nur das Fenster selbst (statt Seite + Overlay gleichzeitig) und der App-Hintergrund
        bleibt wie in den Tabs sichtbar. -->
+  @defer (on immediate) {
   <app-deck-detail-view />
+  } @loading (after 150ms) {
+  <p class="hint">{{ i18n.t('common.loading') }}</p>
+  }
   } @else if (collection.view()) {
   <!-- Die Sammlung ist wie die Deck-Ansicht eine eigene Seite (collection-view/). Nachgeladen
        erst beim Öffnen (@defer), damit sie samt Statistik und Scanner nicht im Startpaket liegt -
@@ -155,19 +159,42 @@
   <p class="hint">{{ i18n.t('quiz.loading') }}</p>
   }
   } @else if (tournament.panelExpanded()) {
+  @defer (on immediate) {
   <app-tournament-panel />
+  } @loading (after 150ms) {
+  <p class="hint">{{ i18n.t('common.loading') }}</p>
+  }
   } @else {
+  <!-- Nur der Match-Tab (Start) liegt im Startpaket, alle anderen Tabs, Deck-Ansicht und Turnier
+       werden nachgeladen (16.12.2026, alte Handys brauchten zum Start zu lange); App.prefetchTabs()
+       holt sie im Hintergrund, sobald die App steht - ein Tab-Wechsel wartet also praktisch nie. -->
   @switch (navigation.activeTab()) { @case ('match') {
   <app-match-tab />
   } @case ('search') {
+  @defer (on immediate) {
   <app-search-tab />
+  } @loading (after 150ms) {
+  <p class="hint">{{ i18n.t('common.loading') }}</p>
+  }
   } @case ('stats') {
+  @defer (on immediate) {
   @if (auth.currentUser()) { <app-stats-tab /> } @else { <app-global-stats /> }
+  } @loading (after 150ms) {
+  <p class="hint">{{ i18n.t('common.loading') }}</p>
+  }
   } @case ('group') {
-  @if (auth.currentUser()) { <app-group-tab /> } @else { <app-login-required [message]="i18n.t('loginRequired.group')" /> }
+  @if (auth.currentUser()) { @defer (on immediate) {
+  <app-group-tab />
+  } @loading (after 150ms) {
+  <p class="hint">{{ i18n.t('common.loading') }}</p>
+  } } @else { <app-login-required [message]="i18n.t('loginRequired.group')" /> }
   } @case ('profile') {
   <!-- Ein FREMDES Profil (etwa über „von …“ in der Deck-Suche) ist auch ohne Login lesbar, das eigene nicht. -->
-  @if (auth.currentUser() || profiles.viewingUserId()) { <app-profile-tab /> } @else { <app-login-required [message]="i18n.t('loginRequired.profile')" /> }
+  @if (auth.currentUser() || profiles.viewingUserId()) { @defer (on immediate) {
+  <app-profile-tab />
+  } @loading (after 150ms) {
+  <p class="hint">{{ i18n.t('common.loading') }}</p>
+  } } @else { <app-login-required [message]="i18n.t('loginRequired.profile')" /> }
   } }
   }
 </main>
