@@ -48,8 +48,8 @@
                 (click)="openFavoriteCommanderPreview(name)"
                 (keydown.enter)="openFavoriteCommanderPreview(name)"
               >
-                @if (favoriteCommanderCards()[name]?.imageUrl; as img) {
-                  <app-card-image [imageUrl]="img" [backImageUrl]="favoriteCommanderCards()[name]?.backImageUrl" [alt]="name" />
+                @if (favoriteImage(name, viewed.favoriteCommanderArt); as fav) {
+                  <app-card-image [imageUrl]="fav.imageUrl" [backImageUrl]="fav.backImageUrl" [alt]="name" />
                 } @else {
                   <span class="favorite-commander-placeholder">{{ name }}</span>
                 }
@@ -358,8 +358,8 @@
               (keydown.space)="$event.preventDefault(); openFavoriteCommanderDialog()"
               [attr.aria-label]="name"
             >
-              @if (favoriteCommanderCards()[name]?.imageUrl; as img) {
-                <app-card-image [imageUrl]="img" [backImageUrl]="favoriteCommanderCards()[name]?.backImageUrl" [alt]="name" />
+              @if (favoriteImage(name, profileService.profile()?.favoriteCommanderArt); as fav) {
+                <app-card-image [imageUrl]="fav.imageUrl" [backImageUrl]="fav.backImageUrl" [alt]="name" />
               } @else {
                 <span class="favorite-commander-placeholder">{{ name }}</span>
               }
@@ -613,7 +613,7 @@
 @if (showFavoriteCommanderDialog()) {
   @let target = favoriteCommandersDialogTarget();
   <div class="options-menu-overlay" (click)="closeFavoriteCommanderDialog()">
-    <div class="options-menu-sheet" (click)="$event.stopPropagation()">
+    <div class="options-menu-sheet favorite-commander-sheet" (click)="$event.stopPropagation()">
       <h3>
         @if (target.isNpc) {
           {{ i18n.t('group.npcFavoriteCommandersTitle') }}
@@ -634,6 +634,8 @@
         [busy]="target.busy"
         [onAdd]="target.onAdd"
         [onRemove]="target.onRemove"
+        [art]="target.art"
+        [onArt]="target.onArt"
       />
       <button class="glass-button" (click)="closeFavoriteCommanderDialog()">{{ i18n.t('profile.close') }}</button>
     </div>

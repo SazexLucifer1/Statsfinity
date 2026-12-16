@@ -4,11 +4,22 @@ import { AuthService } from './auth.service';
 import { NavigationService } from './navigation.service';
 import { ArtLang, istArtLang } from './art-languages';
 
+/** Gewähltes Artwork eines Lieblingscommanders (ein bestimmter Druck statt des Standardbilds). */
+export interface FavoriteCommanderArt {
+  imageUrl: string;
+  backImageUrl?: string | null;
+}
+
+/** Kartenname -> gewähltes Artwork; fehlt ein Name, gilt das Standardbild. */
+export type FavoriteCommanderArtMap = Record<string, FavoriteCommanderArt>;
+
 export interface Profile {
   id: string;
   displayName: string;
   avatarUrl: string | null;
   favoriteCommanders: string[];
+  /** Artwork je Lieblingscommander (profiles.favorite_commander_art, sql/lieblingscommander-artwork-2026-12-16.sql). */
+  favoriteCommanderArt: FavoriteCommanderArtMap;
   language: 'de' | 'en';
   /**
    * Sprache der KARTENBILDER (Scryfall-Sprachcode, Standard 'en') - nicht die Oberflächensprache.
@@ -87,6 +98,7 @@ export class ProfileService {
     displayName: string;
     avatarUrl: string | null;
     favoriteCommanders: string[];
+    favoriteCommanderArt: FavoriteCommanderArtMap;
   } | null>(null);
   readonly viewingBusy = signal(false);
 
@@ -195,6 +207,7 @@ export class ProfileService {
         displayName: zeile['display_name'] as string,
         avatarUrl: (zeile['avatar_url'] as string | null) ?? null,
         favoriteCommanders: (zeile['favorite_commanders'] as string[] | null) ?? [],
+        favoriteCommanderArt: {},
         language: zeile['language'] === 'en' ? 'en' : 'de',
         artLanguage: istArtLang(zeile['art_language']) ? zeile['art_language'] : undefined,
         tutorialsSeen: (zeile['tutorials_seen'] as string[] | null) ?? [],
@@ -202,6 +215,10 @@ export class ProfileService {
       });
       this.loadedUserId = userId;
       void this.loadAlphaTester(seq);
+      void this.fetchFavoriteArt(userId).then((art) => {
+        if (seq !== this.loadSeq || !art) return;
+        this.profile.update((p) => (p ? { ...p, favoriteCommanderArt: art } : p));
+      });
     }
     this.loading.set(false);
   }
@@ -321,6 +338,68 @@ export class ProfileService {
     }
 
     this.profile.update((p) => (p ? { ...p, favoriteCommanders: trimmed } : p));
+
+    // Artwork entfernter Commander mit aufräumen, sonst wächst die Zuordnung still weiter.
+    const art = current.favoriteCommanderArt;
+    const kept = Object.fromEntries(Object.entries(art).filter(([name]) => trimmed.includes(name)));
+    if (Object.keys(kept).length !== Object.keys(art).length) await this.saveFavoriteArt(kept);
+    return true;
+  }
+
+  /** false, sobald die Spalte favorite_commander_art fehlt (Migration nicht gelaufen) - dann gibt es keine Artwork-Wahl. */
+  readonly favoriteArtAvailable = signal(true);
+
+  /** Setzt (oder mit null: entfernt) das Artwork eines Lieblingscommanders im eigenen Profil. */
+  async setFavoriteCommanderArt(name: string, art: FavoriteCommanderArt | null): Promise<boolean> {
+    const current = this.profile();
+    if (!current) return false;
+    const next = { ...current.favoriteCommanderArt };
+    if (art) next[name] = art;
+    else delete next[name];
+    return this.saveFavoriteArt(next);
+  }
+
+  private async saveFavoriteArt(next: FavoriteCommanderArtMap): Promise<boolean> {
+    const current = this.profile();
+    if (!current || !this.favoriteArtAvailable()) return false;
+    const { error } = await supabase
+      .from('profiles')
+      .update({ favorite_commander_art: next })
+      .eq('id', current.id);
+    if (error) {
+      if (!this.isMissingFavoriteArtColumn(error)) console.error('Konnte Artwork nicht speichern:', error);
+      return false;
+    }
+    this.profile.update((p) => (p ? { ...p, favoriteCommanderArt: next } : p));
+    return true;
+  }
+
+  /**
+   * Liest die Artwork-Zuordnung eines Profils. Eigene Abfrage statt einer Spalte mehr in der
+   * Profil-Abfrage: Fehlt die Migration, soll nur die Artwork-Wahl verschwinden, nicht das Profil.
+   * null = nicht lesbar (fehlende Spalte, gesperrt für Besucher ohne Login).
+   */
+  private async fetchFavoriteArt(userId: string): Promise<FavoriteCommanderArtMap | null> {
+    if (!this.favoriteArtAvailable()) return null;
+    const { data, error } = await supabase
+      .from('profiles')
+      .select('favorite_commander_art')
+      .eq('id', userId)
+      .maybeSingle();
+    if (error) {
+      if (!this.isMissingFavoriteArtColumn(error)) console.error('Konnte Artwork nicht laden:', error);
+      return null;
+    }
+    return data ? toArtMap((data as { favorite_commander_art?: unknown }).favorite_commander_art) : null;
+  }
+
+  private isMissingFavoriteArtColumn(error: { code?: string; message?: string }): boolean {
+    if (error.code !== '42703' && error.code !== 'PGRST204') return false;
+    if (!(error.message ?? '').includes('favorite_commander_art')) return false;
+    console.warn(
+      'Spalte favorite_commander_art fehlt noch - sql/lieblingscommander-artwork-2026-12-16.sql im Supabase-SQL-Editor ausführen.',
+    );
+    this.favoriteArtAvailable.set(false);
     return true;
   }
 
@@ -440,7 +519,12 @@ export class ProfileService {
   /** Lädt die öffentlich sichtbaren Profildaten eines beliebigen Users (nur lesend, keine Bearbeitung). */
   async loadPublicProfile(
     userId: string
-  ): Promise<{ displayName: string; avatarUrl: string | null; favoriteCommanders: string[] } | null> {
+  ): Promise<{
+    displayName: string;
+    avatarUrl: string | null;
+    favoriteCommanders: string[];
+    favoriteCommanderArt: FavoriteCommanderArtMap;
+  } | null> {
     const { data, error } = await supabase
       .from('profiles')
       .select('display_name, avatar_url, favorite_commanders')
@@ -452,6 +536,7 @@ export class ProfileService {
         displayName: data.display_name,
         avatarUrl: data.avatar_url,
         favoriteCommanders: data.favorite_commanders ?? [],
+        favoriteCommanderArt: (await this.fetchFavoriteArt(userId)) ?? {},
       };
     }
 
@@ -470,8 +555,22 @@ export class ProfileService {
       displayName: row.display_name ?? '',
       avatarUrl: row.avatar_url,
       favoriteCommanders: row.favorite_commanders ?? [],
+      favoriteCommanderArt: toArtMap(row.favorite_commander_art),
     };
   }
+}
+
+/** Liest eine gespeicherte Artwork-Zuordnung defensiv ein (nur Einträge mit Bildadresse). */
+function toArtMap(raw: unknown): FavoriteCommanderArtMap {
+  if (!raw || typeof raw !== 'object') return {};
+  const out: FavoriteCommanderArtMap = {};
+  for (const [name, value] of Object.entries(raw as Record<string, unknown>)) {
+    const v = value as { imageUrl?: unknown; backImageUrl?: unknown } | null;
+    if (v && typeof v.imageUrl === 'string') {
+      out[name] = { imageUrl: v.imageUrl, backImageUrl: typeof v.backImageUrl === 'string' ? v.backImageUrl : null };
+    }
+  }
+  return out;
 }
 
 /** Rohform einer Zeile aus public_profile(). */
@@ -479,4 +578,6 @@ interface PublicProfileRow {
   display_name: string | null;
   avatar_url: string | null;
   favorite_commanders: string[] | null;
+  /** Erst ab sql/lieblingscommander-artwork-2026-12-16.sql. */
+  favorite_commander_art?: unknown;
 }

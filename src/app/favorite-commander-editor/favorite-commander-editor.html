@@ -1,30 +1,91 @@
-@if (favorites().length > 0) {
-  <ul class="player-list compact-list">
-    @for (name of favorites(); track name) {
-      <li>
-        <span class="player-name">{{ name }}</span>
-        <button class="icon-button" [disabled]="busy()" (click)="remove(name)" [attr.aria-label]="i18n.t('profile.removeAria')"><app-icon name="trash" /></button>
-      </li>
+<div class="fav-grid">
+  @for (name of favorites(); track name) {
+    <div class="fav-tile" [class.picking]="artFor() === name">
+      <app-card-thumb size="cover" [name]="name" [imageUrl]="art()[name]?.imageUrl" />
+      <span class="fav-name">{{ name }}</span>
+      <div class="fav-actions">
+        @if (onArt()) {
+          <button
+            class="icon-button"
+            [class.active]="artFor() === name"
+            [disabled]="busy()"
+            (click)="toggleArt(name)"
+            [attr.aria-label]="i18n.t('profile.favChangeArtwork')"
+            [title]="i18n.t('profile.favChangeArtwork')"
+          >
+            <app-icon name="image" />
+          </button>
+        }
+        <button
+          class="icon-button"
+          [disabled]="busy()"
+          (click)="remove(name)"
+          [attr.aria-label]="i18n.t('profile.removeAria')"
+          [title]="i18n.t('profile.removeAria')"
+        >
+          <app-icon name="trash" />
+        </button>
+      </div>
+    </div>
+  }
+  @for (slot of emptySlots(); track $index) {
+    <div class="fav-tile empty">
+      <span class="fav-slot">{{ i18n.t('profile.favFreeSlot') }}</span>
+    </div>
+  }
+</div>
+
+@if (artFor(); as name) {
+  <div class="art-panel">
+    <div class="art-head">
+      <span class="art-title">{{ i18n.t('profile.favArtworkFor', { name: name }) }}</span>
+      <button class="glass-chip small" (click)="artFor.set(null)">
+        {{ i18n.t('profile.close') }}
+      </button>
+    </div>
+    @if (printingsLoading()) {
+      <p class="hint">{{ i18n.t('common.loading') }}</p>
+    } @else {
+      <div class="art-grid">
+        @if (art()[name]) {
+          <button class="art-option default" (click)="pickArt(name, null)">
+            {{ i18n.t('profile.favDefaultArtwork') }}
+          </button>
+        }
+        @for (p of printings(); track p.id) {
+          <button
+            class="art-option"
+            [class.active]="art()[name]?.imageUrl === p.imageUrl"
+            (click)="pickArt(name, p)"
+            [attr.aria-label]="p.setName"
+            [title]="p.setName"
+          >
+            <img [src]="smallImage(p.imageUrl)" [alt]="p.setName" loading="lazy" />
+            <span class="art-set">{{ p.setCode.toUpperCase() }}</span>
+          </button>
+        }
+      </div>
     }
-  </ul>
+  </div>
 }
 
 @if (favorites().length < maxCount()) {
   <input
-    class="glass-input"
+    class="glass-input search"
     type="text"
     [placeholder]="i18n.t('profile.searchCardPlaceholder')"
     [ngModel]="query()"
     (ngModelChange)="onSearchInput($event)"
-    autofocus
   />
   @if (suggestions().length > 0) {
-    <ul class="player-list compact-list">
+    <div class="suggest-grid">
       @for (s of suggestions(); track s) {
-        <li class="clickable" (click)="add(s)">
-          <span class="player-name">{{ s }}</span>
-        </li>
+        <button class="suggest-tile" [disabled]="busy()" (click)="add(s)">
+          <app-card-thumb size="cover" [name]="s" />
+          <span class="fav-name">{{ s }}</span>
+          <span class="suggest-add"><app-icon name="plus" /></span>
+        </button>
       }
-    </ul>
+    </div>
   }
 }
