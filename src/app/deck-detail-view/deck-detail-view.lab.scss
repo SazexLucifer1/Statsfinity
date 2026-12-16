@@ -307,3 +307,36 @@
 :host-context(html[data-dl-dvlayout][data-dl-dvsep='2']) .deck-analysis .analysis-section {
   border-left: 4px solid var(--accent);
 }
+
+.dv-hero-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+.dv-hero-share {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text);
+}
+
+.options-menu-sheet.dv-steckbrief-sheet {
+  max-width: 560px;
+}
+
+.dv-steckbrief-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+
+  h3 {
+    margin: 0;
+  }
+
+  .icon-button {
+    color: var(--text);
+  }
+}

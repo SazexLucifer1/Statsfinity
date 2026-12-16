@@ -346,3 +346,120 @@
     grid-column: auto;
   }
 }
+
+// --- Design-Labor (vorübergehend): kompakte Zeilen mit Skala ---------------------------------------
+.cc-list {
+  list-style: none;
+  margin: var(--sp-4) 0 0;
+  padding: 0;
+
+  > li {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    grid-template-areas:
+      'name advice value'
+      'scale scale scale'
+      'more more more';
+    column-gap: var(--sp-3);
+    row-gap: 6px;
+    align-items: baseline;
+    padding: var(--sp-2) 0;
+  }
+}
+
+.cc-name {
+  grid-area: name;
+}
+
+.cc-advice {
+  grid-area: advice;
+  font-size: 0.78rem;
+  opacity: 0.75;
+}
+
+.cc-value {
+  grid-area: value;
+  min-width: 2ch;
+  font-size: 1.1rem;
+  text-align: right;
+}
+
+.lvl-good .cc-advice {
+  color: var(--success);
+  opacity: 1;
+}
+
+.lvl-warn .cc-value {
+  color: var(--gold);
+}
+
+.lvl-bad .cc-value {
+  color: var(--danger);
+}
+
+.cc-scale {
+  grid-area: scale;
+  position: relative;
+  height: 8px;
+  border-radius: var(--r-pill);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.cc-zone {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: var(--r-pill);
+  background: rgba(98, 200, 140, 0.3);
+}
+
+.cc-target {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  margin-left: -1px;
+  background: rgba(255, 255, 255, 0.7);
+}
+
+.cc-dot {
+  position: absolute;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border: 2px solid #0c0817;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.5);
+}
+
+.lvl-good .cc-dot {
+  background: var(--success);
+}
+
+.lvl-warn .cc-dot {
+  background: var(--gold);
+}
+
+.lvl-bad .cc-dot {
+  background: var(--danger);
+}
+
+.cc-details {
+  grid-area: more;
+  font-size: 0.8rem;
+
+  summary {
+    cursor: pointer;
+    opacity: 0.8;
+  }
+
+  ul {
+    margin: 4px 0 0;
+    padding-left: 1.2em;
+  }
+}
+
+.cc-notes {
+  margin-top: var(--sp-3);
+}

@@ -82,102 +82,180 @@
       }
     }
 
-    <ul class="check-list">
-      @for (item of items(); track item.key) {
-        <li [class]="'lvl-' + item.level">
-          <span class="dot" [attr.aria-label]="levelLabel(item.level)"></span>
-          <span class="check-name"
-            >{{ itemLabel(item) }}: <strong>{{ num(item.value) }}</strong></span
-          >
-          <span class="check-target">{{
-            isCommanderFormat()
-              ? i18n.t('deckView.check.targetRange', {
+    @if (compact()) {
+      <!-- Labor: je Kategorie eine Zeile mit Skala - Spanne hell, Ziel als Strich, Wert als Punkt. -->
+      <ul class="cc-list">
+        @for (item of items(); track item.key) {
+          @let sc = scale(item);
+          <li [class]="'lvl-' + item.level" [title]="influenceText(item) ?? ''">
+            <span class="cc-name">{{ itemLabel(item) }}</span>
+            <span class="cc-advice">{{ item.level === 'good' ? '✓' : advice(item) }}</span>
+            <strong class="cc-value">{{ num(item.value) }}</strong>
+            <span
+              class="cc-scale"
+              [attr.aria-label]="
+                i18n.t('deckView.check.targetRange', {
                   target: item.target,
                   min: item.min,
                   max: item.max,
                 })
-              : i18n.t('deckView.check.targetOnly', { target: item.target })
-          }}</span>
-          <span class="check-advice"
-            >{{ advice(item) }}
-            @if (influenceText(item); as why) {
-              <span class="why"> · {{ why }}</span>
-            }
-          </span>
-        </li>
-      }
-      @if (isCommanderFormat()) {
-        <!-- Win Cons: Ziel aus der Tabelle; automatisch erkannt werden nur Combos aus Commander
-             Spellbook - ein Sieg über Kampfschaden oder eine Einzelkarte fehlt dort. -->
-        <!-- Grün, sobald mindestens eine Win Con erkannt ist und es nicht übermäßig viele sind;
-             sonst grau statt rot - was Spellbook nicht kennt, fehlt deshalb nicht im Deck. -->
-        <li
-          [class]="
-            winCons().length >= 1 && winCons().length <= WINCON_TARGET * 2 ? 'lvl-good' : 'lvl-info'
-          "
-        >
-          <span class="dot"></span>
-          <span class="check-name"
-            >{{ i18n.t('deckView.check.wincons') }}:
-            <strong>{{ winCons().length > 0 ? winCons().length : '?' }}</strong></span
-          >
-          <span class="check-target">{{
-            i18n.t('deckView.check.winconsTarget', { target: WINCON_TARGET })
-          }}</span>
-          <span class="check-advice">
-            @if (winCons().length > 0) {
-              {{
-                i18n.t('deckView.check.winconsGrouped', {
-                  wincons: winCons().length,
-                  count: winningComboCount(),
-                  combos: foundCombos().length,
-                })
-              }}
-              <span class="combo-names">
-                @for (w of winCons().slice(0, 4); track $index; let last = $last) {
-                  {{ w.cardNames.join(' + ') }}
-                  @if (w.variants > 1) {
-                    ({{ i18n.t('deckView.check.winconsVariants', { n: w.variants - 1 }) }})
-                  }
-                  @if (!last) {
-                    ;
-                  }
-                }
-                @if (winCons().length > 4) {
-                  …
-                }
-              </span>
-            } @else {
-              {{
-                i18n.t('deckView.check.winconsFound', {
-                  count: winningComboCount(),
-                  combos: foundCombos().length,
-                })
-              }}
-            }
-            <span class="why">{{ i18n.t('deckView.check.winconsMaybeMissing') }}</span>
-          </span>
-        </li>
-      }
-    </ul>
-    @if (effectsLoading() && isCommanderFormat()) {
-      <p class="hint">{{ i18n.t('deckView.check.effectsLoading') }}</p>
-    }
-
-    @if (landInfo().mdfcUntapped + landInfo().mdfcTapped > 0) {
-      <p class="hint small">
-        {{
-          i18n.t('deckView.check.mdfcLine', {
-            untapped: landInfo().mdfcUntapped,
-            tapped: landInfo().mdfcTapped,
-            weight: num(MDFC_TAPPED_WEIGHT, 2),
-            value: num(landInfo().value),
-          })
-        }}
-        @if (landInfo().mdfcUntapped + landInfo().mdfcTapped > 6) {
-          {{ i18n.t('deckView.check.mdfcTooMany') }}
+              "
+            >
+              @if (isCommanderFormat()) {
+                <span class="cc-zone" [style.left.%]="sc.from" [style.width.%]="sc.width"></span>
+              }
+              <span class="cc-target" [style.left.%]="sc.target"></span>
+              <span class="cc-dot" [style.left.%]="sc.value"></span>
+            </span>
+          </li>
         }
-      </p>
+        @if (isCommanderFormat()) {
+          <li
+            [class]="
+              winCons().length >= 1 && winCons().length <= WINCON_TARGET * 2
+                ? 'lvl-good'
+                : 'lvl-info'
+            "
+          >
+            <span class="cc-name">{{ i18n.t('deckView.check.wincons') }}</span>
+            <span class="cc-advice">{{
+              i18n.t('deckView.check.winconsTarget', { target: WINCON_TARGET })
+            }}</span>
+            <strong class="cc-value">{{ winCons().length > 0 ? winCons().length : '?' }}</strong>
+            @if (winCons().length > 0) {
+              <details class="cc-details">
+                <summary>
+                  {{ winCons().length === 1 ? 'Welche?' : 'Welche ' + winCons().length + '?' }}
+                </summary>
+                <ul>
+                  @for (w of winCons(); track $index) {
+                    <li>{{ w.cardNames.join(' + ') }}</li>
+                  }
+                </ul>
+              </details>
+            }
+          </li>
+        }
+      </ul>
+      @if (effectsLoading() && isCommanderFormat()) {
+        <p class="hint">{{ i18n.t('deckView.check.effectsLoading') }}</p>
+      }
+      <details class="cc-details cc-notes">
+        <summary>Wie wird gezählt?</summary>
+        <p class="hint small">{{ i18n.t('deckView.check.winconsMaybeMissing') }}</p>
+        @if (landInfo().mdfcUntapped + landInfo().mdfcTapped > 0) {
+          <p class="hint small">
+            {{
+              i18n.t('deckView.check.mdfcLine', {
+                untapped: landInfo().mdfcUntapped,
+                tapped: landInfo().mdfcTapped,
+                weight: num(MDFC_TAPPED_WEIGHT, 2),
+                value: num(landInfo().value),
+              })
+            }}
+          </p>
+        }
+      </details>
+    } @else {
+      <ul class="check-list">
+        @for (item of items(); track item.key) {
+          <li [class]="'lvl-' + item.level">
+            <span class="dot" [attr.aria-label]="levelLabel(item.level)"></span>
+            <span class="check-name"
+              >{{ itemLabel(item) }}: <strong>{{ num(item.value) }}</strong></span
+            >
+            <span class="check-target">{{
+              isCommanderFormat()
+                ? i18n.t('deckView.check.targetRange', {
+                    target: item.target,
+                    min: item.min,
+                    max: item.max,
+                  })
+                : i18n.t('deckView.check.targetOnly', { target: item.target })
+            }}</span>
+            <span class="check-advice"
+              >{{ advice(item) }}
+              @if (influenceText(item); as why) {
+                <span class="why"> · {{ why }}</span>
+              }
+            </span>
+          </li>
+        }
+        @if (isCommanderFormat()) {
+          <!-- Win Cons: Ziel aus der Tabelle; automatisch erkannt werden nur Combos aus Commander
+             Spellbook - ein Sieg über Kampfschaden oder eine Einzelkarte fehlt dort. -->
+          <!-- Grün, sobald mindestens eine Win Con erkannt ist und es nicht übermäßig viele sind;
+             sonst grau statt rot - was Spellbook nicht kennt, fehlt deshalb nicht im Deck. -->
+          <li
+            [class]="
+              winCons().length >= 1 && winCons().length <= WINCON_TARGET * 2
+                ? 'lvl-good'
+                : 'lvl-info'
+            "
+          >
+            <span class="dot"></span>
+            <span class="check-name"
+              >{{ i18n.t('deckView.check.wincons') }}:
+              <strong>{{ winCons().length > 0 ? winCons().length : '?' }}</strong></span
+            >
+            <span class="check-target">{{
+              i18n.t('deckView.check.winconsTarget', { target: WINCON_TARGET })
+            }}</span>
+            <span class="check-advice">
+              @if (winCons().length > 0) {
+                {{
+                  i18n.t('deckView.check.winconsGrouped', {
+                    wincons: winCons().length,
+                    count: winningComboCount(),
+                    combos: foundCombos().length,
+                  })
+                }}
+                <span class="combo-names">
+                  @for (w of winCons().slice(0, 4); track $index; let last = $last) {
+                    {{ w.cardNames.join(' + ') }}
+                    @if (w.variants > 1) {
+                      ({{ i18n.t('deckView.check.winconsVariants', { n: w.variants - 1 }) }})
+                    }
+                    @if (!last) {
+                      ;
+                    }
+                  }
+                  @if (winCons().length > 4) {
+                    …
+                  }
+                </span>
+              } @else {
+                {{
+                  i18n.t('deckView.check.winconsFound', {
+                    count: winningComboCount(),
+                    combos: foundCombos().length,
+                  })
+                }}
+              }
+              <span class="why">{{ i18n.t('deckView.check.winconsMaybeMissing') }}</span>
+            </span>
+          </li>
+        }
+      </ul>
+      @if (effectsLoading() && isCommanderFormat()) {
+        <p class="hint">{{ i18n.t('deckView.check.effectsLoading') }}</p>
+      }
+
+      @if (landInfo().mdfcUntapped + landInfo().mdfcTapped > 0) {
+        <p class="hint small">
+          {{
+            i18n.t('deckView.check.mdfcLine', {
+              untapped: landInfo().mdfcUntapped,
+              tapped: landInfo().mdfcTapped,
+              weight: num(MDFC_TAPPED_WEIGHT, 2),
+              value: num(landInfo().value),
+            })
+          }}
+          @if (landInfo().mdfcUntapped + landInfo().mdfcTapped > 6) {
+            {{ i18n.t('deckView.check.mdfcTooMany') }}
+          }
+        </p>
+      }
     }
   </div>
 

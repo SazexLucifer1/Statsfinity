@@ -23,7 +23,7 @@ export const LAB_TOPICS: LabTopic[] = [
   {
     key: 'dvlayout',
     title: 'Deck-Ansicht: Aufbau',
-    hint: 'V1: jeder Bereich ein eigener Kasten mit Titel, feste Reihenfolge, Sprungleiste oben. V2: Reiter Karten | Analyse | Statistik | Steckbrief | Primer. V3: wie V1, am Desktop Analyse links und Karten rechts.',
+    hint: 'V1: jeder Bereich ein eigener Kasten mit Titel, feste Reihenfolge, Sprungleiste oben. V2: Reiter Karten | Analyse | Statistik | Primer (Steckbrief mit neuem Kopf als Knopf im Kopf). V3: wie V1, am Desktop Analyse links und Karten rechts.',
     options: ['Heute', 'V1 Abschnitte', 'V2 Reiter', 'V3 Zwei Spalten'],
   },
   {
@@ -41,8 +41,14 @@ export const LAB_TOPICS: LabTopic[] = [
   {
     key: 'dvcharts',
     title: 'Analyse-Grafiken',
-    hint: 'V1: zusätzlich Effekt-Profil (Netz), Kurve mit Kreaturen-Anteil, Farbbedarf gegen Farbquellen, Kartentypen als Anteil und die teuersten Karten.',
+    hint: 'V1: zusätzlich Effekt-Profil (Netz), Kurve mit Kreaturen-Anteil und Farbbedarf gegen Farbquellen.',
     options: ['Heute', 'V1 Mehr Grafiken'],
+  },
+  {
+    key: 'dvcheck',
+    title: 'Deck-Check',
+    hint: 'V1: je Kategorie eine Zeile mit Skala (helles Feld = Spanne, Strich = Ziel, Punkt = dein Deck), Erklärungen zum Aufklappen statt als Text.',
+    options: ['Heute', 'V1 Kompakt mit Skala'],
   },
   {
     key: 'dvsep',

@@ -17,6 +17,7 @@ import {
   isWinningResult,
 } from '../deck-check';
 import { DeckPlayStyleService } from '../deck-play-style.service';
+import { labOption } from '../design-lab/design-lab';
 import { ManaSymbol } from '../ui/mana-symbol/mana-symbol';
 import { Meter } from '../ui/meter/meter';
 import { CardThumb } from '../ui/card-thumb/card-thumb';
@@ -70,6 +71,21 @@ export class DeckCheck {
   readonly colors = this.check.colors;
   readonly odds = this.check.odds;
   private readonly library = this.check.library;
+
+  /** Design-Labor (vorübergehend): kompakte Zeilen mit Skala statt Textzeilen. */
+  readonly compact = computed(() => labOption('dvcheck') > 0);
+
+  /** Lage von Spanne, Ziel und Wert auf einer Skala von 0 bis etwas über dem Größten, in %. */
+  scale(item: CheckItem): { from: number; width: number; target: number; value: number } {
+    const top = Math.max(item.max * 1.25, item.value * 1.08, item.target * 1.5, 1);
+    const pct = (n: number) => Math.min(100, Math.max(0, (n / top) * 100));
+    return {
+      from: pct(item.min),
+      width: pct(item.max) - pct(item.min),
+      target: pct(item.target),
+      value: pct(item.value),
+    };
+  }
 
   readonly effectsLoading = computed(() => this.viewer.effects.effectCategoryStats() === null);
 

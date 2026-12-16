@@ -87,13 +87,16 @@ export class DeckDetailView {
   });
   /** Gewählter Reiter der Labor-Variante V2. */
   readonly labTab = signal<LabTab>('cards');
+  /** Steckbrief-Popup aus dem Labor-Kopf. */
+  readonly steckbriefOpen = signal(false);
   readonly labTabs = computed(() => {
     const tabs: { key: LabTab; label: string }[] = [
       { key: 'cards', label: 'Karten' },
       { key: 'analysis', label: 'Analyse' },
       { key: 'stats', label: 'Statistik' },
-      { key: 'steckbrief', label: this.viewer.i18n.t('deckSteckbrief.tab') },
     ];
+    // Mit dem Labor-Kopf öffnet der Steckbrief über einen Knopf im Kopf statt als Reiter.
+    if (this.labHead() === 0) tabs.push({ key: 'steckbrief', label: this.viewer.i18n.t('deckSteckbrief.tab') });
     if (this.viewer.primer.verfuegbar() && (this.viewer.state.canEditViewingDeck() || this.viewer.primer.hatPrimer())) {
       tabs.push({ key: 'primer', label: this.viewer.i18n.t('deckPrimer.tabPrimer') });
     }
