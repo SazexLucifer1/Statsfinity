@@ -1178,6 +1178,17 @@ html.light-cards {
   }
 }
 
+// Am Desktop ist das Fenster breit (combo-popup-sheet), die Karten dürfen mitwachsen.
+@include bp.up(md) {
+  .options-menu-sheet .combo-entry .analysis-card-grid:not(.combo-finder-row) {
+    grid-template-columns: repeat(auto-fill, 150px);
+  }
+
+  .options-menu-sheet .analysis-card-grid.combo-finder-row > * {
+    max-width: 130px;
+  }
+}
+
 .combo-entry-names {
   margin: 8px 0 0;
   font-size: 0.9rem;

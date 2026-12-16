@@ -82,3 +82,19 @@
   align-items: center;
   gap: var(--sp-2);
 }
+
+// Archetyp und Kreaturtyp im Bearbeiten-Modus: beschriftete Felder nebeneinander, auf dem Handy
+// untereinander (Design Stufe 2 Teil C).
+.edit-deck-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2) var(--sp-3);
+  margin-top: var(--sp-3);
+}
+
+.edit-deck-tag {
+  display: flex;
+  flex: 1 1 200px;
+  flex-direction: column;
+  gap: 4px;
+}

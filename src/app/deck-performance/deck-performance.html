@@ -35,34 +35,89 @@
               </h3>
               <p class="hint">{{ i18n.t('deckView.performance.versionsInfo') }}</p>
             </app-info-toggle>
-            <ul class="stat-list">
+            <!-- Je Version eine Kachel: Winrate als Zahl und Balken, darunter Spiele und Platz.
+                 Ältere Versionen zeigen auf Wunsch, welche Karten sie anders hatten als heute. -->
+            <div class="version-grid">
               @for (v of versionStats(); track v.version) {
-                <li class="stat-list-row" [class.muted]="v.version === null">
-                  <div class="stat-list-main">
-                    <span class="stat-list-name">
-                      @if (v.version === null) {
-                        {{ i18n.t('deckView.performance.versionNone') }}
-                      } @else {
-                        {{ i18n.t('deckView.performance.version', { version: v.version }) }}
-                        @if (v.version === versions.current()) {
-                          <span class="current">{{
-                            i18n.t('deckView.performance.versionCurrent')
-                          }}</span>
-                        }
-                      }
-                    </span>
-                    <span class="stat-list-meta"
-                      ><span class="stat-list-parts">
-                        <span>{{ games(v.summary.games) }}</span>
-                        @if (placement(v.summary.avgPlacement); as p) {
-                          <span>{{ p }}</span>
-                        } </span
-                    ></span>
+                <div
+                  class="version-card"
+                  [class.current]="v.version !== null && v.version === versions.current()"
+                  [class.muted]="v.version === null"
+                >
+                  <div class="vc-head">
+                    <strong>{{ versionLabel(v.version) }}</strong>
+                    @if (v.version !== null && v.version === versions.current()) {
+                      <span class="vc-badge">{{ i18n.t('deckView.performance.versionCurrent') }}</span>
+                    }
                   </div>
-                  <span class="stat-list-value">{{ rate(v.summary.winRate) }}</span>
-                </li>
+                  <div class="vc-rate">{{ rate(v.summary.winRate) }}</div>
+                  <app-meter [value]="v.summary.winRate ?? 0" />
+                  <div class="vc-meta">
+                    <span>{{ games(v.summary.games) }}</span>
+                    @if (placement(v.summary.avgPlacement); as p) {
+                      <span>{{ p }}</span>
+                    }
+                  </div>
+                  @if (canDiff(v.version)) {
+                    <button
+                      type="button"
+                      class="glass-button small vc-diff-toggle"
+                      [class.active]="diffVersion() === v.version"
+                      (click)="toggleDiff(v.version)"
+                    >
+                      {{ i18n.t('deckView.performance.diffToggle') }}
+                    </button>
+                  }
+                </div>
               }
-            </ul>
+            </div>
+
+            @if (diffVersion() !== undefined) {
+              <div class="version-diff">
+                <h4>
+                  {{ i18n.t('deckView.performance.diffTitle', { version: versionLabel(diffVersion() ?? null) }) }}
+                </h4>
+                @if (diffBusy()) {
+                  <p class="hint">{{ i18n.t('deckView.performance.diffLoading') }}</p>
+                } @else if (diff(); as d) {
+                  @if (d.removed.length === 0 && d.added.length === 0) {
+                    <p class="hint">{{ i18n.t('deckView.performance.diffNone') }}</p>
+                  } @else {
+                    <div class="diff-cols">
+                      <div>
+                        <h5 class="diff-out">
+                          − {{ i18n.t('deckView.performance.diffRemoved', { count: d.removed.length }) }}
+                        </h5>
+                        <div class="diff-cards">
+                          @for (c of d.removed; track c.name) {
+                            <span class="diff-card">
+                              <app-card-thumb [name]="c.name" size="large" />
+                              <span>{{ c.count > 1 ? c.count + '× ' : '' }}{{ c.name }}</span>
+                            </span>
+                          }
+                        </div>
+                      </div>
+                      <div>
+                        <h5 class="diff-in">
+                          + {{ i18n.t('deckView.performance.diffAdded', { count: d.added.length }) }}
+                        </h5>
+                        <div class="diff-cards">
+                          @for (c of d.added; track c.name) {
+                            <span class="diff-card">
+                              <app-card-thumb [name]="c.name" size="large" />
+                              <span>{{ c.count > 1 ? c.count + '× ' : '' }}{{ c.name }}</span>
+                            </span>
+                          }
+                        </div>
+                      </div>
+                    </div>
+                    <p class="hint small">{{ i18n.t('deckView.performance.diffSource') }}</p>
+                  }
+                } @else {
+                  <p class="hint">{{ i18n.t('deckView.performance.diffUnavailable') }}</p>
+                }
+              </div>
+            }
             @if (compareText(); as text) {
               <p class="compare">{{ text }}</p>
             }

@@ -82,102 +82,69 @@
       }
     }
 
-    <ul class="check-list">
+    <!-- Je Kategorie eine Zeile mit Skala: Spanne hell, Ziel als Strich, Wert als Punkt. Die
+       Begründung (Spielweise) steht im Tooltip, Erklärungen zum Aufklappen. -->
+    <ul class="cc-list">
       @for (item of items(); track item.key) {
-        <li [class]="'lvl-' + item.level">
-          <span class="dot" [attr.aria-label]="levelLabel(item.level)"></span>
-          <span class="check-name"
-            >{{ itemLabel(item) }}: <strong>{{ num(item.value) }}</strong></span
+        @let sc = scale(item);
+        <li [class]="'lvl-' + item.level" [title]="influenceText(item)">
+          <span class="cc-name">{{ itemLabel(item) }}</span>
+          <span class="cc-advice">{{ item.level === 'good' ? '✓' : advice(item) }}</span>
+          <strong class="cc-value">{{ num(item.value) }}</strong>
+          <span
+            class="cc-scale"
+            [attr.aria-label]="
+              i18n.t('deckView.check.targetRange', {
+                target: item.target,
+                min: item.min,
+                max: item.max,
+              })
+            "
           >
-          <span class="check-target">{{
-            isCommanderFormat()
-              ? i18n.t('deckView.check.targetRange', {
-                  target: item.target,
-                  min: item.min,
-                  max: item.max,
-                })
-              : i18n.t('deckView.check.targetOnly', { target: item.target })
-          }}</span>
-          <span class="check-advice"
-            >{{ advice(item) }}
-            @if (influenceText(item); as why) {
-              <span class="why"> · {{ why }}</span>
+            @if (isCommanderFormat()) {
+              <span class="cc-zone" [style.left.%]="sc.from" [style.width.%]="sc.width"></span>
             }
+            <span class="cc-target" [style.left.%]="sc.target"></span>
+            <span class="cc-dot" [style.left.%]="sc.value"></span>
           </span>
         </li>
       }
       @if (isCommanderFormat()) {
-        <!-- Win Cons: Ziel aus der Tabelle; automatisch erkannt werden nur Combos aus Commander
-             Spellbook - ein Sieg über Kampfschaden oder eine Einzelkarte fehlt dort. -->
-        <!-- Grün, sobald mindestens eine Win Con erkannt ist und es nicht übermäßig viele sind;
-             sonst grau statt rot - was Spellbook nicht kennt, fehlt deshalb nicht im Deck. -->
         <li
           [class]="
             winCons().length >= 1 && winCons().length <= WINCON_TARGET * 2 ? 'lvl-good' : 'lvl-info'
           "
         >
-          <span class="dot"></span>
-          <span class="check-name"
-            >{{ i18n.t('deckView.check.wincons') }}:
-            <strong>{{ winCons().length > 0 ? winCons().length : '?' }}</strong></span
-          >
-          <span class="check-target">{{
+          <span class="cc-name">{{ i18n.t('deckView.check.wincons') }}</span>
+          <span class="cc-advice">{{
             i18n.t('deckView.check.winconsTarget', { target: WINCON_TARGET })
           }}</span>
-          <span class="check-advice">
-            @if (winCons().length > 0) {
-              {{
-                i18n.t('deckView.check.winconsGrouped', {
-                  wincons: winCons().length,
-                  count: winningComboCount(),
-                  combos: foundCombos().length,
-                })
-              }}
-              <span class="combo-names">
-                @for (w of winCons().slice(0, 4); track $index; let last = $last) {
-                  {{ w.cardNames.join(' + ') }}
-                  @if (w.variants > 1) {
-                    ({{ i18n.t('deckView.check.winconsVariants', { n: w.variants - 1 }) }})
-                  }
-                  @if (!last) {
-                    ;
-                  }
+          <strong class="cc-value">{{ winCons().length > 0 ? winCons().length : '?' }}</strong>
+          @if (winCons().length > 0) {
+            <details class="cc-details">
+              <summary>
+                {{ i18n.t('deckView.check.winconsWhich') }}
+              </summary>
+              <ul>
+                @for (w of winCons(); track $index) {
+                  <!-- Je Combo die Karten als Bild - der Name allein sagt vielen nichts. -->
+                  <li class="cc-combo">
+                    @for (name of w.cardNames; track name; let last = $last) {
+                      <app-card-thumb [name]="name" size="large" />
+                      @if (!last) {
+                        <span class="cc-plus">+</span>
+                      }
+                    }
+                  </li>
                 }
-                @if (winCons().length > 4) {
-                  …
-                }
-              </span>
-            } @else {
-              {{
-                i18n.t('deckView.check.winconsFound', {
-                  count: winningComboCount(),
-                  combos: foundCombos().length,
-                })
-              }}
-            }
-            <span class="why">{{ i18n.t('deckView.check.winconsMaybeMissing') }}</span>
-          </span>
+              </ul>
+            </details>
+          }
         </li>
       }
     </ul>
     @if (effectsLoading() && isCommanderFormat()) {
       <p class="hint">{{ i18n.t('deckView.check.effectsLoading') }}</p>
-    }
-
-    @if (landInfo().mdfcUntapped + landInfo().mdfcTapped > 0) {
-      <p class="hint small">
-        {{
-          i18n.t('deckView.check.mdfcLine', {
-            untapped: landInfo().mdfcUntapped,
-            tapped: landInfo().mdfcTapped,
-            weight: num(MDFC_TAPPED_WEIGHT, 2),
-            value: num(landInfo().value),
-          })
-        }}
-        @if (landInfo().mdfcUntapped + landInfo().mdfcTapped > 6) {
-          {{ i18n.t('deckView.check.mdfcTooMany') }}
-        }
-      </p>
     }
   </div>
 
@@ -191,24 +158,32 @@
           >{{ i18n.t('deckView.check.colorsSourceAfter') }}
         </p>
       </app-info-toggle>
-      <ul class="check-list">
+      <!-- Je Farbe: Quellen gegen Bedarf als Skala (Strich = nötig), darunter die Karte, die am
+           meisten verlangt - der Name öffnet ihr Bild. -->
+      <ul class="cc-list">
         @for (c of colors(); track c.color) {
-          <li class="with-card" [class]="'lvl-' + c.level">
-            <span class="dot" [attr.aria-label]="levelLabel(c.level)"></span>
-            <!-- Die Karte, die am meisten verlangt, als Bild: der Name allein sagt vielen nichts. -->
-            <button class="card-thumb" [title]="c.card" (click)="previewCard(c.card)">
-              @if (cardImage(c.card); as img) {
-                <img [src]="img" [alt]="c.card" />
-              }
-            </button>
-            <span class="check-name"
+          @let sc = sourceScale(c.sources, c.required);
+          <li [class]="'lvl-' + c.level">
+            <span class="cc-name cc-color"
               ><app-mana-symbol [symbol]="c.color" />
-              {{
-                i18n.t('deckView.check.sources', { sources: c.sources, required: c.required })
-              }}</span
+              {{ i18n.t('deckView.check.sourcesNeeded', { required: c.required }) }}</span
             >
-            <span class="check-advice"
-              >{{ i18n.t('deckView.check.colorCardBefore', { card: frontName(c.card) }) }}
+            <strong class="cc-value">{{ c.sources }}</strong>
+            <span
+              class="cc-scale"
+              [attr.aria-label]="
+                i18n.t('deckView.check.sources', { sources: c.sources, required: c.required })
+              "
+            >
+              <span class="cc-zone" [style.left.%]="sc.target" [style.right.%]="0"></span>
+              <span class="cc-target" [style.left.%]="sc.target"></span>
+              <span class="cc-dot" [style.left.%]="sc.value"></span>
+            </span>
+            <span class="cc-more"
+              >{{ i18n.t('deckView.check.colorCardFor') }}
+              <button type="button" class="cc-card" (click)="previewCard(c.card)">
+                {{ frontName(c.card) }}
+              </button>
               <span class="cost">
                 @for (sym of costSymbols(c.manaCost); track $index) {
                   <app-mana-symbol [symbol]="sym" />
@@ -227,28 +202,11 @@
         <p class="hint small">{{ i18n.t('deckView.check.oddsHint') }}</p>
       </app-info-toggle>
       <ul class="odds">
-        <li>
-          <span>{{ i18n.t('deckView.check.oddsKeepable') }}</span
-          ><strong>{{ o.keepableHand | percent: '1.0-0' }}</strong>
-        </li>
-        <li>
-          <span>{{ i18n.t('deckView.check.oddsThreeLands') }}</span
-          ><strong>{{ o.threeLandsByTurn3 | percent: '1.0-0' }}</strong>
-        </li>
-        <li>
-          <span>{{ i18n.t('deckView.check.oddsFourLands') }}</span
-          ><strong>{{ o.fourLandsByTurn4 | percent: '1.0-0' }}</strong>
-        </li>
-        @if (o.rampEarly !== null) {
+        @for (row of oddsRows(o); track row.key) {
           <li>
-            <span>{{ i18n.t('deckView.check.oddsRamp') }}</span
-            ><strong>{{ o.rampEarly | percent: '1.0-0' }}</strong>
-          </li>
-        }
-        @if (o.drawByTurn4 !== null) {
-          <li>
-            <span>{{ i18n.t('deckView.check.oddsDraw') }}</span
-            ><strong>{{ o.drawByTurn4 | percent: '1.0-0' }}</strong>
+            <span>{{ i18n.t(row.key) }}</span
+            ><strong>{{ row.value | percent: '1.0-0' }}</strong>
+            <app-meter [value]="row.value * 100" />
           </li>
         }
       </ul>

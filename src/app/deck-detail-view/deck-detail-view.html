@@ -1,3 +1,24 @@
+<!-- Steckbrief als Popup aus dem Deck-Kopf. Ganz oben, damit es nicht in einem Kasten mit
+     backdrop-filter hängt (dort wäre position: fixed an den Kasten gebunden). -->
+@if (steckbriefOpen()) {
+  <div class="options-menu-overlay" (click)="steckbriefOpen.set(false)">
+    <div class="options-menu-sheet dv-steckbrief-sheet" (click)="$event.stopPropagation()">
+      <div class="dv-steckbrief-head">
+        <h3>{{ viewer.i18n.t('deckSteckbrief.tab') }}</h3>
+        <button type="button" class="icon-button" [attr.aria-label]="viewer.i18n.t('common.close')" (click)="steckbriefOpen.set(false)">✕</button>
+      </div>
+      @if (viewer.steckbriefDeck(); as steckbriefDeck) {
+        <app-deck-steckbrief
+          [deck]="steckbriefDeck"
+          [karten]="viewer.steckbriefKarten()"
+          [schnittMv]="viewer.analysis.averageCmc()"
+          [canEdit]="viewer.state.canEditViewingDeck()"
+        />
+      }
+    </div>
+  </div>
+}
+
 <!-- Kartenraster der Analyse-Abschnitte: kleines Vorschaubild statt Textlink, ein Klick öffnet
      dieselbe große Vorschau wie in der Deckliste. Einmal als ng-template, weil Game Changer,
      Tutoren, Mass Land Denial, Extra-Turns, das Kategorie-Fenster und die Combo-Karten alle
@@ -92,6 +113,45 @@
     @if (viewer.detailBusy()) {
       <p class="hint">{{ viewer.i18n.t('deckView.loadingDeck') }}</p>
     } @else {
+      <!-- Deck-Kopf: Name, Farben, Format, Bracket und die wichtigsten Zahlen auf dem Artwork des
+           Commanders. Das Bild steht ganz und rechts, über die volle Breite gestreckt zeigte es nur
+           einen zufälligen Streifen. -->
+      <header class="dv-hero">
+          @if (heroArt(); as art) {
+            <img class="dv-hero-art" [src]="art" alt="" />
+          }
+          <div class="dv-hero-info">
+            <h1 class="dv-hero-name">{{ deck.name }}</h1>
+            <p class="dv-hero-meta">
+              @for (c of viewer.steckbriefDeck()?.farben ?? []; track c) {
+                <app-mana-symbol [symbol]="c" />
+              }
+              <span>{{ deck.format ?? '–' }} · {{ viewer.i18n.t('deckView.cardsCount', { count: viewer.state.viewingTotalCards() }) }}</span>
+            </p>
+            @if (viewer.bracket.showsBracket() && viewer.bracket.effectiveBracket(); as current) {
+              <app-bracket-badge [bracket]="current.level" [source]="current.source" [cedh]="viewer.bracket.isCedh()" />
+            }
+            <div class="dv-hero-numbers">
+              @if (!viewer.hideViewingDeckStats() && viewer.viewingDeckGameStats(); as g) {
+                <span><b>{{ g.games }}</b> {{ viewer.i18n.t('deckView.played') }}</span>
+                <span><b>{{ g.winRate | number: '1.0-0' }} %</b> {{ viewer.i18n.t('stats.winRate') }}</span>
+              }
+              @if (viewer.analysis.averageCmc(); as cmc) {
+                <span><b>{{ cmc | number: '1.1-2' }}</b> {{ viewer.i18n.t('deckView.heroAvgCmc') }}</span>
+              }
+              @if (viewer.analysis.displayedDeckPrice(); as price) {
+                <span><b>{{ price | currency: 'EUR' : 'symbol' : '1.0-0' }}</b> {{ viewer.i18n.t('deckView.heroPrice') }}</span>
+              }
+            </div>
+            <div class="dv-hero-foot">
+              <app-deck-social data-tutorial="deck-social" [deckId]="deck.id" [ownerUserId]="deck.userId" [isPrivate]="deck.isPrivate" [countView]="true" />
+              <!-- Der Steckbrief ist kein eigener Reiter, sondern ein Knopf mit Popup zum Teilen. -->
+              <button type="button" class="glass-button small dv-hero-share" (click)="steckbriefOpen.set(true)">
+                <app-icon name="share" /> {{ viewer.i18n.t('deckSteckbrief.tab') }}
+              </button>
+            </div>
+          </div>
+        </header>
       <!-- Verknüpfte Varianten: in der Deckliste eine Kachel, hier umschaltbar. Im Bearbeiten-Modus
            aus, sonst wären die ungespeicherten Änderungen mit einem Klick weg. -->
       @if (variantOptions().length > 1 && !viewer.state.editMode()) {
@@ -111,6 +171,22 @@
           </div>
         </div>
       }
+      <!-- Verstöße gegen Bannliste und Bauregeln: was, steht hier; welche Karten, zeigt der rote Rahmen. -->
+      @for (text of pruefung().texte; track text) {
+        <p class="ban-hint deck-ban-notice">
+          <span class="ban-badge" aria-hidden="true">!</span>
+          {{ text }}
+        </p>
+      }
+
+        <!-- Name, Format und Bracket stehen oben im Kopf; geändert bzw. erklärt wird hier. -->
+        <details class="dv-head-details">
+          <summary>{{ viewer.i18n.t(viewer.state.canEditViewingDeck() ? 'deckView.headEdit' : 'deckView.headBracket') }}</summary>
+          <ng-container *ngTemplateOutlet="dvInfoEdit" />
+          <ng-container *ngTemplateOutlet="dvBracket" />
+        </details>
+
+      <ng-template #dvInfoEdit>
       @if (viewer.state.canEditViewingDeck()) {
         <div class="deck-info-edit">
           <input
@@ -168,25 +244,9 @@
           }
         </div>
       }
+      </ng-template>
 
-      @if (deck.format) {
-        <p class="hint">{{ deck.format }} · {{ viewer.i18n.t('deckView.cardsCount', { count: viewer.state.viewingTotalCards() }) }}</p>
-      } @else {
-        <p class="hint">{{ viewer.i18n.t('deckView.cardsCount', { count: viewer.state.viewingTotalCards() }) }}</p>
-      }
-
-      <!-- Verstöße gegen Bannliste und Bauregeln: was, steht hier; welche Karten, zeigt der rote Rahmen. -->
-      @for (text of pruefung().texte; track text) {
-        <p class="ban-hint deck-ban-notice">
-          <span class="ban-badge" aria-hidden="true">!</span>
-          {{ text }}
-        </p>
-      }
-
-      <!-- Aufrufe und Likes: wie oft andere Leute das Deck geöffnet haben und wie vielen es
-           gefällt. Der Besitzer sieht beide Zahlen, liken kann er das eigene Deck nicht. -->
-      <app-deck-social data-tutorial="deck-social" [deckId]="deck.id" [ownerUserId]="deck.userId" [isPrivate]="deck.isPrivate" [countView]="true" />
-
+      <ng-template #dvBracket>
       <!-- Bracket direkt unter der Format-Zeile: dort steht schon, WAS für ein Deck das ist, und
            die Stufe gehört zur selben Frage. Nur im Commander - für Brawl und PDH gibt es keine
            Brackets. -->
@@ -311,42 +371,40 @@
           </div>
         }
       }
+      </ng-template>
 
-      <!-- Reiter-Umschalter (Vorbild Moxfield): Kopfbereich - Name, Format, Bracket - steht
-           darüber und bleibt in allen Reitern sichtbar, ebenso die Kommentare ganz unten.
-           Umgeschaltet wird alles dazwischen: Kartenliste, Spiel-Statistik und Deck-Analyse
-           gegen den Steckbrief zum Teilen und die selbst geschriebene Beschreibung.
-           Der Steckbrief-Reiter steht immer da - sein Inhalt wird aus dem Deck gerechnet, er ist
-           also nie leer. Für Fremde erscheint der Primer-Reiter dagegen nur, wenn es auch einen
-           Primer gibt - ein Reiter, hinter dem nie etwas steht, ist nur im Weg. Der Besitzer
-           sieht ihn immer, sonst gäbe es keinen Weg, den ersten Primer zu schreiben. -->
-      <div class="segmented deck-tab-switch" data-tutorial="deck-tab-switch">
-        <button [class.active]="viewer.deckTab() === 'cards'" (click)="viewer.deckTab.set('cards')">
-          {{ viewer.i18n.t('deckPrimer.tabCards') }}
-        </button>
-        <button [class.active]="viewer.deckTab() === 'steckbrief'" (click)="viewer.deckTab.set('steckbrief')">
-          {{ viewer.i18n.t('deckSteckbrief.tab') }}
-        </button>
-        @if (viewer.primer.verfuegbar() && (viewer.state.canEditViewingDeck() || viewer.primer.hatPrimer())) {
-          <button [class.active]="viewer.deckTab() === 'primer'" (click)="viewer.deckTab.set('primer')">
-            {{ viewer.i18n.t('deckPrimer.tabPrimer') }}
-          </button>
+      <!-- Reiter (Vorbild Moxfield): Der Kopf steht darüber und bleibt in allen Reitern sichtbar,
+           ebenso die Kommentare ganz unten. Karten | Analyse | Statistik | Primer; der Primer-Reiter
+           erscheint für Fremde nur, wenn es einen Primer gibt, für den Besitzer immer. Der
+           Steckbrief ist ein Knopf im Kopf. -->
+      <div class="segmented top-tabs dv-tabs" data-tutorial="deck-tab-switch">
+        @for (t of tabs(); track t.key) {
+          <button type="button" [class.active]="tabActive(t.key)" (click)="setTab(t.key)">{{ t.label }}</button>
         }
       </div>
 
       @if (viewer.deckTab() === 'primer') {
         <app-deck-primer [deckId]="deck.id" [canEdit]="viewer.state.canEditViewingDeck()" />
-      } @else if (viewer.deckTab() === 'steckbrief') {
-        @if (viewer.steckbriefDeck(); as steckbriefDeck) {
-          <app-deck-steckbrief
-            [deck]="steckbriefDeck"
-            [karten]="viewer.steckbriefKarten()"
-            [schnittMv]="viewer.analysis.averageCmc()"
-            [canEdit]="viewer.state.canEditViewingDeck()"
-          />
-        }
       } @else {
 
+      <!-- Die Bereiche als ng-template weiter unten, je Reiter einer. -->
+      @switch (tab()) {
+        @case ('analysis') {
+          <section class="dv-zone"><ng-container *ngTemplateOutlet="dvAnalysis" /></section>
+        }
+        @case ('stats') {
+          <section class="dv-zone"><ng-container *ngTemplateOutlet="dvStats" /></section>
+        }
+        @default {
+          <section class="dv-zone">
+            <ng-container *ngTemplateOutlet="dvTools" />
+            <ng-container *ngTemplateOutlet="dvList" />
+          </section>
+          <section class="dv-zone"><ng-container *ngTemplateOutlet="dvExtras" /></section>
+        }
+      }
+
+      <ng-template #dvStats>
       @if (viewer.hideViewingDeckStats()) {
         <p class="hint">{{ viewer.i18n.t('profile.statsLockedHint') }}</p>
       } @else if (viewer.viewingDeckGameStats(); as gameStats) {
@@ -378,7 +436,15 @@
           </button>
           @if (viewer.showDeckStatsInfo()) {
             <p class="hint">
-              {{ viewer.i18n.t('deckView.statsInfoHint') }}
+              {{
+                viewer.i18n.t(
+                  viewer.deckStatsScope() === 'all'
+                    ? 'deckView.statsInfoHint'
+                    : viewer.isOwnViewingDeck()
+                      ? 'deckView.statsInfoHintMine'
+                      : 'deckView.statsInfoHintOwner'
+                )
+              }}
             </p>
           }
         </div>
@@ -394,11 +460,16 @@
              Decks" - beide zugeklappt eine Zeile, die Partien lädt deck-performance einmal. -->
         <app-deck-performance [deckId]="deck.id" [deckName]="deck.name" [foreign]="!viewer.isOwnViewingDeck()" />
       }
+      </ng-template>
+
+      <ng-template #dvExtras>
       <!-- Abgleich mit der eigenen Sammlung (fehlende Karten, Karten für mehrere Decks). -->
       <app-deck-collection [deckId]="deck.id" [canEdit]="viewer.state.canEditViewingDeck()" />
       <!-- Andere Fassungen desselben Decks (z. B. Bracket 4 / Bracket 2): gemeinsam, nur hier, nur dort. -->
       <app-deck-variants [deckId]="deck.id" [deckName]="deck.name" [ownerUserId]="deck.userId" />
+      </ng-template>
 
+      <ng-template #dvTools>
       <!-- Vorher standen hier bis zu sieben gleich aussehende Chips in einer Reihe. Bilder/Text ist
            ein Ansichtswechsel und gehört in einen segmentierten Umschalter; Bearbeiten ist die
            primäre Aktion; Verlauf, PDF, Neu-Einlesen und Outdated sind seltene Aktionen und
@@ -556,32 +627,40 @@
                 {{ viewer.i18n.t('deckView.variantCompare.toggle') }}
               </button>
             }
-
-            <select
-              class="glass-input small"
-              [disabled]="viewer.archetypeSaving()"
-              [ngModel]="viewer.state.viewingDeck()?.edhrecTag ?? 'all'"
-              (ngModelChange)="viewer.setArchetype($event === 'all' ? null : $event)"
-            >
-              <option [ngValue]="'all'">{{ viewer.i18n.t('commanderRec.anyArchetype') }}</option>
-              @for (a of viewer.archetypeOptions; track a.value) {
-                <option [ngValue]="a.value">{{ viewer.archetypeLabel(a.value) }}</option>
-              }
-            </select>
-
-            <select
-              class="glass-input small"
-              [disabled]="viewer.archetypeSaving() || viewer.creatureTypeOptionsLoading()"
-              [ngModel]="viewer.state.viewingDeck()?.creatureType ?? 'all'"
-              (ngModelChange)="viewer.setCreatureType($event === 'all' ? null : $event)"
-            >
-              <option [ngValue]="'all'">
-                {{ viewer.creatureTypeOptionsLoading() ? viewer.i18n.t('commanderRec.creatureTypesLoading') : viewer.i18n.t('commanderRec.anyCreatureType') }}
-              </option>
-              @for (ct of viewer.creatureTypeOptions(); track ct) {
-                <option [ngValue]="ct">{{ ct }}</option>
-              }
-            </select>
+          </div>
+          <!-- Archetyp und Kreaturtyp sind Angaben ÜBER das Deck, keine Filter: beschriftet, damit
+               sie nicht wie die Filter der Kartenliste aussehen (Design Stufe 2 Teil C). -->
+          <div class="edit-deck-tags">
+            <label class="edit-deck-tag">
+              <span class="filter-group-label">{{ viewer.i18n.t('deckView.deckArchetypeLabel') }}</span>
+              <select
+                class="glass-input small"
+                [disabled]="viewer.archetypeSaving()"
+                [ngModel]="viewer.state.viewingDeck()?.edhrecTag ?? 'all'"
+                (ngModelChange)="viewer.setArchetype($event === 'all' ? null : $event)"
+              >
+                <option [ngValue]="'all'">{{ viewer.i18n.t('deckView.deckTagNone') }}</option>
+                @for (a of viewer.archetypeOptions; track a.value) {
+                  <option [ngValue]="a.value">{{ viewer.archetypeLabel(a.value) }}</option>
+                }
+              </select>
+            </label>
+            <label class="edit-deck-tag">
+              <span class="filter-group-label">{{ viewer.i18n.t('deckView.deckCreatureTypeLabel') }}</span>
+              <select
+                class="glass-input small"
+                [disabled]="viewer.archetypeSaving() || viewer.creatureTypeOptionsLoading()"
+                [ngModel]="viewer.state.viewingDeck()?.creatureType ?? 'all'"
+                (ngModelChange)="viewer.setCreatureType($event === 'all' ? null : $event)"
+              >
+                <option [ngValue]="'all'">
+                  {{ viewer.creatureTypeOptionsLoading() ? viewer.i18n.t('commanderRec.creatureTypesLoading') : viewer.i18n.t('deckView.deckTagNone') }}
+                </option>
+                @for (ct of viewer.creatureTypeOptions(); track ct) {
+                  <option [ngValue]="ct">{{ ct }}</option>
+                }
+              </select>
+            </label>
           </div>
           @if (viewer.edit.tokenScanMessage()) {
             <p class="hint">{{ viewer.edit.tokenScanMessage() }}</p>
@@ -598,10 +677,6 @@
         <div class="add-card-panel">
           <div class="add-card-head">
             <h4 class="deck-section-title">{{ viewer.i18n.t('deckView.addCardTitle') }}</h4>
-            <!-- Günstigster Druck je Treffer, dieselbe Einstellung wie "Preise" an der Kartenliste. -->
-            <button class="glass-chip small" [class.active]="viewer.showCardPrices()" (click)="viewer.toggleCardPrices()">
-              {{ viewer.i18n.t('deckView.cardPrices') }}
-            </button>
           </div>
 
           <div class="add-card-switches">
@@ -919,12 +994,12 @@
           }
         }
       }
+      </ng-template>
 
+      <ng-template #dvAnalysis>
       @if (viewer.state.viewingDeckCards().length > 0) {
         <div class="deck-analysis-header-row" data-tutorial="deck-analysis-toggle">
-          <button class="glass-chip small" (click)="viewer.toggleDeckAnalysis()">
-            {{ viewer.showDeckAnalysis() ? '▾' : '▸' }} {{ viewer.i18n.t('deckView.deckAnalysis') }}
-          </button>
+
           @if (viewer.showDeckAnalysis()) {
             <button
               class="glass-chip small"
@@ -1057,6 +1132,8 @@
                 <h4 class="deck-section-title">{{ viewer.i18n.t('deckView.typeBreakdownTitle') }}</h4>
                 <app-bar-chart [data]="viewer.analysis.typeBreakdownChart()" labelWidth="110px" />
               </section>
+
+                <app-deck-extra-charts />
 
               <section class="analysis-section analysis-section-wide">
                 <div class="effect-tiles-head">
@@ -1207,6 +1284,9 @@
           </div>
         }
       }
+      </ng-template>
+
+      <ng-template #dvList>
       <!-- Werkzeugleiste der Kartenliste (Aufräumen 09.12.2026): Suchfeld, daneben Filter-Knopf und
            Sortierung; die Filter klappen in Gruppen auf (ui/filter-panel) statt als lange Zeile. -->
       <div class="deck-list-tools">
@@ -1514,14 +1594,14 @@
           </ul>
         }
       }
-
+      </ng-template>
       }
 
     }
 
     <!-- Bewusst AUSSERHALB des detailBusy-Zweigs: die Kommentare haben mit dem Laden der
          Kartenliste/Scryfall-Daten nichts zu tun und sollen nicht darauf warten. -->
-    <app-deck-comments data-tutorial="deck-comments" [deckId]="deck.id" [ownerUserId]="deck.userId" />
+    <app-deck-comments id="dv-zone-comments" data-tutorial="deck-comments" [deckId]="deck.id" [ownerUserId]="deck.userId" />
   </div>
 </div>
 }
@@ -1649,7 +1729,7 @@
 @if (viewer.effects.effectCategoryPopup(); as popup) {
   <!-- Bewusst außerhalb von .deck-detail-page - gleicher Grund wie beim Artwork-Dialog oben. -->
   <div class="options-menu-overlay" (click)="viewer.effects.closeEffectCategoryPopup()">
-    <div class="options-menu-sheet" (click)="$event.stopPropagation()">
+    <div class="options-menu-sheet effect-popup-sheet" (click)="$event.stopPropagation()">
       <h3>{{ popup.label }}</h3>
       <ng-container [ngTemplateOutlet]="analysisCardGrid" [ngTemplateOutletContext]="{ $implicit: popup.cards, maybeboardToggle: viewer.state.canEditViewingDeck() }"></ng-container>
       @if (viewer.state.editMode() && viewer.edit.pendingMaybeboardChangeDetails().length > 0) {
@@ -1682,7 +1762,7 @@
   <div class="options-menu-overlay" (click)="viewer.analysis.closeComboPopup()">
     <!-- "wide": Kartenbilder und mehrzeilige Ablaufbeschreibungen sind in den 300px eines
          normalen Sheets auf dem Desktop viel zu eng (siehe styles.scss). -->
-    <div class="options-menu-sheet wide" (click)="$event.stopPropagation()">
+    <div class="options-menu-sheet wide combo-popup-sheet" (click)="$event.stopPropagation()">
       <h3>{{ viewer.i18n.t(kind === 'more' ? 'deckView.moreCardComboDialogTitle' : 'deckView.twoCardComboDialogTitle') }}</h3>
       <div class="combo-list">
       @for (combo of viewer.analysis.comboPopupCombos(); track combo.id) {
@@ -1724,7 +1804,7 @@
        Teilt sich Raster und Kartendeckel mit dem Combo-Fenster (.combo-list/.combo-entry in
        styles.scss): ein Eintrag ist hier die fehlende Karte statt eines fertigen Paares. -->
   <div class="options-menu-overlay" (click)="viewer.comboFinder.closeComboFinder()">
-    <div class="options-menu-sheet wide" (click)="$event.stopPropagation()">
+    <div class="options-menu-sheet wide combo-popup-sheet" (click)="$event.stopPropagation()">
       <h3>{{ viewer.i18n.t('deckView.comboFinderDialogTitle') }}</h3>
       @if (viewer.comboFinder.comboFinderBusy()) {
         <p class="hint">{{ viewer.i18n.t('deckView.comboFinderLoading') }}</p>
@@ -1800,7 +1880,7 @@
   <!-- Liegt bewusst NACH dem Finder-Fenster im Dokument: beide tragen dieselbe Ebene, das spätere
        gewinnt und legt sich darüber. Schließen führt zurück in die Vorschlagsliste. -->
   <div class="options-menu-overlay" (click)="viewer.comboFinder.closeComboFinderDetail()">
-    <div class="options-menu-sheet wide" (click)="$event.stopPropagation()">
+    <div class="options-menu-sheet wide combo-popup-sheet" (click)="$event.stopPropagation()">
       <h3>{{ viewer.i18n.t('deckView.comboFinderStepsTitle') }}</h3>
       @if (combo.produces.length > 0) {
         <p class="hint combo-entry-label">{{ viewer.i18n.t('deckView.comboProducesLabel') }}</p>

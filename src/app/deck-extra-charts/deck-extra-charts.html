@@ -1,0 +1,36 @@
+<section class="analysis-section">
+  <h4 class="deck-section-title">{{ viewer.i18n.t('deckView.extra.effectProfile') }}</h4>
+  @if (effectRadar().length >= 3) {
+    <app-radar-chart [data]="effectRadar()" />
+  } @else {
+    <p class="hint">{{ viewer.i18n.t('deckView.extra.effectsLoading') }}</p>
+  }
+</section>
+
+<section class="analysis-section">
+  <h4 class="deck-section-title">{{ viewer.i18n.t('deckView.extra.creatureCurve') }}</h4>
+  <app-bar-chart [data]="creatureCurve()" orientation="vertical" />
+  <p class="hint">{{ viewer.i18n.t('deckView.extra.creatureCurveHint') }}</p>
+</section>
+
+<section class="analysis-section">
+  <h4 class="deck-section-title">{{ viewer.i18n.t('deckView.extra.colorBalance') }}</h4>
+  <div class="balance">
+    @for (c of colorBalance(); track c.color) {
+      <div class="balance-row">
+        <app-mana-symbol [symbol]="c.color" [label]="c.label" />
+        <div class="balance-bars">
+          <div class="balance-bar">
+            <span>{{ viewer.i18n.t('deckView.extra.need') }}</span
+            ><app-meter [value]="c.need" [color]="c.fill" /><b>{{ c.need }} %</b>
+          </div>
+          <div class="balance-bar">
+            <span>{{ viewer.i18n.t('deckView.extra.have') }}</span
+            ><app-meter [value]="c.have" [color]="c.fill" /><b>{{ c.have }} %</b>
+          </div>
+        </div>
+      </div>
+    }
+  </div>
+  <p class="hint">{{ viewer.i18n.t('deckView.extra.colorBalanceHint') }}</p>
+</section>

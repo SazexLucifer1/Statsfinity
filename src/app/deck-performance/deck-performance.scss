@@ -11,12 +11,113 @@
   padding: var(--sp-2) 0 var(--sp-4);
 }
 
-// "aktuell" als leises Wort neben der Versionsnummer, kein farbiges Abzeichen.
-.current {
-  margin-left: var(--sp-2);
-  font-size: 0.75rem;
-  font-weight: 400;
-  opacity: 0.6;
+// Versionen als Kacheln nebeneinander, die aktuelle hervorgehoben.
+.version-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: var(--sp-3);
+  margin-top: var(--sp-2);
+}
+
+.version-card {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  padding: var(--sp-3);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--r-md);
+  background: rgba(255, 255, 255, 0.04);
+
+  &.current {
+    border-color: var(--accent);
+  }
+
+  &.muted {
+    opacity: 0.75;
+  }
+}
+
+.vc-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.vc-badge {
+  padding: 1px 8px;
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--accent) 25%, transparent);
+  font-size: 0.72rem;
+}
+
+.vc-rate {
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.vc-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px var(--sp-3);
+  font-size: 0.8rem;
+  opacity: 0.75;
+}
+
+.vc-diff-toggle {
+  justify-self: start;
+  margin-top: 4px;
+  color: var(--text);
+}
+
+.version-diff {
+  margin-top: var(--sp-4);
+  padding-top: var(--sp-3);
+  border-top: 1px solid var(--glass-border);
+
+  h4 {
+    margin: 0 0 var(--sp-3);
+  }
+
+  h5 {
+    margin: 0 0 var(--sp-2);
+    font-size: 0.9rem;
+  }
+
+  .small {
+    font-size: 0.78rem;
+  }
+}
+
+.diff-cols {
+  display: grid;
+  gap: var(--sp-4);
+}
+
+@media (min-width: 768px) {
+  .diff-cols {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.diff-out {
+  color: var(--danger);
+}
+
+.diff-in {
+  color: var(--success);
+}
+
+.diff-cards {
+  display: grid;
+  gap: 6px;
+}
+
+.diff-card {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: 0.85rem;
 }
 
 .compare {

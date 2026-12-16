@@ -12,6 +12,7 @@ import { PartnerCardImage } from '../partner-card-image/partner-card-image';
 import { normalizeCardName } from '../array-utils';
 import { BarChart } from '../ui/bar-chart/bar-chart';
 import { ColorFilter } from '../ui/color-filter/color-filter';
+import { FilterPanel } from '../ui/filter-panel/filter-panel';
 import { DeckComments } from '../deck-comments/deck-comments';
 import { DeckVariants } from '../deck-variants/deck-variants';
 import { DeckPrimer } from '../deck-primer/deck-primer';
@@ -29,7 +30,22 @@ import { DeckSocialService } from '../deck-social.service';
 import { BanlistService } from '../banlist.service';
 import { ProfileService } from '../profile.service';
 import { Icon } from '../ui/icon/icon';
+import { supabase } from '../supabase.client';
+import { storedDeckBracket } from '../bracket';
 import { DeckSectionCollapseService } from '../deck-section-collapse.service';
+
+interface VariantInfo {
+  group: string;
+  bracket: number | null;
+  bracketAuto: number | null;
+}
+
+/** Eine Kachel der Trefferliste: ein Deck oder eine Gruppe verknüpfter Varianten. */
+interface PublicDeckRow {
+  key: string;
+  variants: PublicDeck[];
+  selected: PublicDeck;
+}
 
 /**
  * Öffentliche Decks anderer Nutzer durchsuchen (Name, Farbe, Archetyp, Kreaturtyp; sortiert nach
@@ -38,7 +54,7 @@ import { DeckSectionCollapseService } from '../deck-section-collapse.service';
  */
 @Component({
   selector: 'app-public-deck-browser',
-  imports: [FormsModule, CardImage, PartnerCardImage, DecimalPipe, CurrencyPipe, BarChart, ColorFilter, DeckComments, DeckPrimer, DeckSocial, DeckSteckbrief, DeckVariants, Icon],
+  imports: [FormsModule, CardImage, PartnerCardImage, DecimalPipe, CurrencyPipe, BarChart, ColorFilter, FilterPanel, DeckComments, DeckPrimer, DeckSocial, DeckSteckbrief, DeckVariants, Icon],
   templateUrl: './public-deck-browser.html',
   styleUrl: './public-deck-browser.scss',
 })
@@ -60,6 +76,12 @@ export class PublicDeckBrowser {
   readonly creatureTypeOptions = signal<string[]>([]);
   readonly creatureTypesLoading = signal(false);
 
+  readonly browseFilterCount = computed(
+    () => [this.browseColors().colors.length > 0, this.archetype() !== null, this.creatureType() !== null].filter(Boolean).length,
+  );
+  /** Filter der Kartenliste eines geöffneten Decks aufgeklappt? */
+  readonly cardFiltersOpen = signal(false);
+
   readonly results = signal<PublicDeck[]>([]);
   readonly stats = signal<Map<string, PublicDeckStats>>(new Map());
   readonly commanderCardsByDeck = signal<Map<string, ScryfallCard[]>>(new Map());
@@ -68,12 +90,78 @@ export class PublicDeckBrowser {
 
   private static readonly PAGE_SIZE = 30;
 
-  readonly totalPages = computed(() => Math.max(1, Math.ceil(this.results().length / PublicDeckBrowser.PAGE_SIZE)));
-  readonly effectivePage = computed(() => Math.min(this.page(), this.totalPages() - 1));
-  readonly pagedResults = computed(() => {
-    const start = this.effectivePage() * PublicDeckBrowser.PAGE_SIZE;
-    return this.results().slice(start, start + PublicDeckBrowser.PAGE_SIZE);
+  /** Varianten der Treffer (decks.variant_group, mit Bracket für die Beschriftung). */
+  private readonly variantInfo = signal<ReadonlyMap<string, VariantInfo>>(new Map());
+  /** Gewählte Variante je Gruppe; ohne Wahl die erste Variante in der Trefferliste. */
+  readonly variantChoice = signal<Readonly<Record<string, string>>>({});
+
+  /**
+   * Verknüpfte Varianten (Wunsch des Users, 16.12.2026) stehen als EINE Kachel mit Umschalter da,
+   * wie in der Deckliste im Profil - sonst steht dasselbe Deck zwei-, dreimal nebeneinander. Die
+   * Kachel steht dort, wo ihre erste Variante steht.
+   */
+  readonly rows = computed<PublicDeckRow[]>(() => {
+    const info = this.variantInfo();
+    const choice = this.variantChoice();
+    const rows: PublicDeckRow[] = [];
+    const byGroup = new Map<string, PublicDeckRow>();
+    for (const deck of this.results()) {
+      const group = info.get(deck.id)?.group;
+      const existing = group ? byGroup.get(group) : undefined;
+      if (existing) {
+        existing.variants.push(deck);
+        if (choice[group!] === deck.id) existing.selected = deck;
+        continue;
+      }
+      const row: PublicDeckRow = { key: group ?? deck.id, variants: [deck], selected: deck };
+      if (group) byGroup.set(group, row);
+      rows.push(row);
+    }
+    return rows;
   });
+
+  readonly totalPages = computed(() => Math.max(1, Math.ceil(this.rows().length / PublicDeckBrowser.PAGE_SIZE)));
+  readonly effectivePage = computed(() => Math.min(this.page(), this.totalPages() - 1));
+  readonly pagedRows = computed(() => {
+    const start = this.effectivePage() * PublicDeckBrowser.PAGE_SIZE;
+    return this.rows().slice(start, start + PublicDeckBrowser.PAGE_SIZE);
+  });
+  /** Alle Decks der sichtbaren Seite samt nicht gewählter Varianten - die Zahlen stehen beim Umschalten schon da. */
+  readonly pagedResults = computed(() => this.pagedRows().flatMap((r) => r.variants));
+
+  /** Beschriftung im Umschalter: Bracket, wenn es die Varianten unterscheidet, sonst "Variante N". */
+  variantLabel(deck: PublicDeck, row: PublicDeckRow): string {
+    const info = this.variantInfo();
+    const level = (d: PublicDeck) => {
+      const i = info.get(d.id);
+      return i ? (storedDeckBracket({ format: d.format, bracket: i.bracket, bracketAuto: i.bracketAuto })?.level ?? null) : null;
+    };
+    const levels = row.variants.map(level);
+    const distinct = levels.every((l) => l !== null) && new Set(levels).size === levels.length;
+    const own = level(deck);
+    if (distinct && own) return `B${own}`;
+    return this.i18n.t('publicDecks.variantN', { n: row.variants.indexOf(deck) + 1 });
+  }
+
+  chooseVariant(row: PublicDeckRow, deckId: string): void {
+    this.variantChoice.update((current) => ({ ...current, [row.key]: deckId }));
+  }
+
+  /** Variantengruppen der Treffer; ohne die Migration oder bei Fehlern bleibt jedes Deck einzeln. */
+  private async loadVariants(ids: string[]): Promise<ReadonlyMap<string, VariantInfo>> {
+    const map = new Map<string, VariantInfo>();
+    if (ids.length === 0) return map;
+    const { data, error } = await supabase
+      .from('decks')
+      .select('id, variant_group, bracket, bracket_auto')
+      .in('id', ids)
+      .not('variant_group', 'is', null);
+    if (error || !data) return map;
+    for (const row of data as any[]) {
+      map.set(row.id, { group: row.variant_group, bracket: row.bracket ?? null, bracketAuto: row.bracket_auto ?? null });
+    }
+    return map;
+  }
 
   readonly primer = inject(DeckPrimerService);
   readonly social = inject(DeckSocialService);
@@ -203,15 +291,26 @@ export class PublicDeckBrowser {
     this.search();
   }
 
+  setColors(value: ColorSelection): void {
+    this.browseColors.set(value);
+    this.search();
+  }
+
   setArchetype(value: string): void {
     this.archetype.set(value === 'all' ? null : value);
+    this.search();
   }
 
   setCreatureType(value: string): void {
     this.creatureType.set(value === 'all' ? null : value);
+    this.search();
   }
 
+  /** Laufende Suche; jede Filteränderung sucht neu, eine überholte Antwort wird verworfen. */
+  private searchRun = 0;
+
   async search(): Promise<void> {
+    const run = ++this.searchRun;
     this.busy.set(true);
     const { decks, stats } = await this.publicDecks.searchPublicDecks({
       name: this.nameFilter(),
@@ -227,12 +326,17 @@ export class PublicDeckBrowser {
     // der Trefferliste in einer Anfrage. Ohne die Migrationen ist nichts geprüft - dann bleibt alles.
     await this.banlist.loadForDecks(decks.map((d) => d.id));
     const legal = decks.filter((d) => this.banlist.problemsFor(d.id, d.format).length === 0);
+    const variants = await this.loadVariants(legal.map((d) => d.id));
+    if (run !== this.searchRun) return;
 
+    this.variantInfo.set(variants);
     this.results.set(legal);
     this.stats.set(stats);
     this.page.set(0);
 
-    this.commanderCardsByDeck.set(await this.commanderKarten(legal));
+    const karten = await this.commanderKarten(legal);
+    if (run !== this.searchRun) return;
+    this.commanderCardsByDeck.set(karten);
 
     this.busy.set(false);
   }
@@ -261,12 +365,32 @@ export class PublicDeckBrowser {
     return byDeck;
   }
 
+  /** Wie viele Filter der Kartenliste greifen - der Suchtext zählt nicht, er steht außen. */
+  cardFilterCount(): number {
+    const a = this.analyse;
+    return [
+      a.cmcFilter() !== 'all',
+      a.typeFilterValue() !== 'all',
+      a.creatureTypeFilter() !== 'all',
+      a.colorFilter().colors.length > 0,
+    ].filter(Boolean).length;
+  }
+
+  /** "Zurücksetzen" im Filter lässt den Suchtext stehen, wie in der Deck-Ansicht. */
+  resetCardListFilters(): void {
+    const query = this.analyse.cardSearchQuery();
+    this.analyse.resetCardFilters();
+    this.analyse.cardSearchQuery.set(query);
+  }
+
+  /**
+   * Setzt die Filter zurück; Name und Sortierung bleiben (der Name steht außerhalb, die
+   * Sortierung ist kein Filter und zählt nicht mit).
+   */
   resetFilters(): void {
-    this.nameFilter.set('');
     this.browseColors.set(EMPTY_COLOR_SELECTION);
     this.archetype.set(null);
     this.creatureType.set(null);
-    this.sort.set('recent');
     this.search();
   }
 

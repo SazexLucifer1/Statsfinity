@@ -1,6 +1,6 @@
 import { CustomCommanderService } from '../custom-commander.service';
 import { CardImageLookupService } from '../card-image-lookup.service';
-import { Component, computed, effect, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { CurrencyPipe, DatePipe, DecimalPipe, NgTemplateOutlet, PercentPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import {
@@ -39,6 +39,7 @@ import { StatFilter } from '../ui/stat-filter/stat-filter';
 import { PrintSearch } from '../ui/print-search/print-search';
 import { BracketBadge } from '../ui/bracket-badge/bracket-badge';
 import { ManaSymbol } from '../ui/mana-symbol/mana-symbol';
+import { DeckExtraCharts } from '../deck-extra-charts/deck-extra-charts';
 import { Icon } from '../ui/icon/icon';
 import { FilterPanel } from '../ui/filter-panel/filter-panel';
 import { EffectFilter } from '../ui/effect-filter/effect-filter';
@@ -49,9 +50,11 @@ import { DeckSocial } from '../deck-social/deck-social';
 import { BanlistService } from '../banlist.service';
 import { DeckViewerState } from '../deck-viewer-state.service';
 
+type DeckViewTab = 'cards' | 'analysis' | 'stats' | 'primer';
+
 @Component({
   selector: 'app-deck-detail-view',
-  imports: [CurrencyPipe, DatePipe, DecimalPipe, NgTemplateOutlet, PercentPipe, FormsModule, CardImage, DeckCheck, DeckComments, DeckManualRecord, DeckPerformance, DeckCollection, DeckVariants, DeckVariantCompare, CardThumb, DeckPrimer, DeckSocial, DeckSteckbrief, BarChart, OverflowMenu, ColorFilter, CmcFilter, RarityFilter, TypeFilter, StatFilter, EffectFilter, PrintSearch, BracketBadge, ManaSymbol, Icon, FilterPanel],
+  imports: [CurrencyPipe, DatePipe, DecimalPipe, NgTemplateOutlet, PercentPipe, FormsModule, CardImage, DeckCheck, DeckComments, DeckManualRecord, DeckPerformance, DeckCollection, DeckVariants, DeckVariantCompare, CardThumb, DeckPrimer, DeckSocial, DeckSteckbrief, BarChart, OverflowMenu, ColorFilter, CmcFilter, RarityFilter, TypeFilter, StatFilter, EffectFilter, PrintSearch, BracketBadge, ManaSymbol, Icon, FilterPanel, DeckExtraCharts],
   templateUrl: './deck-detail-view.html',
   styleUrls: [
     './deck-detail-view.scss',
@@ -59,10 +62,50 @@ import { DeckViewerState } from '../deck-viewer-state.service';
     './deck-detail-view.artwork.scss',
     './deck-detail-view.add-card.scss',
     './deck-detail-view.head.scss',
+    './deck-detail-view.sections.scss',
   ],
 })
 export class DeckDetailView {
   readonly viewer = inject(DeckViewerService);
+
+  /** Gewählter Bereich der Kartenansicht (Reiter Karten | Analyse | Statistik). */
+  readonly tab = signal<Exclude<DeckViewTab, 'primer'>>('cards');
+  /** Steckbrief-Popup aus dem Deck-Kopf. */
+  readonly steckbriefOpen = signal(false);
+  readonly tabs = computed(() => {
+    const t = (key: string) => this.viewer.i18n.t(key);
+    const tabs: { key: DeckViewTab; label: string }[] = [
+      { key: 'cards', label: t('deckView.tabCards') },
+      { key: 'analysis', label: t('deckView.tabAnalysis') },
+      { key: 'stats', label: t('deckView.tabStats') },
+    ];
+    if (this.viewer.primer.verfuegbar() && (this.viewer.state.canEditViewingDeck() || this.viewer.primer.hatPrimer())) {
+      tabs.push({ key: 'primer', label: t('deckPrimer.tabPrimer') });
+    }
+    return tabs;
+  });
+  /** Artwork des (ersten) Commanders für den Deck-Kopf. */
+  readonly heroArt = computed(() => {
+    const url = this.viewer.state
+      .viewingDeckCards()
+      .find((c) => c.isCommander && !c.isMaybeboard && c.imageUrl)?.imageUrl;
+    return url ? url.replace(/\/(normal|large|png|small)\//, '/art_crop/') : null;
+  });
+
+  tabActive(t: DeckViewTab): boolean {
+    const tab = this.viewer.deckTab();
+    if (t === 'primer') return tab === 'primer';
+    return tab === 'cards' && this.tab() === t;
+  }
+
+  setTab(t: DeckViewTab): void {
+    if (t === 'primer') {
+      this.viewer.deckTab.set('primer');
+      return;
+    }
+    this.viewer.deckTab.set('cards');
+    this.tab.set(t);
+  }
   /** Karten hinzufügen sucht live bei Scryfall - dort gibt es nur Kategorien mit Abfrage. */
   readonly scryfallEffectFilters = CARD_EFFECT_FILTERS;
 
@@ -426,6 +469,18 @@ export class DeckDetailView {
   private readonly expandedEdhrecCategories = new Set<string>();
 
   constructor() {
+    // Die Analyse ist ein eigener Reiter: beim ersten Öffnen aufklappen (und damit laden) -
+    // vorher kostet sie nichts.
+    effect(() => {
+      if (this.tab() === 'analysis' && this.viewer.state.viewingDeck() && !this.viewer.showDeckAnalysis()) {
+        untracked(() => this.viewer.toggleDeckAnalysis());
+      }
+    });
+    // Bearbeiten findet in der Kartenliste statt - dorthin wechseln.
+    effect(() => {
+      if (this.viewer.state.editMode()) this.tab.set('cards');
+    });
+
     const px = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--bp-lg'));
     const query = window.matchMedia(`(min-width: ${px || 1000}px)`);
     this.wideViewport.set(query.matches);

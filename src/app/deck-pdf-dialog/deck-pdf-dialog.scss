@@ -1,8 +1,24 @@
+@use '../../styles/breakpoints' as bp;
+
 .pdf-sheet {
   width: min(94vw, 480px);
   max-width: 480px;
   max-height: 88dvh;
   overflow-y: auto;
+
+  // Am Desktop breiter mit größeren Artworks (Rückmeldung des Users, 16.12.2026).
+  @include bp.up(md) {
+    width: min(92vw, 900px);
+    max-width: 900px;
+
+    .printing-grid {
+      grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    }
+
+    .copy-thumb {
+      width: 84px;
+    }
+  }
 }
 
 .import-field {

@@ -8,6 +8,7 @@ import { CardSuggestion, DeckSuggestionsService } from '../deck-suggestions.serv
 import { DeckCheckService } from '../deck-check.service';
 import {
   CheckItem,
+  DeckOdds,
   Influence,
   MDFC_TAPPED_WEIGHT,
   PLAY_STYLES,
@@ -69,7 +70,39 @@ export class DeckCheck {
   readonly recommendedLands60 = this.check.recommendedLands60;
   readonly colors = this.check.colors;
   readonly odds = this.check.odds;
-  private readonly library = this.check.library;
+
+  /** Lage von Spanne, Ziel und Wert auf einer Skala von 0 bis etwas über dem Größten, in %. */
+  scale(item: CheckItem): { from: number; width: number; target: number; value: number } {
+    const top = Math.max(item.max * 1.25, item.value * 1.08, item.target * 1.5, 1);
+    const pct = (n: number) => Math.min(100, Math.max(0, (n / top) * 100));
+    return {
+      from: pct(item.min),
+      width: pct(item.max) - pct(item.min),
+      target: pct(item.target),
+      value: pct(item.value),
+    };
+  }
+
+  /** Farbquellen: Lage von Bedarf (Strich) und vorhandenen Quellen (Punkt), in %. */
+  sourceScale(sources: number, required: number): { target: number; value: number } {
+    const top = Math.max(required * 1.4, sources * 1.08, 1);
+    return {
+      target: Math.min(100, (required / top) * 100),
+      value: Math.min(100, (sources / top) * 100),
+    };
+  }
+
+  /** Die Wahrscheinlichkeiten als Zeilen; fehlende Werte (kein Rampe/Draw erkannt) entfallen. */
+  oddsRows(o: DeckOdds): { key: string; value: number }[] {
+    const rows: { key: string; value: number | null }[] = [
+      { key: 'deckView.check.oddsKeepable', value: o.keepableHand },
+      { key: 'deckView.check.oddsThreeLands', value: o.threeLandsByTurn3 },
+      { key: 'deckView.check.oddsFourLands', value: o.fourLandsByTurn4 },
+      { key: 'deckView.check.oddsRamp', value: o.rampEarly },
+      { key: 'deckView.check.oddsDraw', value: o.drawByTurn4 },
+    ];
+    return rows.filter((r): r is { key: string; value: number } => r.value !== null);
+  }
 
   readonly effectsLoading = computed(() => this.viewer.effects.effectCategoryStats() === null);
 
@@ -149,22 +182,6 @@ export class DeckCheck {
       : 'richtwerte/statsfinity-deckbuilding-benchmarks-en.xlsx',
   );
 
-  /** Kartenbild je Name (klein geschrieben) aus der geladenen Deckliste. */
-  private readonly imagesByName = computed(() => {
-    const details = this.viewer.state.viewingCardDetails();
-    const map = new Map<string, string>();
-    for (const c of this.library()) {
-      const key = c.cardName.toLowerCase();
-      const url = c.imageUrl ?? details.get(key)?.imageUrl;
-      if (url) map.set(key, url);
-    }
-    return map;
-  });
-
-  cardImage(name: string): string | null {
-    return this.imagesByName().get(name.toLowerCase()) ?? null;
-  }
-
   /** "Venat, Heart of Hydaelyn // Hydaelyn, …" -> nur die Vorderseite. */
   frontName(name: string): string {
     return name.split(' // ')[0];
@@ -189,10 +206,6 @@ export class DeckCheck {
 
   itemLabel(item: CheckItem): string {
     return this.i18n.t(`deckView.check.${item.key}`);
-  }
-
-  levelLabel(level: string): string {
-    return this.i18n.t(`deckView.check.level.${level}`);
   }
 
   /** Was zu tun ist, in einem Satz. */

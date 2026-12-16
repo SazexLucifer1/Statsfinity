@@ -7,14 +7,12 @@
   grid-column: 1 / -1;
 }
 
+// Drei klar getrennte Felder: Bewertung | Farben und Wahrscheinlichkeiten | Empfehlungen.
 .deck-check {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 0 var(--sp-7);
+  gap: var(--sp-4);
   margin-bottom: var(--sp-6);
-  padding: var(--sp-5);
-  border-radius: var(--r-lg);
-  background: rgba(255, 255, 255, 0.05);
 
   h3 {
     margin: 0;
@@ -81,121 +79,21 @@
   }
 }
 
-.check-list {
-  list-style: none;
-  margin: var(--sp-4) 0 0;
-  padding: 0;
-
-  li {
-    display: grid;
-    grid-template-columns: 14px 1fr auto;
-    grid-template-areas:
-      'dot name target'
-      '. advice advice';
-    column-gap: var(--sp-3);
-    row-gap: 2px;
-    align-items: center;
-    padding: var(--sp-3) 0;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-  }
-
-  .dot {
-    grid-area: dot;
-    width: 12px;
-    height: 12px;
-    border-radius: 50%;
-  }
-
-  .check-name {
-    grid-area: name;
-    display: inline-flex;
-    gap: var(--sp-2);
-    align-items: center;
-  }
-
-  .check-target {
-    grid-area: target;
-    font-size: 0.8rem;
-    opacity: 0.7;
-  }
-
-  .check-advice {
-    grid-area: advice;
-    font-size: 0.82rem;
-    opacity: 0.8;
-  }
-
-  // Farbquellen: Kartenbild der anspruchsvollsten Karte zwischen Punkt und Text.
-  li.with-card {
-    grid-template-columns: 14px 52px 1fr;
-    grid-template-areas:
-      'dot img name'
-      'dot img advice';
-    column-gap: var(--sp-4);
-  }
-
-  .card-thumb {
-    grid-area: img;
-    width: 52px;
-    aspect-ratio: 488 / 680;
-    padding: 0;
-    border: 0;
-    border-radius: 4px;
-    background: rgba(255, 255, 255, 0.08);
-    overflow: hidden;
-    cursor: pointer;
-
-    img {
-      display: block;
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-    }
-  }
-
-  .cost {
-    display: inline-flex;
-    gap: 1px;
-    vertical-align: middle;
-    font-size: 0.85em;
-  }
-
-  // Ampel: Farbe UND Form der Aussage (Satz darunter), nicht nur Farbe.
-  .lvl-good .dot {
-    background: var(--success);
-  }
-  .lvl-warn .dot {
-    background: var(--gold);
-  }
-  .lvl-bad .dot {
-    background: var(--danger);
-  }
-  .lvl-info .dot {
-    background: rgba(255, 255, 255, 0.35);
-  }
-
-  .why,
-  .combo-names {
-    opacity: 0.75;
-  }
-
-  .combo-names {
-    display: block;
-    font-style: italic;
-  }
-}
-
 .odds {
   list-style: none;
   margin: 0;
   padding: 0;
 
   li {
-    display: flex;
-    justify-content: space-between;
-    gap: var(--sp-4);
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 4px var(--sp-4);
     padding: var(--sp-2) 0;
     font-size: 0.9rem;
+
+    app-meter {
+      grid-column: 1 / -1;
+    }
   }
 }
 
@@ -247,16 +145,33 @@
 
 .check-col {
   min-width: 0;
+  padding: var(--sp-4);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--r-lg);
+  background: rgba(255, 255, 255, 0.04);
+
+  // Zweiter Block im Feld (Wahrscheinlichkeiten unter den Farbquellen): eigene Linie darüber.
+  > app-info-toggle:not(:first-child) {
+    display: block;
+    margin-top: var(--sp-5);
+    padding-top: var(--sp-4);
+    border-top: 1px solid var(--glass-border);
+  }
+
+  // Die Überschrift des Feldes steht oben bündig.
+  > app-info-toggle:first-child h4 {
+    margin-top: 0;
+  }
+}
+
+.check-col:empty {
+  display: none;
 }
 
 // Tablet: Bewertung | Farben + Wahrscheinlichkeiten, Empfehlungen darunter über beide Spalten.
 @include bp.up(md) {
   .deck-check {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .check-col:nth-child(2) > h4:first-child {
-    margin-top: 0;
   }
 
   .check-col:nth-child(3) {
@@ -272,10 +187,6 @@
 
   .check-col:nth-child(3) {
     grid-column: auto;
-
-    > h4:first-child {
-      margin-top: 0;
-    }
   }
 }
 
@@ -336,4 +247,161 @@
   &.active {
     background: var(--accent);
   }
+}
+
+// --- Zeilen mit Skala (Kategorien und Farbquellen) -------------------------------------------------
+.cc-list {
+  list-style: none;
+  margin: var(--sp-4) 0 0;
+  padding: 0;
+
+  > li {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    grid-template-areas:
+      'name advice value'
+      'scale scale scale'
+      'more more more';
+    column-gap: var(--sp-3);
+    row-gap: 6px;
+    align-items: baseline;
+    padding: var(--sp-2) 0;
+  }
+}
+
+.cc-name {
+  grid-area: name;
+}
+
+.cc-advice {
+  grid-area: advice;
+  font-size: 0.78rem;
+  opacity: 0.75;
+}
+
+.cc-value {
+  grid-area: value;
+  min-width: 2ch;
+  font-size: 1.1rem;
+  text-align: right;
+}
+
+.lvl-good .cc-advice {
+  color: var(--success);
+  opacity: 1;
+}
+
+.lvl-warn .cc-value {
+  color: var(--gold);
+}
+
+.lvl-bad .cc-value {
+  color: var(--danger);
+}
+
+.cc-scale {
+  grid-area: scale;
+  position: relative;
+  height: 8px;
+  border-radius: var(--r-pill);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.cc-zone {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: var(--r-pill);
+  background: rgba(98, 200, 140, 0.3);
+}
+
+.cc-target {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  margin-left: -1px;
+  background: rgba(255, 255, 255, 0.7);
+}
+
+.cc-dot {
+  position: absolute;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border: 2px solid #0c0817;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.5);
+}
+
+.lvl-good .cc-dot {
+  background: var(--success);
+}
+
+.lvl-warn .cc-dot {
+  background: var(--gold);
+}
+
+.lvl-bad .cc-dot {
+  background: var(--danger);
+}
+
+.cc-color {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cc-more {
+  grid-area: more;
+  font-size: 0.8rem;
+  opacity: 0.8;
+
+  .cost {
+    display: inline-flex;
+    gap: 1px;
+    margin: 0 2px 0 4px;
+    vertical-align: middle;
+    font-size: 0.85em;
+  }
+}
+
+.cc-card {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-decoration: underline dotted;
+  cursor: pointer;
+}
+
+.cc-details {
+  grid-area: more;
+  font-size: 0.8rem;
+
+  summary {
+    cursor: pointer;
+    opacity: 0.8;
+  }
+
+  ul {
+    margin: 4px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+}
+
+.cc-combo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0;
+}
+
+.cc-plus {
+  font-weight: 700;
+  opacity: 0.7;
 }

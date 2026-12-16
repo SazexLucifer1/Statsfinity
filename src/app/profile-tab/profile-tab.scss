@@ -399,6 +399,16 @@
   max-width: 480px;
   max-height: 88dvh;
   overflow-y: auto;
+
+  // Am Desktop breiter mit größeren Vorschaubildern (Rückmeldung des Users, 16.12.2026).
+  @include bp.up(md) {
+    width: min(92vw, 900px);
+    max-width: 900px;
+
+    .bg-thumb-grid {
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    }
+  }
 }
 
 .bg-thumb-grid {
@@ -600,6 +610,10 @@
 // nebeneinander passen (16.12.2026).
 .favorite-commander-sheet {
   max-width: 440px;
+
+  @include bp.up(md) {
+    max-width: 680px;
+  }
 }
 
 // Zwei kurze Segmente in der schmalen linken Spalte: nebeneinander statt umgebrochen.

@@ -1,3 +1,5 @@
+@use '../../styles/breakpoints' as bp;
+
 :host {
   display: block;
 }
@@ -396,6 +398,17 @@
 // --- Karte bearbeiten ---
 .card-sheet {
   max-width: 520px;
+
+  // Am Desktop breiter, damit die Artworks zur Auswahl nicht briefmarkengroß sind
+  // (Rückmeldung des Users, 16.12.2026).
+  @include bp.up(md) {
+    max-width: min(900px, 92vw);
+
+    .print-grid {
+      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+      gap: var(--sp-3);
+    }
+  }
 
   .meta {
     font-size: 0.75rem;

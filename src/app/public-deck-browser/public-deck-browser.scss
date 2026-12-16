@@ -13,20 +13,30 @@
 }
 
 .public-deck-input-row {
+  display: flex;
+  gap: var(--sp-2);
   margin: 12px 0;
 
   input {
-    width: 100%;
+    flex: 1 1 auto;
+    min-width: 0;
   }
 }
 
-.public-deck-filter-row {
-  margin-bottom: 10px;
+// Decktitel: ein echter Titel statt der versalen h3-Beschriftung (Design Stufe 2 Teil C).
+.public-deck-title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: 0;
+  opacity: 1;
+}
 
-  select {
-    flex: 1 1 auto;
-    min-width: 120px;
-  }
+.public-card-tools {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  margin: var(--sp-3) 0;
 }
 
 .commander-rec-header {
@@ -194,24 +204,57 @@
   }
 }
 
-// Name und Besitzer: eigene Zeilen im Rahmen, wie die Leiste durch eine Linie abgetrennt.
-.public-deck-row {
-  padding: 4px 6px;
+// Name und Besitzer: ein Block unter der Leiste, links bündig wie die Precon-Kacheln.
+.public-deck-caption {
+  display: grid;
+  gap: 2px;
+  padding: 6px 8px 8px;
   border-top: 1px solid var(--glass-border);
-  font-size: 0.72rem;
-  text-align: center;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   line-height: 1.25;
 }
 
+.public-deck-name,
+.public-deck-owner {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .public-deck-name {
-  font-weight: 600;
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+// Besitzer links, Varianten-Umschalter rechts in derselben Zeile - so bleibt die Kachel so hoch
+// wie alle anderen.
+.public-deck-owner-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+  min-height: 22px;
+
+  .public-deck-owner {
+    min-width: 0;
+  }
+}
+
+.public-deck-variants {
+  flex-shrink: 0;
+  flex-wrap: nowrap;
+  margin: -3px 0;
+
+  button {
+    min-height: 20px;
+    padding: 0 8px;
+    font-size: 0.7rem;
+  }
 }
 
 .public-deck-owner {
-  min-height: calc(0.72rem * 1.25 + 8px);
+  min-height: calc(0.75rem * 1.25);
+  font-size: 0.75rem;
 }
 
 // Profilname als Link: Knopf ohne Knopf-Optik. Eigene color, weil ein Knopf die Textfarbe nicht
@@ -232,6 +275,11 @@
 // Das Steckbrief-Bild braucht mehr Breite als die 300px der üblichen Dialoge.
 .options-menu-sheet.passport-sheet {
   max-width: 520px;
+
+  // Am Desktop größer, aber nie höher als der Bildschirm (das Bild ist quadratisch).
+  @include bp.up(md) {
+    max-width: min(720px, 72dvh);
+  }
 }
 
 .passport-head {
@@ -281,18 +329,6 @@
 }
 .pip-G {
   background: var(--pip-g);
-}
-
-.card-filter-row {
-  margin-top: 8px;
-
-  .glass-input.small {
-    flex: 1 1 auto;
-    min-width: 120px;
-    padding: 7px 10px;
-    min-height: 34px;
-    font-size: 0.85rem;
-  }
 }
 
 // Die Kacheln selbst kommen global aus styles.scss; hier braucht die Deck-Analyse nur etwas

@@ -37,4 +37,10 @@ export class FilterPanel {
   readonly reset = output<void>();
   /** Gruppen immer untereinander, auch ab md - für schmale Seitenspalten (Suche-Tab am Desktop). */
   readonly singleColumn = input(false);
+  /**
+   * Immer offen, ohne Knopf und ohne "Fertig" (Suche › Decks, Wunsch des Users 16.12.2026: dort
+   * gibt es nur drei Filter, das Auf- und Zuklappen war ein Schritt zu viel). Inhalt mit
+   * filter-side entfällt dann - er gehört in eine eigene Gruppe.
+   */
+  readonly alwaysOpen = input(false);
 }

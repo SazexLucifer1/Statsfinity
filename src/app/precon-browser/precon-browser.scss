@@ -78,11 +78,16 @@
   line-height: 1.25;
 }
 
-.precon-tile-commander {
-  // Unten bündig: die Kacheln einer Reihe sind gleich hoch, die Namen darüber verschieden lang.
+// "2 Versionen" (Standard und Collector's Edition) - unten bündig, die Namen darüber sind
+// verschieden lang.
+.precon-tile-versions {
   align-self: end;
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   opacity: 0.7;
+}
+
+.precon-versions {
+  margin-bottom: var(--sp-3);
 }
 
 .commander-rec-header {
