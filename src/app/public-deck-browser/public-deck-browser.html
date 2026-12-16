@@ -7,55 +7,58 @@
       <p class="hint error">{{ i18n.t('publicDecks.deckLinkEmpty') }}</p>
     }
 
-    <div class="public-deck-input-row">
+    <!-- Suche im Aufbau der übrigen Kartensuchen (Design Stufe 2 Teil C, 16.12.2026): Name mit
+         "Suchen", dahinter Filter-Knopf und Sortierung. Vorher standen Farben, zwei Auswahllisten
+         und zwei Knöpfe offen untereinander. Gesucht wird beim Schließen der Filter erneut. -->
+    <form class="public-deck-input-row" (submit)="$event.preventDefault(); search()">
       <input
         class="glass-input"
-        type="text"
+        type="search"
+        name="deckName"
         [placeholder]="i18n.t('publicDecks.namePlaceholder')"
         [ngModel]="nameFilter()"
         (ngModelChange)="nameFilter.set($event)"
       />
-    </div>
+      <button type="submit" class="glass-button primary small">{{ i18n.t('publicDecks.searchButton') }}</button>
+    </form>
 
-    <!-- Derselbe Farbfilter wie in der Kartensuche, nur ohne "farblos": die Auswahl sucht hier
-         die exakte Farbidentität eines Decks, und die leere Identität ist kein Suchziel, sondern
-         schlicht keine Auswahl. -->
-    <div class="chip-row color-filter-row">
-      <app-color-filter [(value)]="browseColors" [withColorless]="false" [withMode]="false" />
-    </div>
-
-    <div class="chip-row public-deck-filter-row">
-      <select class="glass-input small" [ngModel]="sort()" (ngModelChange)="setSort($event)">
+    <app-filter-panel [count]="browseFilterCount()" [(open)]="browseFiltersOpen" (openChange)="onBrowseFiltersToggle($event)" (reset)="resetFilters()">
+      <select filter-side class="glass-input small public-deck-sort" [ngModel]="sort()" (ngModelChange)="setSort($event)">
         <option value="recent">{{ i18n.t('publicDecks.sortRecent') }}</option>
         <option value="winRate">{{ i18n.t('publicDecks.sortWinRate') }}</option>
       </select>
-
-      <select class="glass-input small" [ngModel]="archetype() ?? 'all'" (ngModelChange)="setArchetype($event)">
-        <option [ngValue]="'all'">{{ i18n.t('commanderRec.anyArchetype') }}</option>
-        @for (a of archetypeOptions(); track a) {
-          <option [ngValue]="a">{{ a }}</option>
-        }
-      </select>
-
-      <select
-        class="glass-input small"
-        [disabled]="creatureTypesLoading()"
-        [ngModel]="creatureType() ?? 'all'"
-        (ngModelChange)="setCreatureType($event)"
-      >
-        <option [ngValue]="'all'">
-          {{ creatureTypesLoading() ? i18n.t('commanderRec.creatureTypesLoading') : i18n.t('commanderRec.anyCreatureType') }}
-        </option>
-        @for (ct of creatureTypeOptions(); track ct) {
-          <option [ngValue]="ct">{{ ct }}</option>
-        }
-      </select>
-    </div>
-
-    <div class="chip-row public-deck-filter-row">
-      <button class="glass-chip small" (click)="search()">{{ i18n.t('publicDecks.searchButton') }}</button>
-      <button class="glass-chip small" (click)="resetFilters()">✕ {{ i18n.t('publicSearch.resetFilters') }}</button>
-    </div>
+      <!-- Derselbe Farbfilter wie in der Kartensuche, nur ohne "farblos": die Auswahl sucht hier
+           die exakte Farbidentität eines Decks, und die leere Identität ist kein Suchziel, sondern
+           schlicht keine Auswahl. -->
+      <div class="filter-group">
+        <span class="filter-group-label">{{ i18n.t('publicDecks.filterGroupColors') }}</span>
+        <app-color-filter [(value)]="browseColors" [withColorless]="false" [withMode]="false" />
+      </div>
+      <div class="filter-group">
+        <span class="filter-group-label">{{ i18n.t('publicDecks.filterGroupCommander') }}</span>
+        <div class="filter-group-pair">
+          <select class="glass-input small" [ngModel]="archetype() ?? 'all'" (ngModelChange)="setArchetype($event)">
+            <option [ngValue]="'all'">{{ i18n.t('commanderRec.anyArchetype') }}</option>
+            @for (a of archetypeOptions(); track a) {
+              <option [ngValue]="a">{{ a }}</option>
+            }
+          </select>
+          <select
+            class="glass-input small"
+            [disabled]="creatureTypesLoading()"
+            [ngModel]="creatureType() ?? 'all'"
+            (ngModelChange)="setCreatureType($event)"
+          >
+            <option [ngValue]="'all'">
+              {{ creatureTypesLoading() ? i18n.t('commanderRec.creatureTypesLoading') : i18n.t('commanderRec.anyCreatureType') }}
+            </option>
+            @for (ct of creatureTypeOptions(); track ct) {
+              <option [ngValue]="ct">{{ ct }}</option>
+            }
+          </select>
+        </div>
+      </div>
+    </app-filter-panel>
 
     @if (busy()) {
       <p class="hint">{{ i18n.t('login.pleaseWait') }}</p>
@@ -197,7 +200,7 @@
           <app-partner-card-image [cards]="selectedDeckCommanderCards()" [compact]="true" (imageClick)="openPreview($event)" />
         </div>
       }
-      <h3>{{ selectedDeck()?.name }}</h3>
+      <h3 class="public-deck-title">{{ selectedDeck()?.name }}</h3>
     </div>
 
     @if (selectedDeck(); as deck) {
@@ -280,38 +283,49 @@
       <h4 class="deck-section-title">{{ i18n.t('deckView.typeBreakdownTitle') }}</h4>
       <app-bar-chart [data]="analyse.typeBreakdownChart()" labelWidth="110px" />
 
-      <input
-        class="glass-input"
-        type="text"
-        [placeholder]="i18n.t('deckView.searchCardPlaceholder')"
-        [ngModel]="analyse.cardSearchQuery()"
-        (ngModelChange)="analyse.cardSearchQuery.set($event)"
-      />
-      <div class="chip-row card-filter-row">
-        <select class="glass-input small" [ngModel]="analyse.cmcFilter()" (ngModelChange)="analyse.cmcFilter.set($event)">
-          <option [ngValue]="'all'">{{ i18n.t('deckView.cmcAll') }}</option>
-          @for (n of [0, 1, 2, 3, 4, 5, 6, 7]; track n) {
-            <option [ngValue]="n">{{ n === 7 ? '7+' : n }}</option>
-          }
-        </select>
-        <select class="glass-input small" [ngModel]="analyse.typeFilterValue()" (ngModelChange)="analyse.typeFilterValue.set($event)">
-          <option [ngValue]="'all'">{{ i18n.t('deckView.typeAll') }}</option>
-          @for (label of analyse.availableTypeSections(); track label) {
-            <option [ngValue]="label">{{ analyse.translateLabel(label) }}</option>
-          }
-        </select>
-        @if (analyse.availableCreatureTypes().length > 0) {
-          <select class="glass-input small" [ngModel]="analyse.creatureTypeFilter()" (ngModelChange)="analyse.creatureTypeFilter.set($event)">
-            <option [ngValue]="'all'">{{ i18n.t('deckView.creatureTypeAll') }}</option>
-            @for (t of analyse.availableCreatureTypes(); track t) {
-              <option [ngValue]="t">{{ t }}</option>
-            }
-          </select>
-        }
-        <app-color-filter [(value)]="analyse.colorFilter" />
-        @if (analyse.hasActiveCardFilters()) {
-          <button class="glass-chip small" (click)="analyse.resetCardFilters()">{{ i18n.t('deckView.resetFilters') }}</button>
-        }
+      <!-- Dieselbe Werkzeugleiste wie in der Deck-Ansicht der eigenen Gruppe: Suchfeld, darunter
+           der Filter-Knopf mit beschrifteten Gruppen statt einer langen Reihe Auswahllisten. -->
+      <div class="public-card-tools">
+        <input
+          class="glass-input"
+          type="search"
+          [placeholder]="i18n.t('deckView.searchCardPlaceholder')"
+          [ngModel]="analyse.cardSearchQuery()"
+          (ngModelChange)="analyse.cardSearchQuery.set($event)"
+        />
+        <app-filter-panel [count]="cardFilterCount()" [(open)]="cardFiltersOpen" (reset)="resetCardListFilters()">
+          <div class="filter-group">
+            <span class="filter-group-label">{{ i18n.t('deckView.filterGroupType') }}</span>
+            <div class="filter-group-pair">
+              <select class="glass-input small" [ngModel]="analyse.typeFilterValue()" (ngModelChange)="analyse.typeFilterValue.set($event)">
+                <option [ngValue]="'all'">{{ i18n.t('deckView.typeAll') }}</option>
+                @for (label of analyse.availableTypeSections(); track label) {
+                  <option [ngValue]="label">{{ analyse.translateLabel(label) }}</option>
+                }
+              </select>
+              @if (analyse.availableCreatureTypes().length > 0) {
+                <select class="glass-input small" [ngModel]="analyse.creatureTypeFilter()" (ngModelChange)="analyse.creatureTypeFilter.set($event)">
+                  <option [ngValue]="'all'">{{ i18n.t('deckView.creatureTypeAll') }}</option>
+                  @for (t of analyse.availableCreatureTypes(); track t) {
+                    <option [ngValue]="t">{{ t }}</option>
+                  }
+                </select>
+              }
+            </div>
+          </div>
+          <div class="filter-group">
+            <span class="filter-group-label">{{ i18n.t('deckView.filterGroupColorCost') }}</span>
+            <app-color-filter [(value)]="analyse.colorFilter" />
+            <div class="filter-group-pair">
+              <select class="glass-input small" [ngModel]="analyse.cmcFilter()" (ngModelChange)="analyse.cmcFilter.set($event)">
+                <option [ngValue]="'all'">{{ i18n.t('deckView.cmcAll') }}</option>
+                @for (n of [0, 1, 2, 3, 4, 5, 6, 7]; track n) {
+                  <option [ngValue]="n">{{ n === 7 ? '7+' : n }}</option>
+                }
+              </select>
+            </div>
+          </div>
+        </app-filter-panel>
       </div>
 
       @if (analyse.hasActiveCardFilters() && analyse.filteredGroupedCards().length === 0) {
@@ -366,7 +380,7 @@
   <div class="options-menu-overlay" (click)="closePassport()">
     <div class="options-menu-sheet passport-sheet" (click)="$event.stopPropagation()">
       <div class="passport-head">
-        <h3>{{ deck.name }}</h3>
+        <h3 class="public-deck-title">{{ deck.name }}</h3>
         <button type="button" class="icon-button passport-close" [attr.aria-label]="i18n.t('common.close')" (click)="closePassport()">✕</button>
       </div>
       @if (passportBusy()) {

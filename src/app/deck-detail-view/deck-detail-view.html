@@ -556,32 +556,40 @@
                 {{ viewer.i18n.t('deckView.variantCompare.toggle') }}
               </button>
             }
-
-            <select
-              class="glass-input small"
-              [disabled]="viewer.archetypeSaving()"
-              [ngModel]="viewer.state.viewingDeck()?.edhrecTag ?? 'all'"
-              (ngModelChange)="viewer.setArchetype($event === 'all' ? null : $event)"
-            >
-              <option [ngValue]="'all'">{{ viewer.i18n.t('commanderRec.anyArchetype') }}</option>
-              @for (a of viewer.archetypeOptions; track a.value) {
-                <option [ngValue]="a.value">{{ viewer.archetypeLabel(a.value) }}</option>
-              }
-            </select>
-
-            <select
-              class="glass-input small"
-              [disabled]="viewer.archetypeSaving() || viewer.creatureTypeOptionsLoading()"
-              [ngModel]="viewer.state.viewingDeck()?.creatureType ?? 'all'"
-              (ngModelChange)="viewer.setCreatureType($event === 'all' ? null : $event)"
-            >
-              <option [ngValue]="'all'">
-                {{ viewer.creatureTypeOptionsLoading() ? viewer.i18n.t('commanderRec.creatureTypesLoading') : viewer.i18n.t('commanderRec.anyCreatureType') }}
-              </option>
-              @for (ct of viewer.creatureTypeOptions(); track ct) {
-                <option [ngValue]="ct">{{ ct }}</option>
-              }
-            </select>
+          </div>
+          <!-- Archetyp und Kreaturtyp sind Angaben ÜBER das Deck, keine Filter: beschriftet, damit
+               sie nicht wie die Filter der Kartenliste aussehen (Design Stufe 2 Teil C). -->
+          <div class="edit-deck-tags">
+            <label class="edit-deck-tag">
+              <span class="filter-group-label">{{ viewer.i18n.t('deckView.deckArchetypeLabel') }}</span>
+              <select
+                class="glass-input small"
+                [disabled]="viewer.archetypeSaving()"
+                [ngModel]="viewer.state.viewingDeck()?.edhrecTag ?? 'all'"
+                (ngModelChange)="viewer.setArchetype($event === 'all' ? null : $event)"
+              >
+                <option [ngValue]="'all'">{{ viewer.i18n.t('deckView.deckTagNone') }}</option>
+                @for (a of viewer.archetypeOptions; track a.value) {
+                  <option [ngValue]="a.value">{{ viewer.archetypeLabel(a.value) }}</option>
+                }
+              </select>
+            </label>
+            <label class="edit-deck-tag">
+              <span class="filter-group-label">{{ viewer.i18n.t('deckView.deckCreatureTypeLabel') }}</span>
+              <select
+                class="glass-input small"
+                [disabled]="viewer.archetypeSaving() || viewer.creatureTypeOptionsLoading()"
+                [ngModel]="viewer.state.viewingDeck()?.creatureType ?? 'all'"
+                (ngModelChange)="viewer.setCreatureType($event === 'all' ? null : $event)"
+              >
+                <option [ngValue]="'all'">
+                  {{ viewer.creatureTypeOptionsLoading() ? viewer.i18n.t('commanderRec.creatureTypesLoading') : viewer.i18n.t('deckView.deckTagNone') }}
+                </option>
+                @for (ct of viewer.creatureTypeOptions(); track ct) {
+                  <option [ngValue]="ct">{{ ct }}</option>
+                }
+              </select>
+            </label>
           </div>
           @if (viewer.edit.tokenScanMessage()) {
             <p class="hint">{{ viewer.edit.tokenScanMessage() }}</p>
@@ -598,10 +606,6 @@
         <div class="add-card-panel">
           <div class="add-card-head">
             <h4 class="deck-section-title">{{ viewer.i18n.t('deckView.addCardTitle') }}</h4>
-            <!-- Günstigster Druck je Treffer, dieselbe Einstellung wie "Preise" an der Kartenliste. -->
-            <button class="glass-chip small" [class.active]="viewer.showCardPrices()" (click)="viewer.toggleCardPrices()">
-              {{ viewer.i18n.t('deckView.cardPrices') }}
-            </button>
           </div>
 
           <div class="add-card-switches">

@@ -13,20 +13,36 @@
 }
 
 .public-deck-input-row {
+  display: flex;
+  gap: var(--sp-2);
   margin: 12px 0;
 
   input {
-    width: 100%;
+    flex: 1 1 auto;
+    min-width: 0;
   }
 }
 
-.public-deck-filter-row {
-  margin-bottom: 10px;
+.public-deck-sort {
+  width: auto;
+  // Neben dem Filter-Knopf, auch auf dem Handy (sonst bricht die Sortierung in eine eigene Zeile).
+  max-width: calc(100% - 120px);
+}
 
-  select {
-    flex: 1 1 auto;
-    min-width: 120px;
-  }
+// Decktitel: ein echter Titel statt der versalen h3-Beschriftung (Design Stufe 2 Teil C).
+.public-deck-title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: 0;
+  opacity: 1;
+}
+
+.public-card-tools {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  margin: var(--sp-3) 0;
 }
 
 .commander-rec-header {
@@ -281,18 +297,6 @@
 }
 .pip-G {
   background: var(--pip-g);
-}
-
-.card-filter-row {
-  margin-top: 8px;
-
-  .glass-input.small {
-    flex: 1 1 auto;
-    min-width: 120px;
-    padding: 7px 10px;
-    min-height: 34px;
-    font-size: 0.85rem;
-  }
 }
 
 // Die Kacheln selbst kommen global aus styles.scss; hier braucht die Deck-Analyse nur etwas

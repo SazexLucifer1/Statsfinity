@@ -190,9 +190,11 @@ export const search = {
 
     // --- Öffentliche Deck-Suche, Suche-Tab ---
     'publicDecks.namePlaceholder': 'Deck-Name eingeben …',
-    'publicDecks.sortRecent': 'Sortierung: Neu erstellt',
-    'publicDecks.sortWinRate': 'Sortierung: Winrate',
+    'publicDecks.sortRecent': 'Neueste zuerst',
+    'publicDecks.sortWinRate': 'Beste Winrate',
     'publicDecks.searchButton': 'Suchen',
+    'publicDecks.filterGroupColors': 'Farben',
+    'publicDecks.filterGroupCommander': 'Commander',
     'publicDecks.noResults': 'Keine öffentlichen Decks gefunden.',
     'publicDecks.byOwner': 'von {{name}}',
     'publicDecks.legendViews': 'Aufrufe',
@@ -392,9 +394,11 @@ export const search = {
 
     // --- Public deck browser, Search tab ---
     'publicDecks.namePlaceholder': 'Enter deck name …',
-    'publicDecks.sortRecent': 'Sort: Recently created',
-    'publicDecks.sortWinRate': 'Sort: Win rate',
+    'publicDecks.sortRecent': 'Newest first',
+    'publicDecks.sortWinRate': 'Best win rate',
     'publicDecks.searchButton': 'Search',
+    'publicDecks.filterGroupColors': 'Colors',
+    'publicDecks.filterGroupCommander': 'Commander',
     'publicDecks.noResults': 'No public decks found.',
     'publicDecks.byOwner': 'by {{name}}',
     'publicDecks.legendViews': 'Views',

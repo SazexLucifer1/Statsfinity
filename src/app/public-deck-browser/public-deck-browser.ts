@@ -12,6 +12,7 @@ import { PartnerCardImage } from '../partner-card-image/partner-card-image';
 import { normalizeCardName } from '../array-utils';
 import { BarChart } from '../ui/bar-chart/bar-chart';
 import { ColorFilter } from '../ui/color-filter/color-filter';
+import { FilterPanel } from '../ui/filter-panel/filter-panel';
 import { DeckComments } from '../deck-comments/deck-comments';
 import { DeckVariants } from '../deck-variants/deck-variants';
 import { DeckPrimer } from '../deck-primer/deck-primer';
@@ -38,7 +39,7 @@ import { DeckSectionCollapseService } from '../deck-section-collapse.service';
  */
 @Component({
   selector: 'app-public-deck-browser',
-  imports: [FormsModule, CardImage, PartnerCardImage, DecimalPipe, CurrencyPipe, BarChart, ColorFilter, DeckComments, DeckPrimer, DeckSocial, DeckSteckbrief, DeckVariants, Icon],
+  imports: [FormsModule, CardImage, PartnerCardImage, DecimalPipe, CurrencyPipe, BarChart, ColorFilter, FilterPanel, DeckComments, DeckPrimer, DeckSocial, DeckSteckbrief, DeckVariants, Icon],
   templateUrl: './public-deck-browser.html',
   styleUrl: './public-deck-browser.scss',
 })
@@ -59,6 +60,14 @@ export class PublicDeckBrowser {
   readonly creatureType = signal<string | null>(null);
   readonly creatureTypeOptions = signal<string[]>([]);
   readonly creatureTypesLoading = signal(false);
+
+  /** Filter der Deck-Suche aufgeklappt? Beim Schließen wird neu gesucht. */
+  readonly browseFiltersOpen = signal(false);
+  readonly browseFilterCount = computed(
+    () => [this.browseColors().colors.length > 0, this.archetype() !== null, this.creatureType() !== null].filter(Boolean).length,
+  );
+  /** Filter der Kartenliste eines geöffneten Decks aufgeklappt? */
+  readonly cardFiltersOpen = signal(false);
 
   readonly results = signal<PublicDeck[]>([]);
   readonly stats = signal<Map<string, PublicDeckStats>>(new Map());
@@ -261,13 +270,36 @@ export class PublicDeckBrowser {
     return byDeck;
   }
 
+  onBrowseFiltersToggle(open: boolean): void {
+    if (!open) this.search();
+  }
+
+  /** Wie viele Filter der Kartenliste greifen - der Suchtext zählt nicht, er steht außen. */
+  cardFilterCount(): number {
+    const a = this.analyse;
+    return [
+      a.cmcFilter() !== 'all',
+      a.typeFilterValue() !== 'all',
+      a.creatureTypeFilter() !== 'all',
+      a.colorFilter().colors.length > 0,
+    ].filter(Boolean).length;
+  }
+
+  /** "Zurücksetzen" im Filter lässt den Suchtext stehen, wie in der Deck-Ansicht. */
+  resetCardListFilters(): void {
+    const query = this.analyse.cardSearchQuery();
+    this.analyse.resetCardFilters();
+    this.analyse.cardSearchQuery.set(query);
+  }
+
+  /**
+   * Setzt die Filter zurück; Name und Sortierung bleiben, sie stehen außerhalb des Filters.
+   * Gesucht wird erst beim Schließen des Filters (onBrowseFiltersToggle).
+   */
   resetFilters(): void {
-    this.nameFilter.set('');
     this.browseColors.set(EMPTY_COLOR_SELECTION);
     this.archetype.set(null);
     this.creatureType.set(null);
-    this.sort.set('recent');
-    this.search();
   }
 
   statsFor(deckId: string): PublicDeckStats | null {
