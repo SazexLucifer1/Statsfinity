@@ -75,7 +75,8 @@
         <span><app-icon name="trophy" /> {{ i18n.t('publicDecks.legendRecord') }}</span>
       </p>
       <div class="card-pick-grid">
-        @for (deck of pagedResults(); track deck.id) {
+        @for (row of pagedRows(); track row.key) {
+          @let deck = row.selected;
           <div class="card-pick-tile" (click)="openDeck(deck)">
             <!-- Commander-Bild, Leiste, Name und Besitzer als EIN Rahmen, jede Zeile durch eine
                  Linie getrennt: Aufrufe, Likes und Bilanz hängen direkt am Bild. -->
@@ -169,6 +170,16 @@
                   }
                   {{ deck.name }}
                 </div>
+                <!-- Verknüpfte Varianten: eine Kachel, umgeschaltet wird, welche Variante sie zeigt. -->
+                @if (row.variants.length > 1) {
+                  <div class="segmented public-deck-variants" [attr.aria-label]="i18n.t('deck.variantSwitchAria')">
+                    @for (v of row.variants; track v.id) {
+                      <button type="button" [class.active]="v.id === deck.id" (click)="$event.stopPropagation(); chooseVariant(row, v.id)">
+                        {{ variantLabel(v, row) }}
+                      </button>
+                    }
+                  </div>
+                }
                 <div class="public-deck-owner">
                   <!-- Profilname des Besitzers; ein Tipp darauf öffnet sein Profil statt des Decks. -->
                   @if (social.statsFor(deck.id)?.ownerName; as owner) {
