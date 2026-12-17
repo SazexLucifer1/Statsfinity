@@ -1,4 +1,5 @@
 import { Component, computed, effect, inject, signal } from '@angular/core';
+import { NavigationService } from '../navigation.service';
 import { DecimalPipe } from '@angular/common';
 import { I18nService } from '../i18n.service';
 import { MtgService } from '../mtg.service';
@@ -350,6 +351,13 @@ export class YearQuizArchive {
     const names = voteWinners(results);
     const votes = names.length ? (results.find((r) => r.choice === names[0])?.votes ?? 0) : null;
     return { names, votes };
+  }
+
+  private readonly navigationService = inject(NavigationService);
+
+  /** Zurück-Knopf: einen Schritt im Verlauf zurück (NavigationService), sonst schließen. */
+  back(): void {
+    this.navigationService.back(() => this.close());
   }
 
   close(): void {

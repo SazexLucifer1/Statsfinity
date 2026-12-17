@@ -1,4 +1,5 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { NavigationService } from '../navigation.service';
 import { FormsModule } from '@angular/forms';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { I18nService } from '../i18n.service';
@@ -411,6 +412,13 @@ export class CollectionView {
       this.priceProgress.set(null);
       this.refreshingPrices.set(false);
     }
+  }
+
+  private readonly navigationService = inject(NavigationService);
+
+  /** Zurück-Knopf: einen Schritt im Verlauf zurück (NavigationService), sonst schließen. */
+  back(): void {
+    this.navigationService.back(() => this.close());
   }
 
   close(): void {

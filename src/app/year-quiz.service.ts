@@ -1,4 +1,5 @@
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
+import { NavigationService } from './navigation.service';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { supabase } from './supabase.client';
 import { AuthService } from './auth.service';
@@ -458,6 +459,15 @@ export class YearQuizService {
   private row: Record<string, unknown> | null = null;
 
   constructor() {
+    const navigation = inject(NavigationService);
+    navigation.registerPlace<true>('quiz', {
+      value: () => (this.view() ? true : null),
+      restore: (v) => (v ? this.openView() : this.closeView()),
+    });
+    navigation.registerPlace<string>('quizArchive', {
+      value: () => this.archiveId(),
+      restore: (v) => this.archiveId.set(v),
+    });
     effect(() => {
       const groupId = this.groups.groupId();
       const uid = this.auth.currentUser()?.id ?? null;

@@ -131,6 +131,11 @@ export class ProfileService {
     this.viewingPlayerName.set(playerName);
   }
 
+  /** Zurück-Knopf im fremden Profil: einen Schritt im Verlauf zurück, sonst zum eigenen Profil. */
+  backFromProfile(): void {
+    this.navigation.back(() => this.stopViewingProfile());
+  }
+
   stopViewingProfile(): void {
     this.viewingUserId.set(null);
     this.viewingProfile.set(null);
@@ -145,6 +150,20 @@ export class ProfileService {
   private loadSeq = 0;
 
   constructor() {
+    // Ein fremdes Profil ist ein Schritt im Verlauf (nur im Profil-Tab).
+    this.navigation.registerPlace<{ userId: string | null; playerId: string | null; name: string | null }>('profile', {
+      tab: 'profile',
+      value: () => {
+        const userId = this.viewingUserId();
+        const playerId = this.viewingPlayerId();
+        return userId || playerId ? { userId, playerId, name: this.viewingPlayerName() } : null;
+      },
+      restore: (v) => {
+        if (v?.userId) void this.viewProfile(v.userId);
+        else if (v?.playerId) this.viewNpcProfile(v.playerId, v.name ?? '');
+        else this.stopViewingProfile();
+      },
+    });
     // Ein fremdes Profil ist ein Abstecher, kein Zustand des Tabs: Wer den Profil-Tab verlässt und
     // später wieder antippt, soll sein eigenes Profil sehen. Alle Wege ins fremde Profil wechseln
     // erst den Tab und setzen dann das Profil, deshalb löscht das hier nichts zu früh.

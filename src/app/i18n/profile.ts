@@ -55,7 +55,7 @@ export const profile = {
     'profile.artLanguageHint':
       'Gilt nur für die Bilder: Kartennamen, Typzeilen und alles Gespeicherte bleiben englisch. Nicht jede Karte ist in jeder Sprache gedruckt worden - was es nicht gibt, bleibt englisch. Andere Sprachen als Englisch laden außerdem etwas langsamer.',
     'profile.loadingProfile': 'Lade Profil …',
-    'profile.backToMyProfile': '← Zurück zu meinem Profil',
+    'profile.backToMyProfile': '← Zurück',
     'profile.openPersonStats': 'Statistik ansehen',
     'profile.developerBadge': 'Developer',
     'profile.devFullViewOn': 'Vollansicht',
@@ -442,7 +442,6 @@ export const profile = {
     'collection.setProgress': '{{owned}} von {{total}} im Set',
     'cube.title': 'Cubes',
     'cube.back': 'Zurück',
-    'cube.backToList': 'Cubes',
     'cube.private': 'Privat',
     'cube.privateLabel': 'Privat - nur ich sehe diesen Cube',
     'cube.privateHint': 'Privat: Nur du siehst diesen Cube.',
@@ -617,7 +616,7 @@ export const profile = {
     'profile.artLanguageHint':
       'Applies to the images only: card names, type lines and everything stored stay English. Not every card has been printed in every language - whatever is missing stays English. Languages other than English also load a little slower.',
     'profile.loadingProfile': 'Loading profile …',
-    'profile.backToMyProfile': '← Back to my profile',
+    'profile.backToMyProfile': '← Back',
     'profile.openPersonStats': 'View statistics',
     'profile.developerBadge': 'Developer',
     'profile.devFullViewOn': 'Full view',
@@ -1001,7 +1000,6 @@ export const profile = {
     'collection.setProgress': '{{owned}} of {{total}} in set',
     'cube.title': 'Cubes',
     'cube.back': 'Back',
-    'cube.backToList': 'Cubes',
     'cube.private': 'Private',
     'cube.privateLabel': 'Private - only I can see this cube',
     'cube.privateHint': 'Private: only you can see this cube.',

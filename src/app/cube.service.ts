@@ -1,4 +1,5 @@
 import { Injectable, effect, inject, signal } from '@angular/core';
+import { NavigationService } from './navigation.service';
 import { supabase } from './supabase.client';
 import { AuthService } from './auth.service';
 import { DeckFormat } from './models';
@@ -75,7 +76,25 @@ export class CubeService {
   /** Der gerade angesehene fremde Cube (steht nicht in `cubes`). */
   readonly foreignCube = signal<CubeSummary | null>(null);
 
+  private readonly navigation = inject(NavigationService);
+
   constructor() {
+    // Cube-Seite als Schritt im Verlauf; ein fremder Cube nimmt seine Kopfdaten mit.
+    this.navigation.registerPlace<{
+      cubeId: string | null;
+      readonly?: boolean;
+      foreign: CubeSummary | null;
+    }>('cube', {
+      value: () => {
+        const view = this.view();
+        return view ? { ...view, foreign: view.readonly ? this.foreignCube() : null } : null;
+      },
+      id: (v) => JSON.stringify([v.cubeId, !!v.readonly]),
+      restore: (v) => {
+        this.foreignCube.set(v?.foreign ?? null);
+        this.view.set(v ? { cubeId: v.cubeId, ...(v.readonly ? { readonly: true } : {}) } : null);
+      },
+    });
     // Bei Kontowechsel die Cubes des vorigen Kontos sofort vergessen.
     let uidBefore: string | null = null;
     effect(() => {
@@ -120,6 +139,11 @@ export class CubeService {
     }
     this.foreignCube.set(cube);
     this.view.set({ cubeId, readonly: true });
+  }
+
+  /** Zurück-Knopf der Cube-Seite: einen Schritt im Verlauf zurück, ohne vorigen Schritt wie back(). */
+  stepBack(): void {
+    this.navigation.back(() => this.back());
   }
 
   /** Aus einem Cube zurück zur Übersicht, aus der Übersicht ganz zu - ein fremder Cube ganz zu. */

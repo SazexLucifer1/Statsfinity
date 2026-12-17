@@ -105,7 +105,7 @@
 @if (viewer.state.viewingDeck(); as deck) {
 <div class="deck-detail-page">
   <div class="deck-detail-header" data-tutorial="deck-detail-header">
-    <button class="glass-button small deck-detail-back" (click)="viewer.close()">{{ viewer.i18n.t('deckView.back') }}</button>
+    <button class="glass-button small deck-detail-back" (click)="viewer.back()">{{ viewer.i18n.t('deckView.back') }}</button>
     <span class="deck-detail-header-name">{{ deck.name }}</span>
   </div>
 

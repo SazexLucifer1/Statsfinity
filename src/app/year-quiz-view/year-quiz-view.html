@@ -1,6 +1,6 @@
 <div class="quiz-view">
   <div class="view-header">
-    <button type="button" class="glass-button small back" (click)="close()">
+    <button type="button" class="glass-button small back" (click)="back()">
       ‹ {{ i18n.t('quiz.back') }}
     </button>
     <h2>{{ quizService.quiz()?.title ?? i18n.t('quiz.title') }}</h2>
