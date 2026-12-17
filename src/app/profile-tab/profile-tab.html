@@ -1,6 +1,7 @@
 @if (profileService.viewingUserId()) {
 <div class="profile-grid">
-  <section class="glass-card span-full">
+  @let viewedColors = profileService.viewingProfile()?.favoriteColors ?? [];
+  <section class="glass-card span-full own-head" [class.ph-colored]="viewedColors.length" [style]="headStyle(viewedColors)">
     @if (profileService.viewingBusy()) {
       <p class="hint">{{ i18n.t('profile.loadingProfile') }}</p>
       <button class="glass-button small" (click)="profileService.stopViewingProfile()">{{ i18n.t('profile.backToMyProfile') }}</button>
@@ -17,10 +18,11 @@
           </div>
           <span class="profile-name">{{ viewed.displayName }}</span>
           @if (viewed.favoriteColors.length) {
-            <div class="favorite-colors" [attr.aria-label]="i18n.t('profile.favoriteColors')">
+            <div class="favorite-colors combo-badge" [attr.aria-label]="i18n.t('profile.favoriteColors')">
               @for (c of viewed.favoriteColors; track c) {
                 <app-mana-symbol [symbol]="c" [label]="i18n.t('pip.' + c)" />
               }
+              <span class="combo-name">{{ comboName(viewed.favoriteColors) }}</span>
             </div>
           }
         </div>
@@ -238,18 +240,8 @@
      nichts zu tun. -->
 <app-comment-inbox data-tutorial="profile-inbox" />
 
-<section
-    class="glass-card span-full own-head"
-    [class.ph-frame]="headStyle() === 1 && headGradient()"
-    [class.ph-glow]="headStyle() === 2 && headGradient()"
-    [class.ph-banner]="headStyle() === 3 && headGradient()"
-    [class.ph-ring]="headStyle() === 4 && headConic()"
-    [class.ph-heads]="headHeads() && headGradient()"
-    [style.--ph-grad]="headGradient()"
-    [style.--ph-conic]="headConic()"
-    [style.--ph-c1]="headFirst()"
-    [style.--ph-c2]="headLast()"
-  >
+@let ownColors = profileService.profile()?.favoriteColors ?? [];
+<section class="glass-card span-full own-head" [class.ph-colored]="ownColors.length" [style]="headStyle(ownColors)">
     <div class="profile-main-row">
       <div class="profile-left" data-tutorial="profile-header">
         <h2>{{ i18n.t('profile.myProfile') }}</h2>
@@ -291,14 +283,12 @@
               }
               <button class="icon-button" (click)="startEdit()" [attr.aria-label]="i18n.t('profile.editNameAria')"><app-icon name="pencil" /></button>
             </div>
-            @if (headColors().length) {
-              <div class="favorite-colors" [class.combo-badge]="headBadge()" [attr.aria-label]="i18n.t('profile.favoriteColors')">
-                @for (c of headColors(); track c) {
+            @if (ownColors.length) {
+              <div class="favorite-colors combo-badge" [attr.aria-label]="i18n.t('profile.favoriteColors')">
+                @for (c of ownColors; track c) {
                   <app-mana-symbol [symbol]="c" [label]="i18n.t('pip.' + c)" />
                 }
-                @if (headBadge()) {
-                  <span class="combo-name">{{ headComboName() }}</span>
-                }
+                <span class="combo-name">{{ comboName(ownColors) }}</span>
               </div>
             }
           } @else {
