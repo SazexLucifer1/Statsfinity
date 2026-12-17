@@ -2,6 +2,7 @@
 
 @use 'styles/breakpoints' as bp;
 @use 'styles/mana';
+@use 'styles/stats-lab';
 
 :root {
   @include bp.custom-properties;

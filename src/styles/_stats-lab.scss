@@ -1,0 +1,143 @@
+// Design-Labor (vorübergehend, 17.12.2026): Varianten des Statistik-Tabs, Schritt 1 (gilt für
+// Persönlich, Gruppe und Global). Global statt je Komponente, weil die Kästen aus vielen
+// Bausteinen kommen (personal-stats, global-stats, match-insights, performance-stats …).
+// Die Kästen tragen data-kind, die Wahl steht als data-dl-<thema> am <html> (design-lab/).
+
+app-stats-tab section[data-kind] {
+  --k: rgba(255, 255, 255, 0.35);
+  --k-label: '';
+}
+app-stats-tab section[data-kind='kpi'] {
+  --k: var(--gold);
+  --k-label: 'Kennzahlen';
+}
+app-stats-tab section[data-kind='rank'] {
+  --k: var(--accent);
+  --k-label: 'Rangliste';
+}
+app-stats-tab section[data-kind='chart'] {
+  --k: #4fd1c5;
+  --k-label: 'Diagramm';
+}
+app-stats-tab section[data-kind='analysis'] {
+  --k: #b794f6;
+  --k-label: 'Analyse';
+}
+app-stats-tab section[data-kind='history'] {
+  --k: #a0aec0;
+  --k-label: 'Verlauf';
+}
+
+// --- Kästen nach Art ---------------------------------------------------------------------------
+html[data-dl-stkind='1']
+  app-stats-tab
+  section[data-kind]:not([data-kind='filter'], [data-kind='head']) {
+  border-left: 5px solid var(--k);
+}
+
+html[data-dl-stkind='2']
+  app-stats-tab
+  section[data-kind]:not([data-kind='filter'], [data-kind='head']) {
+  background-image: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--k) 14%, transparent),
+    transparent 160px
+  );
+  box-shadow:
+    inset 0 4px 0 var(--k),
+    0 8px 30px rgba(0, 0, 0, 0.35);
+}
+
+html[data-dl-stkind='3'] app-stats-tab section[data-kind]:not([data-kind='head']) {
+  background: none;
+  border: none;
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+// --- Kastentitel ---------------------------------------------------------------------------------
+html:is([data-dl-sttitle='1'], [data-dl-sttitle='2'])
+  app-stats-tab
+  section[data-kind]:not([data-kind='filter'], [data-kind='head'])::before {
+  content: var(--k-label);
+  display: block;
+  width: fit-content;
+  margin-bottom: 6px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--k);
+}
+
+html[data-dl-sttitle='2']
+  app-stats-tab
+  section[data-kind]:not([data-kind='filter'], [data-kind='head'])::before {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--k) 22%, transparent);
+  border: 1px solid color-mix(in srgb, var(--k) 55%, transparent);
+  letter-spacing: 0.06em;
+}
+
+// --- Kennzahlen ----------------------------------------------------------------------------------
+html[data-dl-stkpi='1'] app-stats-tab {
+  .stat-tile .stat-value,
+  .headline-item .headline-value {
+    font-size: 2.3rem;
+    font-weight: 800;
+    color: var(--gold);
+  }
+}
+
+html[data-dl-stkpi='2'] app-stats-tab {
+  .stat-tile,
+  .headline-item {
+    border-radius: 14px;
+    border: 1px solid color-mix(in srgb, var(--gold) 30%, transparent);
+    border-bottom: 4px solid var(--gold);
+    background: color-mix(in srgb, var(--gold) 10%, rgba(255, 255, 255, 0.04));
+  }
+
+  .stat-tile .stat-value,
+  .headline-item .headline-value {
+    font-size: 2rem;
+    font-weight: 800;
+  }
+}
+
+// --- Filter --------------------------------------------------------------------------------------
+html:is([data-dl-stfilter='1'], [data-dl-stfilter='2']) app-stats-tab section[data-kind='filter'] {
+  padding: 6px 4px;
+  background: none;
+  border: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+html[data-dl-stfilter='2'] app-stats-tab section[data-kind='filter'] {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  padding: 8px 10px;
+  border-radius: 16px;
+  background: rgba(12, 8, 23, 0.88);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+}
+
+// --- Abstände ------------------------------------------------------------------------------------
+html[data-dl-stdense='1'] app-stats-tab section.glass-card {
+  margin: 6px;
+  padding: 12px 14px;
+}
+
+html[data-dl-stdense='2'] app-stats-tab section.glass-card {
+  margin: 20px;
+  padding: 22px 22px;
+}

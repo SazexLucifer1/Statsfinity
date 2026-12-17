@@ -7,7 +7,7 @@
   <p class="hint">{{ i18n.t('stats.globalDecksAndCommandersHint') }}</p>
 </section>
 
-<section class="glass-card" data-tutorial="stats-global-filters">
+<section data-kind="filter" class="glass-card" data-tutorial="stats-global-filters">
   <app-stats-filter-bar [years]="null" />
 </section>
 
@@ -18,7 +18,7 @@
 } @else {
 
 @if (overview(); as o) {
-<section class="glass-card" data-tutorial="stats-global-overview">
+<section data-kind="kpi" class="glass-card" data-tutorial="stats-global-overview">
   <h2>{{ i18n.t('stats.overview') }}</h2>
   <div class="stat-tiles">
     <div class="stat-tile">
@@ -43,7 +43,7 @@
   <p class="hint">{{ i18n.t('stats.chooseFormatForDecksHint') }}</p>
 </section>
 } @else if (decks.ranked().length > 0 || decks.inQualification().length > 0) {
-<section class="glass-card" data-tutorial="stats-global-decks">
+<section data-kind="rank" class="glass-card" data-tutorial="stats-global-decks">
   <h2>{{ i18n.t('stats.globalDecksTitle') }}</h2>
   <div class="segmented sort-toggle">
     <button [class.active]="decks.sortMode() === 'winRate'" (click)="decks.sortMode.set('winRate')">{{ i18n.t('sort.winRate') }}</button>
@@ -105,7 +105,7 @@
 }
 
 @if (deckComparisonAvailable() && (commanders.ranked().length > 0 || commanders.inQualification().length > 0)) {
-<section class="glass-card" data-tutorial="stats-global-commanders">
+<section data-kind="rank" class="glass-card" data-tutorial="stats-global-commanders">
   <h2>{{ i18n.t('stats.globalCommandersTitle') }}</h2>
   <p class="hint">{{ i18n.t('stats.distinctCommandersCount', { count: distinctCommanderCount() }) }}</p>
   <div class="segmented sort-toggle">
@@ -174,13 +174,13 @@
   </button>
 </div>
 
-<section class="glass-card">
+<section data-kind="chart" class="glass-card">
   <h2>{{ i18n.t('stats.colorRankingTitleGlobal') }}</h2>
   <p class="hint">{{ i18n.t('stats.colorRankingHintGlobal') }}</p>
   <app-radar-chart [data]="colorRadarChart()" />
 </section>
 
-<section class="glass-card">
+<section data-kind="chart" class="glass-card">
   <h2>{{ i18n.t('stats.colorComboRankingTitleGlobal') }}</h2>
   <p class="hint">{{ i18n.t('stats.colorComboRankingHintGlobal') }}</p>
   <ul class="combo-grid">

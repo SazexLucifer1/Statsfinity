@@ -126,7 +126,7 @@
   <p class="hint">{{ i18n.t('stats.noMatchesYet') }}</p>
 </section>
 } @else {
-<section class="glass-card" data-tutorial="stats-filters">
+<section data-kind="filter" class="glass-card" data-tutorial="stats-filters">
   <app-stats-filter-bar
     [years]="availableYears()"
     [lockedYears]="lockedYears()"
@@ -163,7 +163,7 @@
 <section class="glass-card"></section>
 }
 
-<section class="glass-card" data-tutorial="stats-player-details">
+<section data-kind="rank" class="glass-card" data-tutorial="stats-player-details">
   <h2>{{ i18n.t('stats.playerDetails') }}</h2>
 
   <!-- Nur noch die Suche: ein Name öffnet die Personen-Seite (personal-stats/), dieselbe wie aus der
@@ -202,7 +202,7 @@
   <p class="hint">{{ i18n.t('stats.noMatchesInMode') }}</p>
 </section>
 } @else {
-<section class="glass-card overview-card" data-tutorial="stats-overview">
+<section data-kind="kpi" class="glass-card overview-card" data-tutorial="stats-overview">
   <h2>{{ i18n.t('stats.overview') }}</h2>
   <div class="stat-tiles">
     <div class="stat-tile">
@@ -221,7 +221,7 @@
 </section>
 
 <!-- NEU -->
-<section class="glass-card ranking-wide" data-tutorial="stats-ranking">
+<section data-kind="rank" class="glass-card ranking-wide" data-tutorial="stats-ranking">
   <!-- Ab wann man in der Rangliste steht, sagt das ⓘ - ein eigener Abschnitt "Spiele bis zur
        Qualifikation" ist entfallen (Rückmeldung des Users, 21.10.2026). -->
   <!-- Ab Desktop Treppchen links, Plätze ab 4 rechts - wie bei den meistgespielten Karten. -->
@@ -275,7 +275,7 @@
   </div>
 </section>
 
-<section class="glass-card" data-tutorial="stats-h2h">
+<section data-kind="analysis" class="glass-card" data-tutorial="stats-h2h">
   <button class="section-header-row h2h-toggle" (click)="toggleH2h()">
     <h2>{{ i18n.t('stats.h2h.title') }}</h2>
     <span class="chevron">{{ showH2h() ? '▾' : '▸' }}</span>
@@ -390,7 +390,7 @@
   <p class="hint">{{ i18n.t('stats.chooseFormatForDecksHint') }}</p>
 </section>
 } @else if (combinedDeckCommanderStats().length > 0) {
-<section class="glass-card ranking-wide" data-tutorial="stats-decks-commanders">
+<section data-kind="rank" class="glass-card ranking-wide" data-tutorial="stats-decks-commanders">
   <div class="ranking-layout">
   <div>
   <app-info-toggle [label]="i18n.t('stats.qualificationInfoAria')">
@@ -477,7 +477,7 @@
      Umschalter Partien/Decks darüber gilt auch hier. Volle Breite wie die Farben: Treppchen links,
      Plätze 4-10 rechts. -->
 @if (groupCardsPodium().length > 0) {
-<section class="glass-card combo-section">
+<section data-kind="chart" class="glass-card combo-section">
   <div class="colors-layout">
   <div>
   <h2>{{ i18n.t('stats.mostUsedCardsTitle') }}</h2>
@@ -502,7 +502,7 @@
 
 <!-- Lieblingsfarben und Farbkombinationen in einem Kasten über die ganze Breite (Rückmeldung des
      Users, 21.10.2026): das Radar allein nahm nur eine halbe Zeile ein und ließ daneben Leere. -->
-<section class="glass-card combo-section">
+<section data-kind="chart" class="glass-card combo-section">
   <div class="colors-layout colors-wide">
   <div class="radar-column">
   <h2>{{ i18n.t('stats.colorRankingTitle') }}</h2>

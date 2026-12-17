@@ -1,4 +1,4 @@
-<section class="glass-card person-head">
+<section data-kind="head" class="glass-card person-head">
   <div class="person-row">
     @if (showBack()) {
       <button
@@ -63,7 +63,7 @@
 } @else {
 
 @if (headToHead(); as h) {
-  <section class="glass-card">
+  <section data-kind="analysis" class="glass-card">
     <h2>{{ i18n.t('stats.personal.versusTitle', { name: person().name }) }}</h2>
     @if (h.games === 0) {
       <p class="hint">{{ i18n.t('stats.personal.versusNone') }}</p>
@@ -77,7 +77,7 @@
 <app-performance-stats [matches]="personMatches()" [player]="person().name" part="summary" />
 
 @if (modeStats().length > 1) {
-  <section class="glass-card">
+  <section data-kind="rank" class="glass-card">
     <h2>{{ i18n.t('stats.byGameMode') }}</h2>
     <ul class="stat-list">
       @for (m of modeStats(); track m.mode) {
@@ -97,7 +97,7 @@
 }
 
 @if (formatStats().length > 1) {
-  <section class="glass-card">
+  <section data-kind="rank" class="glass-card">
     <h2>{{ i18n.t('stats.byGameFormat') }}</h2>
     <ul class="stat-list">
       @for (f of formatStats(); track f.format) {
@@ -117,7 +117,7 @@
 }
 
 @if (placementChart().length > 0) {
-  <section class="glass-card">
+  <section data-kind="chart" class="glass-card">
     <h2>{{ i18n.t('profile.placementDistribution') }}</h2>
     <p class="hint">{{ i18n.t('profile.placementDistributionHint') }}</p>
     <app-bar-chart [data]="placementChart()" orientation="vertical" />
@@ -147,7 +147,7 @@
   }
 
   @if (stats.mostUsedCards.length > 0) {
-    <section class="glass-card">
+    <section data-kind="chart" class="glass-card">
       <h2>{{ i18n.t('profile.mostUsedCardsTitle') }}</h2>
       <p class="hint">{{ i18n.t('profile.mostUsedCardsHint') }}</p>
       <app-podium [entries]="cardsPodium()" (entrySelect)="openPodiumCard($event)" />
@@ -167,7 +167,7 @@
   }
 
   @if (stats.colorRanking.length > 0) {
-    <section class="glass-card">
+    <section data-kind="chart" class="glass-card">
       <h2>{{ i18n.t('profile.colorRankingTitle') }}</h2>
       <p class="hint">{{ i18n.t('profile.colorRankingHint') }}</p>
       <app-radar-chart [data]="colorRadarChart()" />
@@ -175,7 +175,7 @@
   }
 
   @if (stats.colorComboRanking.length > 0) {
-    <section class="glass-card combo-card">
+    <section data-kind="chart" class="glass-card combo-card">
       <h2>{{ i18n.t('profile.colorComboRankingTitle') }}</h2>
       <p class="hint">{{ i18n.t('profile.colorComboRankingHint') }}</p>
       <app-podium [entries]="combosPodium()" shape="symbols" [interactive]="false" />
@@ -203,7 +203,7 @@
   }
 }
 
-<section class="glass-card">
+<section data-kind="history" class="glass-card">
   <h2>{{ i18n.t('profile.matchHistory') }}</h2>
   @if (historyEntries(); as entries) {
     <app-player-match-history [playerName]="person().name" [externalMatches]="entries" />

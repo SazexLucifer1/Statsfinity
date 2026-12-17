@@ -8,7 +8,7 @@
     <p class="hint">{{ i18n.t('stats.friends.noFriends') }}</p>
   </section>
 } @else {
-  <section class="glass-card">
+  <section data-kind="filter" class="glass-card">
     <app-stats-filter-bar [years]="availableYears()" />
   </section>
 
@@ -17,7 +17,7 @@
       <p class="hint">{{ i18n.t('stats.friends.loading') }}</p>
     </section>
   } @else {
-    <section class="glass-card">
+    <section data-kind="rank" class="glass-card">
       <app-info-toggle [label]="i18n.t('stats.friends.infoAria')">
         <h2 info-title>{{ i18n.t('stats.friends.versusListTitle') }}</h2>
         <p class="hint">{{ i18n.t('stats.friends.versusListInfo') }}</p>
@@ -44,7 +44,7 @@
       </ol>
     </section>
 
-    <section class="glass-card">
+    <section data-kind="rank" class="glass-card">
       <h2>{{ i18n.t('stats.playerDetails') }}</h2>
       <div class="chip-row">
         @for (p of friendPeople(); track p.userId) {
