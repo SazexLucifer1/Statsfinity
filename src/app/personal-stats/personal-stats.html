@@ -62,8 +62,78 @@
 <app-friends-stats />
 } @else {
 
+<!-- Design-Labor (vorübergehend): Anordnung nach Kapiteln, Stile in src/styles/_stats-lab.scss. -->
+@if (layout() === 1 || layout() === 2) {
+  <nav class="chapter-bar" [attr.aria-label]="i18n.t('stats.chapter.nav')">
+    @for (c of chapters; track c) {
+      <button
+        type="button"
+        class="glass-chip"
+        [class.active]="layout() === 1 && chapter() === c"
+        (click)="layout() === 1 ? chapter.set(c) : jumpTo(c)"
+      >
+        {{ i18n.t('stats.chapter.' + c) }}
+      </button>
+    }
+  </nav>
+}
+@if (layout() === 2) {
+  @for (c of chapters; track c) {
+    <h2 class="chapter-title" [attr.data-chapter]="c">{{ i18n.t('stats.chapter.' + c) }}</h2>
+  }
+}
+@if (layout() === 3) {
+  @for (c of chapters; track c) {
+    <button
+      type="button"
+      class="chapter-title chapter-toggle"
+      [attr.data-chapter]="c"
+      [attr.aria-expanded]="openChapters().includes(c)"
+      (click)="toggleChapter(c)"
+    >
+      <span class="chevron">{{ openChapters().includes(c) ? '▾' : '▸' }}</span>
+      {{ i18n.t('stats.chapter.' + c) }}
+    </button>
+  }
+}
+@if (layout() === 4) {
+  @let d = dashboard();
+  <section data-kind="kpi" class="glass-card dashboard">
+    <h2>{{ i18n.t('stats.dash.title') }}</h2>
+    <div class="dash-grid">
+      <div class="dash-tile">
+        <span class="dash-value">{{ d.summary.winRate === null ? '—' : (d.summary.winRate | number: '1.0-0') + '%' }}</span>
+        <span class="dash-label">{{ i18n.t('stats.winRate') }}</span>
+      </div>
+      <div class="dash-tile">
+        <span class="dash-value">{{ d.summary.games }}</span>
+        <span class="dash-label">{{ i18n.t('stats.games') }}</span>
+      </div>
+      <div class="dash-tile">
+        <span class="dash-value">{{ d.summary.avgPlacement === null ? '—' : (d.summary.avgPlacement | number: '1.1-1') }}</span>
+        <span class="dash-label">{{ i18n.t('stats.dash.placement') }}</span>
+      </div>
+      <div class="dash-tile wide">
+        @if (d.topDeck?.commander; as cmd) {
+          <app-card-thumb [name]="cmd" />
+        }
+        <span class="dash-text">{{ d.topDeck?.label ?? '—' }}</span>
+        <span class="dash-label">{{ i18n.t('stats.dash.topDeck') }}</span>
+      </div>
+      <div class="dash-tile wide">
+        <span class="dash-text">{{ d.nemesis?.name ?? '—' }}</span>
+        <span class="dash-label">{{ i18n.t('stats.insights.nemesis') }}</span>
+      </div>
+      <div class="dash-tile wide">
+        <span class="dash-text">{{ d.victim?.name ?? '—' }}</span>
+        <span class="dash-label">{{ i18n.t('stats.insights.victim') }}</span>
+      </div>
+    </div>
+  </section>
+}
+
 @if (headToHead(); as h) {
-  <section data-kind="analysis" class="glass-card">
+  <section data-kind="analysis" data-chapter="opponents" class="glass-card">
     <h2>{{ i18n.t('stats.personal.versusTitle', { name: person().name }) }}</h2>
     @if (h.games === 0) {
       <p class="hint">{{ i18n.t('stats.personal.versusNone') }}</p>
@@ -77,7 +147,7 @@
 <app-performance-stats [matches]="personMatches()" [player]="person().name" part="summary" />
 
 @if (modeStats().length > 1) {
-  <section data-kind="rank" class="glass-card">
+  <section data-kind="rank" data-chapter="overview" class="glass-card">
     <h2>{{ i18n.t('stats.byGameMode') }}</h2>
     <ul class="stat-list">
       @for (m of modeStats(); track m.mode) {
@@ -97,7 +167,7 @@
 }
 
 @if (formatStats().length > 1) {
-  <section data-kind="rank" class="glass-card">
+  <section data-kind="rank" data-chapter="overview" class="glass-card">
     <h2>{{ i18n.t('stats.byGameFormat') }}</h2>
     <ul class="stat-list">
       @for (f of formatStats(); track f.format) {
@@ -117,7 +187,7 @@
 }
 
 @if (placementChart().length > 0) {
-  <section data-kind="chart" class="glass-card">
+  <section data-kind="chart" data-chapter="overview" class="glass-card">
     <h2>{{ i18n.t('profile.placementDistribution') }}</h2>
     <p class="hint">{{ i18n.t('profile.placementDistributionHint') }}</p>
     <app-bar-chart [data]="placementChart()" orientation="vertical" />
@@ -136,7 +206,7 @@
 
 @if (cardAndColorStats(); as stats) {
   @if (stats.mostUsedCards.length > 0 || stats.colorComboRanking.length > 0) {
-    <div class="segmented weight-toggle">
+    <div class="segmented weight-toggle" data-chapter="cards">
       <button [class.active]="weightMode() === 'games'" (click)="weightMode.set('games')">
         {{ i18n.t('profile.statsWeightByGames') }}
       </button>
@@ -147,7 +217,7 @@
   }
 
   @if (stats.mostUsedCards.length > 0) {
-    <section data-kind="chart" class="glass-card">
+    <section data-kind="chart" data-chapter="cards" class="glass-card">
       <h2>{{ i18n.t('profile.mostUsedCardsTitle') }}</h2>
       <p class="hint">{{ i18n.t('profile.mostUsedCardsHint') }}</p>
       <app-podium [entries]="cardsPodium()" (entrySelect)="openPodiumCard($event)" />
@@ -167,7 +237,7 @@
   }
 
   @if (stats.colorRanking.length > 0) {
-    <section data-kind="chart" class="glass-card">
+    <section data-kind="chart" data-chapter="cards" class="glass-card">
       <h2>{{ i18n.t('profile.colorRankingTitle') }}</h2>
       <p class="hint">{{ i18n.t('profile.colorRankingHint') }}</p>
       <app-radar-chart [data]="colorRadarChart()" />
@@ -175,7 +245,7 @@
   }
 
   @if (stats.colorComboRanking.length > 0) {
-    <section data-kind="chart" class="glass-card combo-card">
+    <section data-kind="chart" data-chapter="cards" class="glass-card combo-card">
       <h2>{{ i18n.t('profile.colorComboRankingTitle') }}</h2>
       <p class="hint">{{ i18n.t('profile.colorComboRankingHint') }}</p>
       <app-podium [entries]="combosPodium()" shape="symbols" [interactive]="false" />
@@ -203,7 +273,7 @@
   }
 }
 
-<section data-kind="history" class="glass-card">
+<section data-kind="history" data-chapter="history" class="glass-card">
   <h2>{{ i18n.t('profile.matchHistory') }}</h2>
   @if (historyEntries(); as entries) {
     <app-player-match-history [playerName]="person().name" [externalMatches]="entries" />

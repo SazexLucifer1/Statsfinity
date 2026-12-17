@@ -2,7 +2,7 @@
      21.10.2026); Spieldauer, Zugreihenfolge und Rauswürfe teilen sich einen, jeder für sich ist zu
      kurz. Der Baustein selbst ist display: contents - die Kästen sind direkt Teil des Rasters. -->
 @if (player()) {
-  <section data-kind="analysis" class="glass-card insight-card">
+  <section data-kind="analysis" data-chapter="overview" class="glass-card insight-card">
     <!-- Form: die letzten zehn Ergebnisse, neueste links -->
     <h2>{{ i18n.t('stats.insights.formTitle') }}</h2>
     @if (form().length === 0) {
@@ -53,7 +53,7 @@
     </button>
   </section>
 
-  <section data-kind="analysis" class="glass-card insight-card">
+  <section data-kind="analysis" data-chapter="opponents" class="glass-card insight-card">
     <!-- Gegner -->
     <app-info-toggle [label]="i18n.t('stats.insights.infoAria')">
       <h2 info-title>{{ i18n.t('stats.insights.opponentsTitle') }}</h2>
@@ -132,7 +132,7 @@
   </section>
 }
 
-<section data-kind="analysis" class="glass-card insight-card" data-tutorial="stats-insights">
+<section data-kind="analysis" data-chapter="games" class="glass-card insight-card" data-tutorial="stats-insights">
   <!-- Spieldauer -->
   <app-info-toggle [label]="i18n.t('stats.insights.infoAria')">
     <h2 info-title>{{ i18n.t('stats.insights.durationTitle') }}</h2>

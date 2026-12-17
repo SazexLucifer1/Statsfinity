@@ -1,5 +1,6 @@
 import {
   Component,
+  ElementRef,
   computed,
   effect,
   inject,
@@ -22,7 +23,21 @@ import { CardPreviewService } from '../card-preview.service';
 import { ProfileService } from '../profile.service';
 import { NavigationService } from '../navigation.service';
 import { GameMode, Match } from '../models';
-import { PersonMatches, accountEntries, didWin, headToHeadRecord, mergePeopleMatches } from '../match-insights';
+import {
+  DeckPerformance,
+  PersonMatches,
+  accountEntries,
+  deckPerformance,
+  didWin,
+  favoriteVictim,
+  headToHeadRecord,
+  mergePeopleMatches,
+  nemesis,
+  opponentStats,
+  performanceSummary,
+  pickPlayer,
+} from '../match-insights';
+import { labOption } from '../design-lab/design-lab';
 import { countsForPlayers } from '../match-utils';
 import { statYearOf } from '../stat-years';
 import { colorComboLabel, colorRadarData, sortColors } from '../color-combo-names';
@@ -56,6 +71,9 @@ export interface StatsPerson {
  * (my_matches() plus Freundesspiele, wie friends-stats/) und der aktiven Gruppe
  * (mtg.history()). Mit `compareWith` (ich) kommt der direkte Vergleich dazu.
  */
+type Chapter = 'overview' | 'decks' | 'opponents' | 'games' | 'cards' | 'history';
+const CHAPTERS: readonly Chapter[] = ['overview', 'decks', 'opponents', 'games', 'cards', 'history'];
+
 @Component({
   selector: 'app-personal-stats',
   imports: [
@@ -77,6 +95,12 @@ export interface StatsPerson {
   ],
   templateUrl: './personal-stats.html',
   styleUrl: './personal-stats.scss',
+  // Design-Labor (vorübergehend): Anordnung der Kästen, Stile in src/styles/_stats-lab.scss.
+  host: {
+    '[attr.data-layout]': 'layout() || null',
+    '[attr.data-chapter-view]': 'layout() === 1 ? chapter() : null',
+    '[attr.data-open]': 'layout() === 3 ? openChapters().join(" ") : null',
+  },
 })
 export class PersonalStats {
   readonly i18n = inject(I18nService);
@@ -85,6 +109,39 @@ export class PersonalStats {
   private readonly cardPreview = inject(CardPreviewService);
   private readonly profileService = inject(ProfileService);
   private readonly navigation = inject(NavigationService);
+
+  // --- Design-Labor: Anordnung (0 heute, 1 Unterreiter, 2 Kapitel, 3 aufklappbar, 4 Dashboard) ---
+
+  readonly chapters = CHAPTERS;
+  readonly layout = computed(() => labOption('stlayout'));
+  readonly chapter = signal<Chapter>('overview');
+  readonly openChapters = signal<Chapter[]>(['overview']);
+
+  toggleChapter(c: Chapter): void {
+    this.openChapters.update((list) => (list.includes(c) ? list.filter((x) => x !== c) : [...list, c]));
+  }
+
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+
+  jumpTo(c: Chapter): void {
+    this.host.nativeElement
+      .querySelector(`.chapter-title[data-chapter='${c}']`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  /** Dashboard oben (Labor V4): die wichtigsten Zahlen auf einen Blick. */
+  readonly dashboard = computed(() => {
+    const name = this.person().name;
+    const matches = this.personMatches();
+    const summary = performanceSummary(matches, pickPlayer(name));
+    const opponents = opponentStats(matches, name);
+    const topDeck: DeckPerformance | null = deckPerformance(matches, name).at(0) ?? null;
+    return {
+      summary,
+      topDeck,
+      nemesis: nemesis(opponents),
+      victim: favoriteVictim(opponents),
+    };
+  });
 
   /**
    * Fremde Person: Sprung in ihr Profil (Decks, Lieblingscommander, alles über die Gruppe hinaus) -

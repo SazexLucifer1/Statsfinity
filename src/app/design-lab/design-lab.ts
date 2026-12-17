@@ -22,6 +22,18 @@ const STORAGE_KEY = 'statsfinity.designLab.stats2';
 
 export const LAB_TOPICS: LabTopic[] = [
   {
+    key: 'stlayout',
+    title: 'Anordnung (Persönlich)',
+    hint: 'Gilt für die eigene Seite und die Seite jedes Spielers. Die Kästen sind in Kapitel sortiert: Überblick, Decks, Gegner, Spielablauf, Karten & Farben, Match-Verlauf. V1: Unterreiter, immer nur ein Kapitel sichtbar. V2: alles auf einer Seite mit Kapitel-Überschriften und Sprungleiste. V3: Kapitel zum Aufklappen, nur der Überblick ist offen. V4: oben die wichtigsten Zahlen, darunter nach Kapiteln sortiert.',
+    options: [
+      'Heute',
+      'V1 Unterreiter',
+      'V2 Kapitel + Sprungleiste',
+      'V3 Aufklappbare Kapitel',
+      'V4 Dashboard oben',
+    ],
+  },
+  {
     key: 'stcolor',
     title: 'Farben der Kästen',
     hint: 'Die Form (Kante oben, getönte Fläche, große goldene Kennzahlen) steht fest. Heute: jede Art eigene Farbe (Kennzahlen gold, Ranglisten blau, Diagramme türkis, Analysen violett, Verlauf grau). V1: alle Kästen blau. V2: Kennzahlen gold, alles andere blau. V3: je Reiter eine Farbe (Persönlich blau, Gruppe violett, Global türkis). V4: nach Art wie heute, aber gedämpft.',

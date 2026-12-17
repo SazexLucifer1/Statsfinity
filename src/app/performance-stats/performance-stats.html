@@ -1,5 +1,10 @@
 @if (part() !== 'lists') {
-  <section data-kind="kpi" class="glass-card performance" data-tutorial="stats-performance">
+  <section
+    data-kind="kpi"
+    data-chapter="overview"
+    class="glass-card performance"
+    data-tutorial="stats-performance"
+  >
     <button
       type="button"
       class="perf-header"
@@ -153,7 +158,7 @@
 <!-- Decks und Gegner-Commander als zwei Kästen (Rückmeldung des Users, 21.10.2026), damit sie
      im Statistik-Raster nebeneinander stehen können statt als ein langer Kasten. -->
 @if (part() === 'lists' && (decks().length > 0 || commandersWithoutDeck().length > 0)) {
-  <section data-kind="rank" class="glass-card performance">
+  <section data-kind="rank" data-chapter="decks" class="glass-card performance">
     <h2>{{ i18n.t('stats.performance.decksTitle') }}</h2>
     @if (decks().length > 0) {
       <!-- Alle Decks in einem scrollbaren Bereich statt "Alle anzeigen" mit endloser Liste
@@ -220,7 +225,7 @@
 
 <!-- Gegen Commander: nur die gezählten Ergebnisse, keine "kontert"-Aussage. -->
 @if (part() === 'lists' && matchups().length > 0) {
-  <section data-kind="rank" class="glass-card performance">
+  <section data-kind="rank" data-chapter="opponents" class="glass-card performance">
     <app-info-toggle [label]="i18n.t('stats.performance.infoAria')">
       <h2 info-title>{{ i18n.t('stats.performance.matchupsTitle') }}</h2>
       <p class="hint">{{ i18n.t('stats.performance.matchupsInfo') }}</p>
