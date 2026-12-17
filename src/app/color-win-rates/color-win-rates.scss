@@ -1,0 +1,13 @@
+:host {
+  display: block;
+}
+
+.sub-title {
+  margin: var(--sp-6) 0 var(--sp-1);
+  font-size: 1rem;
+}
+
+app-meter {
+  display: block;
+  margin-top: 4px;
+}

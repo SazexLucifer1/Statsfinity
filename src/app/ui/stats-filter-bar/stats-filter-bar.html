@@ -7,6 +7,7 @@
 </app-info-toggle>
 
 <div class="filter-fields">
+  <ng-content select="[filter-lead]" />
   @if (years(); as years) {
     <select
       class="glass-input"

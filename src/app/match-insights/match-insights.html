@@ -4,7 +4,8 @@
      mit Kapitel: Form im Match-Verlauf, Monate/Dauer/Zugreihenfolge im Überblick, Rauswürfe bei den
      Gegnern. Ohne [split] (Gruppe) bleibt es bei den gemeinsamen Kästen. -->
 @if (player()) {
-  @if (split()) {
+  @if (part() === 'opponents') {
+  } @else if (split()) {
     <section data-kind="analysis" data-chapter="history" class="glass-card insight-card form-card">
       <h2>{{ i18n.t('stats.insights.formTitle') }}</h2>
       @if (form().length === 0) {
@@ -105,13 +106,15 @@
   @if (split()) {
   <!-- Gegner (Persönlich, 17.12.2026): Bild und Bilanz für Angst- und Lieblingsgegner, je Gegner ein
        Ergebnis-Streifen, seine Decks gegen einen zum Aufklappen. -->
-  <section data-kind="analysis" data-chapter="opponents" class="glass-card insight-card">
+  <section data-kind="analysis" data-chapter="opponents" class="glass-card insight-card" [class.h2h-card]="part() === 'opponents'">
     <app-info-toggle [label]="i18n.t('stats.insights.infoAria')">
-      <h2 info-title>{{ i18n.t('stats.insights.opponentsTitle') }}</h2>
+      <h2 info-title>{{ i18n.t(part() === 'opponents' ? 'stats.h2h.title' : 'stats.insights.opponentsTitle') }}</h2>
       <p class="hint">
         {{ i18n.t('stats.insights.opponentsInfo', { min: OPPONENT_MIN_GAMES }) }}
       </p>
     </app-info-toggle>
+    <!-- Head-to-Head der Gruppe: Spielerauswahl im Kopf dieses Kastens. -->
+    <ng-content select="[opponents-head]" />
     @if (topOpponents().length === 0) {
       <p class="hint">
         {{ i18n.t('stats.insights.opponentsEmpty', { min: OPPONENT_MIN_GAMES }) }}
@@ -139,9 +142,9 @@
                 >{{ card.kind === 'nemesis' ? o.lostTo : o.beat }}<small> / {{ o.games }}</small></span
               >
               <span class="hint">{{
-                i18n.t(card.kind === 'nemesis' ? 'stats.insights.nemesisWins' : 'stats.insights.victimWins', {
-                  name: o.name,
-                })
+                card.kind === 'nemesis'
+                  ? i18n.t('stats.insights.nemesisWins', { name: o.name })
+                  : tp('stats.insights.victimWins')
               }}</span>
             } @else {
               <span class="hint">–</span>
@@ -151,7 +154,7 @@
       </div>
 
       <div class="result-strip-legend">
-        <span class="win">{{ i18n.t('stats.strip.win') }}</span>
+        <span class="win">{{ tp('stats.strip.win') }}</span>
         <span class="other">{{ i18n.t('stats.strip.other') }}</span>
         <span class="loss">{{ i18n.t('stats.strip.loss') }}</span>
       </div>
@@ -289,7 +292,13 @@
   }
 }
 
-@if (split()) {
+@if (part() === 'opponents') {
+  @if (player()) {
+    <section data-kind="analysis" data-chapter="opponents" class="glass-card insight-card">
+      <ng-container [ngTemplateOutlet]="knockoutTpl" />
+    </section>
+  }
+} @else if (split()) {
   <section data-kind="analysis" data-chapter="overview" class="glass-card insight-card">
     <ng-container [ngTemplateOutlet]="durationTpl" />
   </section>
@@ -337,21 +346,6 @@
     @if (d.games > 1) {
       <h3 class="duration-chart-title">{{ i18n.t('stats.insights.durationChartTitle') }}</h3>
       <app-bar-chart [data]="durationChart()" orientation="vertical" />
-    }
-    @if (!player() && d.byPlayerCount.length > 1) {
-      <ul class="rows">
-        @for (c of d.byPlayerCount; track c.label) {
-          <li>
-            <span class="row-name">{{
-              i18n.t('stats.insights.playerCount', { count: c.label })
-            }}</span>
-            <span class="row-detail"
-              >{{ formatMinutes(c.avgMinutes) }} ·
-              {{ i18n.t('stats.insights.timedGames', { games: c.games }) }}</span
-            >
-          </li>
-        }
-      </ul>
     }
   } @else {
     <p class="hint">{{ i18n.t('stats.insights.durationEmpty') }}</p>
@@ -413,7 +407,7 @@
 <ng-template #knockoutTpl>
   <!-- Rauswürfe: wer wen aus der Partie geworfen hat -->
   <app-info-toggle [label]="i18n.t('stats.insights.infoAria')">
-    <h2 info-title>{{ i18n.t('stats.insights.knockoutsTitle') }}</h2>
+    <h2 info-title>{{ tp('stats.insights.knockoutsTitle') }}</h2>
     <p class="hint">{{ i18n.t('stats.insights.knockoutsInfo') }}</p>
   </app-info-toggle>
   @if (knockouts().length === 0) {
@@ -473,8 +467,8 @@
     </div>
     @if (knockoutDuel().length > 0) {
       <div class="ko-legend">
-        <span class="in">{{ i18n.t('stats.insights.koLegendBy') }}</span>
-        <span class="out">{{ i18n.t('stats.insights.koLegendOut') }}</span>
+        <span class="in">{{ tp('stats.insights.koLegendBy') }}</span>
+        <span class="out">{{ tp('stats.insights.koLegendOut') }}</span>
       </div>
       <ul class="ko-rows">
         @for (r of knockoutDuel(); track r.name) {

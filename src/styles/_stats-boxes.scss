@@ -43,7 +43,6 @@ $chapters: overview, cards, decks, opponents, history;
 
 @each $c in $chapters {
   app-personal-stats[data-chapter-view='#{$c}'] [data-chapter]:not([data-chapter='#{$c}']),
-  app-friends-stats[data-chapter-view='#{$c}'] [data-chapter]:not([data-chapter='#{$c}']),
   app-stats-tab[data-chapter-view='#{$c}'] [data-chapter]:not([data-chapter='#{$c}']) {
     display: none;
   }
@@ -58,7 +57,6 @@ app-stats-tab .stats-lone-wide {
 // Überblick: die hohen Kästen (Je Monat, Zugreihenfolge) ans Ende, damit kurze neben kurzen und
 // hohe neben hohen stehen - sonst blieb unter Spielmodus bzw. Spieldauer Fläche leer (17.12.2026).
 app-personal-stats[data-chapter-view='overview'] .tall-card,
-app-friends-stats[data-chapter-view='overview'] .tall-card,
 app-stats-tab[data-chapter-view='overview'] .tall-card {
   order: 1;
 }
@@ -224,6 +222,47 @@ app-stats-tab .deck-rank-link {
           justify-content: flex-start;
         }
       }
+    }
+  }
+}
+
+// Statistik › Gruppe: Hinweise und Jahresvergleich vor dem Umschalter immer über die ganze Breite,
+// sonst packt das dichte Raster Statistik-Kästen daneben über den Umschalter (Rückmeldung 17.12.2026).
+@include bp.up(lg) {
+  app-stats-tab > section.stats-pre {
+    grid-column: 1 / -1;
+  }
+}
+
+// Gruppenauswahl als erste Aufklappliste im Filter (projiziert in ui/stats-filter-bar).
+app-stats-filter-bar .group-filter-select {
+  min-width: 0;
+  width: 100%;
+}
+
+// Head-to-Head: Spielerauswahl im Kopf des Gegner-Kastens (projiziert in match-insights).
+app-match-insights .h2h-pick {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin: var(--sp-2) 0 var(--sp-3);
+
+  select {
+    flex: 1 1 auto;
+    max-width: 280px;
+  }
+}
+
+// Head-to-Head der Gruppe: die Gegnerliste über die ganze Breite (zwei Spalten), die beiden
+// Rauswurf-Kästen (Gruppe und gewählter Spieler) stehen darunter nebeneinander.
+@include bp.up(lg) {
+  app-stats-tab section.h2h-card {
+    grid-column: 1 / -1;
+
+    .opp-rows {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: var(--sp-6);
     }
   }
 }

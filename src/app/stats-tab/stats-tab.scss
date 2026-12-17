@@ -16,22 +16,6 @@
   margin-top: 10px;
 }
 
-.h2h-toggle {
-  width: 100%;
-  border: none;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-  padding: 0;
-  text-align: left;
-
-  .chevron {
-    font-size: 1.1rem;
-    opacity: 0.7;
-  }
-}
-
 .pager {
   align-items: center;
   justify-content: center;
@@ -426,17 +410,14 @@
       grid-column: auto;
     }
 
-    // Filter, der aufklappbare Head-to-Head (zugeklappt nur eine Zeile, gestreckt wäre er ein leerer
-    // Kasten) und die Danger Zone über die ganze Breite.
+    // Filter über die ganze Breite.
     // Farbkombinationen über die ganze Breite, zwei je Reihe (Rückmeldung des Users, 21.10.2026).
     > section.combo-section,
     > section.overview-card,
     > section.ranking-wide,
     > section.quiz-entry,
     > section[data-tutorial='stats-player-details'],
-    > section[data-tutorial='stats-filters'],
-    > section[data-tutorial='stats-h2h'],
-    > section.danger-zone {
+    > section[data-tutorial='stats-filters'] {
       grid-column: 1 / -1;
     }
   }

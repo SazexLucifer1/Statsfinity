@@ -27,13 +27,13 @@ import { GameMode, Match } from '../models';
 import { PersonMatches, accountEntries, didWin, headToHeadRecord, mergePeopleMatches } from '../match-insights';
 import { countsForPlayers } from '../match-utils';
 import { statYearOf } from '../stat-years';
-import { colorComboLabel, colorLabel, colorRadarData, sortColors } from '../color-combo-names';
-import { COLORLESS, COLOR_AXES } from '../color-filter-match';
+import { colorComboLabel, colorRadarData, sortColors } from '../color-combo-names';
+import { ColorWinRates } from '../color-win-rates/color-win-rates';
 import { podiumRestOffset, splitPodium } from '../rank-sort';
 import { PerformanceStats } from '../performance-stats/performance-stats';
 import { MatchInsights } from '../match-insights/match-insights';
 import { PlayerMatchHistory } from '../player-match-history/player-match-history';
-import { FriendsStats } from '../friends-stats/friends-stats';
+import { FriendsService } from '../friends.service';
 import { PlayerAvatar } from '../player-avatar/player-avatar';
 import { BarChart, BarChartDatum } from '../ui/bar-chart/bar-chart';
 import { RadarChart, RadarChartDatum } from '../ui/radar-chart/radar-chart';
@@ -58,7 +58,7 @@ export interface StatsPerson {
 /**
  * Persönliche Statistik einer Person im Statistik-Tab (Wunsch des Users, 20.10.2026): vorher stand
  * die eigene Statistik im Profil, die der anderen nur verstreut. Umschaltbar zwischen allen Gruppen
- * (my_matches() plus Freundesspiele, wie friends-stats/) und der aktiven Gruppe
+ * (my_matches() plus Freundesspiele) und der aktiven Gruppe
  * (mtg.history()). Mit `compareWith` (ich) kommt der direkte Vergleich dazu.
  */
 type Chapter = 'overview' | 'cards' | 'decks' | 'opponents' | 'history';
@@ -69,7 +69,7 @@ const CHAPTERS: readonly Chapter[] = ['overview', 'cards', 'decks', 'opponents',
 @Component({
   selector: 'app-personal-stats',
   imports: [
-    FriendsStats,
+    ColorWinRates,
     StatsFilterBar,
     FormsModule,
     DecimalPipe,
@@ -89,7 +89,7 @@ const CHAPTERS: readonly Chapter[] = ['overview', 'cards', 'decks', 'opponents',
   templateUrl: './personal-stats.html',
   styleUrl: './personal-stats.scss',
   // Unterreiter (Kapitel): blendet die übrigen Kästen aus, Stile in src/styles/_stats-boxes.scss.
-  host: { '[attr.data-chapter-view]': 'showFriends() ? null : chapter()' },
+  host: { '[attr.data-chapter-view]': 'chapter()' },
 })
 export class PersonalStats {
   readonly i18n = inject(I18nService);
@@ -119,6 +119,8 @@ export class PersonalStats {
    * über alle Gruppen nur Spieler der aktiven Gruppe, in einer anderen Gruppe niemand.
    */
   readonly linkNames = computed<ReadonlySet<string> | null>(() => {
+    // Mit Freunden: Freunde öffnen ihr Profil (friendProfileIds), niemand eine Personen-Seite.
+    if (this.effectiveScope() === 'friends') return new Set();
     if (this.effectiveScope() === 'group') return this.otherGroup() ? new Set() : null;
     const names = new Set<string>();
     for (const m of this.personMatches()) {
@@ -160,8 +162,8 @@ export class PersonalStats {
   readonly showBack = input(false);
   readonly back = output<void>();
   /**
-   * Dritte Wahl „Mit Freunden“ im Umschalter (Freundesspiele ohne Gruppe, friends-stats/). Nur auf
-   * der eigenen Seite; vorher war das ein eigener Reiter oben im Statistik-Tab.
+   * Dritte Wahl „Mit Freunden“ im Umschalter (Partien mit mir und mindestens einem Freund, gleicher
+   * Aufbau wie Persönlich). Nur auf der eigenen Seite.
    */
   readonly friendsOption = input(false);
 
@@ -234,18 +236,30 @@ export class PersonalStats {
   readonly showScopeSwitch = computed(
     () => !this.compareWith() && !!this.person().userId && (this.canChooseScope() || this.friendsOption()),
   );
-  /** „Mit Freunden“ gewählt: statt der eigenen Zahlen steht friends-stats/ da. */
+  /**
+   * „Mit Freunden“ gewählt: derselbe Aufbau wie Persönlich (Wunsch des Users, 17.12.2026, vorher
+   * eine eigene Ansicht friends-stats/), ausgewertet über die Partien mit mir und mindestens einem
+   * Freund (friendsMatches).
+   */
   readonly showFriends = computed(
     () => this.friendsOption() && !this.compareWith() && this.scope() === 'friends',
   );
-  readonly effectiveScope = computed<'all' | 'group'>(() => {
+  readonly effectiveScope = computed<'all' | 'group' | 'friends'>(() => {
     const p = this.person();
     if (this.compareWith() || !p.userId) return 'group';
+    if (this.showFriends()) return 'friends';
     if (!p.groupName && !this.otherGroup()) return 'all';
     const scope = this.scope();
-    // Während „Mit Freunden“ offen ist, nichts über alle Gruppen nachladen.
     return scope === 'friends' ? 'group' : scope;
   });
+
+  readonly friendsService = inject(FriendsService);
+  /** Freunde mit Konto: Profilname -> Benutzer-ID (Gegner in den Spiel-Analysen öffnen ihr Profil). */
+  readonly friendProfileIds = computed<Record<string, string>>(() =>
+    Object.fromEntries(this.friendsService.friends().map((f) => [f.displayName, f.otherId])),
+  );
+  /** Nur Partien mit mir UND mindestens einem Freund (keine Zahlen aus fremden Gruppen, 09.12.2026). */
+  private readonly friendsMatches = signal<Match[]>([]);
 
   readonly loading = signal(false);
   private readonly allGroupsMatches = signal<Match[]>([]);
@@ -280,8 +294,10 @@ export class PersonalStats {
       const person = this.person();
       const other = this.compareWith();
       // Über alle Gruppen nur die eigene Seite (siehe canChooseScope).
+      // Freundesliste mitlesen: ändert sie sich, kommen die Freundespartien neu.
+      const friends = this.friendsService.friends();
       if (!person.userId || other) return;
-      untracked(() => void this.loadAllGroups(person, other));
+      untracked(() => void this.loadAllGroups(person, other, friends));
     });
 
     effect(() => {
@@ -312,18 +328,6 @@ export class PersonalStats {
     });
 
     effect(() => {
-      const ids = this.personDeckIds();
-      const known = untracked(() => this.deckColors());
-      const missing = ids.filter((id) => !known.has(id));
-      if (missing.length === 0) return;
-      void this.deckService.getColorIdentities(missing).then((loaded) => {
-        const next = new Map(this.deckColors());
-        for (const [id, c] of loaded) next.set(id, c);
-        this.deckColors.set(next);
-      });
-    });
-
-    effect(() => {
       const owner = this.cardStatsOwner();
       const year = this.year();
       if (!owner) {
@@ -348,7 +352,11 @@ export class PersonalStats {
 
   private loadToken = 0;
 
-  private async loadAllGroups(person: StatsPerson, other: StatsPerson | null): Promise<void> {
+  private async loadAllGroups(
+    person: StatsPerson,
+    other: StatsPerson | null,
+    friends: readonly { otherId: string; displayName: string }[],
+  ): Promise<void> {
     const token = ++this.loadToken;
     this.loading.set(true);
     const people = [person, ...(other ? [other] : [])];
@@ -368,6 +376,21 @@ export class PersonalStats {
       entries: [...this.groupEntries(p), ...(entries[i] ?? [])],
     }));
     this.allGroupsMatches.set(mergePeopleMatches(sources, friendGames));
+    // Mit Freunden: meine Partien, jeder Freund auf seinen Profilnamen umbenannt.
+    if (mine && this.friendsOption()) {
+      const friendSources: PersonMatches[] = friends.map((f) => ({
+        userId: f.otherId,
+        name: f.displayName,
+        entries: accountEntries(mine, f.otherId),
+      }));
+      const merged = mergePeopleMatches([sources[0], ...friendSources], friendGames);
+      const friendNames = new Set(friends.map((f) => f.displayName));
+      this.friendsMatches.set(
+        merged.filter(
+          (m) => m.players.some((p) => p.name === person.name) && m.players.some((p) => friendNames.has(p.name)),
+        ),
+      );
+    }
     this.loading.set(false);
   }
 
@@ -414,9 +437,11 @@ export class PersonalStats {
   });
 
   /** Für den Jahresrückblick der Spiel-Analysen: ohne Jahresfilter, aber ohne gesperrte Jahre. */
-  readonly reviewMatches = computed(() =>
-    this.unlocked(this.effectiveScope() === 'all' ? this.allGroupsMatches() : this.groupMatches()),
-  );
+  readonly reviewMatches = computed(() => {
+    const scope = this.effectiveScope();
+    if (scope === 'friends') return this.friendsMatches();
+    return this.unlocked(scope === 'all' ? this.allGroupsMatches() : this.groupMatches());
+  });
 
   readonly availableYears = computed<number[]>(() => {
     const years = new Set<number>(this.yearLock() ? [] : [this.filter.currentYear()]);
@@ -528,7 +553,7 @@ export class PersonalStats {
    */
   private readonly cardStatsOwner = computed<DeckOwner | null>(() => {
     const p = this.person();
-    if (this.effectiveScope() === 'all') {
+    if (this.effectiveScope() !== 'group') {
       return p.userId && !this.compareWith() ? { kind: 'user', userId: p.userId } : null;
     }
     const other = this.otherGroup();
@@ -575,46 +600,6 @@ export class PersonalStats {
   readonly maxComboCount = computed(() =>
     Math.max(1, ...this.rankedCombos().map((c) => this.countFor(c))),
   );
-
-  /** Farbidentität der Decks dieser Person (für „Winrate je Farbe“), nachgeladen je Deck-ID. */
-  private readonly deckColors = signal<ReadonlyMap<string, string[]>>(new Map());
-
-  private readonly personDeckIds = computed(() => {
-    const name = this.person().name;
-    const ids = new Set<string>();
-    for (const m of this.personMatches()) {
-      const id = m.players.find((p) => p.name === name)?.deckId;
-      if (id) ids.add(id);
-    }
-    return [...ids].sort();
-  });
-
-  /**
-   * Winrate je Farbe (Wunsch des Users, 17.12.2026): eine Partie zählt für jede Farbe des
-   * gespielten Decks, Farblos nur bei farblosen Decks. Partien ohne verknüpftes Deck fehlen.
-   */
-  readonly colorWinRates = computed(() => {
-    const name = this.person().name;
-    const colors = this.deckColors();
-    const stats = new Map<string, { games: number; wins: number }>();
-    for (const m of this.personMatches()) {
-      if (!countsForPlayers(m)) continue;
-      const id = m.players.find((p) => p.name === name)?.deckId;
-      const identity = id ? colors.get(id) : undefined;
-      if (!identity) continue;
-      const won = didWin(m, name);
-      for (const c of identity.length === 0 ? [COLORLESS] : identity) {
-        const entry = stats.get(c) ?? { games: 0, wins: 0 };
-        entry.games++;
-        if (won) entry.wins++;
-        stats.set(c, entry);
-      }
-    }
-    return COLOR_AXES.filter((c) => stats.has(c)).map((color) => {
-      const s = stats.get(color)!;
-      return { color, label: colorLabel(this.i18n, color), ...s, winRate: (s.wins / s.games) * 100 };
-    });
-  });
 
   readonly colorRadarChart = computed<RadarChartDatum[]>(() =>
     colorRadarData(this.i18n, this.cardAndColorStats()?.colorRanking ?? [], this.countFor),

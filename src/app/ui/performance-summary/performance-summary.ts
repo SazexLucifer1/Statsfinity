@@ -82,6 +82,11 @@ export class PerformanceSummaryView {
   readonly overall = input<OverallSummary | null>(null);
   /** Winrate/Spiele/Siege zeigen - aus, wo diese Zahlen schon direkt darüber stehen. */
   readonly showCounts = input(true);
+
+  /** Kacheln der Kennzahlen-Gruppe - für gleich breite Kacheln neben den Schnitten. */
+  readonly countTiles = computed(() =>
+    this.summary() ? (this.showCounts() ? 3 : 0) : this.overall() ? 1 : 0,
+  );
   /** Ø Spieldauer zeigen - aus, wo die Spiel-Analysen darunter ohnehin einen Kasten "Spieldauer"
    *  haben (Rückmeldung des Users, 21.10.2026: stand sonst zweimal da). */
   readonly showDuration = input(true);

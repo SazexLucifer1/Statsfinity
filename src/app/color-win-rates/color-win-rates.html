@@ -1,0 +1,19 @@
+@if (rows().length > 0) {
+  <h3 class="sub-title">{{ i18n.t('stats.personal.colorWinRateTitle') }}</h3>
+  <p class="hint">{{ i18n.t('stats.personal.colorWinRateHint') }}</p>
+  <ul class="stat-list">
+    @for (c of rows(); track c.color) {
+      <li class="stat-list-row">
+        <app-mana-symbol [symbol]="c.color" />
+        <div class="stat-list-main">
+          <span class="stat-list-name">{{ c.label }}</span>
+          <app-meter [value]="c.winRate" [max]="100" />
+        </div>
+        <span class="stat-list-value">
+          {{ c.winRate | number: '1.0-0' }} %
+          <small class="stat-list-sub">{{ c.wins }}/{{ c.games }}</small>
+        </span>
+      </li>
+    }
+  </ul>
+}

@@ -75,6 +75,22 @@ export class MatchInsights {
    * dazu die Decks der Gegner und Rauswürfe als Duell-Balken.
    */
   readonly split = input(false);
+  /**
+   * 'opponents' = nur Gegner und Rauswürfe des gewählten Spielers (Head-to-Head der Gruppe,
+   * Wunsch des Users 17.12.2026: wie Persönlich › Gegner, aber für jeden Spieler). Setzt split voraus.
+   */
+  readonly part = input<'all' | 'opponents'>('all');
+
+  /**
+   * Texte in der dritten Person: Im Head-to-Head der Gruppe ist der gewählte Spieler nicht „du“.
+   * Nimmt dann den Schlüssel mit Endung „Of“ und setzt seinen Namen ein.
+   */
+  tp(key: string, params: Record<string, string | number> = {}): string {
+    const name = this.player();
+    return this.part() === 'opponents' && name
+      ? this.i18n.t(key + 'Of', { ...params, player: name })
+      : this.i18n.t(key, params);
+  }
   /** Monatsdiagramm im geteilten Modus: Winrate oder Spiele (Wunsch des Users, 17.12.2026). */
   readonly monthlyView = signal<'rate' | 'games'>('rate');
   /**

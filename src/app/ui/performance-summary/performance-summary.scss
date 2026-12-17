@@ -9,22 +9,28 @@
 // Spalte, und unter ihnen bzw. rechts der Schnitte blieb Fläche leer (Rückmeldung des Users,
 // 17.12.2026).
 @container (min-width: 820px) {
+  // Flex statt eines festen 3:2-Rasters: jede Gruppe wächst mit der Zahl ihrer Kacheln, so sind alle
+  // Kacheln gleich breit - auch wenn links nur „Spiele“ und rechts nur ein Schnitt steht
+  // (Rückmeldung des Users, 17.12.2026). Grundbreite = die Lücken zwischen den eigenen Kacheln.
   .ps {
-    display: grid;
-    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-    column-gap: var(--sp-5);
-    align-items: end;
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: var(--sp-3);
+    align-items: flex-end;
   }
 
-  // Nur eine der beiden Gruppen da (z. B. ohne Schnitte): sie nimmt die ganze Reihe.
-  .part-counts:has(+ .part-conditions),
-  .part-counts:only-child,
-  .part-facts:first-child {
-    grid-column: 1 / -1;
+  .part-counts,
+  .part-facts {
+    flex: var(--tiles, 1) 1 calc((var(--tiles, 1) - 1) * var(--sp-3));
+    min-width: 0;
+  }
+
+  .part-counts:empty {
+    display: none;
   }
 
   .part-conditions {
-    grid-column: 1 / -1;
+    flex: 1 1 100%;
     margin-top: var(--sp-5);
   }
 
@@ -45,6 +51,7 @@
   .part-counts .headline-item,
   .facts .headline-item {
     flex: 1 1 0;
+    min-width: 0;
   }
 }
 
