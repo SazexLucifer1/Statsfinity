@@ -1,5 +1,5 @@
 import { Component, computed, inject, input, signal } from '@angular/core';
-import { NgTemplateOutlet } from '@angular/common';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { DeckService } from '../deck.service';
 import { DeckViewerService } from '../deck-viewer.service';
 import { CardThumb } from '../ui/card-thumb/card-thumb';
@@ -38,7 +38,7 @@ import { YearReviewDialog } from '../year-review-dialog/year-review-dialog';
  */
 @Component({
   selector: 'app-match-insights',
-  imports: [BarChart, Meter, Icon, YearReviewDialog, InfoToggle, NgTemplateOutlet, CardThumb, ResultStrip, PlayerAvatar],
+  imports: [BarChart, Meter, Icon, YearReviewDialog, InfoToggle, NgTemplateOutlet, DatePipe, CardThumb, ResultStrip, PlayerAvatar],
   templateUrl: './match-insights.html',
   styleUrl: './match-insights.scss',
 })

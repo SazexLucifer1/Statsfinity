@@ -35,6 +35,26 @@
     font-weight: 600;
   }
 
+  // Name in der Gesamtrangliste: Profilbild + Link aufs Profil.
+  .player-link {
+    display: inline-flex;
+    gap: 8px;
+    align-items: center;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+
+    span {
+      text-decoration: underline dotted;
+      text-underline-offset: 3px;
+    }
+  }
+
   .rank {
     font-weight: 700;
     min-width: 24px;

@@ -171,11 +171,22 @@
         </div>
       }
     </div>
+    @if (borrowed().size > 0) {
+      <label class="borrowed-toggle">
+        <input type="checkbox" [checked]="hideBorrowed()" (change)="hideBorrowed.set(!hideBorrowed())" />
+        {{ i18n.t('stats.performance.hideBorrowed', { count: borrowed().size }) }}
+      </label>
+    }
     @if (decks().length > 0) {
       <ul class="deck-tiles">
         @for (d of sortedDecks(); track d.key) {
           <li>
-            <button type="button" class="deck-tile" (click)="openDeck(d.deckId)">
+            <button
+              type="button"
+              class="deck-tile"
+              [class.is-borrowed]="!!d.deckId && borrowed().has(d.deckId)"
+              (click)="openDeck(d.deckId)"
+            >
               <ng-container *ngTemplateOutlet="deckTile; context: { $implicit: d }" />
             </button>
           </li>
@@ -213,6 +224,12 @@
 
 <ng-template #deckTile let-d>
   <app-card-thumb [name]="d.commander" size="cover" />
+  @if (d.deckId && borrowed().has(d.deckId)) {
+    @let owner = borrowed().get(d.deckId);
+    <span class="deck-tile-borrowed">{{
+      owner ? i18n.t('stats.performance.borrowedFrom', { name: owner }) : i18n.t('stats.performance.borrowed')
+    }}</span>
+  }
   <span class="deck-tile-name">{{ d.label }}</span>
   <span class="deck-tile-rate">{{ rate(d.summary.winRate) }}</span>
   <app-meter [value]="d.summary.winRate ?? 0" />

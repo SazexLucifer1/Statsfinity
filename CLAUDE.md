@@ -213,7 +213,7 @@ Bei diesen Dateien grundsätzlich `grep`/`Glob` vor `Read`; wenn doch gelesen we
 | ------ | ------------------------------------------------ |
 | 1203   | `src/app/deck-viewer.service.ts`                 |
 | 1844   | `src/app/tournament.service.ts`                  |
-| 2459   | `src/app/deck.service.ts`                        |
+| 2705   | `src/app/deck.service.ts`                        |
 | 1967   | `src/app/mtg.service.ts`                         |
 | 1231   | `src/app/stats-tab/stats-tab.ts`                 |
 | 1739   | `src/app/game-session.service.ts`                |

@@ -2,6 +2,8 @@ import { Component, computed, effect, inject, input, signal } from '@angular/cor
 import { ResultStrip } from '../ui/result-strip/result-strip';
 import { DeckService } from '../deck.service';
 import { DeckViewerService } from '../deck-viewer.service';
+import { MtgService } from '../mtg.service';
+import { AuthService } from '../auth.service';
 import { Meter } from '../ui/meter/meter';
 import { NgTemplateOutlet } from '@angular/common';
 import { Match } from '../models';
@@ -39,6 +41,8 @@ export class PerformanceStats {
   readonly i18n = inject(I18nService);
   private readonly deckService = inject(DeckService);
   private readonly deckViewer = inject(DeckViewerService);
+  private readonly mtg = inject(MtgService);
+  private readonly auth = inject(AuthService);
 
   readonly matches = input.required<readonly Match[]>();
   /** Gewählter Spieler aus "Spieler-Details", null = ganze Gruppe. */
@@ -61,8 +65,35 @@ export class PerformanceStats {
   private readonly createdAt = signal<ReadonlyMap<string, string>>(new Map());
   private readonly requestedCreatedAt = new Set<string>();
 
+  /**
+   * Geliehene Decks (gehören nicht der angezeigten Person) erkennbar machen und ausblenden können
+   * (Wunsch des Users, 17.12.2026). Besitzer aus der Datenbank, nicht aus den Partien - „Alle
+   * Gruppen“ liefert dort nicht überall einen.
+   */
+  private readonly owners = signal<ReadonlyMap<string, { userId: string | null; playerId: string | null }>>(new Map());
+  private readonly requestedOwners = new Set<string>();
+  readonly hideBorrowed = signal(false);
+
+  /** Deck-ID → Name des Besitzers (oder '' wenn unbekannt), nur für geliehene Decks. */
+  readonly borrowed = computed(() => {
+    const player = this.player();
+    const result = new Map<string, string>();
+    if (!player) return result;
+    const isMe = player === this.mtg.myPlayerName();
+    const myUser = isMe ? (this.auth.currentUser()?.id ?? null) : (this.mtg.playerUserIds()[player] ?? null);
+    const myPlayer = this.mtg.playerIdFor(player);
+    for (const [deckId, o] of this.owners()) {
+      const mine = o.userId ? o.userId === myUser : o.playerId ? o.playerId === myPlayer : true;
+      if (!mine) result.set(deckId, this.mtg.deckOwnerName(o.userId ?? undefined, o.playerId ?? undefined) ?? '');
+    }
+    return result;
+  });
+
   readonly sortedDecks = computed(() => {
-    const decks = [...this.decks()];
+    const borrowed = this.borrowed();
+    const decks = this.hideBorrowed()
+      ? this.decks().filter((d) => !d.deckId || !borrowed.has(d.deckId))
+      : [...this.decks()];
     const created = this.createdAt();
     switch (this.deckSort()) {
       case 'rate':
@@ -81,6 +112,18 @@ export class PerformanceStats {
   });
 
   constructor() {
+    effect(() => {
+      if (!this.tiles()) return;
+      const missing = this.decks()
+        .map((d) => d.deckId)
+        .filter((id): id is string => !!id && !this.requestedOwners.has(id));
+      if (missing.length === 0) return;
+      for (const id of missing) this.requestedOwners.add(id);
+      void this.deckService.getOwners(missing).then((found) => {
+        this.owners.update((current) => new Map([...current, ...found]));
+      });
+    });
+
     // Anlagedatum erst laden, wenn danach sortiert wird.
     effect(() => {
       if (this.deckSort() !== 'created') return;

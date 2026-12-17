@@ -51,6 +51,11 @@ h3 {
   gap: var(--sp-3);
 }
 
+// Spieldauer: Durchschnitt, längste und kürzeste Partie je eine Kachel.
+.duo.trio {
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+}
+
 .duo-card {
   display: flex;
   flex-direction: column;

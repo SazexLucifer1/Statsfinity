@@ -314,7 +314,7 @@
     <p class="hint">{{ i18n.t('stats.insights.durationInfo') }}</p>
   </app-info-toggle>
   @if (duration(); as d) {
-    <div class="duo">
+    <div class="duo trio">
       <div class="duo-card">
         <span class="duo-label">{{ i18n.t('stats.insights.avgDuration') }}</span>
         <strong>{{ formatMinutes(d.avgMinutes) }}</strong>
@@ -323,9 +323,12 @@
       <div class="duo-card">
         <span class="duo-label">{{ i18n.t('stats.insights.longest') }}</span>
         <strong>{{ formatMinutes(d.longest.minutes) }}</strong>
-        <span class="hint">{{
-          i18n.t('stats.insights.shortest', { duration: formatMinutes(d.shortest.minutes) })
-        }}</span>
+        <span class="hint">{{ d.longest.match.date | date: 'dd.MM.yyyy' }}</span>
+      </div>
+      <div class="duo-card">
+        <span class="duo-label">{{ i18n.t('stats.insights.shortestTitle') }}</span>
+        <strong>{{ formatMinutes(d.shortest.minutes) }}</strong>
+        <span class="hint">{{ d.shortest.match.date | date: 'dd.MM.yyyy' }}</span>
       </div>
     </div>
     @if (!player() && d.byPlayerCount.length > 1) {

@@ -63,3 +63,18 @@
   color: var(--accent);
   font-size: 0.72rem;
 }
+
+// Commander-Bild antippen = große Kartenvorschau.
+.history-thumb {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+}
+
+// Die Kurve skaliert mit der Breite - am Desktop sonst bildschirmhoch.
+app-life-chart {
+  display: block;
+  max-width: 34rem;
+  margin-bottom: var(--sp-2);
+}

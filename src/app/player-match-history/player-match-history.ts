@@ -8,6 +8,7 @@ import { statYearOf } from '../stat-years';
 import { DRAW, gameModeLabel, isPlayerWinner, teamMemberLabel } from '../match-utils';
 import { LifeChart } from '../ui/life-chart/life-chart';
 import { NavigationService } from '../navigation.service';
+import { CardPreviewService } from '../card-preview.service';
 import { GroupService } from '../group.service';
 import { PlayerAvatar } from '../player-avatar/player-avatar';
 import { CardImage } from '../card-image/card-image';
@@ -62,6 +63,7 @@ export class PlayerMatchHistory {
   private readonly deckService = inject(DeckService);
   private readonly deckViewer = inject(DeckViewerService);
   private readonly navigation = inject(NavigationService);
+  readonly preview = inject(CardPreviewService);
   private readonly groupService = inject(GroupService);
 
   /** Spielername, dessen Partien gezeigt werden - null, solange das Profil noch keinen kennt. */

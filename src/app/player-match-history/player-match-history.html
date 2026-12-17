@@ -114,14 +114,19 @@
 
 <ng-template #tile let-p="p" let-m="m">
   @if (thumbUrl(p); as img) {
-    <span class="card-thumb small match-log-thumb">
+    <button
+      type="button"
+      class="card-thumb small match-log-thumb history-thumb"
+      [attr.aria-label]="p.commander ?? p.name"
+      (click)="preview.open(img, thumbBackUrl(p), p.commander ?? p.name)"
+    >
       <app-card-image
         [compact]="true"
         [imageUrl]="img"
         [backImageUrl]="thumbBackUrl(p)"
         [alt]="p.commander ?? p.name"
       />
-    </span>
+    </button>
   } @else {
     <app-player-avatar [url]="mtg.playerAvatars()[p.name] ?? null" />
   }

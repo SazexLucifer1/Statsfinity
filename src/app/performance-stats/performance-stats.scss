@@ -89,6 +89,31 @@ app-performance-summary {
   }
 }
 
+// Geliehenes Deck: gestrichelter Rahmen und Etikett über dem Namen.
+.deck-tile.is-borrowed {
+  border-style: dashed;
+  border-color: rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.deck-tile-borrowed {
+  align-self: flex-start;
+  padding: 1px 6px;
+  border-radius: var(--r-xs);
+  background: rgba(255, 255, 255, 0.14);
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+.borrowed-toggle {
+  display: inline-flex;
+  gap: var(--sp-2);
+  align-items: center;
+  margin-bottom: var(--sp-3);
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
 .deck-tile-name {
   overflow: hidden;
   font-weight: 700;

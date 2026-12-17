@@ -672,6 +672,21 @@ export class DeckService {
     return new Map(((data ?? []) as { id: string; created_at: string }[]).map((r) => [r.id, r.created_at]));
   }
 
+  /** Besitzer der Decks (Konto oder Spieler ohne Konto) - für „geliehen“ in der Statistik, auch Grabsteine. */
+  async getOwners(
+    deckIds: readonly string[],
+  ): Promise<Map<string, { userId: string | null; playerId: string | null }>> {
+    if (deckIds.length === 0) return new Map();
+    const { data, error } = await supabase.from('decks').select('id, user_id, player_id').in('id', [...deckIds]);
+    if (error) console.error('Konnte Besitzer der Decks nicht laden:', error);
+    return new Map(
+      ((data ?? []) as { id: string; user_id: string | null; player_id: string | null }[]).map((r) => [
+        r.id,
+        { userId: r.user_id, playerId: r.player_id },
+      ]),
+    );
+  }
+
   /**
    * Einzelnes Deck per ID, auch Grabsteine - der Aufrufer soll erkennen, dass es das Deck nicht
    * mehr gibt.

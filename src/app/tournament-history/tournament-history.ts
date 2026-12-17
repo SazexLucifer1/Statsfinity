@@ -8,6 +8,10 @@ import { StandingsRow, Tournament, TournamentMatch } from '../tournament.models'
 import { gameModeLabel } from '../match-utils';
 import { Meter } from '../ui/meter/meter';
 import { Icon } from '../ui/icon/icon';
+import { PlayerAvatar } from '../player-avatar/player-avatar';
+import { MtgService } from '../mtg.service';
+import { ProfileService } from '../profile.service';
+import { NavigationService } from '../navigation.service';
 
 /**
  * Historie abgeschlossener (und laufender) Turniere einer Gruppe - eigener Nav-Tab, getrennt vom
@@ -17,7 +21,7 @@ import { Icon } from '../ui/icon/icon';
  */
 @Component({
   selector: 'app-tournament-history',
-  imports: [DatePipe, Meter, Icon],
+  imports: [DatePipe, Meter, Icon, PlayerAvatar],
   templateUrl: './tournament-history.html',
   styleUrl: './tournament-history.scss',
 })
@@ -26,6 +30,17 @@ export class TournamentHistory {
   readonly groupService = inject(GroupService);
   readonly i18n = inject(I18nService);
   private readonly dialog = inject(DialogService);
+  readonly mtg = inject(MtgService);
+  private readonly profileService = inject(ProfileService);
+  private readonly navigation = inject(NavigationService);
+
+  /** Name in der Gesamtrangliste: öffnet das Profil (mit Konto) bzw. das Spieler-Profil ohne Konto. */
+  async openProfile(playerId: string, name: string): Promise<void> {
+    const userId = this.mtg.playerUserIds()[name];
+    this.navigation.goToTab('profile');
+    if (userId) await this.profileService.viewProfile(userId);
+    else this.profileService.viewNpcProfile(playerId, name);
+  }
 
   readonly tournaments = this.tournament.tournamentHistory;
   readonly aggregateStandings = this.tournament.aggregateStandings;

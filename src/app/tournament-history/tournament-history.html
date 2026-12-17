@@ -72,7 +72,10 @@
         @for (s of aggregateStandings(); track s.playerId; let i = $index) {
           <li>
             <span class="rank">{{ i + 1 }}.</span>
-            <span class="player-name">{{ s.playerName }}</span>
+            <button type="button" class="player-name player-link" (click)="openProfile(s.playerId, s.playerName)">
+              <app-player-avatar [url]="mtg.playerAvatars()[s.playerName] ?? null" />
+              <span>{{ s.playerName }}</span>
+            </button>
             <span class="hint">
               {{ i18n.t('tournamentHistory.overallStatsLabel', { points: s.totalPoints, count: s.tournamentsPlayed, avg: s.avgPlacement.toFixed(1) }) }}
             </span>

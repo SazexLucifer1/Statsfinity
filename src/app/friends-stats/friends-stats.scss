@@ -1,5 +1,15 @@
+@use '../../styles/breakpoints' as bp;
+
+// Die Kästen stehen direkt im Raster der Personen-Seite (personal-stats), sonst bekäme die ganze
+// Freunde-Ansicht nur eine der beiden Spalten (Rückmeldung des Users, 17.12.2026).
 :host {
-  display: block;
+  display: contents;
+}
+
+@include bp.up(lg) {
+  section[data-kind='filter'] {
+    grid-column: 1 / -1;
+  }
 }
 
 .filters {
