@@ -2,6 +2,7 @@ import {
   BracketCard,
   BracketInput,
   analyzeBracket,
+  countFlavor,
   presentCombos,
   storedDeckBracket,
 } from './bracket';
@@ -61,7 +62,7 @@ const gc = (n: number, extra: Partial<BracketCard> = {}) =>
   Array.from({ length: n }, (_, i) => karte(`GC${i}`, { gameChanger: true, ...extra }));
 
 describe('bracket - Regeln des Updates vom 14.12.2026', () => {
-  it('stuft ein Deck ohne jeden Befund als Bracket 2 ein, nie als Bracket 1', () => {
+  it('stuft ein Deck ohne jeden Befund und ohne Flavor-Thema als Bracket 2 ein', () => {
     const a = analyzeBracket(basis());
     expect(a.bracket).toBe(2);
     expect(a.reasons.map((r) => r.key)).toEqual(['nothing']);
@@ -138,6 +139,44 @@ describe('bracket - Regeln des Updates vom 14.12.2026', () => {
     );
     expect(a.bracket).toBe(5);
     expect(a.reasons.map((r) => r.key)).toEqual(['massLandDenial', 'gameChangerFew', 'combo']);
+  });
+});
+
+describe('bracket - Bracket 1 über ein Flavor-Thema', () => {
+  // 10 Nicht-Länder + 5 Länder; die Länder treffen das Thema nicht und dürfen nicht mitzählen.
+  const deck = (treffer: number, extra: BracketCard[] = []) => {
+    const cards = [
+      ...Array.from({ length: 10 }, (_, i) => karte(`Karte${i}`)),
+      ...Array.from({ length: 5 }, (_, i) => karte(`Land${i}`, { isLand: true })),
+      ...extra,
+    ];
+    const keys = new Set(
+      cards
+        .filter((c) => !c.isLand)
+        .slice(0, treffer)
+        .map((c) => c.key),
+    );
+    return { cards, flavor: countFlavor('art:foot', cards, keys) };
+  };
+
+  it('zählt Länder weder als Treffer noch in der Summe', () => {
+    const cards = [karte('A'), karte('Wald', { isLand: true })];
+    const f = countFlavor('art:foot', cards, new Set(['a', 'wald']));
+    expect(f).toEqual({ theme: 'art:foot', matched: 1, total: 1 });
+  });
+
+  it('ab 80 % der Nicht-Länder Bracket 1, darunter bleibt es bei 2', () => {
+    expect(analyzeBracket(basis(deck(8))).bracket).toBe(1);
+    expect(analyzeBracket(basis(deck(7))).bracket).toBe(2);
+  });
+
+  it('Flavor schlägt alles, die übrigen Befunde bleiben als Warnung stehen', () => {
+    const { cards, flavor } = deck(10, gc(1));
+    // Der Game Changer trifft das Thema nicht: 10 von 11 = 91 %.
+    const a = analyzeBracket(basis({ cards, flavor }));
+    expect(a.bracket).toBe(1);
+    expect(a.flavorOverride).toBe(true);
+    expect(a.reasons.map((r) => r.key)).toEqual(['flavor', 'gameChangerFew']);
   });
 });
 

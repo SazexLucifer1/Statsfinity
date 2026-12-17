@@ -224,6 +224,14 @@ export class DeckDetailView {
   /** ⓘ am Bracket-Feld: dass die Automatik B1 und B5 nie vergibt. */
   readonly bracketNoteOpen = signal(false);
 
+  /** Rechenhilfe für die Prozentzahl des Flavor-Themas im Template. */
+  readonly Math = Math;
+
+  /** Flavor-Thema aus Auswahl und Feld speichern (leer = entfernen). */
+  saveFlavorTheme(kind: string, term: string): void {
+    void this.viewer.bracket.setFlavorTheme(kind === 'ft' ? 'ft' : 'art', term);
+  }
+
   /** Filter der Kartenliste aufgeklappt? (ui/filter-panel) */
   readonly cardFiltersOpen = signal(false);
 
