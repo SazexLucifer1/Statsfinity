@@ -7,7 +7,13 @@ import {
   GlobalOverviewStats,
   ColorStat,
   ColorComboStat,
+  GlobalGameStats,
 } from '../deck.service';
+import { DatePipe, DecimalPipe } from '@angular/common';
+import { WIN_CONDITIONS } from '../models';
+import { COLOR_AXES } from '../color-filter-match';
+import { BarChart, BarChartDatum } from '../ui/bar-chart/bar-chart';
+import { InfoToggle } from '../ui/info-toggle/info-toggle';
 import { GameMode } from '../models';
 import { DeckViewerService } from '../deck-viewer.service';
 import { AuthService } from '../auth.service';
@@ -146,6 +152,10 @@ class QualifiedRanking<T extends { name: string; games: number; wins: number; wi
     ManaSymbol,
     StatsFilterBar,
     Podium,
+    BarChart,
+    InfoToggle,
+    DatePipe,
+    DecimalPipe,
   ],
   templateUrl: './global-stats.html',
   styleUrl: './global-stats.scss',
@@ -272,7 +282,9 @@ export class GlobalStats {
         this.deckService.getGlobalDeckCommanderStats(modes, formats),
         this.deckService.getGlobalColorAndComboStats(modes, formats),
         this.deckService.getGlobalOverviewStats(modes, formats),
-      ]).then(([deckCommander, colors, overview]) => {
+        this.deckService.getGlobalGameStats(modes, formats),
+      ]).then(([deckCommander, colors, overview, games]) => {
+        this.gameStats.set(games);
         this.deckStatsRaw.set(deckCommander.decks);
         this.commanderStatsRaw.set(deckCommander.commanders);
         this.colorAndCombo.set(colors);
@@ -321,5 +333,89 @@ export class GlobalStats {
 
   readonly maxColorComboCount = computed(() =>
     Math.max(1, ...this.rankedColorCombos().map((c) => this.colorCountFor(c))),
+  );
+
+  // --- Allgemeine Spiel-Statistik (Wunsch des Users, 17.12.2026): Spieldauer, Siegzug, Siegarten,
+  // Zugreihenfolge, Winrate je Farbe/Farbkombination - gerechnet auf dem Server
+  // (sql/global-spiel-statistik-2026-12-17.sql), dieselben Regeln wie match-insights.ts. ---
+
+  /** null = Migration fehlt, dann bleiben die Kästen aus. */
+  readonly gameStats = signal<GlobalGameStats | null>(null);
+
+  /** Farbkombinationen erst ab so vielen Partien - eine Winrate aus drei Partien sagt nichts. */
+  readonly comboMinGames = 10;
+
+  formatMinutes(minutes: number): string {
+    if (minutes < 60) return this.i18n.t('match.durationMinutes', { min: minutes });
+    return this.i18n.t('match.durationHours', { h: Math.floor(minutes / 60), min: minutes % 60 });
+  }
+
+  readonly durationChart = computed<BarChartDatum[]>(() =>
+    (this.gameStats()?.duration.buckets ?? []).map((value, i) => ({
+      label: this.i18n.t('stats.insights.durationBucket' + i),
+      value,
+    })),
+  );
+
+  readonly winTurnChart = computed<BarChartDatum[]>(() =>
+    (this.gameStats()?.winTurn.byTurn ?? []).map((t) => ({
+      label:
+        t.turn >= 12
+          ? this.i18n.t('stats.global.turnLabelLast')
+          : this.i18n.t('stats.global.turnLabel', { turn: t.turn }),
+      value: t.count,
+    })),
+  );
+
+  readonly commonWinTurn = computed(() => {
+    const byTurn = this.gameStats()?.winTurn.byTurn ?? [];
+    return byTurn.reduce<{ turn: number; count: number } | null>(
+      (best, t) => (!best || t.count > best.count ? t : best),
+      null,
+    );
+  });
+
+  readonly winConditionChart = computed<BarChartDatum[]>(() => {
+    const counts = new Map<string, number>();
+    for (const w of this.gameStats()?.winConditions ?? []) {
+      const key = (WIN_CONDITIONS as readonly string[]).includes(w.condition) ? w.condition : 'other';
+      counts.set(key, (counts.get(key) ?? 0) + w.count);
+    }
+    return WIN_CONDITIONS.filter((c) => (counts.get(c) ?? 0) > 0)
+      .map((c) => ({ label: this.i18n.t('stats.winCondition.' + c), value: counts.get(c) ?? 0 }))
+      .sort((a, b) => b.value - a.value);
+  });
+
+  readonly seatChart = computed<BarChartDatum[]>(() =>
+    (this.gameStats()?.seats ?? []).map((s) => ({
+      label: this.i18n.t('stats.insights.seatLabel', { seat: s.seat }),
+      value: Math.round((s.wins / s.games) * 100),
+      detail: this.i18n.t('stats.insights.winsOfGames', { wins: s.wins, games: s.games }),
+    })),
+  );
+
+  readonly seatGames = computed(() =>
+    (this.gameStats()?.seats ?? []).reduce((sum, s) => sum + s.games, 0),
+  );
+
+  /** Winrate des Startspielers (Platz 1) - die Kachel über der Zugreihenfolge. */
+  readonly starterWinRate = computed(() => {
+    const first = this.gameStats()?.seats.find((s) => s.seat === 1);
+    return first && first.games > 0 ? (first.wins / first.games) * 100 : null;
+  });
+
+  readonly colorWinRates = computed(() => {
+    const byColor = new Map((this.gameStats()?.colors ?? []).map((c) => [c.color, c]));
+    return COLOR_AXES.filter((c) => (byColor.get(c)?.games ?? 0) > 0).map((color) => {
+      const s = byColor.get(color)!;
+      return { ...s, label: this.colorLabel(color), winRate: (s.wins / s.games) * 100 };
+    });
+  });
+
+  readonly comboWinRates = computed(() =>
+    (this.gameStats()?.combos ?? [])
+      .filter((c) => c.games >= this.comboMinGames)
+      .map((c) => ({ ...c, winRate: (c.wins / c.games) * 100 }))
+      .sort((a, b) => b.games - a.games),
   );
 }

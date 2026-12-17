@@ -14,7 +14,6 @@ import { ColorWinRates } from '../color-win-rates/color-win-rates';
 import { isYearReleased, statYearOf, statYearsOf } from '../stat-years';
 import { StatsYearCompare } from '../stats-year-compare/stats-year-compare';
 import { EventFlyerDialog } from '../event-flyer-dialog/event-flyer-dialog';
-import { DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MtgService } from '../mtg.service';
 import { GroupService } from '../group.service';
@@ -121,7 +120,6 @@ interface CombinedRankEntry {
     PersonalStats,
     MatchInsights,
     PerformanceStats,
-    DecimalPipe,
     PlayerAvatar,
     FormsModule,
     TournamentHistory,

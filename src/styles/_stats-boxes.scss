@@ -232,6 +232,14 @@ app-stats-tab .deck-rank-link {
   app-stats-tab > section.stats-pre {
     grid-column: 1 / -1;
   }
+
+  // Jahresvergleich ganz unten über die ganze Breite (Wunsch des Users, 17.12.2026) - auch hinter
+  // den nach hinten sortierten hohen Kästen (.tall-card).
+  app-stats-tab > app-stats-year-compare,
+  app-stats-tab > section.year-compare-slot {
+    grid-column: 1 / -1;
+    order: 2;
+  }
 }
 
 // Gruppenauswahl als erste Aufklappliste im Filter (projiziert in ui/stats-filter-bar).

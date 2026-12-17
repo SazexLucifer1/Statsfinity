@@ -123,18 +123,6 @@
   }
 </section>
 } @else {
-<!-- Zwei Statistik-Jahre nebeneinander, nachgeladen: das Startpaket steht an seiner Grenze -->
-@defer (on viewport) {
-<app-stats-year-compare
-  [matches]="compareMatches()"
-  [years]="availableYears()"
-  [statYears]="mtg.statYears()"
-  [lockedYears]="lockedYears()"
-/>
-} @placeholder {
-<section class="glass-card stats-pre"></section>
-}
-
 <section data-kind="filter" class="glass-card" data-tutorial="stats-filters">
   <app-stats-filter-bar
     [years]="availableYears()"
@@ -486,6 +474,18 @@
   </div>
 </section>
 }
+}
+
+<!-- Zwei Statistik-Jahre nebeneinander, ganz unten (Wunsch des Users, 17.12.2026), nachgeladen: das Startpaket steht an seiner Grenze -->
+@defer (on viewport) {
+<app-stats-year-compare
+  [matches]="compareMatches()"
+  [years]="availableYears()"
+  [statYears]="mtg.statYears()"
+  [lockedYears]="lockedYears()"
+/>
+} @placeholder {
+<section class="glass-card stats-pre year-compare-slot"></section>
 }
 }
 }
