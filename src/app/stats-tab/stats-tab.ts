@@ -128,6 +128,8 @@ interface CombinedRankEntry {
    Icon],
   templateUrl: './stats-tab.html',
   styleUrl: './stats-tab.scss',
+  // Reiter als Attribut, damit die Kästen je Reiter gefärbt werden können (src/styles/_stats-boxes.scss).
+  host: { '[attr.data-scope]': 'viewScope()' },
 })
 export class StatsTab implements OnDestroy {
   readonly mtg = inject(MtgService);

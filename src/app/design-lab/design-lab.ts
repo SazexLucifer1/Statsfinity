@@ -18,38 +18,20 @@ interface LabTopic {
   options: string[];
 }
 
-const STORAGE_KEY = 'statsfinity.designLab.stats';
+const STORAGE_KEY = 'statsfinity.designLab.stats2';
 
 export const LAB_TOPICS: LabTopic[] = [
   {
-    key: 'stkind',
-    title: 'Kästen nach Art unterscheiden',
-    hint: 'Jeder Kasten hat eine Art mit eigener Farbe: Kennzahlen gold, Ranglisten blau, Diagramme türkis, Analysen violett, Verlauf grau. V1: Farbstreifen links. V2: Farbstreifen oben und leicht getönte Fläche. V3: keine Kästen mehr, Bereiche durch Linien getrennt.',
-    options: ['Heute', 'V1 Streifen links', 'V2 Streifen oben + Tönung', 'V3 Linien statt Kästen'],
-  },
-  {
-    key: 'sttitle',
-    title: 'Kastentitel',
-    hint: 'V1: kleine Zeile mit der Art über dem Titel (KENNZAHLEN, RANGLISTE …). V2: die Art als farbiges Abzeichen.',
-    options: ['Heute', 'V1 Art-Zeile', 'V2 Art-Abzeichen'],
-  },
-  {
-    key: 'stkpi',
-    title: 'Kennzahlen (Übersicht, Performance)',
-    hint: 'V1: große Zahlen in Gold. V2: Kacheln mit farbiger Leiste unten und getönter Fläche.',
-    options: ['Heute', 'V1 Groß + Gold', 'V2 Kacheln mit Leiste'],
-  },
-  {
-    key: 'stfilter',
-    title: 'Filter',
-    hint: 'V1: schlanke Leiste ohne Kasten. V2: wie V1, bleibt beim Scrollen oben stehen.',
-    options: ['Heute (Kasten)', 'V1 Schlanke Leiste', 'V2 Leiste haftet oben'],
-  },
-  {
-    key: 'stdense',
-    title: 'Abstände',
-    hint: 'Wie dicht die Kästen stehen.',
-    options: ['Normal', 'Kompakt', 'Luftig'],
+    key: 'stcolor',
+    title: 'Farben der Kästen',
+    hint: 'Die Form (Kante oben, getönte Fläche, große goldene Kennzahlen) steht fest. Heute: jede Art eigene Farbe (Kennzahlen gold, Ranglisten blau, Diagramme türkis, Analysen violett, Verlauf grau). V1: alle Kästen blau. V2: Kennzahlen gold, alles andere blau. V3: je Reiter eine Farbe (Persönlich blau, Gruppe violett, Global türkis). V4: nach Art wie heute, aber gedämpft.',
+    options: [
+      'Heute (nach Art)',
+      'V1 Eine Farbe',
+      'V2 Zahlen gold, Rest blau',
+      'V3 Je Reiter eine Farbe',
+      'V4 Nach Art, gedämpft',
+    ],
   },
 ];
 

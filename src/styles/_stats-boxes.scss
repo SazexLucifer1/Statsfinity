@@ -1,0 +1,43 @@
+// Kästen im Statistik-Tab nach Art unterscheiden (Wahl des Users im Design-Labor, 17.12.2026):
+// farbige Kante oben und leicht getönte Fläche, Kennzahlen groß in Gold. Global statt je
+// Komponente, weil die Kästen aus vielen Bausteinen kommen (personal-stats, global-stats,
+// match-insights, performance-stats …); jeder Kasten trägt dafür data-kind.
+
+app-stats-tab section[data-kind] {
+  --k: rgba(255, 255, 255, 0.35);
+}
+app-stats-tab section[data-kind='kpi'] {
+  --k: var(--gold);
+}
+app-stats-tab section[data-kind='rank'] {
+  --k: var(--accent);
+}
+app-stats-tab section[data-kind='chart'] {
+  --k: #4fd1c5;
+}
+app-stats-tab section[data-kind='analysis'] {
+  --k: #b794f6;
+}
+app-stats-tab section[data-kind='history'] {
+  --k: #a0aec0;
+}
+
+app-stats-tab section[data-kind]:not([data-kind='filter'], [data-kind='head']) {
+  background-image: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--k) 14%, transparent),
+    transparent 160px
+  );
+  box-shadow:
+    inset 0 4px 0 var(--k),
+    0 8px 30px rgba(0, 0, 0, 0.35);
+}
+
+app-stats-tab {
+  .stat-tile .stat-value,
+  .headline-item .headline-value {
+    font-size: 2.3rem;
+    font-weight: 800;
+    color: var(--gold);
+  }
+}
