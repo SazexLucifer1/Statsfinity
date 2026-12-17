@@ -1,0 +1,52 @@
+// Profil-Kopf in den Lieblingsfarben (Wahl des Users im Design-Labor, 17.12.2026): Rahmen im
+// Farbverlauf, Ring mit Schein ums Profilbild, Überschriften-Striche in den Farben und ein
+// Abzeichen mit dem Namen der Kombination. Eigenes und fremdes Profil. Die Farben kommen als
+// --ph-grad (Verlauf) und --ph-c1/--ph-c2 (erste/letzte Farbe) aus headStyle() in profile-tab.ts.
+
+.own-head.ph-colored {
+  position: relative;
+
+  // Rahmen als Maske über dem Kasten - der Hintergrund des Kastens (dunkel oder hell) bleibt.
+  &::after {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    padding: 2px;
+    background: var(--ph-grad);
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+  }
+
+  .avatar-circle {
+    box-shadow:
+      0 0 0 3px rgba(20, 16, 36, 0.95),
+      0 0 0 6px var(--ph-c1),
+      0 0 22px var(--ph-c2);
+  }
+
+  h3 {
+    border-left: 3px solid transparent;
+    border-image: linear-gradient(var(--ph-c1), var(--ph-c2)) 1;
+  }
+}
+
+// Abzeichen mit dem Namen der Kombination unter dem Namen.
+.favorite-colors.combo-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 12px 3px 4px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: color-mix(in srgb, var(--ph-c1, transparent) 30%, rgba(255, 255, 255, 0.06));
+
+  .combo-name {
+    margin-left: 4px;
+    font-size: 0.95rem;
+    font-weight: 700;
+  }
+}

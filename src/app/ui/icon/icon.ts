@@ -82,6 +82,7 @@ export type IconName =
   | 'radiation'
   | 'refresh'
   | 'search'
+  | 'settings'
   | 'share'
   | 'shuffle'
   | 'skull'

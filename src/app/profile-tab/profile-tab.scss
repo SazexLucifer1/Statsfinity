@@ -75,7 +75,9 @@
 }
 
 .profile-left {
-  grid-column: 1;
+  // Handy: über die volle Breite - die Icons liegen oben rechts darüber (neben "Mein Profil"),
+  // sonst bliebe der Gruppenliste neben drei Knöpfen nur ein schmaler Streifen.
+  grid-column: 1 / -1;
   grid-row: 1;
   min-width: 0;
 }
@@ -173,6 +175,7 @@
   }
 
   .profile-left {
+    grid-column: 1;
     grid-row: 1 / span 2;
   }
 
@@ -558,39 +561,6 @@
 // wichtiger als das letzte bisschen Dichte.
 
 // Sprachwahl für die Kartenbilder - eigene Zeile unter den Profil-Spalten.
-.art-language-block {
-  margin-top: var(--sp-6);
-
-  // Beschriftung eines Felds, keine Überschrift (Ebene 4 im Überschriften-System, styles.scss).
-  .art-language-label {
-    display: block;
-    font-size: 0.85rem;
-    font-weight: 600;
-    opacity: 0.75;
-    margin-bottom: var(--sp-2);
-  }
-}
-
-.art-language-row {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-4);
-
-  // Die Sprachnamen sind kurz - das Feld soll nicht über die ganze Kartenbreite laufen.
-  .art-language-select {
-    max-width: 220px;
-  }
-
-  // Kleiner als die übrigen Icon-Knöpfe: er steht neben dem Auswahlfeld, nicht als eigene Aktion.
-  .art-language-info {
-    margin-left: calc(-1 * var(--sp-2));
-    border: none;
-    background: transparent;
-    color: var(--text);
-    opacity: 0.75;
-  }
-}
-
 // Top-Commander über alle Gruppen: Bild (ui/card-thumb) vor dem Namen.
 .top-commander {
   display: inline-flex;
@@ -618,7 +588,10 @@
   }
 }
 
-// Zwei kurze Segmente in der schmalen linken Spalte: nebeneinander statt umgebrochen.
-.card-theme-toggle {
-  flex-wrap: nowrap;
+// Lieblingsfarben unter dem Namen (Profil-Kopf, eigenes und fremdes Profil).
+.favorite-colors {
+  display: flex;
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
+  font-size: 1.15rem;
 }

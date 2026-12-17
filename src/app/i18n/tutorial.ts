@@ -147,13 +147,13 @@ export const tutorial = {
       'Neue Kommentare auf deine Decks und Antworten auf deine Kommentare. Ein Tipp springt direkt zum Kommentar im Deck.',
     'tutorial.profile.header.title': 'Profilbild, Name & Kartensprache',
     'tutorial.profile.header.text':
-      'Tippe auf das Profilbild, um ein neues hochzuladen, und auf den Stift, um deinen Namen zu ändern. Darunter stehen deine Gruppen und die Sprache, in der Kartenbilder gezeigt werden.',
+      'Tippe auf das Profilbild, um ein eigenes Bild hochzuladen oder das Artwork eines Commanders zu nehmen, und auf den Stift, um deinen Namen zu ändern. Darunter stehen deine Lieblingsfarben und deine Gruppen.',
     'tutorial.profile.favorites.title': 'Lieblings-Commander',
     'tutorial.profile.favorites.text':
       'Bis zu drei Commander, die auf deinem Profil angezeigt werden - zeig, womit du am liebsten spielst.',
-    'tutorial.profile.icons.title': 'Hintergründe & Teilen',
+    'tutorial.profile.icons.title': 'Hintergründe, Teilen & Einstellungen',
     'tutorial.profile.icons.text':
-      'Eigene Hintergrundbilder für den Live-Tracker hochladen und mit anderen teilen, oder die App per Link und QR-Code weitergeben.',
+      'Eigene Hintergrundbilder für den Live-Tracker hochladen und mit anderen teilen, oder die App per Link und QR-Code weitergeben. Das Zahnrad öffnet die Einstellungen: Sprache, Sprache der Kartenbilder, helle oder dunkle Kästen und Lieblingsfarben.',
     'tutorial.profile.viewToggle.title': 'Decks oder Statistiken',
     'tutorial.profile.viewToggle.text':
       'Hier geht es zu deinen Decks, deiner Sammlung und deinen Cubes. „Statistik“ springt in den Statistik-Tab zu deiner persönlichen Auswertung.',
@@ -442,13 +442,13 @@ export const tutorial = {
       'New comments on your decks and replies to your comments. Tap one to jump straight to it in the deck.',
     'tutorial.profile.header.title': 'Picture, name & card language',
     'tutorial.profile.header.text':
-      'Tap your profile picture to upload a new one and the pencil to change your name. Below are your groups and the language card images are shown in.',
+      'Tap your profile picture to upload your own image or use a commander\'s artwork, and the pencil to change your name. Below are your favorite colors and your groups.',
     'tutorial.profile.favorites.title': 'Favourite commanders',
     'tutorial.profile.favorites.text':
       'Up to three commanders shown on your profile - show what you like to play most.',
-    'tutorial.profile.icons.title': 'Backgrounds & sharing',
+    'tutorial.profile.icons.title': 'Backgrounds, sharing & settings',
     'tutorial.profile.icons.text':
-      'Upload your own background images for the live tracker and share them with others, or pass the app on via link and QR code.',
+      'Upload your own background images for the live tracker and share them with others, or pass the app on via link and QR code. The gear opens the settings: language, card image language, light or dark panels and favorite colors.',
     'tutorial.profile.viewToggle.title': 'Decks or stats',
     'tutorial.profile.viewToggle.text':
       'Here you get to your decks, your collection and your cubes. “Stats” jumps to your personal analysis in the Stats tab.',

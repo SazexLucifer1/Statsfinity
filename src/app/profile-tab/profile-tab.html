@@ -1,6 +1,7 @@
 @if (profileService.viewingUserId()) {
 <div class="profile-grid">
-  <section class="glass-card span-full">
+  @let viewedColors = profileService.viewingProfile()?.favoriteColors ?? [];
+  <section class="glass-card span-full own-head" [class.ph-colored]="viewedColors.length" [style]="headStyle(viewedColors)">
     @if (profileService.viewingBusy()) {
       <p class="hint">{{ i18n.t('profile.loadingProfile') }}</p>
       <button class="glass-button small" (click)="profileService.stopViewingProfile()">{{ i18n.t('profile.backToMyProfile') }}</button>
@@ -16,6 +17,14 @@
             }
           </div>
           <span class="profile-name">{{ viewed.displayName }}</span>
+          @if (viewed.favoriteColors.length) {
+            <div class="favorite-colors combo-badge" [attr.aria-label]="i18n.t('profile.favoriteColors')">
+              @for (c of viewed.favoriteColors; track c) {
+                <app-mana-symbol [symbol]="c" [label]="i18n.t('pip.' + c)" />
+              }
+              <span class="combo-name">{{ comboName(viewed.favoriteColors) }}</span>
+            </div>
+          }
         </div>
         <div class="chip-row">
           @if (canDevFullView()) {
@@ -231,7 +240,8 @@
      nichts zu tun. -->
 <app-comment-inbox data-tutorial="profile-inbox" />
 
-<section class="glass-card span-full">
+@let ownColors = profileService.profile()?.favoriteColors ?? [];
+<section class="glass-card span-full own-head" [class.ph-colored]="ownColors.length" [style]="headStyle(ownColors)">
     <div class="profile-main-row">
       <div class="profile-left" data-tutorial="profile-header">
         <h2>{{ i18n.t('profile.myProfile') }}</h2>
@@ -273,6 +283,14 @@
               }
               <button class="icon-button" (click)="startEdit()" [attr.aria-label]="i18n.t('profile.editNameAria')"><app-icon name="pencil" /></button>
             </div>
+            @if (ownColors.length) {
+              <div class="favorite-colors combo-badge" [attr.aria-label]="i18n.t('profile.favoriteColors')">
+                @for (c of ownColors; track c) {
+                  <app-mana-symbol [symbol]="c" [label]="i18n.t('pip.' + c)" />
+                }
+                <span class="combo-name">{{ comboName(ownColors) }}</span>
+              </div>
+            }
           } @else {
             <div class="add-row">
               <input
@@ -311,47 +329,6 @@
             }
           </ul>
         }
-
-        <!-- Sprache der Kartenbilder: in der linken Spalte unter den Gruppen, Überschrift über
-             dem Feld - als eigene Zeile unter allen Spalten ließ sie daneben nur Leere stehen.
-             Der Erklärtext steht hinter dem i-Knopf als Popup. -->
-        <div class="art-language-block">
-          <label class="art-language-label" for="art-language">{{ i18n.t('profile.artLanguage') }}</label>
-          <div class="art-language-row">
-            <select
-              id="art-language"
-              class="glass-input small art-language-select"
-              [ngModel]="artLanguage.lang()"
-              (ngModelChange)="setArtLanguage($event)"
-            >
-              @for (sprache of artLanguages; track sprache.code) {
-                <option [ngValue]="sprache.code">{{ sprache.label }}</option>
-              }
-            </select>
-            <button
-              type="button"
-              class="icon-button art-language-info"
-              (click)="showArtLanguageInfo()"
-              [attr.aria-label]="i18n.t('profile.artLanguageInfoAria')"
-              [title]="i18n.t('profile.artLanguageInfoAria')"
-            >
-              <app-icon name="info" />
-            </button>
-          </div>
-        </div>
-
-        <!-- Kästen dunkel (Standard) oder hell wie früher, je Gerät (AppearanceService). -->
-        <div class="art-language-block">
-          <span class="art-language-label" id="card-theme-label">{{ i18n.t('profile.cardTheme') }}</span>
-          <div class="segmented card-theme-toggle" role="group" aria-labelledby="card-theme-label">
-            <button type="button" [class.active]="appearance.cardTheme() === 'dark'" (click)="appearance.setCardTheme('dark')">
-              {{ i18n.t('profile.cardThemeDark') }}
-            </button>
-            <button type="button" [class.active]="appearance.cardTheme() === 'light'" (click)="appearance.setCardTheme('light')">
-              {{ i18n.t('profile.cardThemeLight') }}
-            </button>
-          </div>
-        </div>
       </div>
 
       <div class="favorite-commanders-col" data-tutorial="profile-favorites">
@@ -385,6 +362,7 @@
       <div class="header-icon-col" data-tutorial="profile-icons">
         <button class="icon-button large" (click)="openBackgroundsDialog()" [attr.aria-label]="i18n.t('profile.myBackgroundsAria')" [title]="i18n.t('profile.myBackgroundsAria')"><app-icon name="image" /></button>
         <button class="icon-button large" (click)="openShareDialog()" [attr.aria-label]="i18n.t('profile.shareAppAria')" [title]="i18n.t('profile.shareAppAria')"><app-icon name="share" /></button>
+        <button class="icon-button large" (click)="settingsOpen.set(true)" [attr.aria-label]="i18n.t('profile.settings.title')" [title]="i18n.t('profile.settings.title')"><app-icon name="settings" /></button>
       </div>
     </div>
 
@@ -928,4 +906,8 @@
     (artPicked)="onAvatarArtPicked($event)"
     (closed)="avatarPickerOpen.set(false)"
   />
+}
+
+@if (settingsOpen()) {
+  <app-profile-settings-dialog (closed)="settingsOpen.set(false)" />
 }

@@ -1,0 +1,92 @@
+@use '../../styles/breakpoints' as bp;
+
+.settings-sheet {
+  width: min(94vw, 440px);
+  max-width: 440px;
+  max-height: 88dvh;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-6);
+
+  h3 {
+    margin: 0;
+  }
+
+  .hint {
+    margin: var(--sp-2) 0 0;
+    font-size: 0.85rem;
+  }
+}
+
+.setting {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-3);
+}
+
+// Beschriftung eines Felds, keine Überschrift (Ebene 4 im Überschriften-System, styles.scss).
+.setting-label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  opacity: 0.75;
+}
+
+.setting-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+
+  select {
+    min-width: 200px;
+  }
+}
+
+.info {
+  border: none;
+  background: transparent;
+  color: var(--text);
+  opacity: 0.75;
+
+  &.active {
+    opacity: 1;
+  }
+}
+
+.color-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-3);
+}
+
+// Lieblingsfarbe als runder Knopf mit Manasymbol; gewählt = heller Ring, sonst blass.
+.color-chip {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text);
+  font-size: 1.35rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0.45;
+  transition:
+    opacity 0.15s,
+    border-color 0.15s;
+
+  &.active {
+    opacity: 1;
+    border-color: var(--accent);
+  }
+
+  &:disabled {
+    cursor: wait;
+  }
+}
+
+.done {
+  align-self: flex-end;
+}
