@@ -194,28 +194,27 @@
       <h2>{{ i18n.t('profile.colorRankingTitle') }}</h2>
       <p class="hint">{{ i18n.t('profile.colorRankingHint') }}</p>
       <app-radar-chart [data]="colorRadarChart()" />
-    </section>
-  }
-
-  @if (colorWinRates().length > 0) {
-    <section data-kind="chart" data-chapter="cards" class="glass-card">
-      <h2>{{ i18n.t('stats.personal.colorWinRateTitle') }}</h2>
-      <p class="hint">{{ i18n.t('stats.personal.colorWinRateHint') }}</p>
-      <ul class="stat-list">
-        @for (c of colorWinRates(); track c.color) {
-          <li class="stat-list-row">
-            <app-mana-symbol [symbol]="c.color" />
-            <div class="stat-list-main">
-              <span class="stat-list-name">{{ c.label }}</span>
-              <app-meter [value]="c.winRate" [max]="100" />
-            </div>
-            <span class="stat-list-value">
-              {{ c.winRate | number: '1.0-0' }} %
-              <small class="stat-list-sub">{{ c.wins }}/{{ c.games }}</small>
-            </span>
-          </li>
-        }
-      </ul>
+      <!-- Winrate je Farbe im selben Kasten unter dem Netz (Wunsch des Users, 17.12.2026): neben den
+           langen meistgespielten Karten blieb hier sonst die halbe Fläche leer. -->
+      @if (colorWinRates().length > 0) {
+        <h3 class="sub-title">{{ i18n.t('stats.personal.colorWinRateTitle') }}</h3>
+        <p class="hint">{{ i18n.t('stats.personal.colorWinRateHint') }}</p>
+        <ul class="stat-list">
+          @for (c of colorWinRates(); track c.color) {
+            <li class="stat-list-row">
+              <app-mana-symbol [symbol]="c.color" />
+              <div class="stat-list-main">
+                <span class="stat-list-name">{{ c.label }}</span>
+                <app-meter [value]="c.winRate" [max]="100" />
+              </div>
+              <span class="stat-list-value">
+                {{ c.winRate | number: '1.0-0' }} %
+                <small class="stat-list-sub">{{ c.wins }}/{{ c.games }}</small>
+              </span>
+            </li>
+          }
+        </ul>
+      }
     </section>
   }
 

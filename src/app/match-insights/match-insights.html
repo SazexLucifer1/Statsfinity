@@ -334,6 +334,10 @@
         <span class="hint">{{ d.shortest.match.date | date: 'dd.MM.yyyy' }}</span>
       </div>
     </div>
+    @if (d.games > 1) {
+      <h3 class="duration-chart-title">{{ i18n.t('stats.insights.durationChartTitle') }}</h3>
+      <app-bar-chart [data]="durationChart()" orientation="vertical" />
+    }
     @if (!player() && d.byPlayerCount.length > 1) {
       <ul class="rows">
         @for (c of d.byPlayerCount; track c.label) {

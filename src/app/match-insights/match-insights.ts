@@ -97,6 +97,13 @@ export class MatchInsights {
   readonly seatGames = computed(() => this.seats().reduce((sum, s) => sum + s.games, 0));
 
   readonly duration = computed(() => durationStats(this.matches(), this.player()));
+  /** Partien nach Dauer (17.12.2026): füllt den Kasten Spieldauer neben der Zugreihenfolge. */
+  readonly durationChart = computed<BarChartDatum[]>(() =>
+    (this.duration()?.byLength ?? []).map((value, i) => ({
+      label: this.i18n.t('stats.insights.durationBucket' + i),
+      value,
+    })),
+  );
   /** Zugdauer aus der Zug-Uhr - null, solange keine Partie mit Zug-Uhr gespielt wurde. */
   readonly turnTimes = computed(() => turnTimeStats(this.matches(), this.player()));
 

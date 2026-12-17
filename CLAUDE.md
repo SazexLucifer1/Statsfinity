@@ -96,7 +96,7 @@ wegen des harten Style-Budgets von 12 kB: `deck-detail-view` hat fünf weitere S
 | Sammlung              | `collection.service.ts`, `collection-coverage.ts`, `collection-filter.ts`, `print-info-store.ts`, `collection-stats.ts`, `card-scan.service.ts`, `scan-sample.service.ts`, `card-bounds.ts`, `art-hash.ts`, `print-look.ts`, `collector-line.ts`, `foil-sheen.ts`, `cube.service.ts`, `cube-layout.ts`, `cube-packs.ts` |
 | Konto & Gruppe        | `auth.service.ts`, `profile.service.ts`, `group.service.ts`, `group-permissions.ts`, `login-overlay.service.ts`, `friends.service.ts`                                                                                                                                     |
 | Infrastruktur         | `navigation.service.ts`, `dialog.service.ts`, `i18n.service.ts`, `art-language.service.ts`, `app-recovery.service.ts`, `global-error-handler.ts`, `page-visibility.service.ts`, `background.service.ts`, `feedback.service.ts`, `legal-page.service.ts`, `tutorial.service.ts`, `stats-access.service.ts` (Freigaben je Gruppe für `stats-access.ts`), `stats-filter.service.ts` (gemeinsame Filterauswahl des Statistik-Tabs), `appearance.service.ts` (Kästen dunkel oder hell, je Gerät, Einstellung im Profil) |
-| Hilfsfunktionen       | `array-utils.ts`, `art-languages.ts`, `match-utils.ts`, `color-filter-match.ts`, `color-combo-names.ts`, `card-effect-filters.ts`, `commander-archetype-filters.ts`, `rank-sort.ts`, `bracket.ts`, `primer-html.ts`, `steckbrief-canvas.ts`, `card-image-datauri.ts`, `combo-finder.ts`, `deck-regeln.ts`, `deck-analyse.ts`, `match-insights.ts`, `deck-check.ts`, `deck-variants.ts`, `year-review-canvas.ts`, `event-flyer-canvas.ts`, `year-quiz.ts`, `year-quiz-rounds.ts`, `year-quiz-plan.ts`, `stat-years.ts`, `stats-access.ts` (wer welche Partie in welcher Statistik sieht)                                                  |
+| Hilfsfunktionen       | `array-utils.ts`, `art-languages.ts`, `match-utils.ts`, `color-filter-match.ts`, `color-combo-names.ts`, `card-effect-filters.ts`, `commander-archetype-filters.ts`, `rank-sort.ts`, `bracket.ts`, `primer-html.ts`, `steckbrief-canvas.ts`, `card-image-datauri.ts`, `combo-finder.ts`, `deck-regeln.ts`, `deck-analyse.ts`, `match-insights.ts`, `deck-check.ts`, `deck-variants.ts`, `year-review-canvas.ts`, `event-flyer-canvas.ts`, `year-quiz.ts`, `year-quiz-rounds.ts`, `year-quiz-plan.ts`, `stat-years.ts`, `stats-access.ts` (wer welche Partie in welcher Statistik sieht), `stats-lone-boxes.ts` (Statistik-Raster: Kasten allein in seiner Reihe geht über die volle Breite)                                                  |
 
 ### Weitere Orte
 
@@ -228,7 +228,7 @@ Bei diesen Dateien grundsätzlich `grep`/`Glob` vor `Read`; wenn doch gelesen we
 | 1005   | `src/app/i18n/quiz.ts`                           |
 | 1080   | `src/app/year-quiz-view/year-quiz-view.html`     |
 | 1034   | `src/app/event-flyer-canvas.ts`                  |
-| 1021   | `src/app/match-insights.ts`                      |
+| 1126   | `src/app/match-insights.ts`                      |
 
 ### Reihenfolge beim Suchen
 

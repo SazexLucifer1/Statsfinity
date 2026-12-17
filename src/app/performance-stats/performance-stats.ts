@@ -113,7 +113,7 @@ export class PerformanceStats {
 
   constructor() {
     effect(() => {
-      if (!this.tiles()) return;
+      if (!this.tiles() || !this.player()) return;
       const missing = this.decks()
         .map((d) => d.deckId)
         .filter((id): id is string => !!id && !this.requestedOwners.has(id));

@@ -136,32 +136,7 @@ app-meter {
   }
 }
 
-// Unterreiter: bleiben beim Scrollen oben stehen, auf dem Handy seitlich wischbar.
-.chapter-bar {
-  position: sticky;
-  top: 0;
-  z-index: 20;
-  display: flex;
-  gap: var(--sp-2);
-  margin: 0 14px;
-  padding: var(--sp-2);
-  overflow-x: auto;
-  border-radius: 16px;
-  background: rgba(12, 8, 23, 0.88);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
-  scrollbar-width: none;
-
-  .glass-chip {
-    flex: 0 0 auto;
-    white-space: nowrap;
-  }
-
-  @include bp.up(lg) {
-    grid-column: 1 / -1;
-    align-self: start;
-    justify-content: center;
-    margin: var(--sp-3);
-  }
+.sub-title {
+  margin: var(--sp-6) 0 var(--sp-1);
+  font-size: 1rem;
 }

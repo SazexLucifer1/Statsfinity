@@ -14,17 +14,11 @@
     grid-column: 1 / -1;
   }
 
-  .ranking {
+  .ranking,
+  .commanders {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
     column-gap: var(--sp-7);
-  }
-
-  .person-detail {
-    display: grid;
-    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-    column-gap: var(--sp-7);
-    align-items: start;
   }
 }
 
@@ -79,7 +73,7 @@
     opacity: 0.75;
   }
 
-  app-meter {
+  app-result-strip {
     grid-area: bar;
   }
 }

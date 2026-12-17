@@ -19,9 +19,13 @@ import {
 } from '../match-insights';
 import { MatchInsights } from '../match-insights/match-insights';
 import { PlayerAvatar } from '../player-avatar/player-avatar';
-import { Meter } from '../ui/meter/meter';
 import { CardThumb } from '../ui/card-thumb/card-thumb';
 import { InfoToggle } from '../ui/info-toggle/info-toggle';
+import { ResultStrip } from '../ui/result-strip/result-strip';
+import { PlayerMatchHistory } from '../player-match-history/player-match-history';
+
+/** Unterreiter wie in Persönlich (Wunsch des Users, 17.12.2026). */
+type FriendsChapter = 'overview' | 'opponents' | 'history';
 
 interface Person {
   userId: string;
@@ -46,9 +50,20 @@ interface Person {
  */
 @Component({
   selector: 'app-friends-stats',
-  imports: [FormsModule, StatsFilterBar, MatchInsights, PlayerAvatar, Meter, InfoToggle, CardThumb],
+  imports: [
+    FormsModule,
+    StatsFilterBar,
+    MatchInsights,
+    PlayerAvatar,
+    InfoToggle,
+    CardThumb,
+    ResultStrip,
+    PlayerMatchHistory,
+  ],
   templateUrl: './friends-stats.html',
   styleUrl: './friends-stats.scss',
+  // Kapitel: blendet die übrigen Kästen aus, Stile in src/styles/_stats-boxes.scss.
+  host: { '[attr.data-chapter-view]': 'chapter()' },
 })
 export class FriendsStats {
   readonly i18n = inject(I18nService);
@@ -58,6 +73,17 @@ export class FriendsStats {
   private readonly mtg = inject(MtgService);
 
   readonly loading = signal(true);
+  readonly chapters: readonly FriendsChapter[] = ['overview', 'opponents', 'history'];
+  readonly chapter = signal<FriendsChapter>('overview');
+
+  openChapter(c: FriendsChapter, event: Event): void {
+    this.chapter.set(c);
+    (event.currentTarget as HTMLElement | null)?.scrollIntoView({
+      inline: 'center',
+      block: 'nearest',
+      behavior: 'smooth',
+    });
+  }
   private readonly allMatches = signal<Match[]>([]);
 
   readonly people = computed<Person[]>(() => {
@@ -142,6 +168,12 @@ export class FriendsStats {
       })
       .filter((r) => r.games > 0)
       .sort((a, b) => b.games - a.games || b.winRate - a.winRate);
+  });
+
+  /** Match-Verlauf der gemeinsamen Partien, aus meiner Sicht. */
+  readonly historyEntries = computed(() => {
+    const me = this.myName();
+    return me ? this.filteredMatches().map((match) => ({ match, selfName: me })) : [];
   });
 
   readonly headToHead = computed(() => {

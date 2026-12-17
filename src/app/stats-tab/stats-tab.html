@@ -163,7 +163,16 @@
 <section class="glass-card"></section>
 }
 
-<section data-kind="rank" class="glass-card" data-tutorial="stats-player-details">
+<!-- Unterreiter wie in Persönlich (Wunsch des Users, 17.12.2026). -->
+<nav class="chapter-bar" [attr.aria-label]="i18n.t('stats.chapter.nav')">
+  @for (c of groupChapters; track c) {
+    <button type="button" class="glass-chip" [class.active]="groupChapter() === c" (click)="openGroupChapter(c, $event)">
+      {{ i18n.t(c === 'opponents' ? 'stats.chapter.players' : 'stats.chapter.' + c) }}
+    </button>
+  }
+</nav>
+
+<section data-kind="rank" data-chapter="opponents" class="glass-card" data-tutorial="stats-player-details">
   <h2>{{ i18n.t('stats.playerDetails') }}</h2>
 
   <!-- Nur noch die Suche: ein Name öffnet die Personen-Seite (personal-stats/), dieselbe wie aus der
@@ -202,7 +211,7 @@
   <p class="hint">{{ i18n.t('stats.noMatchesInMode') }}</p>
 </section>
 } @else {
-<section data-kind="kpi" class="glass-card overview-card" data-tutorial="stats-overview">
+<section data-kind="kpi" data-chapter="overview" class="glass-card overview-card" data-tutorial="stats-overview">
   <h2>{{ i18n.t('stats.overview') }}</h2>
   <div class="stat-tiles">
     <div class="stat-tile">
@@ -221,7 +230,7 @@
 </section>
 
 <!-- NEU -->
-<section data-kind="rank" class="glass-card ranking-wide" data-tutorial="stats-ranking">
+<section data-kind="rank" data-chapter="opponents" class="glass-card ranking-wide" data-tutorial="stats-ranking">
   <!-- Ab wann man in der Rangliste steht, sagt das ⓘ - ein eigener Abschnitt "Spiele bis zur
        Qualifikation" ist entfallen (Rückmeldung des Users, 21.10.2026). -->
   <!-- Ab Desktop Treppchen links, Plätze ab 4 rechts - wie bei den meistgespielten Karten. -->
@@ -275,7 +284,7 @@
   </div>
 </section>
 
-<section data-kind="analysis" class="glass-card" data-tutorial="stats-h2h">
+<section data-kind="analysis" data-chapter="opponents" class="glass-card" data-tutorial="stats-h2h">
   <button class="section-header-row h2h-toggle" (click)="toggleH2h()">
     <h2>{{ i18n.t('stats.h2h.title') }}</h2>
     <span class="chevron">{{ showH2h() ? '▾' : '▸' }}</span>
@@ -378,19 +387,21 @@
   [matches]="viewedFilteredMatches()"
   [allMatches]="reviewMatches()"
   [profileIds]="mtg.playerUserIds()"
+  [split]="true"
 />
 <app-performance-stats
   [matches]="viewedFilteredMatches()"
   part="lists"
+  [tiles]="true"
 />
 
 @if (!deckComparisonAvailable()) {
-<section class="glass-card" data-tutorial="stats-decks-commanders">
+<section data-chapter="decks" class="glass-card" data-tutorial="stats-decks-commanders">
   <h2>{{ i18n.t('stats.decksAndCommanders') }}</h2>
   <p class="hint">{{ i18n.t('stats.chooseFormatForDecksHint') }}</p>
 </section>
 } @else if (combinedDeckCommanderStats().length > 0) {
-<section data-kind="rank" class="glass-card ranking-wide" data-tutorial="stats-decks-commanders">
+<section data-kind="rank" data-chapter="decks" class="glass-card ranking-wide deck-ranking" data-tutorial="stats-decks-commanders">
   <div class="ranking-layout">
   <div>
   <app-info-toggle [label]="i18n.t('stats.qualificationInfoAria')">
@@ -425,14 +436,16 @@
           <app-card-image [compact]="true" [imageUrl]="img" [backImageUrl]="commanderBackImage(e.cardName)" [alt]="e.cardName" />
         </button>
         }
-        <span class="card-name-text">
+        <!-- Der Deckname selbst öffnet das Deck (wie in Persönlich), statt eines eigenen Knopfs. -->
+        <span class="card-name-text deck-rank-name">
           @if (e.isPrecon) {<span [title]="i18n.t('deck.preconBadge')"><app-icon name="package" [label]="i18n.t('deck.preconBadge')" /></span>}
+          @if (e.deckId && !e.isDeleted) {
+          <button type="button" class="deck-rank-link" [title]="i18n.t('deck.view')" (click)="openDeckFromRanking(e.deckId)">{{ e.name }}</button>
+          } @else {
           {{ e.name }}
+          }
           @if (e.isDeleted) {<span [title]="i18n.t('stats.deletedDeckBadge')"><app-icon name="trash" [label]="i18n.t('stats.deletedDeckBadge')" /></span>}
         </span>
-        @if (e.deckId && !e.isDeleted) {
-        <button type="button" class="glass-button small" (click)="openDeckFromRanking(e.deckId)">{{ i18n.t('deck.view') }}</button>
-        }
       </span>
       <span class="detail">
         {{ rankDetail(e, deckSortMode()) }} · {{ i18n.t('stats.playedBy') }}
@@ -464,7 +477,7 @@
 }
 
 @if (rankedGroupColorCombos().length > 0 || groupCardsPodium().length > 0) {
-<div class="segmented sort-toggle">
+<div class="segmented sort-toggle" data-chapter="cards">
   <button [class.active]="colorStatsWeightMode() === 'games'" (click)="setColorStatsWeightMode('games')">
     {{ i18n.t('stats.colorStatsWeightByGames') }}
   </button>
@@ -477,7 +490,7 @@
      Umschalter Partien/Decks darüber gilt auch hier. Volle Breite wie die Farben: Treppchen links,
      Plätze 4-10 rechts. -->
 @if (groupCardsPodium().length > 0) {
-<section data-kind="chart" class="glass-card combo-section">
+<section data-kind="chart" data-chapter="cards" class="glass-card combo-section">
   <div class="colors-layout">
   <div>
   <h2>{{ i18n.t('stats.mostUsedCardsTitle') }}</h2>
@@ -502,7 +515,7 @@
 
 <!-- Lieblingsfarben und Farbkombinationen in einem Kasten über die ganze Breite (Rückmeldung des
      Users, 21.10.2026): das Radar allein nahm nur eine halbe Zeile ein und ließ daneben Leere. -->
-<section data-kind="chart" class="glass-card combo-section">
+<section data-kind="chart" data-chapter="cards" class="glass-card combo-section">
   <div class="colors-layout colors-wide">
   <div class="radar-column">
   <h2>{{ i18n.t('stats.colorRankingTitle') }}</h2>
@@ -540,7 +553,7 @@
 <!-- NEU: ganz am Ende der Datei anfügen -->
 
 @if (groupService.hasPermission('group.resetAllData') && !mtg.viewAs()) {
-<section class="glass-card danger-zone">
+<section data-chapter="overview" class="glass-card danger-zone">
   <h2>{{ i18n.t('stats.dangerZone') }}</h2>
   <p class="hint">
     {{ i18n.t('stats.dangerZoneHint') }}

@@ -43,6 +43,7 @@ import { ManaSymbol } from '../ui/mana-symbol/mana-symbol';
 import { Podium, PodiumEntry, PODIUM_SIZE } from '../ui/podium/podium';
 import { SplitBar, SplitSegment } from '../ui/split-bar/split-bar';
 import { Pager } from '../ui/pager/pager';
+import { watchLoneBoxes } from '../stats-lone-boxes';
 
 /** Eine Person, deren Statistik gezeigt wird - mit Konto (userId) oder nur als Gruppen-Spieler. */
 export interface StatsPerson {
@@ -274,7 +275,7 @@ export class PersonalStats {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   constructor() {
-    this.watchLoneBoxes();
+    watchLoneBoxes(this.host.nativeElement, inject(DestroyRef));
     effect(() => {
       const person = this.person();
       const other = this.compareWith();
@@ -343,64 +344,6 @@ export class PersonalStats {
           if (this.cardStatsOwner() === owner) this.cardAndColorStats.set(stats);
         });
     });
-  }
-
-  /**
-   * Desktop-Raster ohne Lücken (Rückmeldung des Users, 17.12.2026): Welche Kästen ein Kapitel hat,
-   * hängt von den Daten ab, und eine ungerade Zahl ließ rechts neben dem letzten Kasten eine leere
-   * Hälfte. Ein Kasten, der allein in seiner Reihe steht, geht deshalb über die ganze Breite. Gilt
-   * für alle Kapitel und die Freunde-Ansicht, die Kästen der Kind-Komponenten (display: contents)
-   * eingeschlossen.
-   */
-  private watchLoneBoxes(): void {
-    if (typeof ResizeObserver === 'undefined') return;
-    let frame = 0;
-    const schedule = () => {
-      if (frame) return;
-      frame = requestAnimationFrame(() => {
-        frame = 0;
-        this.fillLoneBoxes();
-      });
-    };
-    const resize = new ResizeObserver(schedule);
-    const mutations = new MutationObserver(schedule);
-    resize.observe(this.host.nativeElement);
-    mutations.observe(this.host.nativeElement, {
-      childList: true,
-      subtree: true,
-      attributes: true,
-      attributeFilter: ['data-chapter-view'],
-    });
-    inject(DestroyRef).onDestroy(() => {
-      cancelAnimationFrame(frame);
-      resize.disconnect();
-      mutations.disconnect();
-    });
-  }
-
-  private fillLoneBoxes(): void {
-    const host = this.host.nativeElement;
-    const boxes = [...host.querySelectorAll<HTMLElement>('section.glass-card')];
-    for (const box of boxes) box.classList.remove('stats-lone-wide');
-    if (getComputedStyle(host).display !== 'grid') return;
-    const inGrid = (el: HTMLElement): boolean => {
-      for (let p = el.parentElement; p && p !== host; p = p.parentElement) {
-        if (getComputedStyle(p).display !== 'contents') return false;
-      }
-      return true;
-    };
-    const rows = new Map<number, HTMLElement[]>();
-    for (const box of boxes) {
-      if (box.getClientRects().length === 0 || !inGrid(box)) continue;
-      const top = Math.round(box.getBoundingClientRect().top);
-      rows.set(top, [...(rows.get(top) ?? []), box]);
-    }
-    const full = host.clientWidth * 0.75;
-    for (const row of rows.values()) {
-      if (row.length === 1 && row[0].getBoundingClientRect().width < full) {
-        row[0].classList.add('stats-lone-wide');
-      }
-    }
   }
 
   private loadToken = 0;

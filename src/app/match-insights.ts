@@ -100,7 +100,12 @@ export interface DurationStats {
   longest: { match: Match; minutes: number };
   shortest: { match: Match; minutes: number };
   byPlayerCount: DurationGroup[];
+  /** Partien je Längen-Stufe (DURATION_BUCKETS), für das Säulendiagramm „Partien nach Dauer“. */
+  byLength: number[];
 }
+
+/** Obergrenzen der Längen-Stufen in Minuten; die letzte Stufe ist alles darüber. */
+export const DURATION_BUCKETS = [60, 90, 120, 180] as const;
 
 /** Bezeichnung eines Decks in einer Partie: Deckname, sonst Commander, sonst null. */
 export function deckLabel(p: MatchPlayer): string | null {
@@ -131,7 +136,13 @@ export function durationStats(
   }
 
   const sorted = [...timed].sort((a, b) => a.minutes - b.minutes);
+  const byLength = new Array<number>(DURATION_BUCKETS.length + 1).fill(0);
+  for (const { minutes } of timed) {
+    const i = DURATION_BUCKETS.findIndex((max) => minutes < max);
+    byLength[i === -1 ? DURATION_BUCKETS.length : i]++;
+  }
   return {
+    byLength,
     games: timed.length,
     avgMinutes: Math.round(timed.reduce((s, e) => s + e.minutes, 0) / timed.length),
     shortest: sorted[0],

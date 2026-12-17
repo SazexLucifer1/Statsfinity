@@ -1,4 +1,15 @@
-import { Component, OnDestroy, computed, effect, inject, signal, untracked } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  OnDestroy,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
+import { watchLoneBoxes } from '../stats-lone-boxes';
 import { isYearReleased, statYearOf, statYearsOf } from '../stat-years';
 import { StatsYearCompare } from '../stats-year-compare/stats-year-compare';
 import { EventFlyerDialog } from '../event-flyer-dialog/event-flyer-dialog';
@@ -129,7 +140,12 @@ interface CombinedRankEntry {
   templateUrl: './stats-tab.html',
   styleUrl: './stats-tab.scss',
   // Reiter als Attribut, damit die Kästen je Reiter gefärbt werden können (src/styles/_stats-boxes.scss).
-  host: { '[attr.data-scope]': 'viewScope()' },
+  host: {
+    '[attr.data-scope]': 'viewScope()',
+    // Unterreiter der Gruppen-Ansicht (wie Persönlich, Wunsch des Users 17.12.2026).
+    '[attr.data-chapter-view]':
+      "viewScope() === 'group' && viewMode() !== 'tournaments' && !personTarget() ? groupChapter() : null",
+  },
 })
 export class StatsTab implements OnDestroy {
   readonly mtg = inject(MtgService);
@@ -177,6 +193,19 @@ export class StatsTab implements OnDestroy {
 
   /** Gerade geöffnete fremde Person (null = Liste der gewählten Ansicht). */
   readonly personTarget = signal<StatsPerson | null>(null);
+
+  /** Unterreiter der Gruppen-Ansicht; die Kästen tragen data-chapter (src/styles/_stats-boxes.scss). */
+  readonly groupChapters = ['overview', 'opponents', 'decks', 'cards'] as const;
+  readonly groupChapter = signal<(typeof this.groupChapters)[number]>('overview');
+
+  openGroupChapter(c: (typeof this.groupChapters)[number], event: Event): void {
+    this.groupChapter.set(c);
+    (event.currentTarget as HTMLElement | null)?.scrollIntoView({
+      inline: 'center',
+      block: 'nearest',
+      behavior: 'smooth',
+    });
+  }
 
   /** Ich - für "Persönlich" und als Vergleich bei anderen. */
   readonly myPerson = computed<StatsPerson | null>(() => {
@@ -234,7 +263,10 @@ export class StatsTab implements OnDestroy {
     this.mtg.viewAs.set(null);
   }
 
+  private readonly hostEl = inject<ElementRef<HTMLElement>>(ElementRef);
+
   constructor() {
+    watchLoneBoxes(this.hostEl.nativeElement, inject(DestroyRef));
     effect(() => {
       if (!this.navigation.groupStatsRequested()) return;
       untracked(() => {
