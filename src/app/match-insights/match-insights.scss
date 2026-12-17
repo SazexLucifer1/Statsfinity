@@ -442,3 +442,31 @@ h3 {
     opacity: 0.7;
   }
 }
+
+// Kombinierter Kasten (Spieldauer, Zugreihenfolge, Rauswürfe): breit nebeneinander statt
+// untereinander, sonst blieb über die volle Breite rechts die Hälfte leer (Rückmeldung des Users,
+// 17.12.2026).
+.insight-combined {
+  container-type: inline-size;
+}
+
+.insight-part:empty {
+  display: none;
+}
+
+.insight-part:not(:empty) ~ .insight-part {
+  margin-top: var(--sp-7);
+}
+
+@container (min-width: 760px) {
+  .insight-parts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    column-gap: var(--sp-6);
+    align-items: start;
+  }
+
+  .insight-part:not(:empty) ~ .insight-part {
+    margin-top: 0;
+  }
+}

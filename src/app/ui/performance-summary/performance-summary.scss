@@ -3,39 +3,47 @@
   container-type: inline-size;
 }
 
-// Breit (Statistik-Dashboard über die ganze Breite, Deck-Ansicht am Desktop): Kennzahlen,
-// Schnitte und Siegarten nebeneinander statt untereinander - untereinander blieb rechts die halbe
-// Fläche leer (Rückmeldung des Users, 09.12.2026).
+// Breit (Statistik-Dashboard über die ganze Breite, Deck-Ansicht am Desktop): oben Kennzahlen und
+// Schnitte nebeneinander in einer Reihe, die Kacheln teilen sich die ganze Breite; darunter die
+// Siegarten über die volle Breite. Vorher standen die Siegarten rechts neben einer hohen linken
+// Spalte, und unter ihnen bzw. rechts der Schnitte blieb Fläche leer (Rückmeldung des Users,
+// 17.12.2026).
 @container (min-width: 820px) {
-  // Links Spiele und Schnitte als eine Spalte untereinander, rechts die Siegarten über die ganze
-  // restliche Breite (Rückmeldung des Users, 09.12.2026: vorher drei Spalten, rechts blieb Leere).
   .ps {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    column-gap: var(--sp-7);
-    align-items: start;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    column-gap: var(--sp-5);
+    align-items: end;
   }
 
-  .part-counts,
-  .part-facts {
-    grid-column: 1;
+  // Nur eine der beiden Gruppen da (z. B. ohne Schnitte): sie nimmt die ganze Reihe.
+  .part-counts:has(+ .part-conditions),
+  .part-counts:only-child,
+  .part-facts:first-child {
+    grid-column: 1 / -1;
   }
 
   .part-conditions {
-    grid-column: 2;
-    grid-row: 1 / span 2;
+    grid-column: 1 / -1;
+    margin-top: var(--sp-5);
   }
 
   .part-facts .facts-info {
-    margin-top: var(--sp-4);
+    margin-top: 0;
   }
 
   .part-conditions .stat-list-title {
     margin-top: 0;
   }
 
-  .part-counts .headline {
-    padding-top: 0;
+  .part-counts .headline,
+  .facts {
+    flex-wrap: nowrap;
+  }
+
+  .part-counts .headline-item,
+  .facts .headline-item {
+    flex: 1 1 0;
   }
 }
 

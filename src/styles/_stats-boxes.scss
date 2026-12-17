@@ -45,6 +45,17 @@ $chapters: overview, cards, decks, opponents, history;
   }
 }
 
+// Allein in seiner Reihe (gesetzt von PersonalStats.fillLoneBoxes()): über die ganze Breite.
+app-personal-stats .stats-lone-wide {
+  grid-column: 1 / -1;
+}
+
+// Überblick: die hohen Kästen (Je Monat, Zugreihenfolge) ans Ende, damit kurze neben kurzen und
+// hohe neben hohen stehen - sonst blieb unter Spielmodus bzw. Spieldauer Fläche leer (17.12.2026).
+app-personal-stats[data-chapter-view='overview'] .tall-card {
+  order: 1;
+}
+
 // Decks-Kacheln über die ganze Breite des Rasters.
 app-personal-stats .deck-tiles-card {
   grid-column: 1 / -1;

@@ -6,9 +6,25 @@
   display: contents;
 }
 
+// Bilanzliste und Spieler-Auswahl über die ganze Breite, innen in Spalten - nebeneinander blieb
+// unter der kurzen Bilanzliste eine große leere Fläche (Rückmeldung des Users, 17.12.2026).
 @include bp.up(lg) {
-  section[data-kind='filter'] {
+  section[data-kind='filter'],
+  .wide-card {
     grid-column: 1 / -1;
+  }
+
+  .ranking {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+    column-gap: var(--sp-7);
+  }
+
+  .person-detail {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    column-gap: var(--sp-7);
+    align-items: start;
   }
 }
 
@@ -97,10 +113,12 @@
 
 .versus {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   gap: var(--sp-3);
 
   strong {
     font-size: 1.6rem;
+    white-space: nowrap;
   }
 }

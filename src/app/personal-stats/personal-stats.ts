@@ -1,7 +1,9 @@
 import {
   Component,
   computed,
+  DestroyRef,
   effect,
+  ElementRef,
   inject,
   input,
   output,
@@ -25,7 +27,8 @@ import { GameMode, Match } from '../models';
 import { PersonMatches, accountEntries, didWin, headToHeadRecord, mergePeopleMatches } from '../match-insights';
 import { countsForPlayers } from '../match-utils';
 import { statYearOf } from '../stat-years';
-import { colorComboLabel, colorRadarData, sortColors } from '../color-combo-names';
+import { colorComboLabel, colorLabel, colorRadarData, sortColors } from '../color-combo-names';
+import { COLORLESS, COLOR_AXES } from '../color-filter-match';
 import { podiumRestOffset, splitPodium } from '../rank-sort';
 import { PerformanceStats } from '../performance-stats/performance-stats';
 import { MatchInsights } from '../match-insights/match-insights';
@@ -268,7 +271,10 @@ export class PersonalStats {
     return statYearOf(m.date, this.statsAccess.accessFor(m.groupId).statYears);
   }
 
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+
   constructor() {
+    this.watchLoneBoxes();
     effect(() => {
       const person = this.person();
       const other = this.compareWith();
@@ -305,6 +311,18 @@ export class PersonalStats {
     });
 
     effect(() => {
+      const ids = this.personDeckIds();
+      const known = untracked(() => this.deckColors());
+      const missing = ids.filter((id) => !known.has(id));
+      if (missing.length === 0) return;
+      void this.deckService.getColorIdentities(missing).then((loaded) => {
+        const next = new Map(this.deckColors());
+        for (const [id, c] of loaded) next.set(id, c);
+        this.deckColors.set(next);
+      });
+    });
+
+    effect(() => {
       const owner = this.cardStatsOwner();
       const year = this.year();
       if (!owner) {
@@ -325,6 +343,64 @@ export class PersonalStats {
           if (this.cardStatsOwner() === owner) this.cardAndColorStats.set(stats);
         });
     });
+  }
+
+  /**
+   * Desktop-Raster ohne Lücken (Rückmeldung des Users, 17.12.2026): Welche Kästen ein Kapitel hat,
+   * hängt von den Daten ab, und eine ungerade Zahl ließ rechts neben dem letzten Kasten eine leere
+   * Hälfte. Ein Kasten, der allein in seiner Reihe steht, geht deshalb über die ganze Breite. Gilt
+   * für alle Kapitel und die Freunde-Ansicht, die Kästen der Kind-Komponenten (display: contents)
+   * eingeschlossen.
+   */
+  private watchLoneBoxes(): void {
+    if (typeof ResizeObserver === 'undefined') return;
+    let frame = 0;
+    const schedule = () => {
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        this.fillLoneBoxes();
+      });
+    };
+    const resize = new ResizeObserver(schedule);
+    const mutations = new MutationObserver(schedule);
+    resize.observe(this.host.nativeElement);
+    mutations.observe(this.host.nativeElement, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['data-chapter-view'],
+    });
+    inject(DestroyRef).onDestroy(() => {
+      cancelAnimationFrame(frame);
+      resize.disconnect();
+      mutations.disconnect();
+    });
+  }
+
+  private fillLoneBoxes(): void {
+    const host = this.host.nativeElement;
+    const boxes = [...host.querySelectorAll<HTMLElement>('section.glass-card')];
+    for (const box of boxes) box.classList.remove('stats-lone-wide');
+    if (getComputedStyle(host).display !== 'grid') return;
+    const inGrid = (el: HTMLElement): boolean => {
+      for (let p = el.parentElement; p && p !== host; p = p.parentElement) {
+        if (getComputedStyle(p).display !== 'contents') return false;
+      }
+      return true;
+    };
+    const rows = new Map<number, HTMLElement[]>();
+    for (const box of boxes) {
+      if (box.getClientRects().length === 0 || !inGrid(box)) continue;
+      const top = Math.round(box.getBoundingClientRect().top);
+      rows.set(top, [...(rows.get(top) ?? []), box]);
+    }
+    const full = host.clientWidth * 0.75;
+    for (const row of rows.values()) {
+      if (row.length === 1 && row[0].getBoundingClientRect().width < full) {
+        row[0].classList.add('stats-lone-wide');
+      }
+    }
   }
 
   private loadToken = 0;
@@ -556,6 +632,46 @@ export class PersonalStats {
   readonly maxComboCount = computed(() =>
     Math.max(1, ...this.rankedCombos().map((c) => this.countFor(c))),
   );
+
+  /** Farbidentität der Decks dieser Person (für „Winrate je Farbe“), nachgeladen je Deck-ID. */
+  private readonly deckColors = signal<ReadonlyMap<string, string[]>>(new Map());
+
+  private readonly personDeckIds = computed(() => {
+    const name = this.person().name;
+    const ids = new Set<string>();
+    for (const m of this.personMatches()) {
+      const id = m.players.find((p) => p.name === name)?.deckId;
+      if (id) ids.add(id);
+    }
+    return [...ids].sort();
+  });
+
+  /**
+   * Winrate je Farbe (Wunsch des Users, 17.12.2026): eine Partie zählt für jede Farbe des
+   * gespielten Decks, Farblos nur bei farblosen Decks. Partien ohne verknüpftes Deck fehlen.
+   */
+  readonly colorWinRates = computed(() => {
+    const name = this.person().name;
+    const colors = this.deckColors();
+    const stats = new Map<string, { games: number; wins: number }>();
+    for (const m of this.personMatches()) {
+      if (!countsForPlayers(m)) continue;
+      const id = m.players.find((p) => p.name === name)?.deckId;
+      const identity = id ? colors.get(id) : undefined;
+      if (!identity) continue;
+      const won = didWin(m, name);
+      for (const c of identity.length === 0 ? [COLORLESS] : identity) {
+        const entry = stats.get(c) ?? { games: 0, wins: 0 };
+        entry.games++;
+        if (won) entry.wins++;
+        stats.set(c, entry);
+      }
+    }
+    return COLOR_AXES.filter((c) => stats.has(c)).map((color) => {
+      const s = stats.get(color)!;
+      return { color, label: colorLabel(this.i18n, color), ...s, winRate: (s.wins / s.games) * 100 };
+    });
+  });
 
   readonly colorRadarChart = computed<RadarChartDatum[]>(() =>
     colorRadarData(this.i18n, this.cardAndColorStats()?.colorRanking ?? [], this.countFor),

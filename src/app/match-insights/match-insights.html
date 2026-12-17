@@ -25,7 +25,7 @@
     </section>
 
     @if (monthly().length > 1 || monthlyPlayed().length > 1) {
-      <section data-kind="analysis" data-chapter="overview" class="glass-card insight-card">
+      <section data-kind="analysis" data-chapter="overview" class="glass-card insight-card tall-card">
         <div class="card-head">
           <h2>{{ i18n.t('stats.insights.monthlyTitle') }}</h2>
           <div class="segmented compact">
@@ -293,17 +293,20 @@
   <section data-kind="analysis" data-chapter="overview" class="glass-card insight-card">
     <ng-container [ngTemplateOutlet]="durationTpl" />
   </section>
-  <section data-kind="analysis" data-chapter="overview" class="glass-card insight-card">
+  <section data-kind="analysis" data-chapter="overview" class="glass-card insight-card tall-card">
     <ng-container [ngTemplateOutlet]="seatTpl" />
   </section>
   <section data-kind="analysis" data-chapter="opponents" class="glass-card insight-card">
     <ng-container [ngTemplateOutlet]="knockoutTpl" />
   </section>
 } @else {
-<section data-kind="analysis" class="glass-card insight-card" data-tutorial="stats-insights">
-  <ng-container [ngTemplateOutlet]="durationTpl" />
-  <ng-container [ngTemplateOutlet]="seatTpl" />
-  <ng-container [ngTemplateOutlet]="knockoutTpl" />
+<!-- Breit stehen die drei Teile nebeneinander (Container-Abfrage in der .scss). -->
+<section data-kind="analysis" class="glass-card insight-card insight-combined" data-tutorial="stats-insights">
+  <div class="insight-parts">
+    <div class="insight-part"><ng-container [ngTemplateOutlet]="durationTpl" /></div>
+    <div class="insight-part"><ng-container [ngTemplateOutlet]="seatTpl" /></div>
+    <div class="insight-part"><ng-container [ngTemplateOutlet]="knockoutTpl" /></div>
+  </div>
 </section>
 }
 

@@ -729,6 +729,13 @@ html.light-cards {
   font-variant-numeric: tabular-nums;
 }
 
+.stat-list-sub {
+  margin-left: var(--sp-2);
+  font-size: 0.78rem;
+  font-weight: 400;
+  opacity: 0.65;
+}
+
 .stat-list-more {
   min-height: 40px;
   margin-top: var(--sp-3);

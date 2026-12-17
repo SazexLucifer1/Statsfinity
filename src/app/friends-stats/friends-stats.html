@@ -17,7 +17,7 @@
       <p class="hint">{{ i18n.t('stats.friends.loading') }}</p>
     </section>
   } @else {
-    <section data-kind="rank" class="glass-card">
+    <section data-kind="rank" class="glass-card wide-card">
       <app-info-toggle [label]="i18n.t('stats.friends.infoAria')">
         <h2 info-title>{{ i18n.t('stats.friends.versusListTitle') }}</h2>
         <p class="hint">{{ i18n.t('stats.friends.versusListInfo') }}</p>
@@ -44,7 +44,7 @@
       </ol>
     </section>
 
-    <section data-kind="rank" class="glass-card">
+    <section data-kind="rank" class="glass-card wide-card">
       <h2>{{ i18n.t('stats.playerDetails') }}</h2>
       <div class="chip-row">
         @for (p of friendPeople(); track p.userId) {
@@ -58,6 +58,9 @@
         }
       </div>
       @if (selectedPerson(); as name) {
+        <!-- Breit: links die Bilanz, rechts seine Commander (Rückmeldung des Users, 17.12.2026). -->
+        <div class="person-detail">
+        <div>
         @if (headToHead(); as h) {
           <h3>{{ i18n.t('stats.friends.vsTitle', { name }) }}</h3>
           @if (h.games === 0) {
@@ -74,6 +77,8 @@
             </p>
           }
         }
+        </div>
+        <div>
         <h3>{{ i18n.t('stats.friends.commandersTitle') }}</h3>
         @if (commanders().length === 0) {
           <p class="hint">{{ i18n.t('stats.friends.commandersEmpty') }}</p>
@@ -91,6 +96,8 @@
             }
           </ul>
         }
+        </div>
+        </div>
       } @else {
         <p class="hint">{{ i18n.t('stats.friends.choosePerson') }}</p>
       }
@@ -101,6 +108,7 @@
       [player]="selectedPerson()"
       [allMatches]="allMatchesForReview()"
       [profileIds]="profileIds()"
+      [split]="true"
     />
   }
 }
