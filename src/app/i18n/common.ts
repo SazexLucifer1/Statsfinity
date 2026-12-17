@@ -25,6 +25,7 @@ export const common = {
     'header.logout': 'Logout',
     'header.login': 'Anmelden',
     'header.help': 'Diesen Bildschirm erklären',
+    'header.back': 'Zurück',
     'header.switchLanguage': 'Auf Englisch umschalten',
 
     // --- Sortierung (mehrfach verwendet) ---
@@ -64,6 +65,7 @@ export const common = {
     'header.logout': 'Logout',
     'header.login': 'Sign in',
     'header.help': 'Explain this screen',
+    'header.back': 'Back',
     'header.switchLanguage': 'Switch to German',
 
     // --- Sorting (used in multiple places) ---

@@ -23,7 +23,7 @@
 
 @if (personTarget(); as target) {
 
-<app-personal-stats [person]="target" [compareWith]="myPerson()" [showBack]="true" (back)="personTarget.set(null)" />
+<app-personal-stats [person]="target" [compareWith]="myPerson()" [showBack]="true" (back)="navigation.back(() => personTarget.set(null))" />
 
 } @else if (viewScope() === 'personal' && myPerson()) {
 

@@ -10,6 +10,7 @@ import { normalizeCardName } from './array-utils';
 import { AuthService } from './auth.service';
 import { GroupService } from './group.service';
 import { MtgService } from './mtg.service';
+import { NavigationService } from './navigation.service';
 import { I18nService } from './i18n.service';
 import { DeckPrimerService } from './deck-primer.service';
 import { DeckSteckbriefService } from './deck-steckbrief.service';
@@ -146,6 +147,7 @@ export class DeckViewerService {
   private readonly groupService = inject(GroupService);
   private readonly mtg = inject(MtgService);
   private readonly statsAccess = inject(StatsAccessService);
+  private readonly navigation = inject(NavigationService);
   readonly i18n = inject(I18nService);
   /** Öffentlich, weil die Deck-Ansicht den Reiter direkt daran ausrichtet (gibt es einen Primer? ist die Spalte da?). */
   readonly primer = inject(DeckPrimerService);
@@ -160,26 +162,22 @@ export class DeckViewerService {
   readonly edit = inject(DeckEditService);
   private readonly variantEdits = inject(DeckVariantService);
 
-  /**
-   * Die Detailansicht ist eine eigene Seite; open() legt einen History-Eintrag an, damit die
-   * Zurück-Geste sie schließt (die App hat keinen Router).
-   */
-  private historyEntryOpen = false;
-  /** Setzt close() vor dem selbst ausgelösten history.back(), damit der eigene Pop nicht doppelt schließt. */
-  private ignoreNextPop = false;
   /** Scrollposition der dahinterliegenden Seite (Deckliste, Statistik, ...), um sie beim Zurückgehen wiederherzustellen. */
   private scrollBeforeOpen = 0;
 
   constructor() {
-    window.addEventListener('popstate', () => {
-      if (this.ignoreNextPop) {
-        this.ignoreNextPop = false;
-        return;
-      }
-      if (!this.historyEntryOpen) return;
-      this.historyEntryOpen = false;
-      if (this.state.viewingDeck()) this.resetViewingState();
+    // Das offene Deck ist ein Schritt im Verlauf (NavigationService): Zurück-Knopf und
+    // Zurück-Geste schließen es bzw. öffnen das vorige Deck wieder.
+    this.navigation.registerPlace<Deck>('deck', {
+      value: () => this.state.viewingDeck(),
+      id: (deck) => deck.id,
+      restore: (deck) => (deck ? void this.open(deck) : this.close()),
     });
+  }
+
+  /** Zurück-Knopf der Ansicht: einen Schritt zurück, ohne vorigen Schritt einfach schließen. */
+  back(): void {
+    this.navigation.back(() => this.close());
   }
 
   /**
@@ -1049,10 +1047,8 @@ export class DeckViewerService {
   }
 
   async open(deck: Deck): Promise<void> {
-    // History-Eintrag nur beim ersten Öffnen (open() lädt auch neu).
-    if (!this.historyEntryOpen) {
-      this.historyEntryOpen = true;
-      history.pushState({ ...history.state, deckDetail: true }, '');
+    // Nur beim ersten Öffnen (open() lädt auch neu bzw. wechselt von Deck zu Deck).
+    if (!this.state.viewingDeck()) {
       // Die Detailansicht ersetzt jetzt den Tab-Inhalt im selben Dokument - ohne das hier bliebe
       // die Scrollposition der Deckliste stehen und das Deck öffnete sich mitten im Inhalt.
       this.scrollBeforeOpen = window.scrollY;
@@ -1160,17 +1156,8 @@ export class DeckViewerService {
   close(): void {
     // Ohne offene Ansicht nichts tun - sonst würde ein Aufruf ins Leere die gespeicherte
     // Scrollposition wiederherstellen und die Seite darunter grundlos verschieben.
-    if (!this.state.viewingDeck() && !this.historyEntryOpen) return;
-    if (this.historyEntryOpen) {
-      this.historyEntryOpen = false;
-      this.ignoreNextPop = true;
-      history.back();
-    }
-    this.resetViewingState();
-  }
+    if (!this.state.viewingDeck()) return;
 
-  /** Der eigentliche Aufräum-Teil von close() - ohne History, damit ihn auch der popstate-Handler nutzen kann. */
-  private resetViewingState(): void {
     // Erst nach dem Neuaufbau der darunterliegenden Ansicht scrollen, sonst ist die Seite dafür
     // noch zu kurz.
     const scrollBack = this.scrollBeforeOpen;

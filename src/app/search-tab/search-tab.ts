@@ -1,4 +1,4 @@
-import { Component, effect, inject, signal } from '@angular/core';
+import { Component, DestroyRef, effect, inject, signal } from '@angular/core';
 import { PublicCardSearch } from '../public-card-search/public-card-search';
 import { PreconBrowser } from '../precon-browser/precon-browser';
 import { PublicDeckBrowser } from '../public-deck-browser/public-deck-browser';
@@ -24,6 +24,19 @@ export class SearchTab {
   readonly subView = signal<'cards' | 'precons' | 'decks' | 'cubes'>('cards');
 
   constructor() {
+    // Unterreiter als Schritt im Verlauf - ein Deck im Stöbern braucht beim Zurückholen „Decks“.
+    this.navigation.registerPlace<'precons' | 'decks' | 'cubes'>(
+      'searchView',
+      {
+        tab: 'search',
+        value: () => {
+          const v = this.subView();
+          return v === 'cards' ? null : v;
+        },
+        restore: (v) => this.subView.set(v ?? 'cards'),
+      },
+      inject(DestroyRef),
+    );
     // Ein aufgerufener Deck-Link (QR-Code eines Steckbriefs) landet in diesem Tab - aber der
     // Deck-Browser, der ihn auswertet, hängt am Unter-Reiter "Decks". Ohne diesen Sprung stünde
     // man auf der Kartensuche und das gescannte Deck öffnete sich nie.

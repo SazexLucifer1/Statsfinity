@@ -1,4 +1,5 @@
-import { Component, computed, effect, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
+import { NavigationService } from '../navigation.service';
 import { FormsModule } from '@angular/forms';
 import { DecimalPipe, CurrencyPipe } from '@angular/common';
 import { PreconService, PreconSummary } from '../precon.service';
@@ -115,7 +116,20 @@ export class PreconBrowser {
   /** Commander je Precon (Dateiname) für das Bild der Kachel; fehlt = wird noch geladen. */
   readonly commanders = signal<Record<string, string[]>>({});
 
+  private readonly navigation = inject(NavigationService);
+
   constructor() {
+    // Ein geöffnetes Precon ist ein Schritt im Verlauf (Zurück-Knopf, NavigationService).
+    this.navigation.registerPlace<PreconGroup>(
+      'precon',
+      {
+        tab: 'search',
+        value: () => this.selectedGroup(),
+        id: (g) => g.versions[0]?.fileName ?? '',
+        restore: (g) => (g ? this.openGroup(g) : this.backToList()),
+      },
+      inject(DestroyRef),
+    );
     this.searchPrecons();
     void this.precon.getAllPrecons().then((all) => {
       const years = [...new Set(all.map((p) => p.releaseYear))].sort((a, b) => b - a);
@@ -233,6 +247,11 @@ export class PreconBrowser {
     }
     this.totalDeckPrice.set(total);
     this.priceBusy.set(false);
+  }
+
+  /** Zurück-Knopf über dem Precon: einen Schritt zurück, ohne vorigen Schritt zur Liste. */
+  stepBack(): void {
+    this.navigation.back(() => this.backToList());
   }
 
   backToList(): void {

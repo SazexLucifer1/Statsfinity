@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DecimalPipe, CurrencyPipe } from '@angular/common';
 import { PublicDeckService, PublicDeck, PublicDeckStats } from '../public-deck.service';
@@ -228,6 +228,17 @@ export class PublicDeckBrowser {
   readonly deckLinkLeer = signal(false);
 
   constructor() {
+    // Ein geöffnetes Deck ist ein Schritt im Verlauf (Zurück-Knopf, NavigationService).
+    this.navigation.registerPlace<PublicDeck>(
+      'publicDeck',
+      {
+        tab: 'search',
+        value: () => this.selectedDeck(),
+        id: (deck) => deck.id,
+        restore: (deck) => (deck ? void this.openDeck(deck) : this.backToList()),
+      },
+      inject(DestroyRef),
+    );
     this.publicDecks.archetypeOptions().then((options) => this.archetypeOptions.set(options));
     this.loadCreatureTypes();
     this.search();
@@ -535,6 +546,11 @@ export class PublicDeckBrowser {
     if (!deck) return;
     this.closePassport();
     void this.openDeck(deck);
+  }
+
+  /** Zurück-Knopf über dem Deck: einen Schritt zurück, ohne vorigen Schritt zur Liste. */
+  stepBack(): void {
+    this.navigation.back(() => this.backToList());
   }
 
   backToList(): void {

@@ -265,6 +265,17 @@ export class StatsTab implements OnDestroy {
 
   constructor() {
     watchLoneBoxes(this.hostEl.nativeElement, inject(DestroyRef));
+    // Die Seite einer Person ist ein Schritt im Verlauf: Zurück aus einem Deck landet wieder hier.
+    this.navigation.registerPlace<StatsPerson>(
+      'statsPerson',
+      {
+        tab: 'stats',
+        value: () => this.personTarget(),
+        id: (p) => p.groupName ?? p.userId ?? p.name,
+        restore: (p) => this.personTarget.set(p),
+      },
+      inject(DestroyRef),
+    );
     effect(() => {
       if (!this.navigation.groupStatsRequested()) return;
       untracked(() => {

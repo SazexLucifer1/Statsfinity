@@ -1,4 +1,5 @@
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
+import { NavigationService } from './navigation.service';
 import { supabase } from './supabase.client';
 import { AuthService } from './auth.service';
 import { ScryfallService } from './scryfall.service';
@@ -264,6 +265,14 @@ export class CollectionService {
   );
 
   constructor() {
+    // Die Sammlung ist ein Schritt im Verlauf (Zurück-Knopf, NavigationService).
+    inject(NavigationService).registerPlace<{ userId: string | null; name: string | null }>(
+      'collection',
+      {
+        value: () => this.view(),
+        restore: (v) => (v ? this.openView(v.userId, v.name) : this.closeView()),
+      },
+    );
     // Bei Kontowechsel die fremde Sammlung sofort vergessen.
     effect(() => {
       const uid = this.auth.currentUser()?.id ?? null;

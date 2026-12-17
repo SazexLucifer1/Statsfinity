@@ -1,7 +1,7 @@
 <div class="cube-view">
   <div class="view-header">
-    <button type="button" class="glass-button small back" (click)="cubes.back()">
-      ‹ {{ cubeId() && !readonly() ? i18n.t('cube.backToList') : i18n.t('cube.back') }}
+    <button type="button" class="glass-button small back" (click)="cubes.stepBack()">
+      ‹ {{ i18n.t('cube.back') }}
     </button>
     <h2>{{ cubeId() ? (current()?.name ?? '') : i18n.t('cube.title') }}</h2>
     @if (current(); as cube) {

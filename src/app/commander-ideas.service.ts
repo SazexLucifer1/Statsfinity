@@ -1,4 +1,5 @@
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
+import { NavigationService } from './navigation.service';
 import { supabase } from './supabase.client';
 import { AuthService } from './auth.service';
 
@@ -33,6 +34,10 @@ export class CommanderIdeasService {
   );
 
   constructor() {
+    inject(NavigationService).registerPlace<true>('ideas', {
+      value: () => (this.view() ? true : null),
+      restore: (v) => (v ? this.openView() : this.closeView()),
+    });
     effect(() => {
       const uid = this.auth.currentUser()?.id ?? null;
       if (uid !== this.loadedFor) {

@@ -8,6 +8,18 @@
 <app-reset-password />
 } @else {
   <header class="app-header">
+    <!-- Ein Schritt zurück im Verlauf (NavigationService), überall gleich: Tab, Deck, Statistik,
+         Profil … (Wunsch des Users, 17.12.2026 - vorher sprang jedes „Zurück“ auf eine feste Seite). -->
+    @if (navigation.canGoBack()) {
+      <button
+        class="nav-back"
+        (click)="navigation.back()"
+        [attr.aria-label]="i18n.t('header.back')"
+        [title]="i18n.t('header.back')"
+      >
+        <app-icon name="back" />
+      </button>
+    }
     <!-- Auf dem Handy steht hier der Name des Tabs (Wunsch des Users, 21.10.2026: man soll ohne
          Blick auf die Leiste unten sehen, wo man ist). Ab Tablet zeigt das die Leiste oben, dort
          bleibt der App-Name. -->

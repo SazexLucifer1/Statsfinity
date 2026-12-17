@@ -80,6 +80,11 @@ export class GroupAdminView {
     });
   }
 
+  /** Zurück-Knopf: einen Schritt im Verlauf zurück (NavigationService), sonst schließen. */
+  back(): void {
+    this.navigation.back(() => this.close());
+  }
+
   close(): void {
     this.navigation.closeGroupAdmin();
   }

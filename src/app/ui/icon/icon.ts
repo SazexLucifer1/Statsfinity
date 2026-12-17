@@ -44,6 +44,7 @@ export class Icon {
 /** Alle vorhandenen Piktogramme. Neue Namen hier UND in icon.html eintragen. */
 export type IconName =
   | 'archive'
+  | 'back'
   | 'brush'
   | 'filter'
   | 'bolt'

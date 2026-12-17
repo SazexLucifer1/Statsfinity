@@ -166,6 +166,7 @@
   gap: var(--sp-3);
 }
 
+.nav-back,
 .help-toggle,
 .feedback-toggle,
 .lang-toggle,
@@ -192,6 +193,7 @@
   font-weight: 700;
 }
 
+.nav-back,
 .help-toggle,
 .feedback-toggle {
   // Das Piktogramm richtet sich nach der Schriftgröße; mit den 0.85rem der Nachbarknöpfe säße es
@@ -256,6 +258,7 @@
   gap: var(--sp-1);
 }
 
+.nav-back,
 .help-toggle,
 .feedback-toggle,
 .lang-toggle,
@@ -378,4 +381,10 @@
       right: 10px;
     }
   }
+}
+
+// Zurück-Knopf links im Kopf (NavigationService.back): schrumpft nicht, wenn der Titel lang ist.
+.nav-back {
+  flex: 0 0 auto;
+  justify-content: center;
 }

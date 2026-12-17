@@ -1,4 +1,5 @@
 import { DestroyRef, Injectable, WritableSignal, computed, effect, inject, signal } from '@angular/core';
+import { NavigationService } from './navigation.service';
 import { supabase } from './supabase.client';
 import { AuthService } from './auth.service';
 import { GroupService } from './group.service';
@@ -142,6 +143,10 @@ export class TournamentService {
   private readonly processedGameResults = new Set<string>();
 
   constructor() {
+    inject(NavigationService).registerPlace<true>('tournament', {
+      value: () => (this.panelExpanded() ? true : null),
+      restore: (v) => this.panelExpanded.set(!!v),
+    });
     effect(() => {
       const groupId = this.groupService.groupId();
       this.realtime.watchGroup(groupId, () => this.activeTournament()?.id ?? null);

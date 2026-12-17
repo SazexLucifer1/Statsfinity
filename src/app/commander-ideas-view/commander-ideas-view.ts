@@ -1,4 +1,5 @@
 import { Component, inject, signal } from '@angular/core';
+import { NavigationService } from '../navigation.service';
 import { FormsModule } from '@angular/forms';
 import { I18nService } from '../i18n.service';
 import { AuthService } from '../auth.service';
@@ -47,6 +48,13 @@ export class CommanderIdeasView {
 
   constructor() {
     void this.ideas.ensureLoaded().then(() => this.checkPartners());
+  }
+
+  private readonly navigationService = inject(NavigationService);
+
+  /** Zurück-Knopf: einen Schritt im Verlauf zurück (NavigationService), sonst schließen. */
+  back(): void {
+    this.navigationService.back(() => this.close());
   }
 
   close(): void {
