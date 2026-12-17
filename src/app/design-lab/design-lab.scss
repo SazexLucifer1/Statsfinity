@@ -1,0 +1,104 @@
+// Bewusst schlicht und unabhängig von den App-Stilen - das Labor soll sich nicht selbst mit
+// umgestalten, wenn man die Varianten umschaltet.
+.lab-toggle {
+  position: fixed;
+  left: 10px;
+  bottom: calc(96px + env(safe-area-inset-bottom));
+  z-index: 3000;
+  padding: 8px 12px;
+  border-radius: 999px;
+  border: 2px solid #ffd166;
+  background: #2a1f00;
+  color: #ffd166;
+  font:
+    700 0.8rem system-ui,
+    sans-serif;
+  cursor: pointer;
+}
+
+.lab-panel {
+  position: fixed;
+  left: 8px;
+  right: 8px;
+  bottom: calc(140px + env(safe-area-inset-bottom));
+  z-index: 3000;
+  max-width: 420px;
+  max-height: 70vh;
+  overflow-y: auto;
+  padding: 12px;
+  border-radius: 14px;
+  border: 2px solid #ffd166;
+  background: #15111f;
+  color: #f4f2fa;
+  font:
+    0.85rem/1.35 system-ui,
+    sans-serif;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6);
+}
+
+.lab-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.lab-note,
+.lab-hint {
+  margin: 4px 0 8px;
+  color: #b9b4c8;
+  font-size: 0.78rem;
+}
+
+.lab-topic {
+  padding: 8px 0;
+  border-top: 1px solid #3a3350;
+}
+
+.lab-title {
+  font-weight: 700;
+}
+
+.lab-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+
+  button {
+    padding: 6px 10px;
+    border-radius: 8px;
+    border: 1px solid #5a5370;
+    background: #221c30;
+    color: #f4f2fa;
+    font: inherit;
+    cursor: pointer;
+
+    &.on {
+      background: #ffd166;
+      border-color: #ffd166;
+      color: #1a1300;
+      font-weight: 700;
+    }
+  }
+}
+
+.lab-close {
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid #5a5370;
+  background: #221c30;
+  color: #f4f2fa;
+  font: inherit;
+  cursor: pointer;
+}
+
+.lab-foot {
+  padding-top: 8px;
+  border-top: 1px solid #3a3350;
+}
+
+.lab-summary {
+  margin: 8px 0 0;
+  white-space: pre-wrap;
+  color: #b9b4c8;
+  font-size: 0.75rem;
+}

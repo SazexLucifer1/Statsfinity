@@ -238,7 +238,18 @@
      nichts zu tun. -->
 <app-comment-inbox data-tutorial="profile-inbox" />
 
-<section class="glass-card span-full">
+<section
+    class="glass-card span-full own-head"
+    [class.ph-frame]="headStyle() === 1 && headGradient()"
+    [class.ph-glow]="headStyle() === 2 && headGradient()"
+    [class.ph-banner]="headStyle() === 3 && headGradient()"
+    [class.ph-ring]="headStyle() === 4 && headConic()"
+    [class.ph-heads]="headHeads() && headGradient()"
+    [style.--ph-grad]="headGradient()"
+    [style.--ph-conic]="headConic()"
+    [style.--ph-c1]="headFirst()"
+    [style.--ph-c2]="headLast()"
+  >
     <div class="profile-main-row">
       <div class="profile-left" data-tutorial="profile-header">
         <h2>{{ i18n.t('profile.myProfile') }}</h2>
@@ -280,10 +291,13 @@
               }
               <button class="icon-button" (click)="startEdit()" [attr.aria-label]="i18n.t('profile.editNameAria')"><app-icon name="pencil" /></button>
             </div>
-            @if (profileService.profile()?.favoriteColors?.length) {
-              <div class="favorite-colors" [attr.aria-label]="i18n.t('profile.favoriteColors')">
-                @for (c of profileService.profile()?.favoriteColors ?? []; track c) {
+            @if (headColors().length) {
+              <div class="favorite-colors" [class.combo-badge]="headBadge()" [attr.aria-label]="i18n.t('profile.favoriteColors')">
+                @for (c of headColors(); track c) {
                   <app-mana-symbol [symbol]="c" [label]="i18n.t('pip.' + c)" />
+                }
+                @if (headBadge()) {
+                  <span class="combo-name">{{ headComboName() }}</span>
                 }
               </div>
             }

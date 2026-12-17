@@ -1,0 +1,115 @@
+// Design-Labor (vorübergehend, 17.12.2026): Varianten des eigenen Profil-Kopfs in den
+// Lieblingsfarben. Die Farben kommen als --ph-grad (Verlauf), --ph-conic (Farbkreis), --ph-c1/-c2
+// (erste/letzte Farbe) von profile-tab.ts, die Variante als Klasse am Kasten.
+
+.own-head {
+  position: relative;
+  overflow: hidden;
+}
+
+// Rahmen: Rand im Farbverlauf, Ring mit Schein ums Profilbild.
+.own-head.ph-frame {
+  border: 2px solid transparent;
+  background:
+    linear-gradient(rgba(20, 16, 36, 0.92), rgba(20, 16, 36, 0.92)) padding-box,
+    var(--ph-grad) border-box;
+
+  .avatar-circle {
+    box-shadow:
+      0 0 0 3px rgba(20, 16, 36, 0.95),
+      0 0 0 6px var(--ph-c1),
+      0 0 22px var(--ph-c2);
+  }
+}
+
+// Schimmer: weiche Lichtflecken hinter dem Kopf.
+.own-head.ph-glow::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      circle at 6% 18%,
+      color-mix(in srgb, var(--ph-c1) 55%, transparent),
+      transparent 42%
+    ),
+    radial-gradient(
+      circle at 30% 100%,
+      color-mix(in srgb, var(--ph-c2) 45%, transparent),
+      transparent 48%
+    ),
+    radial-gradient(
+      circle at 100% 0%,
+      color-mix(in srgb, var(--ph-c2) 25%, transparent),
+      transparent 40%
+    );
+}
+
+// Banner: Streifen oben im Farbverlauf, das Profilbild sitzt halb darauf.
+.own-head.ph-banner::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 88px;
+  z-index: 0;
+  pointer-events: none;
+  background: var(--ph-grad);
+  opacity: 0.6;
+}
+
+.own-head.ph-banner .avatar-circle {
+  box-shadow: 0 0 0 4px rgba(20, 16, 36, 0.95);
+}
+
+// Ring: Ring ums Profilbild in Farbsegmenten.
+.own-head.ph-ring .avatar-circle {
+  border: 5px solid transparent;
+  background-origin: border-box;
+  box-shadow: 0 0 0 3px rgba(20, 16, 36, 0.95);
+  position: relative;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: -5px;
+    border-radius: 50%;
+    padding: 5px;
+    background: var(--ph-conic);
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+  }
+}
+
+// Inhalt über den Farbflächen.
+.own-head .profile-main-row {
+  position: relative;
+  z-index: 1;
+}
+
+// Überschriften-Striche in den eigenen Farben.
+.own-head.ph-heads h3 {
+  border-left: 3px solid transparent;
+  border-image: linear-gradient(var(--ph-c1), var(--ph-c2)) 1;
+}
+
+// Abzeichen mit dem Namen der Kombination.
+.favorite-colors.combo-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 12px 3px 4px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: color-mix(in srgb, var(--ph-c1, transparent) 30%, rgba(255, 255, 255, 0.06));
+
+  .combo-name {
+    margin-left: 4px;
+    font-size: 0.95rem;
+    font-weight: 700;
+  }
+}

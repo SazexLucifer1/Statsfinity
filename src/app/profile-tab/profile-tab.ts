@@ -46,6 +46,7 @@ import { Meter } from '../ui/meter/meter';
 import { CardThumb } from '../ui/card-thumb/card-thumb';
 import { ManaSymbol } from '../ui/mana-symbol/mana-symbol';
 import { ProfileSettingsDialog } from '../profile-settings-dialog/profile-settings-dialog';
+import { LAB_TEST_COLORS, labOption } from '../design-lab/design-lab';
 import { Podium, PodiumEntry, PODIUM_SIZE } from '../ui/podium/podium';
 import { PlayerMatchHistory } from '../player-match-history/player-match-history';
 import { splitPodium } from '../rank-sort';
@@ -89,7 +90,7 @@ import { FriendStatus } from '../friend-status/friend-status';
     CollectionPanel,
   ],
   templateUrl: './profile-tab.html',
-  styleUrl: './profile-tab.scss',
+  styleUrls: ['./profile-tab.scss', './profile-tab.lab.scss'],
 })
 export class ProfileTab {
   readonly profileService = inject(ProfileService);
@@ -871,6 +872,32 @@ export class ProfileTab {
   readonly avatarPickerOpen = signal(false);
   /** Einstellungen-Popup (Zahnrad unter dem Teilen-Knopf). */
   readonly settingsOpen = signal(false);
+
+  // --- Design-Labor (vorübergehend, 17.12.2026): Profil-Kopf in den Lieblingsfarben ---------------
+  /** Farben des eigenen Kopfs: Testfarben aus dem Labor oder die gespeicherten. */
+  readonly headColors = computed(
+    () => LAB_TEST_COLORS[labOption('phtest')] ?? this.profileService.profile()?.favoriteColors ?? [],
+  );
+  readonly headStyle = computed(() => labOption('phstyle'));
+  readonly headBadge = computed(() => labOption('phbadge') === 1);
+  readonly headHeads = computed(() => labOption('phheads') === 1);
+  readonly headComboName = computed(() => colorComboLabel(this.i18n, this.headColors()));
+  /** Verlauf und Farbkreis aus den Farben (eine Farbe = einfarbig). */
+  readonly headGradient = computed(() => {
+    const c = this.headColors().map(colorVar);
+    return c.length === 0 ? null : `linear-gradient(120deg, ${(c.length === 1 ? [c[0], c[0]] : c).join(', ')})`;
+  });
+  readonly headConic = computed(() => {
+    const c = this.headColors().map(colorVar);
+    if (c.length === 0) return null;
+    const step = 100 / c.length;
+    return `conic-gradient(${c.map((v, i) => `${v} ${i * step}% ${(i + 1) * step}%`).join(', ')})`;
+  });
+  readonly headFirst = computed(() => (this.headColors().length ? colorVar(this.headColors()[0]) : null));
+  readonly headLast = computed(() => {
+    const c = this.headColors();
+    return c.length ? colorVar(c[c.length - 1]) : null;
+  });
 
   openAvatarPicker(): void {
     this.avatarError.set('');
