@@ -1,0 +1,100 @@
+<div class="options-menu-overlay" (click)="closed.emit()">
+  <div class="options-menu-sheet settings-sheet" (click)="$event.stopPropagation()">
+    <h3>{{ i18n.t('profile.settings.title') }}</h3>
+
+    <div class="setting">
+      <span class="setting-label" id="settings-app-lang">{{
+        i18n.t('profile.settings.appLanguage')
+      }}</span>
+      <div class="segmented" role="group" aria-labelledby="settings-app-lang">
+        <button type="button" [class.active]="i18n.lang() === 'de'" (click)="i18n.setLang('de')">
+          Deutsch
+        </button>
+        <button type="button" [class.active]="i18n.lang() === 'en'" (click)="i18n.setLang('en')">
+          English
+        </button>
+      </div>
+    </div>
+
+    <div class="setting">
+      <label class="setting-label" for="settings-art-lang">{{
+        i18n.t('profile.artLanguage')
+      }}</label>
+      <div class="setting-row">
+        <select
+          id="settings-art-lang"
+          class="glass-input small"
+          [ngModel]="artLanguage.lang()"
+          (ngModelChange)="setArtLanguage($event)"
+        >
+          @for (sprache of artLanguages; track sprache.code) {
+            <option [ngValue]="sprache.code">{{ sprache.label }}</option>
+          }
+        </select>
+        <button
+          type="button"
+          class="icon-button info"
+          [class.active]="showArtHint()"
+          (click)="showArtHint.set(!showArtHint())"
+          [attr.aria-label]="i18n.t('profile.artLanguageInfoAria')"
+          [attr.aria-expanded]="showArtHint()"
+          [title]="i18n.t('profile.artLanguageInfoAria')"
+        >
+          <app-icon name="info" />
+        </button>
+      </div>
+      @if (showArtHint()) {
+        <p class="hint">{{ i18n.t('profile.artLanguageHint') }}</p>
+      }
+    </div>
+
+    <div class="setting">
+      <span class="setting-label" id="settings-card-theme">{{ i18n.t('profile.cardTheme') }}</span>
+      <div class="segmented" role="group" aria-labelledby="settings-card-theme">
+        <button
+          type="button"
+          [class.active]="appearance.cardTheme() === 'dark'"
+          (click)="appearance.setCardTheme('dark')"
+        >
+          {{ i18n.t('profile.cardThemeDark') }}
+        </button>
+        <button
+          type="button"
+          [class.active]="appearance.cardTheme() === 'light'"
+          (click)="appearance.setCardTheme('light')"
+        >
+          {{ i18n.t('profile.cardThemeLight') }}
+        </button>
+      </div>
+    </div>
+
+    @if (profileService.favoriteColorsAvailable()) {
+      <div class="setting">
+        <span class="setting-label" id="settings-colors">{{
+          i18n.t('profile.favoriteColors')
+        }}</span>
+        <div class="color-row" role="group" aria-labelledby="settings-colors">
+          @for (c of colorOrder; track c) {
+            <button
+              type="button"
+              class="color-chip"
+              [class.active]="isFavoriteColor(c)"
+              [disabled]="colorsSaving()"
+              [attr.aria-pressed]="isFavoriteColor(c)"
+              [attr.aria-label]="i18n.t('pip.' + c)"
+              [title]="i18n.t('pip.' + c)"
+              (click)="toggleColor(c)"
+            >
+              <app-mana-symbol [symbol]="c" />
+            </button>
+          }
+        </div>
+        <p class="hint">{{ i18n.t('profile.favoriteColorsHint') }}</p>
+      </div>
+    }
+
+    <button type="button" class="glass-button primary done" (click)="closed.emit()">
+      {{ i18n.t('common.close') }}
+    </button>
+  </div>
+</div>

@@ -1,5 +1,4 @@
 import { AvatarPicker } from '../avatar-picker/avatar-picker';
-import { AppearanceService } from '../appearance.service';
 import { statYearOf, statYearsOf } from '../stat-years';
 import { CollectionPanel } from '../collection-panel/collection-panel';
 import { CollectionService } from '../collection.service';
@@ -34,8 +33,6 @@ import { BackgroundService } from '../background.service';
 import { ScryfallCard } from '../scryfall.service';
 import { CardDataService } from '../card-data.service';
 import { I18nService } from '../i18n.service';
-import { ArtLanguageService } from '../art-language.service';
-import { ART_LANGUAGES, ArtLang } from '../art-languages';
 import { ScanSampleService } from '../scan-sample.service';
 import { FeedbackService } from '../feedback.service';
 import { DialogService } from '../dialog.service';
@@ -48,6 +45,7 @@ import { RadarChart, RadarChartDatum } from '../ui/radar-chart/radar-chart';
 import { Meter } from '../ui/meter/meter';
 import { CardThumb } from '../ui/card-thumb/card-thumb';
 import { ManaSymbol } from '../ui/mana-symbol/mana-symbol';
+import { ProfileSettingsDialog } from '../profile-settings-dialog/profile-settings-dialog';
 import { Podium, PodiumEntry, PODIUM_SIZE } from '../ui/podium/podium';
 import { PlayerMatchHistory } from '../player-match-history/player-match-history';
 import { splitPodium } from '../rank-sort';
@@ -80,6 +78,7 @@ import { FriendStatus } from '../friend-status/friend-status';
     RadarChart,
     Meter,
     ManaSymbol,
+    ProfileSettingsDialog,
     Podium,
     PlayerMatchHistory,
     Icon,
@@ -94,23 +93,10 @@ import { FriendStatus } from '../friend-status/friend-status';
 })
 export class ProfileTab {
   readonly profileService = inject(ProfileService);
-  readonly appearance = inject(AppearanceService);
   readonly collection = inject(CollectionService);
   readonly cubes = inject(CubeService);
   readonly ideas = inject(CommanderIdeasService);
   readonly navigation = inject(NavigationService);
-  readonly artLanguage = inject(ArtLanguageService);
-  readonly artLanguages = ART_LANGUAGES;
-
-  /** Umschalter für die Sprache der Kartenbilder (Profil) - siehe art-language.service.ts. */
-  setArtLanguage(lang: ArtLang): void {
-    void this.artLanguage.setLang(lang);
-  }
-
-  /** Erklärung zur Sprache der Kartenbilder - steht hinter dem i-Knopf statt offen unter dem Feld. */
-  showArtLanguageInfo(): void {
-    void this.dialog.alert(this.i18n.t('profile.artLanguageHint'));
-  }
   readonly mtg = inject(MtgService);
   readonly groupService = inject(GroupService);
   private readonly deckService = inject(DeckService);
@@ -883,6 +869,8 @@ export class ProfileTab {
   readonly avatarError = signal('');
   /** Fenster „Profilbild“: hochladen oder Commander-Artwork (avatar-picker/). */
   readonly avatarPickerOpen = signal(false);
+  /** Einstellungen-Popup (Zahnrad unter dem Teilen-Knopf). */
+  readonly settingsOpen = signal(false);
 
   openAvatarPicker(): void {
     this.avatarError.set('');

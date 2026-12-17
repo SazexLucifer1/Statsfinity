@@ -20,6 +20,8 @@ export interface Profile {
   favoriteCommanders: string[];
   /** Artwork je Lieblingscommander (profiles.favorite_commander_art, sql/lieblingscommander-artwork-2026-12-16.sql). */
   favoriteCommanderArt: FavoriteCommanderArtMap;
+  /** Lieblingsfarben als Manabuchstaben (profiles.favorite_colors, sql/profil-lieblingsfarben-2026-12-17.sql). */
+  favoriteColors: string[];
   language: 'de' | 'en';
   /**
    * Sprache der KARTENBILDER (Scryfall-Sprachcode, Standard 'en') - nicht die Oberflächensprache.
@@ -99,6 +101,7 @@ export class ProfileService {
     avatarUrl: string | null;
     favoriteCommanders: string[];
     favoriteCommanderArt: FavoriteCommanderArtMap;
+    favoriteColors: string[];
   } | null>(null);
   readonly viewingBusy = signal(false);
 
@@ -208,6 +211,7 @@ export class ProfileService {
         avatarUrl: (zeile['avatar_url'] as string | null) ?? null,
         favoriteCommanders: (zeile['favorite_commanders'] as string[] | null) ?? [],
         favoriteCommanderArt: {},
+        favoriteColors: [],
         language: zeile['language'] === 'en' ? 'en' : 'de',
         artLanguage: istArtLang(zeile['art_language']) ? zeile['art_language'] : undefined,
         tutorialsSeen: (zeile['tutorials_seen'] as string[] | null) ?? [],
@@ -218,6 +222,10 @@ export class ProfileService {
       void this.fetchFavoriteArt(userId).then((art) => {
         if (seq !== this.loadSeq || !art) return;
         this.profile.update((p) => (p ? { ...p, favoriteCommanderArt: art } : p));
+      });
+      void this.fetchFavoriteColors(userId).then((colors) => {
+        if (seq !== this.loadSeq || !colors) return;
+        this.profile.update((p) => (p ? { ...p, favoriteColors: colors } : p));
       });
     }
     this.loading.set(false);
@@ -403,6 +411,46 @@ export class ProfileService {
     return true;
   }
 
+  /** false, sobald die Spalte favorite_colors fehlt (Migration nicht gelaufen) - dann gibt es keine Farbwahl. */
+  readonly favoriteColorsAvailable = signal(true);
+
+  /** Speichert die Lieblingsfarben des eigenen Profils (in fester Reihenfolge WUBRG, dann C). */
+  async setFavoriteColors(colors: string[]): Promise<boolean> {
+    const current = this.profile();
+    if (!current || !this.favoriteColorsAvailable()) return false;
+    const next = sortFavoriteColors(colors);
+    const { error } = await supabase.from('profiles').update({ favorite_colors: next }).eq('id', current.id);
+    if (error) {
+      if (!this.isMissingFavoriteColorsColumn(error)) console.error('Konnte Lieblingsfarben nicht speichern:', error);
+      return false;
+    }
+    this.profile.update((p) => (p ? { ...p, favoriteColors: next } : p));
+    return true;
+  }
+
+  /** Eigene Abfrage wie beim Artwork: fehlt die Spalte, verschwindet nur die Farbwahl. */
+  private async fetchFavoriteColors(userId: string): Promise<string[] | null> {
+    if (!this.favoriteColorsAvailable()) return null;
+    const { data, error } = await supabase
+      .from('profiles')
+      .select('favorite_colors')
+      .eq('id', userId)
+      .maybeSingle();
+    if (error) {
+      if (!this.isMissingFavoriteColorsColumn(error)) console.error('Konnte Lieblingsfarben nicht laden:', error);
+      return null;
+    }
+    return data ? toColorList((data as { favorite_colors?: unknown }).favorite_colors) : null;
+  }
+
+  private isMissingFavoriteColorsColumn(error: { code?: string; message?: string }): boolean {
+    if (error.code !== '42703' && error.code !== 'PGRST204') return false;
+    if (!(error.message ?? '').includes('favorite_colors')) return false;
+    console.warn('Spalte favorite_colors fehlt noch - sql/profil-lieblingsfarben-2026-12-17.sql im Supabase-SQL-Editor ausführen.');
+    this.favoriteColorsAvailable.set(false);
+    return true;
+  }
+
   async updateDisplayName(newName: string): Promise<boolean> {
     const trimmed = newName.trim();
     if (!trimmed) return false;
@@ -540,6 +588,7 @@ export class ProfileService {
     avatarUrl: string | null;
     favoriteCommanders: string[];
     favoriteCommanderArt: FavoriteCommanderArtMap;
+    favoriteColors: string[];
   } | null> {
     const { data, error } = await supabase
       .from('profiles')
@@ -553,6 +602,7 @@ export class ProfileService {
         avatarUrl: data.avatar_url,
         favoriteCommanders: data.favorite_commanders ?? [],
         favoriteCommanderArt: (await this.fetchFavoriteArt(userId)) ?? {},
+        favoriteColors: (await this.fetchFavoriteColors(userId)) ?? [],
       };
     }
 
@@ -572,6 +622,7 @@ export class ProfileService {
       avatarUrl: row.avatar_url,
       favoriteCommanders: row.favorite_commanders ?? [],
       favoriteCommanderArt: toArtMap(row.favorite_commander_art),
+      favoriteColors: toColorList(row.favorite_colors),
     };
   }
 }
@@ -589,6 +640,18 @@ function toArtMap(raw: unknown): FavoriteCommanderArtMap {
   return out;
 }
 
+/** Reihenfolge der Lieblingsfarben, wie Magic Farben üblicherweise nennt. */
+export const FAVORITE_COLOR_ORDER = ['W', 'U', 'B', 'R', 'G', 'C'] as const;
+
+function sortFavoriteColors(colors: readonly string[]): string[] {
+  return FAVORITE_COLOR_ORDER.filter((c) => colors.includes(c));
+}
+
+/** Liest gespeicherte Farben defensiv ein (nur bekannte Buchstaben, feste Reihenfolge). */
+function toColorList(raw: unknown): string[] {
+  return Array.isArray(raw) ? sortFavoriteColors(raw.filter((c): c is string => typeof c === 'string')) : [];
+}
+
 /** Rohform einer Zeile aus public_profile(). */
 interface PublicProfileRow {
   display_name: string | null;
@@ -596,4 +659,6 @@ interface PublicProfileRow {
   favorite_commanders: string[] | null;
   /** Erst ab sql/lieblingscommander-artwork-2026-12-16.sql. */
   favorite_commander_art?: unknown;
+  /** Erst ab sql/profil-lieblingsfarben-2026-12-17.sql. */
+  favorite_colors?: unknown;
 }
