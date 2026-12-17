@@ -1,0 +1,7 @@
+<span class="num win">{{ wins() }}</span>
+<span class="bar" [title]="label()">
+  <span class="seg win" [style.flex-basis.%]="share(wins())"></span>
+  <span class="seg other" [style.flex-basis.%]="share(others())"></span>
+  <span class="seg loss" [style.flex-basis.%]="share(losses())"></span>
+</span>
+<span class="num loss">{{ losses() }}</span>

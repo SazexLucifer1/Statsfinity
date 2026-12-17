@@ -3,9 +3,13 @@ import { ProfileService } from '../profile.service';
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { MtgService } from '../mtg.service';
 import { I18nService } from '../i18n.service';
-import { LIVE_TRACKING_START_DATE, Match } from '../models';
+import { LIVE_TRACKING_START_DATE, LifeLog, Match } from '../models';
 import { statYearOf } from '../stat-years';
-import { DRAW, gameModeLabel, isPlayerWinner } from '../match-utils';
+import { DRAW, gameModeLabel, isPlayerWinner, teamMemberLabel } from '../match-utils';
+import { LifeChart } from '../ui/life-chart/life-chart';
+import { NavigationService } from '../navigation.service';
+import { CardPreviewService } from '../card-preview.service';
+import { GroupService } from '../group.service';
 import { PlayerAvatar } from '../player-avatar/player-avatar';
 import { CardImage } from '../card-image/card-image';
 import { Pager } from '../ui/pager/pager';
@@ -48,7 +52,7 @@ export interface PlayerMatchRow {
  */
 @Component({
   selector: 'app-player-match-history',
-  imports: [DatePipe, NgTemplateOutlet, PlayerAvatar, CardImage, Pager, Icon],
+  imports: [DatePipe, NgTemplateOutlet, PlayerAvatar, CardImage, Pager, Icon, LifeChart],
   templateUrl: './player-match-history.html',
   styleUrl: './player-match-history.scss',
 })
@@ -58,6 +62,9 @@ export class PlayerMatchHistory {
   private readonly cardData = inject(CardDataService);
   private readonly deckService = inject(DeckService);
   private readonly deckViewer = inject(DeckViewerService);
+  private readonly navigation = inject(NavigationService);
+  readonly preview = inject(CardPreviewService);
+  private readonly groupService = inject(GroupService);
 
   /** Spielername, dessen Partien gezeigt werden - null, solange das Profil noch keinen kennt. */
   readonly playerName = input.required<string | null>();
@@ -257,6 +264,58 @@ export class PlayerMatchHistory {
   async openDeck(deckId: string): Promise<void> {
     const deck = await this.deckService.getDeckById(deckId);
     if (deck) await this.deckViewer.open(deck);
+  }
+
+  /**
+   * Name als Link auf die Statistik-Seite der Person - nur für Spieler der aktiven Gruppe und nur in
+   * Partien dieser Gruppe (openPersonStats() kennt nur die aktive Gruppe).
+   */
+  canOpenPerson(match: Match, name: string): boolean {
+    return !!match.groupId && match.groupId === this.groupService.groupId() && !!this.mtg.playerIdFor(name);
+  }
+
+  openPerson(name: string): void {
+    this.navigation.openPersonStats(name);
+  }
+
+  /** Siegarten der Partie (Mehrfachauswahl, ältere Partien nur eine). */
+  winConditions(match: Match): string[] {
+    return match.winConditions ?? (match.winCondition ? [match.winCondition] : []);
+  }
+
+  /** Spieldauer wie im Match-Tab: unter einer Minute nichts (Fehlstart oder Test). */
+  duration(match: Match): string | null {
+    if (!match.startedAt) return null;
+    const minutes = Math.round((new Date(match.date).getTime() - new Date(match.startedAt).getTime()) / 60_000);
+    if (!Number.isFinite(minutes) || minutes < 1) return null;
+    if (minutes < 60) return this.i18n.t('match.durationMinutes', { min: minutes });
+    return this.i18n.t('match.durationHours', { h: Math.floor(minutes / 60), min: minutes % 60 });
+  }
+
+  // --- Lebenspunkte-Kurve (wie im Match-Tab, einzeln nachgeladen) ---
+
+  readonly lifeCurveFor = signal<string | null>(null);
+  readonly lifeCurve = signal<LifeLog | null>(null);
+  readonly lifeCurveLoading = signal(false);
+
+  async toggleLifeCurve(matchId: string): Promise<void> {
+    if (this.lifeCurveFor() === matchId) {
+      this.lifeCurveFor.set(null);
+      return;
+    }
+    this.lifeCurveFor.set(matchId);
+    this.lifeCurve.set(null);
+    this.lifeCurveLoading.set(true);
+    const log = await this.mtg.loadLifeLog(matchId);
+    if (this.lifeCurveFor() !== matchId) return;
+    this.lifeCurve.set(log);
+    this.lifeCurveLoading.set(false);
+  }
+
+  /** Bei 2HG stehen in der Kurve Team-Schlüssel - als "Anna & Ben" anzeigen. */
+  teamLabels(match: Match): Record<string, string> {
+    const teams = [...new Set(match.players.map((p) => p.team).filter((t): t is NonNullable<typeof t> => !!t))];
+    return Object.fromEntries(teams.map((t) => [t, teamMemberLabel(match.players, t)]));
   }
 
   modeLabel(match: Match): string {

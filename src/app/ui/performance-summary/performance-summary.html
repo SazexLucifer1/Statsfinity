@@ -1,6 +1,6 @@
 <!-- Ab genügend Breite stehen die drei Teile nebeneinander (Container-Abfrage in der .scss). -->
 <div class="ps">
-  <div class="part part-counts">
+  <div class="part part-counts" [style.--tiles]="countTiles()">
     <!-- 1. Wichtigste Zahlen: eine Zeile, keine Kästen. -->
     @if (summary(); as s) {
       @if (showCounts()) {
@@ -31,7 +31,7 @@
 
   <!-- 2. Schnitte: Liste mit Grundlage, fehlende Werte als "—" / "Keine Daten". -->
   @if (facts().length > 0) {
-    <div class="part part-facts">
+    <div class="part part-facts" [style.--tiles]="facts().length">
       <!-- Wie viele Partien hinter einem Schnitt stehen, steht nicht mehr darunter (Wunsch des Users,
        21.10.2026) - das ⓘ sagt, seit wann der Wert überhaupt erfasst wird. -->
       <app-info-toggle class="facts-info" [label]="i18n.t('stats.performance.infoAria')">

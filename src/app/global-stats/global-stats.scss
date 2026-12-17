@@ -150,6 +150,72 @@
   }
 }
 
+// Allgemeine Spiel-Statistik und Farben: ab lg zwei Kästen je Reihe, gleich hoch (17.12.2026).
+.game-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  // Derselbe Abstand wie die übrigen Kästen (.glass-card hat 14px Rand).
+  margin: 14px;
+
+  > section {
+    margin: 0;
+  }
+
+  @include bp.up(lg) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+
+    // Ein Kasten allein in der letzten Reihe geht über die ganze Breite.
+    > section:last-child:nth-child(odd) {
+      grid-column: 1 / -1;
+    }
+  }
+}
+
+.fact-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-4);
+  container-type: inline-size;
+}
+
+// Nur zwei Spalten (Handy): eine dritte Kachel allein in ihrer Reihe geht über die ganze Breite.
+@container (max-width: 27.4rem) {
+  .fact-tile:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
+
+.fact-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--sp-4);
+  border-radius: var(--r-md, 12px);
+  background: rgba(255, 255, 255, 0.06);
+
+  .fact-label {
+    font-size: 0.78rem;
+    opacity: 0.75;
+  }
+
+  strong {
+    font-size: 1.3rem;
+    color: var(--gold);
+  }
+}
+
+.chart-title {
+  margin: 0 0 var(--sp-2);
+  font-size: 0.95rem;
+}
+
+.since {
+  margin: var(--sp-3) 0 0;
+}
+
 // Gleiche Obergrenze wie im Stats-Tab - diese Komponente ersetzt ihn für abgemeldete Besucher
 // direkt in app.html, soll also nicht breiter wirken.
 :host {

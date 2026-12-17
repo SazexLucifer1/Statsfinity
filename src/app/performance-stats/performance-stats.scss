@@ -39,3 +39,182 @@ app-performance-summary {
   overscroll-behavior: contain;
   padding-right: var(--sp-2);
 }
+
+// Persönlich: Decks als Kacheln (Commander-Bild, Name, Winrate mit Balken, Spiele).
+.deck-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: var(--sp-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  @media (min-width: 1024px) {
+    grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  }
+
+  > li {
+    min-width: 0;
+  }
+}
+
+.deck-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  height: 100%;
+  padding: var(--sp-2);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+
+  &:is(button) {
+    cursor: pointer;
+    transition:
+      transform 0.15s ease,
+      border-color 0.15s ease;
+
+    &:hover {
+      transform: translateY(-2px);
+      border-color: var(--k, var(--accent));
+    }
+  }
+
+  app-card-thumb {
+    margin-bottom: var(--sp-1);
+  }
+}
+
+// Geliehenes Deck: gestrichelter Rahmen und Etikett über dem Namen.
+.deck-tile.is-borrowed {
+  border-style: dashed;
+  border-color: rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.deck-tile-borrowed {
+  align-self: flex-start;
+  padding: 1px 6px;
+  border-radius: var(--r-xs);
+  background: rgba(255, 255, 255, 0.14);
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+.borrowed-toggle {
+  display: inline-flex;
+  gap: var(--sp-2);
+  align-items: center;
+  margin-bottom: var(--sp-3);
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.deck-tile-name {
+  overflow: hidden;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.deck-tile-rate {
+  color: var(--gold);
+  font-size: 1.4rem;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.deck-tile-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--sp-2);
+  font-size: 0.78rem;
+  opacity: 0.7;
+}
+
+// Gegen Commander: Name öffnet das Deck des Gegners.
+.deck-link {
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.deck-tiles-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2) var(--sp-3);
+  margin-bottom: var(--sp-3);
+
+  h2 {
+    margin: 0;
+  }
+}
+
+// Gegen Commander (Persönlich): Bild, Name, Partien/Winrate und Ergebnis-Streifen, am Desktop
+// in zwei Spalten über die ganze Breite.
+.matchup-grid {
+  display: grid;
+  gap: var(--sp-3) var(--sp-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  @media (min-width: 1024px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  > li {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-3);
+    padding-bottom: var(--sp-3);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  }
+}
+
+.matchup-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.matchup-meta {
+  font-size: 0.78rem;
+  opacity: 0.7;
+}
+
+.matchup-avg {
+  margin: 0 0 var(--sp-2);
+  font-size: 0.82rem;
+  opacity: 0.8;
+}
+
+.matchup-delta {
+  margin-left: var(--sp-2);
+  padding: 1px 6px;
+  border-radius: var(--r-xs);
+  background: rgba(255, 255, 255, 0.08);
+  font-size: 0.75rem;
+
+  &.up {
+    color: var(--accent);
+  }
+
+  &.down {
+    color: var(--danger-strong);
+  }
+}

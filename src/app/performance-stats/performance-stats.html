@@ -1,5 +1,10 @@
 @if (part() !== 'lists') {
-  <section class="glass-card performance" data-tutorial="stats-performance">
+  <section
+    data-kind="kpi"
+    data-chapter="overview"
+    class="glass-card performance"
+    data-tutorial="stats-performance"
+  >
     <button
       type="button"
       class="perf-header"
@@ -150,10 +155,96 @@
   </section>
 }
 
+<!-- Persönlich: Decks als Kacheln über die ganze Breite, jede öffnet ihr Deck (Wunsch des Users,
+     17.12.2026: die Liste nahm nur den halben Bildschirm und führte nirgendwohin). -->
+@if (part() === 'lists' && tiles() && (decks().length > 0 || commandersWithoutDeck().length > 0)) {
+  <section data-kind="rank" data-chapter="decks" class="glass-card performance deck-tiles-card">
+    <div class="deck-tiles-head">
+      <h2>{{ i18n.t('stats.performance.decksTitle') }}</h2>
+      @if (decks().length > 1) {
+        <div class="segmented compact" role="group" [attr.aria-label]="i18n.t('stats.performance.sortBy')">
+          @for (s of deckSorts; track s) {
+            <button type="button" [class.active]="deckSort() === s" (click)="deckSort.set(s)">
+              {{ i18n.t('stats.performance.sort.' + s) }}
+            </button>
+          }
+        </div>
+      }
+    </div>
+    @if (borrowed().size > 0) {
+      <label class="borrowed-toggle">
+        <input type="checkbox" [checked]="hideBorrowed()" (change)="hideBorrowed.set(!hideBorrowed())" />
+        {{ i18n.t('stats.performance.hideBorrowed', { count: borrowed().size }) }}
+      </label>
+    }
+    @if (decks().length > 0) {
+      <ul class="deck-tiles">
+        @for (d of sortedDecks(); track d.key) {
+          <li>
+            <button
+              type="button"
+              class="deck-tile"
+              [class.is-borrowed]="!!d.deckId && borrowed().has(d.deckId)"
+              (click)="openDeck(d.deckId)"
+            >
+              <ng-container *ngTemplateOutlet="deckTile; context: { $implicit: d }" />
+            </button>
+          </li>
+        }
+      </ul>
+    }
+    @if (commandersWithoutDeck().length > 0) {
+      <button
+        type="button"
+        class="stat-disclosure"
+        [attr.aria-expanded]="showCommanders()"
+        (click)="showCommanders.set(!showCommanders())"
+      >
+        <span class="stat-list-title">{{
+          i18n.t('stats.performance.commandersWithoutDeck', {
+            count: commandersWithoutDeck().length,
+          })
+        }}</span>
+        <span class="stat-disclosure-chevron" aria-hidden="true"></span>
+      </button>
+      @if (showCommanders()) {
+        <ul class="deck-tiles">
+          @for (d of commandersWithoutDeck(); track d.key) {
+            <li>
+              <div class="deck-tile">
+                <ng-container *ngTemplateOutlet="deckTile; context: { $implicit: d }" />
+              </div>
+            </li>
+          }
+        </ul>
+      }
+    }
+  </section>
+}
+
+<ng-template #deckTile let-d>
+  <app-card-thumb [name]="d.commander" size="cover" />
+  @if (d.deckId && borrowed().has(d.deckId)) {
+    @let owner = borrowed().get(d.deckId);
+    <span class="deck-tile-borrowed">{{
+      owner ? i18n.t('stats.performance.borrowedFrom', { name: owner }) : i18n.t('stats.performance.borrowed')
+    }}</span>
+  }
+  <span class="deck-tile-name">{{ d.label }}</span>
+  <span class="deck-tile-rate">{{ rate(d.summary.winRate) }}</span>
+  <app-meter [value]="d.summary.winRate ?? 0" />
+  <span class="deck-tile-meta">
+    <span>{{ games(d.summary.games) }}</span>
+    @if (placement(d.summary.avgPlacement); as p) {
+      <span>{{ p }}</span>
+    }
+  </span>
+</ng-template>
+
 <!-- Decks und Gegner-Commander als zwei Kästen (Rückmeldung des Users, 21.10.2026), damit sie
      im Statistik-Raster nebeneinander stehen können statt als ein langer Kasten. -->
-@if (part() === 'lists' && (decks().length > 0 || commandersWithoutDeck().length > 0)) {
-  <section class="glass-card performance">
+@if (part() === 'lists' && !tiles() && (decks().length > 0 || commandersWithoutDeck().length > 0)) {
+  <section data-kind="rank" data-chapter="decks" class="glass-card performance">
     <h2>{{ i18n.t('stats.performance.decksTitle') }}</h2>
     @if (decks().length > 0) {
       <!-- Alle Decks in einem scrollbaren Bereich statt "Alle anzeigen" mit endloser Liste
@@ -220,11 +311,52 @@
 
 <!-- Gegen Commander: nur die gezählten Ergebnisse, keine "kontert"-Aussage. -->
 @if (part() === 'lists' && matchups().length > 0) {
-  <section class="glass-card performance">
+  <section
+    data-kind="rank"
+    data-chapter="opponents"
+    class="glass-card performance"
+    [class.matchups-wide]="tiles()"
+  >
     <app-info-toggle [label]="i18n.t('stats.performance.infoAria')">
       <h2 info-title>{{ i18n.t('stats.performance.matchupsTitle') }}</h2>
       <p class="hint">{{ i18n.t('stats.performance.matchupsInfo') }}</p>
     </app-info-toggle>
+    @if (tiles()) {
+      <div class="result-strip-legend">
+        <span class="win">{{ i18n.t('stats.strip.win') }}</span>
+        <span class="other">{{ i18n.t('stats.strip.other') }}</span>
+        <span class="loss">{{ i18n.t('stats.strip.loss') }}</span>
+      </div>
+      @if (myRate() !== null) {
+        <p class="matchup-avg">{{ i18n.t('stats.performance.myAverage', { rate: rate(myRate()) }) }}</p>
+      }
+      <ul class="matchup-grid">
+        @for (m of matchups(); track m.label) {
+          <li>
+            <app-card-thumb [name]="m.commander ?? m.label" size="large" />
+            <div class="matchup-main">
+              @if (m.deckId) {
+                <button type="button" class="stat-list-name deck-link" (click)="openDeck(m.deckId)">
+                  {{ m.label }}
+                </button>
+              } @else {
+                <span class="stat-list-name">{{ m.label }}</span>
+              }
+              <span class="matchup-meta"
+                >{{ games(m.games) }} · {{ rate(m.winRate) }}
+                @let d = rateDelta(m.winRate);
+                @if (d !== null) {
+                  <span class="matchup-delta" [class.up]="d > 0" [class.down]="d < 0">{{
+                    i18n.t('stats.performance.vsAverage', { delta: (d > 0 ? '+' : d < 0 ? '−' : '±') + (d < 0 ? -d : d) })
+                  }}</span>
+                }
+              </span>
+              <app-result-strip [wins]="m.wins" [losses]="m.losses" [games]="m.games" />
+            </div>
+          </li>
+        }
+      </ul>
+    } @else {
     <ul class="stat-list stat-list-scroll">
       @for (m of matchups(); track m.label) {
         <li class="stat-list-row">
@@ -241,5 +373,6 @@
         </li>
       }
     </ul>
+    }
   </section>
 }

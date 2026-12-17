@@ -47,7 +47,7 @@
   </button>
 </div>
 <!-- Verwalter: Statistik-Jahre, Modi, Schwelle, Ansehen als (group-admin-view/). -->
-@if (canManageStats() && !mtg.viewAs() && groupService.groupId()) {
+@if ((canManageStats() || groupService.hasPermission('group.resetAllData')) && !mtg.viewAs() && groupService.groupId()) {
 <button type="button" class="glass-button small" (click)="navigation.openGroupAdmin(groupService.groupId()!)">
   <app-icon name="lock" /> {{ i18n.t('group.admin.title') }}
 </button>
@@ -107,9 +107,12 @@
 </section>
 } @else {
 
-@if (groupService.myGroups().length > 1 && !mtg.viewAs()) {
+
+@if (mtg.history().length === 0) {
 <section class="glass-card">
-  <p class="hint">{{ i18n.t('stats.groupSwitcherHint') }}</p>
+  <h2>{{ i18n.t('stats.title') }}</h2>
+  <p class="hint">{{ i18n.t('stats.noMatchesYet') }}</p>
+  @if (groupService.myGroups().length > 1 && !mtg.viewAs()) {
   <div class="chip-row">
     @for (group of groupService.myGroups(); track group.id) {
     <button class="glass-chip" [class.active]="effectiveViewedGroupId() === group.id" (click)="setViewedGroup(group.id)">
@@ -117,31 +120,40 @@
     </button>
     }
   </div>
-</section>
-}
-
-@if (mtg.history().length === 0) {
-<section class="glass-card">
-  <h2>{{ i18n.t('stats.title') }}</h2>
-  <p class="hint">{{ i18n.t('stats.noMatchesYet') }}</p>
+  }
 </section>
 } @else {
-<section class="glass-card" data-tutorial="stats-filters">
+<section data-kind="filter" class="glass-card" data-tutorial="stats-filters">
   <app-stats-filter-bar
     [years]="availableYears()"
     [lockedYears]="lockedYears()"
     [blockedModes]="blockedModes()"
-  />
+  >
+    <!-- Gruppenauswahl im Filter statt eines eigenen großen Kastens (Wunsch des Users, 17.12.2026). -->
+    @if (groupService.myGroups().length > 1 && !mtg.viewAs()) {
+    <select
+      filter-lead
+      class="glass-input group-filter-select"
+      [attr.aria-label]="i18n.t('stats.groupSwitcherHint')"
+      [ngModel]="effectiveViewedGroupId()"
+      (ngModelChange)="setViewedGroup($event)"
+    >
+      @for (group of groupService.myGroups(); track group.id) {
+      <option [ngValue]="group.id">{{ group.name }}</option>
+      }
+    </select>
+    }
+  </app-stats-filter-bar>
 </section>
 
 @if (!mtg.canSeeLockedYears() && lockedYears().length > 0) {
-<section class="glass-card">
+<section class="glass-card stats-pre">
   <p class="hint">{{ i18n.t('stats.lockedYearsHint', { years: lockedYears().join(', ') }) }}</p>
 </section>
 }
 
 @if (blockedModes().length > 0) {
-<section class="glass-card">
+<section class="glass-card stats-pre">
   <p class="hint">
     {{ blockedModes().join(', ') }}
     {{ blockedModes().length === 1 ? i18n.t('stats.lockedModesSingular') : i18n.t('stats.lockedModesPlural') }}
@@ -151,19 +163,16 @@
 }
 
 
-<!-- Zwei Statistik-Jahre nebeneinander, nachgeladen: das Startpaket steht an seiner Grenze -->
-@defer (on viewport) {
-<app-stats-year-compare
-  [matches]="compareMatches()"
-  [years]="availableYears()"
-  [statYears]="mtg.statYears()"
-  [lockedYears]="lockedYears()"
-/>
-} @placeholder {
-<section class="glass-card"></section>
-}
+<!-- Unterreiter wie in Persönlich (Wunsch des Users, 17.12.2026). -->
+<nav class="chapter-bar" [attr.aria-label]="i18n.t('stats.chapter.nav')">
+  @for (c of groupChapters; track c) {
+    <button type="button" class="glass-chip" [class.active]="groupChapter() === c" (click)="openGroupChapter(c, $event)">
+      {{ i18n.t(c === 'opponents' ? 'stats.chapter.players' : 'stats.chapter.' + c) }}
+    </button>
+  }
+</nav>
 
-<section class="glass-card" data-tutorial="stats-player-details">
+<section data-kind="rank" data-chapter="opponents" class="glass-card" data-tutorial="stats-player-details">
   <h2>{{ i18n.t('stats.playerDetails') }}</h2>
 
   <!-- Nur noch die Suche: ein Name öffnet die Personen-Seite (personal-stats/), dieselbe wie aus der
@@ -202,7 +211,7 @@
   <p class="hint">{{ i18n.t('stats.noMatchesInMode') }}</p>
 </section>
 } @else {
-<section class="glass-card overview-card" data-tutorial="stats-overview">
+<section data-kind="kpi" data-chapter="overview" class="glass-card overview-card" data-tutorial="stats-overview">
   <h2>{{ i18n.t('stats.overview') }}</h2>
   <div class="stat-tiles">
     <div class="stat-tile">
@@ -221,7 +230,7 @@
 </section>
 
 <!-- NEU -->
-<section class="glass-card ranking-wide" data-tutorial="stats-ranking">
+<section data-kind="rank" data-chapter="opponents" class="glass-card ranking-wide" data-tutorial="stats-ranking">
   <!-- Ab wann man in der Rangliste steht, sagt das ⓘ - ein eigener Abschnitt "Spiele bis zur
        Qualifikation" ist entfallen (Rückmeldung des Users, 21.10.2026). -->
   <!-- Ab Desktop Treppchen links, Plätze ab 4 rechts - wie bei den meistgespielten Karten. -->
@@ -275,98 +284,6 @@
   </div>
 </section>
 
-<section class="glass-card" data-tutorial="stats-h2h">
-  <button class="section-header-row h2h-toggle" (click)="toggleH2h()">
-    <h2>{{ i18n.t('stats.h2h.title') }}</h2>
-    <span class="chevron">{{ showH2h() ? '▾' : '▸' }}</span>
-  </button>
-  @if (showH2h()) {
-  <p class="hint">{{ i18n.t('stats.h2h.hint') }}</p>
-
-  <div class="import-field">
-    <label class="hint" for="h2h-player-a">{{ i18n.t('stats.h2h.playerA') }}</label>
-    <select
-      id="h2h-player-a"
-      class="glass-input"
-      [ngModel]="h2hPlayerA() ?? ''"
-      (ngModelChange)="setH2hPlayerA($event)"
-    >
-      <option value="">{{ i18n.t('stats.h2h.choosePlayer') }}</option>
-      @for (player of mtg.allPlayers(); track player) {
-      <option [value]="player">{{ player }}</option>
-      }
-    </select>
-  </div>
-  <div class="import-field">
-    <label class="hint" for="h2h-player-b">{{ i18n.t('stats.h2h.playerB') }}</label>
-    <select
-      id="h2h-player-b"
-      class="glass-input"
-      [ngModel]="h2hPlayerB() ?? ''"
-      (ngModelChange)="setH2hPlayerB($event)"
-    >
-      <option value="">{{ i18n.t('stats.h2h.choosePlayer') }}</option>
-      @for (player of mtg.allPlayers(); track player) {
-      <option [value]="player">{{ player }}</option>
-      }
-    </select>
-  </div>
-
-  @if (!h2hPlayerA() || !h2hPlayerB()) {
-  <p class="hint">{{ i18n.t('stats.h2h.choosePlayersHint') }}</p>
-  } @else if (h2hPlayerA() === h2hPlayerB()) {
-  <p class="hint">{{ i18n.t('stats.h2h.samePlayerHint') }}</p>
-  } @else if (h2hGames() === 0) {
-  <p class="hint">{{ i18n.t('stats.h2h.noGames', { a: h2hPlayerA() ?? '', b: h2hPlayerB() ?? '' }) }}</p>
-  } @else {
-  <p class="hint h2h-total">{{ i18n.t('stats.h2h.gamesTogether') }}: <strong>{{ h2hGames() }}</strong></p>
-  <app-split-bar [segments]="h2hSegments()" />
-
-  @if (deckComparisonAvailable() && h2hCommanderStatsA().length > 0) {
-  <h3>{{ i18n.t('stats.h2h.commandersOf', { name: h2hPlayerA() ?? '' }) }}</h3>
-  <ul class="ranking">
-    @for (c of h2hCommanderStatsA(); track c.commander; let i = $index) {
-    <li>
-      <span class="rank">{{ medal(i) }}</span>
-      <span class="name card-name-cell">
-        @if (commanderImage(c.commander); as img) {
-          <button type="button" class="card-thumb" (click)="cardPreview.open(img, commanderBackImage(c.commander), c.commander)">
-            <app-card-image [compact]="true" [imageUrl]="img" [backImageUrl]="commanderBackImage(c.commander)" [alt]="c.commander" />
-          </button>
-        }
-        <span class="card-name-text">{{ c.commander }}</span>
-      </span>
-      <span class="detail">{{ c.wins }} / {{ c.games }} {{ i18n.t('stats.wins') }}</span>
-      <span class="rate">{{ c.winRate | number: '1.0-0' }}%</span>
-      <app-meter [value]="c.winRate" />
-    </li>
-    }
-  </ul>
-  }
-  @if (deckComparisonAvailable() && h2hCommanderStatsB().length > 0) {
-  <h3>{{ i18n.t('stats.h2h.commandersOf', { name: h2hPlayerB() ?? '' }) }}</h3>
-  <ul class="ranking">
-    @for (c of h2hCommanderStatsB(); track c.commander; let i = $index) {
-    <li>
-      <span class="rank">{{ medal(i) }}</span>
-      <span class="name card-name-cell">
-        @if (commanderImage(c.commander); as img) {
-          <button type="button" class="card-thumb" (click)="cardPreview.open(img, commanderBackImage(c.commander), c.commander)">
-            <app-card-image [compact]="true" [imageUrl]="img" [backImageUrl]="commanderBackImage(c.commander)" [alt]="c.commander" />
-          </button>
-        }
-        <span class="card-name-text">{{ c.commander }}</span>
-      </span>
-      <span class="detail">{{ c.wins }} / {{ c.games }} {{ i18n.t('stats.wins') }}</span>
-      <span class="rate">{{ c.winRate | number: '1.0-0' }}%</span>
-      <app-meter [value]="c.winRate" />
-    </li>
-    }
-  </ul>
-  }
-  }
-  }
-</section>
 
 
 <!-- Gruppe: Kennzahlen und Spiel-Analysen vor den Deck- und Commander-Listen. -->
@@ -374,23 +291,43 @@
   [matches]="viewedFilteredMatches()"
   part="summary"
 />
+<!-- Head-to-Head wie Persönlich › Gegner, für jeden Spieler der Gruppe (Wunsch des Users, 17.12.2026). -->
+<app-match-insights
+  data-tutorial="stats-h2h"
+  [matches]="viewedFilteredMatches()"
+  [player]="h2hPlayer()"
+  [profileIds]="mtg.playerUserIds()"
+  [split]="true"
+  part="opponents"
+>
+  <label opponents-head class="h2h-pick">
+    <span class="hint">{{ i18n.t('stats.h2h.player') }}</span>
+    <select class="glass-input" [ngModel]="h2hPlayer() ?? ''" (ngModelChange)="setH2hPlayer($event)">
+      @for (player of mtg.allPlayers(); track player) {
+      <option [value]="player">{{ player }}</option>
+      }
+    </select>
+  </label>
+</app-match-insights>
 <app-match-insights
   [matches]="viewedFilteredMatches()"
   [allMatches]="reviewMatches()"
   [profileIds]="mtg.playerUserIds()"
+  [split]="true"
 />
 <app-performance-stats
   [matches]="viewedFilteredMatches()"
   part="lists"
+  [tiles]="true"
 />
 
 @if (!deckComparisonAvailable()) {
-<section class="glass-card" data-tutorial="stats-decks-commanders">
+<section data-chapter="decks" class="glass-card" data-tutorial="stats-decks-commanders">
   <h2>{{ i18n.t('stats.decksAndCommanders') }}</h2>
   <p class="hint">{{ i18n.t('stats.chooseFormatForDecksHint') }}</p>
 </section>
 } @else if (combinedDeckCommanderStats().length > 0) {
-<section class="glass-card ranking-wide" data-tutorial="stats-decks-commanders">
+<section data-kind="rank" data-chapter="decks" class="glass-card ranking-wide deck-ranking" data-tutorial="stats-decks-commanders">
   <div class="ranking-layout">
   <div>
   <app-info-toggle [label]="i18n.t('stats.qualificationInfoAria')">
@@ -425,14 +362,16 @@
           <app-card-image [compact]="true" [imageUrl]="img" [backImageUrl]="commanderBackImage(e.cardName)" [alt]="e.cardName" />
         </button>
         }
-        <span class="card-name-text">
+        <!-- Der Deckname selbst öffnet das Deck (wie in Persönlich), statt eines eigenen Knopfs. -->
+        <span class="card-name-text deck-rank-name">
           @if (e.isPrecon) {<span [title]="i18n.t('deck.preconBadge')"><app-icon name="package" [label]="i18n.t('deck.preconBadge')" /></span>}
+          @if (e.deckId && !e.isDeleted) {
+          <button type="button" class="deck-rank-link" [title]="i18n.t('deck.view')" (click)="openDeckFromRanking(e.deckId)">{{ e.name }}</button>
+          } @else {
           {{ e.name }}
+          }
           @if (e.isDeleted) {<span [title]="i18n.t('stats.deletedDeckBadge')"><app-icon name="trash" [label]="i18n.t('stats.deletedDeckBadge')" /></span>}
         </span>
-        @if (e.deckId && !e.isDeleted) {
-        <button type="button" class="glass-button small" (click)="openDeckFromRanking(e.deckId)">{{ i18n.t('deck.view') }}</button>
-        }
       </span>
       <span class="detail">
         {{ rankDetail(e, deckSortMode()) }} · {{ i18n.t('stats.playedBy') }}
@@ -464,7 +403,7 @@
 }
 
 @if (rankedGroupColorCombos().length > 0 || groupCardsPodium().length > 0) {
-<div class="segmented sort-toggle">
+<div class="segmented sort-toggle" data-chapter="cards">
   <button [class.active]="colorStatsWeightMode() === 'games'" (click)="setColorStatsWeightMode('games')">
     {{ i18n.t('stats.colorStatsWeightByGames') }}
   </button>
@@ -477,7 +416,7 @@
      Umschalter Partien/Decks darüber gilt auch hier. Volle Breite wie die Farben: Treppchen links,
      Plätze 4-10 rechts. -->
 @if (groupCardsPodium().length > 0) {
-<section class="glass-card combo-section">
+<section data-kind="chart" data-chapter="cards" class="glass-card combo-section">
   <div class="colors-layout">
   <div>
   <h2>{{ i18n.t('stats.mostUsedCardsTitle') }}</h2>
@@ -502,12 +441,13 @@
 
 <!-- Lieblingsfarben und Farbkombinationen in einem Kasten über die ganze Breite (Rückmeldung des
      Users, 21.10.2026): das Radar allein nahm nur eine halbe Zeile ein und ließ daneben Leere. -->
-<section class="glass-card combo-section">
+<section data-kind="chart" data-chapter="cards" class="glass-card combo-section">
   <div class="colors-layout colors-wide">
   <div class="radar-column">
   <h2>{{ i18n.t('stats.colorRankingTitle') }}</h2>
   <p class="hint">{{ i18n.t('stats.colorRankingHint') }}</p>
   <app-radar-chart [data]="groupColorRadarChart()" />
+  <app-color-win-rates [matches]="viewedFilteredMatches()" />
   </div>
   <div>
   <h2>{{ i18n.t('stats.colorComboRankingTitle') }}</h2>
@@ -535,50 +475,19 @@
 </section>
 }
 }
-}
-}
-<!-- NEU: ganz am Ende der Datei anfügen -->
 
-@if (groupService.hasPermission('group.resetAllData') && !mtg.viewAs()) {
-<section class="glass-card danger-zone">
-  <h2>{{ i18n.t('stats.dangerZone') }}</h2>
-  <p class="hint">
-    {{ i18n.t('stats.dangerZoneHint') }}
-  </p>
-  <button class="glass-button danger" (click)="openResetConfirm()">
-    {{ i18n.t('stats.resetAll') }}
-  </button>
-</section>
+<!-- Zwei Statistik-Jahre nebeneinander, ganz unten (Wunsch des Users, 17.12.2026), nachgeladen: das Startpaket steht an seiner Grenze -->
+@defer (on viewport) {
+<app-stats-year-compare
+  [matches]="compareMatches()"
+  [years]="availableYears()"
+  [statYears]="mtg.statYears()"
+  [lockedYears]="lockedYears()"
+/>
+} @placeholder {
+<section class="glass-card stats-pre year-compare-slot"></section>
 }
-
-@if (showResetConfirm()) {
-<div class="options-menu-overlay" (click)="closeResetConfirm()">
-  <div class="options-menu-sheet" (click)="$event.stopPropagation()">
-    <h3>{{ i18n.t('stats.reallyDeleteAll') }}</h3>
-    <p class="hint">
-      {{ i18n.t('stats.deleteConfirmHintPrefix') }} <strong>{{ i18n.t('stats.deleteConfirmWord') }}</strong>
-      {{ i18n.t('stats.deleteConfirmHintSuffix') }}
-    </p>
-    <input
-      class="glass-input"
-      type="text"
-      [placeholder]="i18n.t('stats.deleteConfirmWord')"
-      [value]="resetConfirmText()"
-      (input)="updateResetConfirmText($any($event.target).value)"
-    />
-    @if (resetError()) {
-      <p class="error">{{ i18n.t('stats.error', { message: resetError() }) }}</p>
-    }
-    <button
-      class="glass-button danger"
-      [disabled]="!canConfirmReset() || resetBusy()"
-      (click)="confirmReset()"
-    >
-      {{ resetBusy() ? i18n.t('stats.deleting') : i18n.t('stats.deleteForever') }}
-    </button>
-    <button class="glass-button" (click)="closeResetConfirm()">{{ i18n.t('stats.cancel') }}</button>
-  </div>
-</div>
+}
 }
 
 }

@@ -49,25 +49,55 @@
           </span>
         </div>
 
+        <!-- Optionale Angaben aus dem Sieger-Dialog und dem Tracker - nur, was eingetragen wurde. -->
+        @let wcs = winConditions(row.match);
+        @let dur = duration(row.match);
+        @if (wcs.length || row.match.winTurn || dur || row.match.note) {
+          <p class="history-details">
+            @for (wc of wcs; track wc) {
+              <span>{{ i18n.t('stats.winCondition.' + wc) }}</span>
+            }
+            @if (row.match.winTurn) {
+              <span>{{ i18n.t('match.winTurnShort', { turn: row.match.winTurn }) }}</span>
+            }
+            @if (dur) {
+              <span>{{ dur }}</span>
+            }
+            @if (row.match.note) {
+              <em class="history-note">{{ row.match.note }}</em>
+            }
+          </p>
+        }
+
+        @if (row.match.startedAt) {
+          <button type="button" class="history-life-toggle" (click)="toggleLifeCurve(row.match.id)">
+            <app-icon name="chart" />
+            {{
+              lifeCurveFor() === row.match.id
+                ? i18n.t('match.hideLifeCurve')
+                : i18n.t('match.showLifeCurve')
+            }}
+          </button>
+          @if (lifeCurveFor() === row.match.id) {
+            @if (lifeCurve(); as log) {
+              <app-life-chart
+                [log]="log"
+                [labels]="teamLabels(row.match)"
+                [ariaLabel]="i18n.t('match.showLifeCurve')"
+              />
+            } @else if (lifeCurveLoading()) {
+              <p class="hint">{{ i18n.t('match.lifeCurveLoading') }}</p>
+            } @else {
+              <p class="hint">{{ i18n.t('match.lifeCurveMissing') }}</p>
+            }
+          }
+        }
+
         <div class="match-log-players">
           @for (p of row.participants; track p.name) {
-            <!-- Nur mit hinterlegtem Deck ist die Kachel ein Knopf - ein bloßer Commander-Name
-                 lässt sich nicht öffnen, und ein Knopf, der nichts tut, sieht aus wie ein Fehler. -->
-            @if (p.deckId) {
-              <button
-                type="button"
-                class="match-log-player is-clickable"
-                [class.is-winner]="p.isWinner"
-                [title]="i18n.t('profile.matchHistoryOpenDeck', { name: p.deckName ?? '' })"
-                (click)="openDeck(p.deckId)"
-              >
-                <ng-container *ngTemplateOutlet="tile; context: { p: p }" />
-              </button>
-            } @else {
-              <div class="match-log-player" [class.is-winner]="p.isWinner">
-                <ng-container *ngTemplateOutlet="tile; context: { p: p }" />
-              </div>
-            }
+            <div class="match-log-player" [class.is-winner]="p.isWinner">
+              <ng-container *ngTemplateOutlet="tile; context: { p: p, m: row.match }" />
+            </div>
           }
         </div>
       </li>
@@ -82,16 +112,21 @@
   />
 }
 
-<ng-template #tile let-p="p">
+<ng-template #tile let-p="p" let-m="m">
   @if (thumbUrl(p); as img) {
-    <span class="card-thumb small match-log-thumb">
+    <button
+      type="button"
+      class="card-thumb small match-log-thumb history-thumb"
+      [attr.aria-label]="p.commander ?? p.name"
+      (click)="preview.open(img, thumbBackUrl(p), p.commander ?? p.name)"
+    >
       <app-card-image
         [compact]="true"
         [imageUrl]="img"
         [backImageUrl]="thumbBackUrl(p)"
         [alt]="p.commander ?? p.name"
       />
-    </span>
+    </button>
   } @else {
     <app-player-avatar [url]="mtg.playerAvatars()[p.name] ?? null" />
   }
@@ -100,7 +135,18 @@
       @if (p.isWinner) {
         <app-icon name="trophy" />
       }
-      <span class="match-log-name-text">{{ p.name }}</span>
+      @if (canOpenPerson(m, p.name)) {
+        <button
+          type="button"
+          class="match-log-name-text history-link"
+          [title]="i18n.t('profile.openPersonStats')"
+          (click)="openPerson(p.name)"
+        >
+          {{ p.name }}
+        </button>
+      } @else {
+        <span class="match-log-name-text">{{ p.name }}</span>
+      }
       @if (p.isSelf) {
         <span class="match-log-self">{{ i18n.t('profile.matchHistorySelf') }}</span>
       }
@@ -110,7 +156,18 @@
     }
     @if (p.deckName) {
       <span class="match-log-tags">
-        <span class="match-log-tag">{{ p.deckName }}</span>
+        @if (p.deckId) {
+          <button
+            type="button"
+            class="match-log-tag history-deck-link"
+            [title]="i18n.t('profile.matchHistoryOpenDeck', { name: p.deckName ?? '' })"
+            (click)="openDeck(p.deckId)"
+          >
+            {{ p.deckName }}
+          </button>
+        } @else {
+          <span class="match-log-tag">{{ p.deckName }}</span>
+        }
       </span>
     }
   </span>

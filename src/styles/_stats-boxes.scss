@@ -1,0 +1,276 @@
+@use 'breakpoints' as bp;
+
+// Statistik-Tab: Kästen mit farbiger Kante oben und leicht getönter Fläche, Kennzahlen groß in
+// Gold (Wahl des Users im Design-Labor, 17.12.2026). Die Farbe gehört zum Reiter - Persönlich
+// blau, Gruppe violett, Global türkis -, innerhalb eines Reiters sind alle Kästen gleich. Global
+// statt je Komponente, weil die Kästen aus vielen Bausteinen kommen (personal-stats, global-stats,
+// match-insights, performance-stats …); sie tragen dafür data-kind, der Tab data-scope.
+
+app-stats-tab {
+  --k: var(--accent);
+}
+app-stats-tab[data-scope='group'] {
+  --k: #b794f6;
+}
+app-stats-tab[data-scope='global'] {
+  --k: #4fd1c5;
+}
+
+app-stats-tab section[data-kind]:not([data-kind='filter'], [data-kind='head']) {
+  background-image: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--k) 14%, transparent),
+    transparent 160px
+  );
+  box-shadow:
+    inset 0 4px 0 var(--k),
+    0 8px 30px rgba(0, 0, 0, 0.35);
+}
+
+app-stats-tab {
+  .stat-tile .stat-value,
+  .headline-item .headline-value {
+    font-size: 2.3rem;
+    font-weight: 800;
+    color: var(--gold);
+  }
+}
+
+// Persönlich in Unterreitern (Wahl des Users, 17.12.2026): immer nur ein Kapitel sichtbar. Die
+// Kästen tragen data-chapter; match-insights/ und performance-stats/ sind display: contents, ihre
+// Kästen hängen also mit im Raster von app-personal-stats - deshalb hier global.
+$chapters: overview, cards, decks, opponents, history;
+
+@each $c in $chapters {
+  app-personal-stats[data-chapter-view='#{$c}'] [data-chapter]:not([data-chapter='#{$c}']),
+  app-stats-tab[data-chapter-view='#{$c}'] [data-chapter]:not([data-chapter='#{$c}']) {
+    display: none;
+  }
+}
+
+// Allein in seiner Reihe (gesetzt von PersonalStats.fillLoneBoxes()): über die ganze Breite.
+app-personal-stats .stats-lone-wide,
+app-stats-tab .stats-lone-wide {
+  grid-column: 1 / -1;
+}
+
+// Überblick: die hohen Kästen (Je Monat, Zugreihenfolge) ans Ende, damit kurze neben kurzen und
+// hohe neben hohen stehen - sonst blieb unter Spielmodus bzw. Spieldauer Fläche leer (17.12.2026).
+app-personal-stats[data-chapter-view='overview'] .tall-card,
+app-stats-tab[data-chapter-view='overview'] .tall-card {
+  order: 1;
+}
+
+// Decks-Kacheln über die ganze Breite des Rasters.
+app-personal-stats .deck-tiles-card,
+app-stats-tab .deck-tiles-card {
+  grid-column: 1 / -1;
+}
+
+// Form über dem Match-Verlauf ebenfalls volle Breite, der Umschalter Partien/Decks nur so breit wie nötig.
+app-personal-stats .form-card {
+  grid-column: 1 / -1;
+}
+
+// Legende über Listen mit ui/result-strip: einmal je Liste statt unter jedem Streifen.
+.result-strip-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1) var(--sp-4);
+  margin: var(--sp-4) 0 var(--sp-1);
+  font-size: 0.75rem;
+  opacity: 0.8;
+
+  span::before {
+    content: '';
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    margin-right: 6px;
+    border-radius: 3px;
+    vertical-align: -1px;
+  }
+
+  .win::before {
+    background: var(--accent);
+  }
+
+  .other::before {
+    background: rgba(255, 255, 255, 0.28);
+  }
+
+  .loss::before {
+    background: var(--danger-strong);
+  }
+}
+
+app-personal-stats .matchups-wide {
+  grid-column: 1 / -1;
+}
+
+// Unterreiter (Persönlich und Freunde): global, weil beide Ansichten sie nutzen.
+// Bleiben beim Scrollen oben stehen, auf dem Handy seitlich wischbar.
+.chapter-bar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  gap: var(--sp-2);
+  margin: 0 14px;
+  padding: var(--sp-2);
+  overflow-x: auto;
+  border-radius: 16px;
+  background: rgba(12, 8, 23, 0.88);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+  scrollbar-width: none;
+
+  .glass-chip {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+
+  @include bp.up(lg) {
+    grid-column: 1 / -1;
+    align-self: start;
+    justify-content: center;
+    margin: var(--sp-3);
+  }
+}
+
+// Diagramme in den Statistik-Kästen füllen ihren Kasten (Wunsch des Users, 17.12.2026: keine
+// leeren Flächen). Der Deckel von ui/bar-chart (620px, Säulen 60px) gilt außerhalb weiter.
+// Doppelte Klasse, damit die Regel die gekapselten Stile des Bausteins schlägt.
+app-personal-stats,
+app-stats-tab {
+  .bar-chart.bar-chart {
+    max-width: none;
+  }
+
+  .bc-col.bc-col {
+    max-width: none;
+  }
+
+  .bc-bar.bc-bar {
+    max-width: 40px;
+  }
+}
+
+// Gruppe: Rangliste der Decks & Commander mit kleineren Kartenbildern in zwei Spalten - mit den
+// großen in einer Spalte war die Liste doppelt so hoch wie das Treppchen, darunter blieb links
+// alles leer (17.12.2026).
+@include bp.up(lg) {
+  app-stats-tab .deck-ranking .ranking .card-thumb {
+    width: clamp(28px, 2vw + 14px, 46px);
+    border-radius: 4px;
+  }
+
+  app-stats-tab .deck-ranking .ranking {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--sp-6);
+  }
+
+  app-stats-tab .deck-ranking .ranking li {
+    padding: 8px 0;
+  }
+}
+
+// Deckname als Link in der Rangliste der Gruppe; darf umbrechen statt abgeschnitten zu werden.
+app-stats-tab .deck-rank-name {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+app-stats-tab .deck-rank-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+// Kasten neben einem höheren Nachbarn (gleich hoch gestreckt): das letzte Diagramm wächst bis
+// unten mit, statt darunter Fläche frei zu lassen (Wunsch des Users, 17.12.2026). Waagerecht
+// verteilen sich die Zeilen, senkrecht werden die Säulen höher.
+@include bp.up(lg) {
+  app-personal-stats,
+  app-stats-tab {
+    section.insight-card {
+      display: flex;
+      flex-direction: column;
+
+      > app-bar-chart:last-child {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+
+        .bar-chart.bar-chart {
+          flex: 1;
+          justify-content: space-around;
+        }
+
+        .bar-chart.vertical.vertical {
+          height: auto;
+          min-height: 150px;
+          justify-content: flex-start;
+        }
+      }
+    }
+  }
+}
+
+// Statistik › Gruppe: Hinweise und Jahresvergleich vor dem Umschalter immer über die ganze Breite,
+// sonst packt das dichte Raster Statistik-Kästen daneben über den Umschalter (Rückmeldung 17.12.2026).
+@include bp.up(lg) {
+  app-stats-tab > section.stats-pre {
+    grid-column: 1 / -1;
+  }
+
+  // Jahresvergleich ganz unten über die ganze Breite (Wunsch des Users, 17.12.2026) - auch hinter
+  // den nach hinten sortierten hohen Kästen (.tall-card).
+  app-stats-tab > app-stats-year-compare,
+  app-stats-tab > section.year-compare-slot {
+    grid-column: 1 / -1;
+    order: 2;
+  }
+}
+
+// Gruppenauswahl als erste Aufklappliste im Filter (projiziert in ui/stats-filter-bar).
+app-stats-filter-bar .group-filter-select {
+  min-width: 0;
+  width: 100%;
+}
+
+// Head-to-Head: Spielerauswahl im Kopf des Gegner-Kastens (projiziert in match-insights).
+app-match-insights .h2h-pick {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin: var(--sp-2) 0 var(--sp-3);
+
+  select {
+    flex: 1 1 auto;
+    max-width: 280px;
+  }
+}
+
+// Head-to-Head der Gruppe: die Gegnerliste über die ganze Breite (zwei Spalten), die beiden
+// Rauswurf-Kästen (Gruppe und gewählter Spieler) stehen darunter nebeneinander.
+@include bp.up(lg) {
+  app-stats-tab section.h2h-card {
+    grid-column: 1 / -1;
+
+    .opp-rows {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: var(--sp-6);
+    }
+  }
+}

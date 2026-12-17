@@ -44,7 +44,7 @@
               @if (group.role === 'owner') {
                 <button class="glass-button small" (click)="openInvite(group.id)">{{ i18n.t('group.invite') }}</button>
               }
-              @if (group.role === 'owner' || groupService.hasPermissionFor(group.id, 'stats.visibility') || groupService.hasPermissionFor(group.id, 'stats.qualificationThreshold')) {
+              @if (group.role === 'owner' || groupService.hasPermissionFor(group.id, 'stats.visibility') || groupService.hasPermissionFor(group.id, 'stats.qualificationThreshold') || groupService.hasPermissionFor(group.id, 'group.resetAllData')) {
                 <button class="glass-button small" (click)="navigation.openGroupAdmin(group.id)">{{ i18n.t('group.admin.title') }}</button>
               }
               <app-overflow-menu

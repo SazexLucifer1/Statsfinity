@@ -3,39 +3,55 @@
   container-type: inline-size;
 }
 
-// Breit (Statistik-Dashboard über die ganze Breite, Deck-Ansicht am Desktop): Kennzahlen,
-// Schnitte und Siegarten nebeneinander statt untereinander - untereinander blieb rechts die halbe
-// Fläche leer (Rückmeldung des Users, 09.12.2026).
+// Breit (Statistik-Dashboard über die ganze Breite, Deck-Ansicht am Desktop): oben Kennzahlen und
+// Schnitte nebeneinander in einer Reihe, die Kacheln teilen sich die ganze Breite; darunter die
+// Siegarten über die volle Breite. Vorher standen die Siegarten rechts neben einer hohen linken
+// Spalte, und unter ihnen bzw. rechts der Schnitte blieb Fläche leer (Rückmeldung des Users,
+// 17.12.2026).
 @container (min-width: 820px) {
-  // Links Spiele und Schnitte als eine Spalte untereinander, rechts die Siegarten über die ganze
-  // restliche Breite (Rückmeldung des Users, 09.12.2026: vorher drei Spalten, rechts blieb Leere).
+  // Flex statt eines festen 3:2-Rasters: jede Gruppe wächst mit der Zahl ihrer Kacheln, so sind alle
+  // Kacheln gleich breit - auch wenn links nur „Spiele“ und rechts nur ein Schnitt steht
+  // (Rückmeldung des Users, 17.12.2026). Grundbreite = die Lücken zwischen den eigenen Kacheln.
   .ps {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    column-gap: var(--sp-7);
-    align-items: start;
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: var(--sp-3);
+    align-items: flex-end;
   }
 
   .part-counts,
   .part-facts {
-    grid-column: 1;
+    flex: var(--tiles, 1) 1 calc((var(--tiles, 1) - 1) * var(--sp-3));
+    min-width: 0;
+  }
+
+  .part-counts:empty {
+    display: none;
   }
 
   .part-conditions {
-    grid-column: 2;
-    grid-row: 1 / span 2;
+    flex: 1 1 100%;
+    margin-top: var(--sp-5);
   }
 
   .part-facts .facts-info {
-    margin-top: var(--sp-4);
-  }
-
-  .part-conditions .stat-list-title {
     margin-top: 0;
   }
 
-  .part-counts .headline {
-    padding-top: 0;
+  .part-conditions .stat-list-title,
+  .part-facts .stat-list-title {
+    margin-top: 0;
+  }
+
+  .part-counts .headline,
+  .facts {
+    flex-wrap: nowrap;
+  }
+
+  .part-counts .headline-item,
+  .facts .headline-item {
+    flex: 1 1 0;
+    min-width: 0;
   }
 }
 

@@ -179,6 +179,31 @@ export interface GlobalCommanderStat {
 }
 
 /** Übersichts-Kacheln der Global-Ansicht (Stats-Tab) - siehe DeckService.getGlobalOverviewStats(). */
+/** Allgemeine Spiel-Statistik der Ansicht Global (sql/global-spiel-statistik-2026-12-17.sql). */
+export interface GlobalGameStats {
+  duration: {
+    games: number;
+    avg: number | null;
+    min: number | null;
+    max: number | null;
+    since: string | null;
+    /** Partien je Längen-Stufe wie DURATION_BUCKETS in match-insights.ts. */
+    buckets: number[];
+  };
+  winTurn: {
+    games: number;
+    avg: number | null;
+    since: string | null;
+    /** Siege je Zug, 12 = Zug 12 oder später. */
+    byTurn: { turn: number; count: number }[];
+  };
+  winConditions: { condition: string; count: number }[];
+  winConditionGames: number;
+  seats: { seat: number; games: number; wins: number }[];
+  colors: { color: string; games: number; wins: number }[];
+  combos: { colors: string[]; games: number; wins: number }[];
+}
+
 export interface GlobalOverviewStats {
   /** Echte Matches, ohne die Verlierer-Platzhalter des Excel-Imports. */
   games: number;
@@ -662,6 +687,29 @@ export class DeckService {
       bracketAutoAt: row.bracket_auto_at ?? null,
       isCedh: row.is_cedh === true,
     }));
+  }
+
+  /** Anlagedatum je Deck (ISO), für die Sortierung der Deck-Kacheln in der Statistik. */
+  async getCreatedAt(deckIds: readonly string[]): Promise<Map<string, string>> {
+    if (deckIds.length === 0) return new Map();
+    const { data, error } = await supabase.from('decks').select('id, created_at').in('id', [...deckIds]);
+    if (error) console.error('Konnte Anlagedatum der Decks nicht laden:', error);
+    return new Map(((data ?? []) as { id: string; created_at: string }[]).map((r) => [r.id, r.created_at]));
+  }
+
+  /** Besitzer der Decks (Konto oder Spieler ohne Konto) - für „geliehen“ in der Statistik, auch Grabsteine. */
+  async getOwners(
+    deckIds: readonly string[],
+  ): Promise<Map<string, { userId: string | null; playerId: string | null }>> {
+    if (deckIds.length === 0) return new Map();
+    const { data, error } = await supabase.from('decks').select('id, user_id, player_id').in('id', [...deckIds]);
+    if (error) console.error('Konnte Besitzer der Decks nicht laden:', error);
+    return new Map(
+      ((data ?? []) as { id: string; user_id: string | null; player_id: string | null }[]).map((r) => [
+        r.id,
+        { userId: r.user_id, playerId: r.player_id },
+      ]),
+    );
   }
 
   /**
@@ -2246,6 +2294,54 @@ export class DeckService {
       games: Number(row.games ?? 0),
       players: Number(row.players ?? 0),
       decks: Number(row.decks ?? 0),
+    };
+  }
+
+  /**
+   * Spieldauer, Siegzug, Siegarten, Zugreihenfolge und Winrate je Farbe über alle Partien
+   * (global_game_stats). null, solange die Migration fehlt - dann bleiben die Kästen aus.
+   */
+  async getGlobalGameStats(
+    modes: GameMode[] | null = null,
+    formats: DeckFormat[] | null = null
+  ): Promise<GlobalGameStats | null> {
+    const { data, error } = await supabase.rpc('global_game_stats', {
+      p_modes: modes,
+      p_formats: formats,
+    });
+    if (error || !data) {
+      if (error) console.warn('Konnte weltweite Spiel-Statistik nicht laden:', error);
+      return null;
+    }
+    const n = (v: unknown): number => Number(v ?? 0);
+    const d = data as any;
+    return {
+      duration: {
+        games: n(d.duration?.games),
+        avg: d.duration?.avg ?? null,
+        min: d.duration?.min ?? null,
+        max: d.duration?.max ?? null,
+        since: d.duration?.since ?? null,
+        buckets: (d.duration?.buckets ?? []).map(n),
+      },
+      winTurn: {
+        games: n(d.winTurn?.games),
+        avg: d.winTurn?.avg === null || d.winTurn?.avg === undefined ? null : Number(d.winTurn.avg),
+        since: d.winTurn?.since ?? null,
+        byTurn: (d.winTurn?.byTurn ?? []).map((t: any) => ({ turn: n(t.turn), count: n(t.count) })),
+      },
+      winConditions: (d.winConditions ?? []).map((w: any) => ({
+        condition: String(w.condition),
+        count: n(w.count),
+      })),
+      winConditionGames: n(d.winConditionGames),
+      seats: (d.seats ?? []).map((s: any) => ({ seat: n(s.seat), games: n(s.games), wins: n(s.wins) })),
+      colors: (d.colors ?? []).map((c: any) => ({ color: String(c.color), games: n(c.games), wins: n(c.wins) })),
+      combos: (d.combos ?? []).map((c: any) => ({
+        colors: (c.colors ?? []) as string[],
+        games: n(c.games),
+        wins: n(c.wins),
+      })),
     };
   }
 

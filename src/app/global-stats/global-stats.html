@@ -7,7 +7,7 @@
   <p class="hint">{{ i18n.t('stats.globalDecksAndCommandersHint') }}</p>
 </section>
 
-<section class="glass-card" data-tutorial="stats-global-filters">
+<section data-kind="filter" class="glass-card" data-tutorial="stats-global-filters">
   <app-stats-filter-bar [years]="null" />
 </section>
 
@@ -18,7 +18,7 @@
 } @else {
 
 @if (overview(); as o) {
-<section class="glass-card" data-tutorial="stats-global-overview">
+<section data-kind="kpi" class="glass-card" data-tutorial="stats-global-overview">
   <h2>{{ i18n.t('stats.overview') }}</h2>
   <div class="stat-tiles">
     <div class="stat-tile">
@@ -37,13 +37,108 @@
 </section>
 }
 
+@if (gameStats(); as g) {
+<div class="game-grid">
+  @if (g.duration.games > 0) {
+  <section data-kind="chart" class="glass-card">
+    <app-info-toggle [label]="i18n.t('stats.insights.infoAria')">
+      <h2 info-title>{{ i18n.t('stats.insights.durationTitle') }}</h2>
+      <p class="hint">{{ i18n.t('stats.insights.durationInfo') }}</p>
+    </app-info-toggle>
+    <div class="fact-tiles">
+      <div class="fact-tile">
+        <span class="fact-label">{{ i18n.t('stats.insights.avgDuration') }}</span>
+        <strong>{{ formatMinutes(g.duration.avg ?? 0) }}</strong>
+        <span class="hint">{{ i18n.t('stats.insights.timedGames', { games: g.duration.games }) }}</span>
+      </div>
+      <div class="fact-tile">
+        <span class="fact-label">{{ i18n.t('stats.insights.longest') }}</span>
+        <strong>{{ formatMinutes(g.duration.max ?? 0) }}</strong>
+      </div>
+      <div class="fact-tile">
+        <span class="fact-label">{{ i18n.t('stats.insights.shortestTitle') }}</span>
+        <strong>{{ formatMinutes(g.duration.min ?? 0) }}</strong>
+      </div>
+    </div>
+    <h3 class="chart-title">{{ i18n.t('stats.insights.durationChartTitle') }}</h3>
+    <app-bar-chart [data]="durationChart()" orientation="vertical" />
+    @if (g.duration.since | date: 'dd.MM.yyyy'; as since) {
+    <p class="hint since">{{ i18n.t('stats.global.since', { date: since }) }}</p>
+    }
+  </section>
+  }
+
+  @if (g.winTurn.games > 0) {
+  <section data-kind="chart" class="glass-card">
+    <app-info-toggle [label]="i18n.t('stats.insights.infoAria')">
+      <h2 info-title>{{ i18n.t('stats.global.winTurnTitle') }}</h2>
+      <p class="hint">{{ i18n.t('stats.global.winTurnInfo') }}</p>
+    </app-info-toggle>
+    <div class="fact-tiles">
+      <div class="fact-tile">
+        <span class="fact-label">{{ i18n.t('stats.global.avgWinTurn') }}</span>
+        <strong>{{ g.winTurn.avg | number: '1.1-1' }}</strong>
+        <span class="hint">{{ i18n.t('stats.insights.timedGames', { games: g.winTurn.games }) }}</span>
+      </div>
+      @if (commonWinTurn(); as c) {
+      <div class="fact-tile">
+        <span class="fact-label">{{ i18n.t('stats.global.commonWinTurn') }}</span>
+        <strong>{{ c.turn >= 12 ? i18n.t('stats.global.turnLabelLast') : i18n.t('stats.global.turnLabel', { turn: c.turn }) }}</strong>
+        <span class="hint">{{ i18n.t('stats.global.winsCount', { count: c.count }) }}</span>
+      </div>
+      }
+    </div>
+    <h3 class="chart-title">{{ i18n.t('stats.global.winTurnChart') }}</h3>
+    <app-bar-chart [data]="winTurnChart()" orientation="vertical" />
+    @if (g.winTurn.since | date: 'dd.MM.yyyy'; as since) {
+    <p class="hint since">{{ i18n.t('stats.global.since', { date: since }) }}</p>
+    }
+  </section>
+  }
+
+  @if (winConditionChart().length > 0) {
+  <section data-kind="chart" class="glass-card">
+    <app-info-toggle [label]="i18n.t('stats.insights.infoAria')">
+      <h2 info-title>{{ i18n.t('stats.performance.winConditionsTitle') }}</h2>
+      <p class="hint">{{ i18n.t('stats.global.winConditionsInfo') }}</p>
+    </app-info-toggle>
+    <p class="hint">{{ i18n.t('stats.insights.timedGames', { games: g.winConditionGames }) }}</p>
+    <app-bar-chart [data]="winConditionChart()" />
+  </section>
+  }
+
+  @if (seatChart().length > 0) {
+  <section data-kind="chart" class="glass-card">
+    <app-info-toggle [label]="i18n.t('stats.insights.infoAria')">
+      <h2 info-title>{{ i18n.t('stats.insights.turnOrderTitle') }}</h2>
+      <p class="hint">{{ i18n.t('stats.insights.turnOrderInfo') }}</p>
+    </app-info-toggle>
+    <div class="fact-tiles">
+      @if (starterWinRate(); as rate) {
+      <div class="fact-tile">
+        <span class="fact-label">{{ i18n.t('stats.global.starterWins') }}</span>
+        <strong>{{ rate | number: '1.0-0' }} %</strong>
+      </div>
+      }
+      <div class="fact-tile">
+        <span class="fact-label">{{ i18n.t('stats.global.seatEntries') }}</span>
+        <strong>{{ seatGames() }}</strong>
+        <span class="hint">{{ i18n.t('stats.global.seatEntriesHint') }}</span>
+      </div>
+    </div>
+    <app-bar-chart [data]="seatChart()" scale="percent" valueSuffix="%" />
+  </section>
+  }
+</div>
+}
+
 @if (!deckComparisonAvailable()) {
 <section class="glass-card" data-tutorial="stats-global-decks">
   <h2>{{ i18n.t('stats.globalDecksTitle') }}</h2>
   <p class="hint">{{ i18n.t('stats.chooseFormatForDecksHint') }}</p>
 </section>
 } @else if (decks.ranked().length > 0 || decks.inQualification().length > 0) {
-<section class="glass-card" data-tutorial="stats-global-decks">
+<section data-kind="rank" class="glass-card" data-tutorial="stats-global-decks">
   <h2>{{ i18n.t('stats.globalDecksTitle') }}</h2>
   <div class="segmented sort-toggle">
     <button [class.active]="decks.sortMode() === 'winRate'" (click)="decks.sortMode.set('winRate')">{{ i18n.t('sort.winRate') }}</button>
@@ -105,7 +200,7 @@
 }
 
 @if (deckComparisonAvailable() && (commanders.ranked().length > 0 || commanders.inQualification().length > 0)) {
-<section class="glass-card" data-tutorial="stats-global-commanders">
+<section data-kind="rank" class="glass-card" data-tutorial="stats-global-commanders">
   <h2>{{ i18n.t('stats.globalCommandersTitle') }}</h2>
   <p class="hint">{{ i18n.t('stats.distinctCommandersCount', { count: distinctCommanderCount() }) }}</p>
   <div class="segmented sort-toggle">
@@ -174,13 +269,37 @@
   </button>
 </div>
 
-<section class="glass-card">
+<div class="game-grid">
+<section data-kind="chart" class="glass-card">
   <h2>{{ i18n.t('stats.colorRankingTitleGlobal') }}</h2>
   <p class="hint">{{ i18n.t('stats.colorRankingHintGlobal') }}</p>
   <app-radar-chart [data]="colorRadarChart()" />
 </section>
 
-<section class="glass-card">
+@if (colorWinRates().length > 0) {
+<section data-kind="chart" class="glass-card">
+  <h2>{{ i18n.t('stats.personal.colorWinRateTitle') }}</h2>
+  <p class="hint">{{ i18n.t('stats.global.colorWinRateHint') }}</p>
+  <ul class="stat-list">
+    @for (c of colorWinRates(); track c.color) {
+    <li class="stat-list-row">
+      <app-mana-symbol [symbol]="c.color" />
+      <div class="stat-list-main">
+        <span class="stat-list-name">{{ c.label }}</span>
+        <app-meter [value]="c.winRate" [max]="100" />
+      </div>
+      <span class="stat-list-value">
+        {{ c.winRate | number: '1.0-0' }} %
+        <small class="stat-list-sub">{{ c.wins }}/{{ c.games }}</small>
+      </span>
+    </li>
+    }
+  </ul>
+</section>
+}
+</div>
+
+<section data-kind="chart" class="glass-card">
   <h2>{{ i18n.t('stats.colorComboRankingTitleGlobal') }}</h2>
   <p class="hint">{{ i18n.t('stats.colorComboRankingHintGlobal') }}</p>
   <ul class="combo-grid">
@@ -202,6 +321,31 @@
     }
   </ul>
 </section>
+
+@if (comboWinRates().length > 0) {
+<section data-kind="chart" class="glass-card">
+  <h2>{{ i18n.t('stats.global.comboWinRateTitle') }}</h2>
+  <p class="hint">{{ i18n.t('stats.global.comboWinRateHint', { min: comboMinGames }) }}</p>
+  <ul class="combo-grid">
+    @for (combo of comboWinRates(); track combo.colors.join('')) {
+      <li>
+        <span class="combo-name">
+          @if (combo.colors.length === 0) {
+            <app-mana-symbol symbol="C" />
+          } @else {
+            @for (c of comboColors(combo.colors); track c) {
+              <app-mana-symbol [symbol]="c" />
+            }
+          }
+          {{ colorComboLabel(combo.colors) }}
+        </span>
+        <span class="detail">{{ combo.winRate | number: '1.0-0' }} % · {{ combo.wins }}/{{ combo.games }}</span>
+        <app-meter [value]="combo.winRate" [max]="100" />
+      </li>
+    }
+  </ul>
+</section>
+}
 }
 
 }

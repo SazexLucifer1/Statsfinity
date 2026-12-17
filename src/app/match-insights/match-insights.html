@@ -1,8 +1,57 @@
 <!-- Analysen in eigenen Kästen statt einem langen Kasten neben leerer Fläche (Rückmeldung des Users,
-     21.10.2026); Spieldauer, Zugreihenfolge und Rauswürfe teilen sich einen, jeder für sich ist zu
-     kurz. Der Baustein selbst ist display: contents - die Kästen sind direkt Teil des Rasters. -->
+     21.10.2026). Der Baustein selbst ist display: contents - die Kästen sind direkt Teil des Rasters.
+     Mit [split] (Persönlich, Unterreiter seit 17.12.2026) steht jede Analyse in einem eigenen Kasten
+     mit Kapitel: Form im Match-Verlauf, Monate/Dauer/Zugreihenfolge im Überblick, Rauswürfe bei den
+     Gegnern. Ohne [split] (Gruppe) bleibt es bei den gemeinsamen Kästen. -->
 @if (player()) {
-  <section class="glass-card insight-card">
+  @if (part() === 'opponents') {
+  } @else if (split()) {
+    <section data-kind="analysis" data-chapter="history" class="glass-card insight-card form-card">
+      <h2>{{ i18n.t('stats.insights.formTitle') }}</h2>
+      @if (form().length === 0) {
+        <p class="hint">{{ i18n.t('stats.insights.noGames') }}</p>
+      } @else {
+        <div class="form-row" role="list">
+          @for (f of form(); track f.match.id) {
+            <span
+              class="form-dot"
+              [class]="'form-' + f.result"
+              role="listitem"
+              [title]="formLabel(f.result)"
+              >{{ i18n.t('stats.insights.formShort' + f.result) }}</span
+            >
+          }
+        </div>
+      }
+    </section>
+
+    @if (monthly().length > 1 || monthlyPlayed().length > 1) {
+      <section data-kind="analysis" data-chapter="overview" class="glass-card insight-card tall-card">
+        <div class="card-head">
+          <h2>{{ i18n.t('stats.insights.monthlyTitle') }}</h2>
+          <div class="segmented compact">
+            <button [class.active]="monthlyView() === 'rate'" (click)="monthlyView.set('rate')">
+              {{ i18n.t('stats.winRate') }}
+            </button>
+            <button [class.active]="monthlyView() === 'games'" (click)="monthlyView.set('games')">
+              {{ i18n.t('stats.games') }}
+            </button>
+          </div>
+        </div>
+        @if (monthlyView() === 'rate') {
+          <p class="hint">{{ i18n.t('stats.insights.monthlyHint') }}</p>
+          <app-bar-chart [data]="monthly()" orientation="vertical" scale="percent" valueSuffix="%" />
+        } @else {
+          <p class="hint">{{ i18n.t('stats.insights.monthlyGamesHintPlain') }}</p>
+          <app-bar-chart [data]="monthlyPlayed()" orientation="vertical" />
+        }
+        <button class="glass-button year-review-button" (click)="showYearReview.set(true)">
+          <app-icon name="share" /> {{ i18n.t('stats.insights.yearReview') }}
+        </button>
+      </section>
+    }
+  } @else {
+  <section data-kind="analysis" data-chapter="overview" class="glass-card insight-card">
     <!-- Form: die letzten zehn Ergebnisse, neueste links -->
     <h2>{{ i18n.t('stats.insights.formTitle') }}</h2>
     @if (form().length === 0) {
@@ -52,8 +101,118 @@
       <app-icon name="share" /> {{ i18n.t('stats.insights.yearReview') }}
     </button>
   </section>
+  }
 
-  <section class="glass-card insight-card">
+  @if (split()) {
+  <!-- Gegner (Persönlich, 17.12.2026): Bild und Bilanz für Angst- und Lieblingsgegner, je Gegner ein
+       Ergebnis-Streifen, seine Decks gegen einen zum Aufklappen. -->
+  <section data-kind="analysis" data-chapter="opponents" class="glass-card insight-card" [class.h2h-card]="part() === 'opponents'">
+    <app-info-toggle [label]="i18n.t('stats.insights.infoAria')">
+      <h2 info-title>{{ i18n.t(part() === 'opponents' ? 'stats.h2h.title' : 'stats.insights.opponentsTitle') }}</h2>
+      <p class="hint">
+        {{ i18n.t('stats.insights.opponentsInfo', { min: OPPONENT_MIN_GAMES }) }}
+      </p>
+    </app-info-toggle>
+    <!-- Head-to-Head der Gruppe: Spielerauswahl im Kopf dieses Kastens. -->
+    <ng-content select="[opponents-head]" />
+    @if (topOpponents().length === 0) {
+      <p class="hint">
+        {{ i18n.t('stats.insights.opponentsEmpty', { min: OPPONENT_MIN_GAMES }) }}
+      </p>
+    } @else {
+      <div class="duo">
+        @for (card of rivalCards(); track card.kind) {
+          <div class="duo-card rival" [class.nemesis]="card.kind === 'nemesis'">
+            <span class="duo-label"
+              ><app-icon [name]="card.kind === 'nemesis' ? 'skull' : 'trophy'" />
+              {{ i18n.t(card.kind === 'nemesis' ? 'stats.insights.nemesis' : 'stats.insights.victim') }}</span
+            >
+            @if (card.stat; as o) {
+              <div class="rival-person">
+                <app-player-avatar [url]="avatarOf(o.name)" />
+                @if (isLinked(o.name)) {
+                  <button type="button" class="profile-link" (click)="openProfile(o.name)">
+                    <strong>{{ o.name }}</strong>
+                  </button>
+                } @else {
+                  <strong>{{ o.name }}</strong>
+                }
+              </div>
+              <span class="rival-value"
+                >{{ card.kind === 'nemesis' ? o.lostTo : o.beat }}<small> / {{ o.games }}</small></span
+              >
+              <span class="hint">{{
+                card.kind === 'nemesis'
+                  ? i18n.t('stats.insights.nemesisWins', { name: o.name })
+                  : tp('stats.insights.victimWins')
+              }}</span>
+            } @else {
+              <span class="hint">–</span>
+            }
+          </div>
+        }
+      </div>
+
+      <div class="result-strip-legend">
+        <span class="win">{{ tp('stats.strip.win') }}</span>
+        <span class="other">{{ i18n.t('stats.strip.other') }}</span>
+        <span class="loss">{{ i18n.t('stats.strip.loss') }}</span>
+      </div>
+      <ul class="opp-rows">
+        @for (o of topOpponents(); track o.name) {
+          <li>
+            <div class="opp-head">
+              <app-player-avatar [url]="avatarOf(o.name)" />
+              <div class="opp-title">
+                @if (isLinked(o.name)) {
+                  <button type="button" class="row-name profile-link" (click)="openProfile(o.name)">
+                    {{ o.name }}
+                  </button>
+                } @else {
+                  <span class="row-name">{{ o.name }}</span>
+                }
+                <span class="row-detail">{{ i18n.t('stats.insights.gamesTogether', { games: o.games }) }}</span>
+              </div>
+              @if (decksOf().get(o.name); as decks) {
+                <button
+                  type="button"
+                  class="opp-toggle"
+                  [attr.aria-expanded]="openOpponents().has(o.name)"
+                  (click)="toggleOpponent(o.name)"
+                >
+                  {{ i18n.t('stats.insights.opponentDecks', { count: decks.length }) }}
+                  <span class="stat-disclosure-chevron" aria-hidden="true"></span>
+                </button>
+              }
+            </div>
+            <app-result-strip [wins]="o.beat" [losses]="o.lostTo" [games]="o.games" />
+            @if (openOpponents().has(o.name)) {
+              <ul class="opp-deck-rows">
+                @for (d of decksOf().get(o.name) ?? []; track d.key) {
+                  <li>
+                    <app-card-thumb [name]="d.commander ?? d.label" size="large" />
+                    <div class="opp-deck-main">
+                      @if (d.deckId) {
+                        <button type="button" class="row-name profile-link" (click)="openDeck(d.deckId)">
+                          {{ d.label }}
+                        </button>
+                      } @else {
+                        <span class="row-name">{{ d.label }}</span>
+                      }
+                      <span class="row-detail">{{ i18n.t('stats.insights.gamesTogether', { games: d.games }) }}</span>
+                      <app-result-strip [wins]="d.beat" [losses]="d.lostTo" [games]="d.games" />
+                    </div>
+                  </li>
+                }
+              </ul>
+            }
+          </li>
+        }
+      </ul>
+    }
+  </section>
+  } @else {
+  <section data-kind="analysis" data-chapter="opponents" class="glass-card insight-card">
     <!-- Gegner -->
     <app-info-toggle [label]="i18n.t('stats.insights.infoAria')">
       <h2 info-title>{{ i18n.t('stats.insights.opponentsTitle') }}</h2>
@@ -130,16 +289,44 @@
       </ul>
     }
   </section>
+  }
 }
 
-<section class="glass-card insight-card" data-tutorial="stats-insights">
+@if (part() === 'opponents') {
+  @if (player()) {
+    <section data-kind="analysis" data-chapter="opponents" class="glass-card insight-card">
+      <ng-container [ngTemplateOutlet]="knockoutTpl" />
+    </section>
+  }
+} @else if (split()) {
+  <section data-kind="analysis" data-chapter="overview" class="glass-card insight-card">
+    <ng-container [ngTemplateOutlet]="durationTpl" />
+  </section>
+  <section data-kind="analysis" data-chapter="overview" class="glass-card insight-card tall-card">
+    <ng-container [ngTemplateOutlet]="seatTpl" />
+  </section>
+  <section data-kind="analysis" data-chapter="opponents" class="glass-card insight-card">
+    <ng-container [ngTemplateOutlet]="knockoutTpl" />
+  </section>
+} @else {
+<!-- Breit stehen die drei Teile nebeneinander (Container-Abfrage in der .scss). -->
+<section data-kind="analysis" class="glass-card insight-card insight-combined" data-tutorial="stats-insights">
+  <div class="insight-parts">
+    <div class="insight-part"><ng-container [ngTemplateOutlet]="durationTpl" /></div>
+    <div class="insight-part"><ng-container [ngTemplateOutlet]="seatTpl" /></div>
+    <div class="insight-part"><ng-container [ngTemplateOutlet]="knockoutTpl" /></div>
+  </div>
+</section>
+}
+
+<ng-template #durationTpl>
   <!-- Spieldauer -->
   <app-info-toggle [label]="i18n.t('stats.insights.infoAria')">
     <h2 info-title>{{ i18n.t('stats.insights.durationTitle') }}</h2>
     <p class="hint">{{ i18n.t('stats.insights.durationInfo') }}</p>
   </app-info-toggle>
   @if (duration(); as d) {
-    <div class="duo">
+    <div class="duo trio">
       <div class="duo-card">
         <span class="duo-label">{{ i18n.t('stats.insights.avgDuration') }}</span>
         <strong>{{ formatMinutes(d.avgMinutes) }}</strong>
@@ -148,25 +335,17 @@
       <div class="duo-card">
         <span class="duo-label">{{ i18n.t('stats.insights.longest') }}</span>
         <strong>{{ formatMinutes(d.longest.minutes) }}</strong>
-        <span class="hint">{{
-          i18n.t('stats.insights.shortest', { duration: formatMinutes(d.shortest.minutes) })
-        }}</span>
+        <span class="hint">{{ d.longest.match.date | date: 'dd.MM.yyyy' }}</span>
+      </div>
+      <div class="duo-card">
+        <span class="duo-label">{{ i18n.t('stats.insights.shortestTitle') }}</span>
+        <strong>{{ formatMinutes(d.shortest.minutes) }}</strong>
+        <span class="hint">{{ d.shortest.match.date | date: 'dd.MM.yyyy' }}</span>
       </div>
     </div>
-    @if (!player() && d.byPlayerCount.length > 1) {
-      <ul class="rows">
-        @for (c of d.byPlayerCount; track c.label) {
-          <li>
-            <span class="row-name">{{
-              i18n.t('stats.insights.playerCount', { count: c.label })
-            }}</span>
-            <span class="row-detail"
-              >{{ formatMinutes(c.avgMinutes) }} ·
-              {{ i18n.t('stats.insights.timedGames', { games: c.games }) }}</span
-            >
-          </li>
-        }
-      </ul>
+    @if (d.games > 1) {
+      <h3 class="duration-chart-title">{{ i18n.t('stats.insights.durationChartTitle') }}</h3>
+      <app-bar-chart [data]="durationChart()" orientation="vertical" />
     }
   } @else {
     <p class="hint">{{ i18n.t('stats.insights.durationEmpty') }}</p>
@@ -208,6 +387,9 @@
     }
   }
 
+</ng-template>
+
+<ng-template #seatTpl>
   <!-- Zugreihenfolge -->
   <app-info-toggle [label]="i18n.t('stats.insights.infoAria')">
     <h2 info-title>{{ i18n.t('stats.insights.turnOrderTitle') }}</h2>
@@ -220,9 +402,12 @@
     <app-bar-chart [data]="seatChart()" scale="percent" valueSuffix="%" />
   }
 
+</ng-template>
+
+<ng-template #knockoutTpl>
   <!-- Rauswürfe: wer wen aus der Partie geworfen hat -->
   <app-info-toggle [label]="i18n.t('stats.insights.infoAria')">
-    <h2 info-title>{{ i18n.t('stats.insights.knockoutsTitle') }}</h2>
+    <h2 info-title>{{ tp('stats.insights.knockoutsTitle') }}</h2>
     <p class="hint">{{ i18n.t('stats.insights.knockoutsInfo') }}</p>
   </app-info-toggle>
   @if (knockouts().length === 0) {
@@ -260,51 +445,57 @@
         </ul>
       }
     }
-  } @else {
-    <ul class="rows">
-      @for (k of knockouts(); track k.name) {
-        <li>
-          <div class="knockout-head">
-            <span class="row-name">{{ k.name }}</span>
-            <span class="row-detail">{{
-              i18n.t('stats.insights.knockoutsLine', { kills: k.kills, deaths: k.deaths })
-            }}</span>
-          </div>
-          <div class="knockout-detail">
-            @if (k.victims.length > 0) {
-              <span class="row-detail">{{ i18n.t('stats.insights.knockedOut') }}</span>
-              <span class="knockout-chips">
-                @for (v of k.victims; track v.name) {
-                  <span class="knockout-chip"
-                    >{{ v.name }}
-                    {{ i18n.t('stats.insights.knockoutTimes', { count: v.count }) }}</span
-                  >
-                }
-              </span>
-            }
-            @if (k.killers.length > 0) {
-              <span class="row-detail">{{ i18n.t('stats.insights.knockedOutBy') }}</span>
-              <span class="knockout-chips">
-                @for (v of k.killers; track v.name) {
-                  <span class="knockout-chip"
-                    >{{ v.name }}
-                    {{ i18n.t('stats.insights.knockoutTimes', { count: v.count }) }}</span
-                  >
-                }
-              </span>
-            }
-            @if (k.selfDeaths > 0) {
-              <span class="row-detail"
-                >{{ i18n.t('stats.insights.knockedOutSelf') }}
-                {{ i18n.t('stats.insights.knockoutTimes', { count: k.selfDeaths }) }}</span
-              >
-            }
-          </div>
-        </li>
+  } @else if (knockoutSelf(); as k) {
+    <!-- Ein Spieler: Bilanz als Kacheln, darunter je Gegner ein Duell-Balken (Wunsch des Users,
+         17.12.2026: die Chip-Listen sahen nach keiner Statistik aus). Links: Gegner warf mich
+         raus, rechts: ich warf ihn raus. -->
+    <div class="ko-tiles">
+      <div class="ko-tile in">
+        <strong>{{ k.deaths }}</strong>
+        <span>{{ i18n.t('stats.insights.koDeaths') }}</span>
+      </div>
+      <div class="ko-tile out">
+        <strong>{{ k.kills }}</strong>
+        <span>{{ i18n.t('stats.insights.koKills') }}</span>
+      </div>
+      @if (k.selfDeaths > 0) {
+        <div class="ko-tile">
+          <strong>{{ k.selfDeaths }}</strong>
+          <span>{{ i18n.t('stats.insights.knockedOutSelf') }}</span>
+        </div>
       }
-    </ul>
+    </div>
+    @if (knockoutDuel().length > 0) {
+      <div class="ko-legend">
+        <span class="in">{{ tp('stats.insights.koLegendBy') }}</span>
+        <span class="out">{{ tp('stats.insights.koLegendOut') }}</span>
+      </div>
+      <ul class="ko-rows">
+        @for (r of knockoutDuel(); track r.name) {
+          <li>
+            @if (isLinked(r.name)) {
+              <button type="button" class="ko-name profile-link" (click)="openProfile(r.name)">
+                {{ r.name }}
+              </button>
+            } @else {
+              <span class="ko-name">{{ r.name }}</span>
+            }
+            <div class="ko-bar">
+              <span class="ko-side left"
+                ><span class="ko-fill in" [style.width.%]="(r.by / knockoutMax()) * 100"></span
+              ></span>
+              <span class="ko-num in">{{ r.by }}</span>
+              <span class="ko-num out">{{ r.out }}</span>
+              <span class="ko-side"
+                ><span class="ko-fill out" [style.width.%]="(r.out / knockoutMax()) * 100"></span
+              ></span>
+            </div>
+          </li>
+        }
+      </ul>
+    }
   }
-</section>
+</ng-template>
 
 @if (showYearReview() && player()) {
   <app-year-review-dialog

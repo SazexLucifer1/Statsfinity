@@ -41,7 +41,7 @@ h3 {
     background: var(--series-1);
   }
   &.form-L {
-    background: rgba(255, 143, 143, 0.35);
+    background: var(--danger-strong);
   }
 }
 
@@ -49,6 +49,11 @@ h3 {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--sp-3);
+}
+
+// Spieldauer: Durchschnitt, längste und kürzeste Partie je eine Kachel.
+.duo.trio {
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
 }
 
 .duo-card {
@@ -177,4 +182,296 @@ h3 {
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.08);
   font-size: 0.85rem;
+}
+
+// Überschrift links, Umschalter rechts (Monatsdiagramm).
+.card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2) var(--sp-3);
+  margin-bottom: var(--sp-3);
+
+  h2 {
+    margin: 0;
+  }
+}
+
+// Rauswürfe eines Spielers: Kacheln und Duell-Balken je Gegner.
+.ko-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: var(--sp-3);
+
+  .ko-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: var(--sp-4) var(--sp-2);
+    border-radius: var(--r-md, 12px);
+    background: rgba(255, 255, 255, 0.06);
+    text-align: center;
+
+    strong {
+      font-size: 2rem;
+      line-height: 1.1;
+    }
+
+    span {
+      font-size: 0.78rem;
+      opacity: 0.75;
+    }
+
+    &.out strong {
+      color: var(--accent);
+    }
+
+    &.in strong {
+      color: var(--danger-strong);
+    }
+  }
+}
+
+.ko-legend {
+  display: flex;
+  justify-content: space-between;
+  margin: var(--sp-5) 0 var(--sp-2);
+  font-size: 0.75rem;
+  opacity: 0.75;
+
+  .in {
+    color: var(--danger-strong);
+  }
+
+  .out {
+    color: var(--accent);
+  }
+}
+
+.ko-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+
+  li {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: var(--sp-3) 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+
+    &:last-child {
+      border-bottom: none;
+    }
+  }
+
+  .ko-name {
+    align-self: center;
+    font-weight: 600;
+  }
+}
+
+.ko-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 2.2em 2.2em minmax(0, 1fr);
+  align-items: center;
+  gap: 4px;
+}
+
+.ko-side {
+  display: flex;
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  overflow: hidden;
+
+  &.left {
+    justify-content: flex-end;
+  }
+}
+
+.ko-fill {
+  height: 100%;
+  border-radius: 999px;
+
+  &.in {
+    background: var(--danger-strong);
+  }
+
+  &.out {
+    background: var(--accent);
+  }
+}
+
+.ko-num {
+  font-weight: 700;
+  text-align: center;
+
+  &.in {
+    color: var(--danger-strong);
+  }
+
+  &.out {
+    color: var(--accent);
+  }
+}
+
+// Gegner (Persönlich): Angst-/Lieblingsgegner mit Bild und großer Bilanz.
+.rival {
+  gap: var(--sp-1);
+
+  .rival-person {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-2);
+    min-width: 0;
+
+    strong {
+      overflow-wrap: anywhere;
+    }
+  }
+
+  .rival-value {
+    color: var(--accent);
+    font-size: 1.8rem;
+    font-weight: 800;
+    line-height: 1.1;
+
+    small {
+      font-size: 1rem;
+      opacity: 0.6;
+    }
+  }
+
+  &.nemesis .rival-value {
+    color: var(--danger-strong);
+  }
+}
+
+.opp-rows,
+.opp-deck-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.opp-rows > li {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding: var(--sp-3) 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+
+  &:last-child {
+    border-bottom: none;
+  }
+}
+
+.opp-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+.opp-title {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+
+  .row-name {
+    font-weight: 600;
+  }
+
+  .row-detail {
+    font-size: 0.78rem;
+    opacity: 0.7;
+  }
+}
+
+.opp-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: 4px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+
+  &[aria-expanded='true'] .stat-disclosure-chevron {
+    transform: rotate(180deg);
+  }
+}
+
+.opp-deck-rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  margin-top: var(--sp-2);
+  padding: var(--sp-3);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+
+  > li {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-3);
+  }
+}
+
+.opp-deck-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+
+  .row-name {
+    font-weight: 600;
+    text-align: left;
+  }
+
+  .row-detail {
+    font-size: 0.78rem;
+    opacity: 0.7;
+  }
+}
+
+// Kombinierter Kasten (Spieldauer, Zugreihenfolge, Rauswürfe): breit nebeneinander statt
+// untereinander, sonst blieb über die volle Breite rechts die Hälfte leer (Rückmeldung des Users,
+// 17.12.2026).
+.insight-combined {
+  container-type: inline-size;
+}
+
+.insight-part:empty {
+  display: none;
+}
+
+.insight-part:not(:empty) ~ .insight-part {
+  margin-top: var(--sp-7);
+}
+
+@container (min-width: 760px) {
+  .insight-parts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    column-gap: var(--sp-6);
+    align-items: start;
+  }
+
+  .insight-part:not(:empty) ~ .insight-part {
+    margin-top: 0;
+  }
+}
+
+.duration-chart-title {
+  margin: var(--sp-5) 0 var(--sp-2);
+  font-size: 0.9rem;
 }

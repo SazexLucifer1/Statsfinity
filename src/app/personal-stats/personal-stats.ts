@@ -1,7 +1,9 @@
 import {
   Component,
   computed,
+  DestroyRef,
   effect,
+  ElementRef,
   inject,
   input,
   output,
@@ -26,11 +28,12 @@ import { PersonMatches, accountEntries, didWin, headToHeadRecord, mergePeopleMat
 import { countsForPlayers } from '../match-utils';
 import { statYearOf } from '../stat-years';
 import { colorComboLabel, colorRadarData, sortColors } from '../color-combo-names';
-import { splitPodium } from '../rank-sort';
+import { ColorWinRates } from '../color-win-rates/color-win-rates';
+import { podiumRestOffset, splitPodium } from '../rank-sort';
 import { PerformanceStats } from '../performance-stats/performance-stats';
 import { MatchInsights } from '../match-insights/match-insights';
 import { PlayerMatchHistory } from '../player-match-history/player-match-history';
-import { FriendsStats } from '../friends-stats/friends-stats';
+import { FriendsService } from '../friends.service';
 import { PlayerAvatar } from '../player-avatar/player-avatar';
 import { BarChart, BarChartDatum } from '../ui/bar-chart/bar-chart';
 import { RadarChart, RadarChartDatum } from '../ui/radar-chart/radar-chart';
@@ -39,6 +42,8 @@ import { CardThumb } from '../ui/card-thumb/card-thumb';
 import { ManaSymbol } from '../ui/mana-symbol/mana-symbol';
 import { Podium, PodiumEntry, PODIUM_SIZE } from '../ui/podium/podium';
 import { SplitBar, SplitSegment } from '../ui/split-bar/split-bar';
+import { Pager } from '../ui/pager/pager';
+import { watchLoneBoxes } from '../stats-lone-boxes';
 
 /** Eine Person, deren Statistik gezeigt wird - mit Konto (userId) oder nur als Gruppen-Spieler. */
 export interface StatsPerson {
@@ -53,13 +58,18 @@ export interface StatsPerson {
 /**
  * Persönliche Statistik einer Person im Statistik-Tab (Wunsch des Users, 20.10.2026): vorher stand
  * die eigene Statistik im Profil, die der anderen nur verstreut. Umschaltbar zwischen allen Gruppen
- * (my_matches() plus Freundesspiele, wie friends-stats/) und der aktiven Gruppe
+ * (my_matches() plus Freundesspiele) und der aktiven Gruppe
  * (mtg.history()). Mit `compareWith` (ich) kommt der direkte Vergleich dazu.
  */
+type Chapter = 'overview' | 'cards' | 'decks' | 'opponents' | 'history';
+const CARDS_MAX = 100;
+const CARDS_PAGE_SIZE = 10;
+const CHAPTERS: readonly Chapter[] = ['overview', 'cards', 'decks', 'opponents', 'history'];
+
 @Component({
   selector: 'app-personal-stats',
   imports: [
-    FriendsStats,
+    ColorWinRates,
     StatsFilterBar,
     FormsModule,
     DecimalPipe,
@@ -74,9 +84,12 @@ export interface StatsPerson {
     ManaSymbol,
     Podium,
     SplitBar,
+    Pager,
   ],
   templateUrl: './personal-stats.html',
   styleUrl: './personal-stats.scss',
+  // Unterreiter (Kapitel): blendet die übrigen Kästen aus, Stile in src/styles/_stats-boxes.scss.
+  host: { '[attr.data-chapter-view]': 'chapter()' },
 })
 export class PersonalStats {
   readonly i18n = inject(I18nService);
@@ -85,6 +98,36 @@ export class PersonalStats {
   private readonly cardPreview = inject(CardPreviewService);
   private readonly profileService = inject(ProfileService);
   private readonly navigation = inject(NavigationService);
+
+  // --- Unterreiter (Wunsch des Users, 17.12.2026): immer nur ein Kapitel sichtbar ---
+
+  readonly chapters = CHAPTERS;
+  readonly chapter = signal<Chapter>('overview');
+
+  /** Wechselt das Kapitel; auf dem Handy rückt der gewählte Reiter in der Leiste ins Bild. */
+  openChapter(c: Chapter, event: Event): void {
+    this.chapter.set(c);
+    (event.currentTarget as HTMLElement | null)?.scrollIntoView({
+      inline: 'center',
+      block: 'nearest',
+      behavior: 'smooth',
+    });
+  }
+
+  /**
+   * Wer in Gegner und Rauswürfen anklickbar ist (öffnet seine Seite): in der aktiven Gruppe alle,
+   * über alle Gruppen nur Spieler der aktiven Gruppe, in einer anderen Gruppe niemand.
+   */
+  readonly linkNames = computed<ReadonlySet<string> | null>(() => {
+    // Mit Freunden: Freunde öffnen ihr Profil (friendProfileIds), niemand eine Personen-Seite.
+    if (this.effectiveScope() === 'friends') return new Set();
+    if (this.effectiveScope() === 'group') return this.otherGroup() ? new Set() : null;
+    const names = new Set<string>();
+    for (const m of this.personMatches()) {
+      for (const p of m.players) if (this.mtg.playerIdFor(p.name)) names.add(p.name);
+    }
+    return names;
+  });
 
   /**
    * Fremde Person: Sprung in ihr Profil (Decks, Lieblingscommander, alles über die Gruppe hinaus) -
@@ -119,8 +162,8 @@ export class PersonalStats {
   readonly showBack = input(false);
   readonly back = output<void>();
   /**
-   * Dritte Wahl „Mit Freunden“ im Umschalter (Freundesspiele ohne Gruppe, friends-stats/). Nur auf
-   * der eigenen Seite; vorher war das ein eigener Reiter oben im Statistik-Tab.
+   * Dritte Wahl „Mit Freunden“ im Umschalter (Partien mit mir und mindestens einem Freund, gleicher
+   * Aufbau wie Persönlich). Nur auf der eigenen Seite.
    */
   readonly friendsOption = input(false);
 
@@ -193,18 +236,30 @@ export class PersonalStats {
   readonly showScopeSwitch = computed(
     () => !this.compareWith() && !!this.person().userId && (this.canChooseScope() || this.friendsOption()),
   );
-  /** „Mit Freunden“ gewählt: statt der eigenen Zahlen steht friends-stats/ da. */
+  /**
+   * „Mit Freunden“ gewählt: derselbe Aufbau wie Persönlich (Wunsch des Users, 17.12.2026, vorher
+   * eine eigene Ansicht friends-stats/), ausgewertet über die Partien mit mir und mindestens einem
+   * Freund (friendsMatches).
+   */
   readonly showFriends = computed(
     () => this.friendsOption() && !this.compareWith() && this.scope() === 'friends',
   );
-  readonly effectiveScope = computed<'all' | 'group'>(() => {
+  readonly effectiveScope = computed<'all' | 'group' | 'friends'>(() => {
     const p = this.person();
     if (this.compareWith() || !p.userId) return 'group';
+    if (this.showFriends()) return 'friends';
     if (!p.groupName && !this.otherGroup()) return 'all';
     const scope = this.scope();
-    // Während „Mit Freunden“ offen ist, nichts über alle Gruppen nachladen.
     return scope === 'friends' ? 'group' : scope;
   });
+
+  readonly friendsService = inject(FriendsService);
+  /** Freunde mit Konto: Profilname -> Benutzer-ID (Gegner in den Spiel-Analysen öffnen ihr Profil). */
+  readonly friendProfileIds = computed<Record<string, string>>(() =>
+    Object.fromEntries(this.friendsService.friends().map((f) => [f.displayName, f.otherId])),
+  );
+  /** Nur Partien mit mir UND mindestens einem Freund (keine Zahlen aus fremden Gruppen, 09.12.2026). */
+  private readonly friendsMatches = signal<Match[]>([]);
 
   readonly loading = signal(false);
   private readonly allGroupsMatches = signal<Match[]>([]);
@@ -231,13 +286,18 @@ export class PersonalStats {
     return statYearOf(m.date, this.statsAccess.accessFor(m.groupId).statYears);
   }
 
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+
   constructor() {
+    watchLoneBoxes(this.host.nativeElement, inject(DestroyRef));
     effect(() => {
       const person = this.person();
       const other = this.compareWith();
       // Über alle Gruppen nur die eigene Seite (siehe canChooseScope).
+      // Freundesliste mitlesen: ändert sie sich, kommen die Freundespartien neu.
+      const friends = this.friendsService.friends();
       if (!person.userId || other) return;
-      untracked(() => void this.loadAllGroups(person, other));
+      untracked(() => void this.loadAllGroups(person, other, friends));
     });
 
     effect(() => {
@@ -292,7 +352,11 @@ export class PersonalStats {
 
   private loadToken = 0;
 
-  private async loadAllGroups(person: StatsPerson, other: StatsPerson | null): Promise<void> {
+  private async loadAllGroups(
+    person: StatsPerson,
+    other: StatsPerson | null,
+    friends: readonly { otherId: string; displayName: string }[],
+  ): Promise<void> {
     const token = ++this.loadToken;
     this.loading.set(true);
     const people = [person, ...(other ? [other] : [])];
@@ -312,6 +376,21 @@ export class PersonalStats {
       entries: [...this.groupEntries(p), ...(entries[i] ?? [])],
     }));
     this.allGroupsMatches.set(mergePeopleMatches(sources, friendGames));
+    // Mit Freunden: meine Partien, jeder Freund auf seinen Profilnamen umbenannt.
+    if (mine && this.friendsOption()) {
+      const friendSources: PersonMatches[] = friends.map((f) => ({
+        userId: f.otherId,
+        name: f.displayName,
+        entries: accountEntries(mine, f.otherId),
+      }));
+      const merged = mergePeopleMatches([sources[0], ...friendSources], friendGames);
+      const friendNames = new Set(friends.map((f) => f.displayName));
+      this.friendsMatches.set(
+        merged.filter(
+          (m) => m.players.some((p) => p.name === person.name) && m.players.some((p) => friendNames.has(p.name)),
+        ),
+      );
+    }
     this.loading.set(false);
   }
 
@@ -358,9 +437,11 @@ export class PersonalStats {
   });
 
   /** Für den Jahresrückblick der Spiel-Analysen: ohne Jahresfilter, aber ohne gesperrte Jahre. */
-  readonly reviewMatches = computed(() =>
-    this.unlocked(this.effectiveScope() === 'all' ? this.allGroupsMatches() : this.groupMatches()),
-  );
+  readonly reviewMatches = computed(() => {
+    const scope = this.effectiveScope();
+    if (scope === 'friends') return this.friendsMatches();
+    return this.unlocked(scope === 'all' ? this.allGroupsMatches() : this.groupMatches());
+  });
 
   readonly availableYears = computed<number[]>(() => {
     const years = new Set<number>(this.yearLock() ? [] : [this.filter.currentYear()]);
@@ -472,7 +553,7 @@ export class PersonalStats {
    */
   private readonly cardStatsOwner = computed<DeckOwner | null>(() => {
     const p = this.person();
-    if (this.effectiveScope() === 'all') {
+    if (this.effectiveScope() !== 'group') {
       return p.userId && !this.compareWith() ? { kind: 'user', userId: p.userId } : null;
     }
     const other = this.otherGroup();
@@ -495,8 +576,18 @@ export class PersonalStats {
   private readonly rankedCards = computed(() =>
     [...(this.cardAndColorStats()?.mostUsedCards ?? [])]
       .sort((a, b) => this.countFor(b) - this.countFor(a))
-      .slice(0, 5),
+      .slice(0, CARDS_MAX),
   );
+
+  /** Meistgespielte Karten seitenweise, bis Platz 100 (Wunsch des Users, 17.12.2026). */
+  readonly cardPage = signal(0);
+  readonly cardPageSize = CARDS_PAGE_SIZE;
+  readonly cardTotal = computed(() => this.rankedCards().length);
+  private readonly cardPageClamped = computed(() =>
+    Math.min(this.cardPage(), Math.max(0, Math.ceil(this.cardTotal() / CARDS_PAGE_SIZE) - 1)),
+  );
+  /** Rang der ersten Zeile unter dem Treppchen bzw. oben auf einer späteren Seite. */
+  readonly cardRestOffset = computed(() => podiumRestOffset(this.cardPageClamped(), CARDS_PAGE_SIZE));
   private readonly rankedCombos = computed(() =>
     [...(this.cardAndColorStats()?.colorComboRanking ?? [])].sort(
       (a, b) => this.countFor(b) - this.countFor(a),
@@ -514,7 +605,11 @@ export class PersonalStats {
     colorRadarData(this.i18n, this.cardAndColorStats()?.colorRanking ?? [], this.countFor),
   );
 
-  private readonly cardsSplit = computed(() => splitPodium(this.rankedCards(), 0));
+  private readonly cardsSplit = computed(() => {
+    const page = this.cardPageClamped();
+    const rows = this.rankedCards().slice(page * CARDS_PAGE_SIZE, (page + 1) * CARDS_PAGE_SIZE);
+    return splitPodium(rows, page);
+  });
   readonly cardsRest = computed(() => this.cardsSplit().rest);
   readonly cardsPodium = computed<PodiumEntry[]>(() =>
     this.cardsSplit().podium.map((c) => ({

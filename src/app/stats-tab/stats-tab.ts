@@ -1,8 +1,19 @@
-import { Component, OnDestroy, computed, effect, inject, signal, untracked } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  OnDestroy,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
+import { watchLoneBoxes } from '../stats-lone-boxes';
+import { ColorWinRates } from '../color-win-rates/color-win-rates';
 import { isYearReleased, statYearOf, statYearsOf } from '../stat-years';
 import { StatsYearCompare } from '../stats-year-compare/stats-year-compare';
 import { EventFlyerDialog } from '../event-flyer-dialog/event-flyer-dialog';
-import { DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MtgService } from '../mtg.service';
 import { GroupService } from '../group.service';
@@ -32,7 +43,6 @@ import { isImportLossDuplicate, isPlayerWinner as isMatchWinner } from '../match
 import { InfoToggle } from '../ui/info-toggle/info-toggle';
 import { Meter } from '../ui/meter/meter';
 import { Pager } from '../ui/pager/pager';
-import { SplitBar, SplitSegment } from '../ui/split-bar/split-bar';
 import { RadarChart, RadarChartDatum } from '../ui/radar-chart/radar-chart';
 import { ManaSymbol } from '../ui/mana-symbol/mana-symbol';
 import { StatsFilterBar } from '../ui/stats-filter-bar/stats-filter-bar';
@@ -110,14 +120,12 @@ interface CombinedRankEntry {
     PersonalStats,
     MatchInsights,
     PerformanceStats,
-    DecimalPipe,
     PlayerAvatar,
     FormsModule,
     TournamentHistory,
     CardImage,
     Meter,
     Pager,
-    SplitBar,
     RadarChart,
     ManaSymbol,
     StatsFilterBar,
@@ -125,9 +133,17 @@ interface CombinedRankEntry {
     CardThumb,
     GlobalStats,
     StatsYearCompare,
+    ColorWinRates,
    Icon],
   templateUrl: './stats-tab.html',
   styleUrl: './stats-tab.scss',
+  // Reiter als Attribut, damit die Kästen je Reiter gefärbt werden können (src/styles/_stats-boxes.scss).
+  host: {
+    '[attr.data-scope]': 'viewScope()',
+    // Unterreiter der Gruppen-Ansicht (wie Persönlich, Wunsch des Users 17.12.2026).
+    '[attr.data-chapter-view]':
+      "viewScope() === 'group' && viewMode() !== 'tournaments' && !personTarget() ? groupChapter() : null",
+  },
 })
 export class StatsTab implements OnDestroy {
   readonly mtg = inject(MtgService);
@@ -175,6 +191,19 @@ export class StatsTab implements OnDestroy {
 
   /** Gerade geöffnete fremde Person (null = Liste der gewählten Ansicht). */
   readonly personTarget = signal<StatsPerson | null>(null);
+
+  /** Unterreiter der Gruppen-Ansicht; die Kästen tragen data-chapter (src/styles/_stats-boxes.scss). */
+  readonly groupChapters = ['overview', 'opponents', 'decks', 'cards'] as const;
+  readonly groupChapter = signal<(typeof this.groupChapters)[number]>('overview');
+
+  openGroupChapter(c: (typeof this.groupChapters)[number], event: Event): void {
+    this.groupChapter.set(c);
+    (event.currentTarget as HTMLElement | null)?.scrollIntoView({
+      inline: 'center',
+      block: 'nearest',
+      behavior: 'smooth',
+    });
+  }
 
   /** Ich - für "Persönlich" und als Vergleich bei anderen. */
   readonly myPerson = computed<StatsPerson | null>(() => {
@@ -232,7 +261,10 @@ export class StatsTab implements OnDestroy {
     this.mtg.viewAs.set(null);
   }
 
+  private readonly hostEl = inject<ElementRef<HTMLElement>>(ElementRef);
+
   constructor() {
+    watchLoneBoxes(this.hostEl.nativeElement, inject(DestroyRef));
     effect(() => {
       if (!this.navigation.groupStatsRequested()) return;
       untracked(() => {
@@ -330,12 +362,6 @@ export class StatsTab implements OnDestroy {
       }
       for (const e of this.pagedCombinedInQualification()) {
         if (e.cardName) names.add(e.cardName);
-      }
-      for (const c of this.h2hCommanderStatsA()) {
-        names.add(c.commander);
-      }
-      for (const c of this.h2hCommanderStatsB()) {
-        names.add(c.commander);
       }
       const cache = this.cardDetails();
       const missing = [...names].filter((n) => !(n.toLowerCase() in cache));
@@ -1104,116 +1130,23 @@ export class StatsTab implements OnDestroy {
     this.openPlayerProfile(player);
   }
 
-  // --- Head-to-Head ---
+  // --- Head-to-Head: Gegner-Ansicht wie Persönlich, für einen wählbaren Spieler (17.12.2026) ---
 
-  /** Ob die Head-to-Head-Sektion ausgeklappt ist - standardmäßig eingeklappt, da nicht jeder das immer sehen will. */
-  readonly showH2h = signal(false);
+  private readonly h2hChoice = signal<string | null>(null);
 
-  toggleH2h(): void {
-    this.showH2h.update((v) => !v);
-  }
-
-  readonly h2hPlayerA = signal<string | null>(null);
-  readonly h2hPlayerB = signal<string | null>(null);
-
-  setH2hPlayerA(player: string): void {
-    this.h2hPlayerA.set(player || null);
-  }
-
-  setH2hPlayerB(player: string): void {
-    this.h2hPlayerB.set(player || null);
-  }
-
-  /**
-   * Head-to-Head (R4, docs/statistik-konsolidierung-2026-12.md): alle Partien der aktiven Gruppe,
-   * in denen beide mitgespielt haben - auch Excel-Importe, ohne die frühere Grenze 17.07.2026.
-   * Spiele ich selbst mit, ist es mein eigenes Duell: dann zählen auch gesperrte Jahre und Modi
-   * (Jahr, gewählte Modi und Format der Auswahl gelten weiter). Ein Duell zweier anderer folgt
-   * den Freigaben wie die übrige Gruppenstatistik.
-   */
-  private readonly h2hMatches = computed<Match[]>(() => {
-    const a = this.h2hPlayerA();
-    const b = this.h2hPlayerB();
-    if (!a || !b || a === b) return [];
+  /** Gewählter Spieler; ohne Wahl ich selbst (falls ich mitspiele), sonst der erste der Gruppe. */
+  readonly h2hPlayer = computed<string | null>(() => {
+    const players = this.mtg.allPlayers();
+    const chosen = this.h2hChoice();
+    if (chosen && players.includes(chosen)) return chosen;
     const me = this.mtg.viewerName();
-    let source: Match[];
-    if (me && (a === me || b === me)) {
-      const year = this.selectedYear();
-      const years = this.mtg.statYears();
-      source = this.applyFormatFilter(
-        this.mtg
-          .history()
-          .filter(
-            (m) =>
-              m.countsInGeneralStats !== false &&
-              (year === 'Alle' || statYearOf(m.date, years) === year) &&
-              this.filter.matchesMode(m.mode),
-          ),
-      );
-    } else {
-      source = this.filteredMatches();
-    }
-    return source.filter(
-      (m) => m.players.some((p) => p.name === a) && m.players.some((p) => p.name === b),
-    );
+    if (me && players.includes(me)) return me;
+    return players[0] ?? null;
   });
 
-  readonly h2hGames = computed(() => this.h2hMatches().length);
-
-  readonly h2hWinsA = computed(() => {
-    const a = this.h2hPlayerA();
-    if (!a) return 0;
-    return this.h2hMatches().filter((m) => this.isPlayerWinner(m, a)).length;
-  });
-
-  readonly h2hWinsB = computed(() => {
-    const b = this.h2hPlayerB();
-    if (!b) return 0;
-    return this.h2hMatches().filter((m) => this.isPlayerWinner(m, b)).length;
-  });
-
-  /** Spiele, die weder A noch B gewonnen hat (bei mehr als 2 Teilnehmern im Match möglich). */
-  readonly h2hWinsOther = computed(
-    () => this.h2hGames() - this.h2hWinsA() - this.h2hWinsB()
-  );
-
-  /**
-   * Direktvergleich als ein geteilter Balken: zeigt auf einen Blick, wer wie deutlich vorn liegt.
-   */
-  readonly h2hSegments = computed<SplitSegment[]>(() => [
-    { label: this.h2hPlayerA() ?? '', value: this.h2hWinsA(), color: 'var(--series-1)' },
-    { label: this.h2hPlayerB() ?? '', value: this.h2hWinsB(), color: 'var(--series-2)' },
-    {
-      label: this.i18n.t('stats.h2h.otherWinner'),
-      value: this.h2hWinsOther(),
-      color: 'var(--series-neutral)',
-    },
-  ]);
-
-  private h2hCommanderStatsFor(player: string): { commander: string; games: number; wins: number; winRate: number }[] {
-    const stats = new Map<string, { games: number; wins: number }>();
-    for (const match of this.h2hMatches()) {
-      const entry0 = match.players.find((p) => p.name === player);
-      if (!entry0?.commander) continue;
-      const entry = stats.get(entry0.commander) ?? { games: 0, wins: 0 };
-      entry.games++;
-      if (this.isPlayerWinner(match, player)) entry.wins++;
-      stats.set(entry0.commander, entry);
-    }
-    return [...stats.entries()]
-      .map(([commander, s]) => ({ commander, ...s, winRate: s.games > 0 ? (s.wins / s.games) * 100 : 0 }))
-      .sort((a, b) => b.games - a.games);
+  setH2hPlayer(player: string): void {
+    this.h2hChoice.set(player || null);
   }
-
-  readonly h2hCommanderStatsA = computed(() => {
-    const a = this.h2hPlayerA();
-    return a ? this.h2hCommanderStatsFor(a) : [];
-  });
-
-  readonly h2hCommanderStatsB = computed(() => {
-    const b = this.h2hPlayerB();
-    return b ? this.h2hCommanderStatsFor(b) : [];
-  });
 
   private isPlayerWinner(match: Match, playerName: string): boolean {
     const player = match.players.find((p) => p.name === playerName);
@@ -1221,46 +1154,4 @@ export class StatsTab implements OnDestroy {
   }
 
   readonly medal = medalFor;
-
-  // --- Hard-Reset (Danger Zone) ---
-
-  readonly showResetConfirm = signal(false);
-  readonly resetConfirmText = signal('');
-
-  openResetConfirm(): void {
-    this.showResetConfirm.set(true);
-    this.resetConfirmText.set('');
-  }
-
-  closeResetConfirm(): void {
-    this.showResetConfirm.set(false);
-    this.resetConfirmText.set('');
-    this.resetError.set('');
-  }
-
-  updateResetConfirmText(value: string): void {
-    this.resetConfirmText.set(value);
-  }
-
-  readonly canConfirmReset = computed(() => this.i18n.isDeleteConfirmed(this.resetConfirmText()));
-  readonly resetError = signal('');
-  readonly resetBusy = signal(false);
-
-  async confirmReset(): Promise<void> {
-    if (!this.canConfirmReset()) return;
-
-    this.resetBusy.set(true);
-    this.resetError.set('');
-
-    const result = await this.mtg.resetAllData();
-
-    this.resetBusy.set(false);
-
-    if (!result.success) {
-      this.resetError.set(result.error ?? this.i18n.t('stats.msg.unknownDeleteError'));
-      return;
-    }
-
-    this.closeResetConfirm();
-  }
 }

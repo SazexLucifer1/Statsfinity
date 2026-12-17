@@ -22,7 +22,7 @@ import { FormsModule } from '@angular/forms';
  * Arbeitet immer auf der AKTIVEN Gruppe; oben lässt sie sich wechseln (ui/group-select).
  * Gespeichert wird wie vorher - keine Migration.
  */
-type AdminTab = 'roles' | 'years' | 'modes' | 'ranking';
+type AdminTab = 'roles' | 'years' | 'modes' | 'ranking' | 'danger';
 
 @Component({
   selector: 'app-group-admin-view',
@@ -48,10 +48,16 @@ export class GroupAdminView {
     this.groupService.hasPermission('stats.qualificationThreshold'),
   );
 
+  /** Darf alle Partien der Gruppe löschen (Danger Zone, bis 17.12.2026 im Statistik-Überblick). */
+  readonly canResetAll = computed(() => this.groupService.hasPermission('group.resetAllData'));
+
   /** Darf in der gerade gewählten Gruppe überhaupt etwas verwalten. */
   readonly canManageAnything = computed(
     () =>
-      this.groupService.isOwner() || this.canManageVisibility() || this.canManageQualification(),
+      this.groupService.isOwner() ||
+      this.canManageVisibility() ||
+      this.canManageQualification() ||
+      this.canResetAll(),
   );
 
   constructor() {
@@ -89,6 +95,7 @@ export class GroupAdminView {
       list.push({ id: 'modes', label: 'group.admin.tabModes' });
     if (this.canManageQualification())
       list.push({ id: 'ranking', label: 'group.admin.tabRanking' });
+    if (this.canResetAll()) list.push({ id: 'danger', label: 'stats.dangerZone' });
     return list;
   });
 
@@ -358,5 +365,37 @@ export class GroupAdminView {
     this.permissionsMembers.update((members) =>
       members.map((m) => (m.userId === userId ? { ...m, customRoleId: resolvedRoleId } : m)),
     );
+  }
+
+  // --- Danger Zone: alle Partien der Gruppe löschen ---
+
+  readonly showResetConfirm = signal(false);
+  readonly resetConfirmText = signal('');
+  readonly canConfirmReset = computed(() => this.i18n.isDeleteConfirmed(this.resetConfirmText()));
+  readonly resetError = signal('');
+  readonly resetBusy = signal(false);
+
+  openResetConfirm(): void {
+    this.showResetConfirm.set(true);
+    this.resetConfirmText.set('');
+  }
+
+  closeResetConfirm(): void {
+    this.showResetConfirm.set(false);
+    this.resetConfirmText.set('');
+    this.resetError.set('');
+  }
+
+  async confirmReset(): Promise<void> {
+    if (!this.canConfirmReset()) return;
+    this.resetBusy.set(true);
+    this.resetError.set('');
+    const result = await this.mtg.resetAllData();
+    this.resetBusy.set(false);
+    if (!result.success) {
+      this.resetError.set(result.error ?? this.i18n.t('stats.msg.unknownDeleteError'));
+      return;
+    }
+    this.closeResetConfirm();
   }
 }

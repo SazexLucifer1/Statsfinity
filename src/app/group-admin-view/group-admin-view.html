@@ -262,8 +262,44 @@
         </div>
       </section>
     }
+
+    @case ('danger') {
+      <section class="glass-card danger-zone">
+        <h3>{{ i18n.t('stats.dangerZone') }}</h3>
+        <p class="hint">{{ i18n.t('stats.dangerZoneHint') }}</p>
+        <button type="button" class="glass-button danger" (click)="openResetConfirm()">
+          {{ i18n.t('stats.resetAll') }}
+        </button>
+      </section>
+    }
   }
 </div>
+
+@if (showResetConfirm()) {
+  <div class="options-menu-overlay" (click)="closeResetConfirm()">
+    <div class="options-menu-sheet" (click)="$event.stopPropagation()">
+      <h3>{{ i18n.t('stats.reallyDeleteAll') }}</h3>
+      <p class="hint">
+        {{ i18n.t('stats.deleteConfirmHintPrefix') }} <strong>{{ i18n.t('stats.deleteConfirmWord') }}</strong>
+        {{ i18n.t('stats.deleteConfirmHintSuffix') }}
+      </p>
+      <input
+        class="glass-input"
+        type="text"
+        [placeholder]="i18n.t('stats.deleteConfirmWord')"
+        [ngModel]="resetConfirmText()"
+        (ngModelChange)="resetConfirmText.set($event)"
+      />
+      @if (resetError()) {
+        <p class="error">{{ i18n.t('stats.error', { message: resetError() }) }}</p>
+      }
+      <button type="button" class="glass-button danger" [disabled]="!canConfirmReset() || resetBusy()" (click)="confirmReset()">
+        {{ resetBusy() ? i18n.t('stats.deleting') : i18n.t('stats.deleteForever') }}
+      </button>
+      <button type="button" class="glass-button" (click)="closeResetConfirm()">{{ i18n.t('stats.cancel') }}</button>
+    </div>
+  </div>
+}
 
 <!-- Rolle anlegen/bearbeiten als Fenster statt mitten in der Liste. -->
 @if (showRoleEditor()) {

@@ -80,6 +80,13 @@
 
 .weight-toggle {
   align-self: flex-start;
+  margin-inline: 14px;
+
+  @include bp.up(lg) {
+    grid-column: 1 / -1;
+    justify-self: start;
+    margin: var(--sp-3);
+  }
 
   button {
     min-height: 32px;
@@ -114,7 +121,6 @@ app-meter {
 
     > .combo-card,
     > .person-head,
-    > .weight-toggle,
     > section:last-child {
       grid-column: 1 / -1;
     }

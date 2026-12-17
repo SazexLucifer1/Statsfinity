@@ -91,7 +91,7 @@ export const tutorial = {
       'Spieldauer, Winrate je Startplatz und Rauswürfe. Auf der Seite eines Spielers zusätzlich Form, Winrate je Monat, Angst- und Lieblingsgegner sowie der Jahresrückblick als Bild zum Teilen.',
     'tutorial.stats.h2h.title': 'Head-to-Head',
     'tutorial.stats.h2h.text':
-      'Aufklappen, zwei Spieler wählen und sehen, wer in gemeinsamen Partien wie oft gewonnen hat - und mit welchen Commandern.',
+      'Einen Spieler wählen und seine Gegner sehen: Angst- und Lieblingsgegner, je Gegner die Bilanz als Streifen und dessen Decks, dazu die Rauswürfe.',
     'tutorial.stats.decksCommanders.title': 'Decks & Commander',
     'tutorial.stats.decksCommanders.text':
       'Die erfolgreichsten Decks und Commander. Eigene Decks bleiben einzeln, Precons und nicht verlinkte Commander werden je Commander-Name zusammengefasst.',
@@ -388,7 +388,7 @@ export const tutorial = {
       'Game length, win rate by seat and knockouts. On a player’s page, also form, win rate per month, nemesis and favourite opponent, and the year in review as an image to share.',
     'tutorial.stats.h2h.title': 'Head-to-head',
     'tutorial.stats.h2h.text':
-      'Expand it, pick two players and see who won their shared games how often - and with which commanders.',
+      'Pick a player and see their opponents: nemesis and favourite victim, the record against each opponent as a strip with their decks, plus knockouts.',
     'tutorial.stats.decksCommanders.title': 'Decks & commanders',
     'tutorial.stats.decksCommanders.text':
       'The most successful decks and commanders. Own decks stay separate, precons and unlinked commanders are grouped by commander name.',
