@@ -159,10 +159,21 @@
      17.12.2026: die Liste nahm nur den halben Bildschirm und führte nirgendwohin). -->
 @if (part() === 'lists' && tiles() && (decks().length > 0 || commandersWithoutDeck().length > 0)) {
   <section data-kind="rank" data-chapter="decks" class="glass-card performance deck-tiles-card">
-    <h2>{{ i18n.t('stats.performance.decksTitle') }}</h2>
+    <div class="deck-tiles-head">
+      <h2>{{ i18n.t('stats.performance.decksTitle') }}</h2>
+      @if (decks().length > 1) {
+        <div class="segmented compact" role="group" [attr.aria-label]="i18n.t('stats.performance.sortBy')">
+          @for (s of deckSorts; track s) {
+            <button type="button" [class.active]="deckSort() === s" (click)="deckSort.set(s)">
+              {{ i18n.t('stats.performance.sort.' + s) }}
+            </button>
+          }
+        </div>
+      }
+    </div>
     @if (decks().length > 0) {
       <ul class="deck-tiles">
-        @for (d of decks(); track d.key) {
+        @for (d of sortedDecks(); track d.key) {
           <li>
             <button type="button" class="deck-tile" (click)="openDeck(d.deckId)">
               <ng-container *ngTemplateOutlet="deckTile; context: { $implicit: d }" />
@@ -283,23 +294,58 @@
 
 <!-- Gegen Commander: nur die gezählten Ergebnisse, keine "kontert"-Aussage. -->
 @if (part() === 'lists' && matchups().length > 0) {
-  <section data-kind="rank" data-chapter="opponents" class="glass-card performance">
+  <section
+    data-kind="rank"
+    data-chapter="opponents"
+    class="glass-card performance"
+    [class.matchups-wide]="tiles()"
+  >
     <app-info-toggle [label]="i18n.t('stats.performance.infoAria')">
       <h2 info-title>{{ i18n.t('stats.performance.matchupsTitle') }}</h2>
       <p class="hint">{{ i18n.t('stats.performance.matchupsInfo') }}</p>
     </app-info-toggle>
+    @if (tiles()) {
+      <div class="result-strip-legend">
+        <span class="win">{{ i18n.t('stats.strip.win') }}</span>
+        <span class="other">{{ i18n.t('stats.strip.other') }}</span>
+        <span class="loss">{{ i18n.t('stats.strip.loss') }}</span>
+      </div>
+      @if (myRate() !== null) {
+        <p class="matchup-avg">{{ i18n.t('stats.performance.myAverage', { rate: rate(myRate()) }) }}</p>
+      }
+      <ul class="matchup-grid">
+        @for (m of matchups(); track m.label) {
+          <li>
+            <app-card-thumb [name]="m.commander ?? m.label" size="large" />
+            <div class="matchup-main">
+              @if (m.deckId) {
+                <button type="button" class="stat-list-name deck-link" (click)="openDeck(m.deckId)">
+                  {{ m.label }}
+                </button>
+              } @else {
+                <span class="stat-list-name">{{ m.label }}</span>
+              }
+              <span class="matchup-meta"
+                >{{ games(m.games) }} · {{ rate(m.winRate) }}
+                @let d = rateDelta(m.winRate);
+                @if (d !== null) {
+                  <span class="matchup-delta" [class.up]="d > 0" [class.down]="d < 0">{{
+                    i18n.t('stats.performance.vsAverage', { delta: (d > 0 ? '+' : d < 0 ? '−' : '±') + (d < 0 ? -d : d) })
+                  }}</span>
+                }
+              </span>
+              <app-result-strip [wins]="m.wins" [losses]="m.losses" [games]="m.games" />
+            </div>
+          </li>
+        }
+      </ul>
+    } @else {
     <ul class="stat-list stat-list-scroll">
       @for (m of matchups(); track m.label) {
         <li class="stat-list-row">
           <app-card-thumb [name]="m.commander ?? m.label" size="large" />
           <div class="stat-list-main">
-            @if (tiles() && m.deckId) {
-              <button type="button" class="stat-list-name deck-link" (click)="openDeck(m.deckId)">
-                {{ m.label }}
-              </button>
-            } @else {
-              <span class="stat-list-name">{{ m.label }}</span>
-            }
+            <span class="stat-list-name">{{ m.label }}</span>
             <span class="stat-list-meta"
               ><span class="stat-list-parts">
                 <span>{{ games(m.games) }}</span>
@@ -310,5 +356,6 @@
         </li>
       }
     </ul>
+    }
   </section>
 }

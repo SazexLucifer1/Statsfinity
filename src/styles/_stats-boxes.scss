@@ -54,3 +54,39 @@ app-personal-stats .deck-tiles-card {
 app-personal-stats .form-card {
   grid-column: 1 / -1;
 }
+
+// Legende über Listen mit ui/result-strip: einmal je Liste statt unter jedem Streifen.
+.result-strip-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1) var(--sp-4);
+  margin: var(--sp-4) 0 var(--sp-1);
+  font-size: 0.75rem;
+  opacity: 0.8;
+
+  span::before {
+    content: '';
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    margin-right: 6px;
+    border-radius: 3px;
+    vertical-align: -1px;
+  }
+
+  .win::before {
+    background: var(--accent);
+  }
+
+  .other::before {
+    background: rgba(255, 255, 255, 0.28);
+  }
+
+  .loss::before {
+    background: var(--danger-strong);
+  }
+}
+
+app-personal-stats .matchups-wide {
+  grid-column: 1 / -1;
+}

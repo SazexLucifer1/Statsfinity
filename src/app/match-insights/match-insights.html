@@ -102,6 +102,113 @@
   </section>
   }
 
+  @if (split()) {
+  <!-- Gegner (Persönlich, 17.12.2026): Bild und Bilanz für Angst- und Lieblingsgegner, je Gegner ein
+       Ergebnis-Streifen, seine Decks gegen einen zum Aufklappen. -->
+  <section data-kind="analysis" data-chapter="opponents" class="glass-card insight-card">
+    <app-info-toggle [label]="i18n.t('stats.insights.infoAria')">
+      <h2 info-title>{{ i18n.t('stats.insights.opponentsTitle') }}</h2>
+      <p class="hint">
+        {{ i18n.t('stats.insights.opponentsInfo', { min: OPPONENT_MIN_GAMES }) }}
+      </p>
+    </app-info-toggle>
+    @if (topOpponents().length === 0) {
+      <p class="hint">
+        {{ i18n.t('stats.insights.opponentsEmpty', { min: OPPONENT_MIN_GAMES }) }}
+      </p>
+    } @else {
+      <div class="duo">
+        @for (card of rivalCards(); track card.kind) {
+          <div class="duo-card rival" [class.nemesis]="card.kind === 'nemesis'">
+            <span class="duo-label"
+              ><app-icon [name]="card.kind === 'nemesis' ? 'skull' : 'trophy'" />
+              {{ i18n.t(card.kind === 'nemesis' ? 'stats.insights.nemesis' : 'stats.insights.victim') }}</span
+            >
+            @if (card.stat; as o) {
+              <div class="rival-person">
+                <app-player-avatar [url]="avatarOf(o.name)" />
+                @if (isLinked(o.name)) {
+                  <button type="button" class="profile-link" (click)="openProfile(o.name)">
+                    <strong>{{ o.name }}</strong>
+                  </button>
+                } @else {
+                  <strong>{{ o.name }}</strong>
+                }
+              </div>
+              <span class="rival-value"
+                >{{ card.kind === 'nemesis' ? o.lostTo : o.beat }}<small> / {{ o.games }}</small></span
+              >
+              <span class="hint">{{
+                i18n.t(card.kind === 'nemesis' ? 'stats.insights.nemesisWins' : 'stats.insights.victimWins', {
+                  name: o.name,
+                })
+              }}</span>
+            } @else {
+              <span class="hint">–</span>
+            }
+          </div>
+        }
+      </div>
+
+      <div class="result-strip-legend">
+        <span class="win">{{ i18n.t('stats.strip.win') }}</span>
+        <span class="other">{{ i18n.t('stats.strip.other') }}</span>
+        <span class="loss">{{ i18n.t('stats.strip.loss') }}</span>
+      </div>
+      <ul class="opp-rows">
+        @for (o of topOpponents(); track o.name) {
+          <li>
+            <div class="opp-head">
+              <app-player-avatar [url]="avatarOf(o.name)" />
+              <div class="opp-title">
+                @if (isLinked(o.name)) {
+                  <button type="button" class="row-name profile-link" (click)="openProfile(o.name)">
+                    {{ o.name }}
+                  </button>
+                } @else {
+                  <span class="row-name">{{ o.name }}</span>
+                }
+                <span class="row-detail">{{ i18n.t('stats.insights.gamesTogether', { games: o.games }) }}</span>
+              </div>
+              @if (decksOf().get(o.name); as decks) {
+                <button
+                  type="button"
+                  class="opp-toggle"
+                  [attr.aria-expanded]="openOpponents().has(o.name)"
+                  (click)="toggleOpponent(o.name)"
+                >
+                  {{ i18n.t('stats.insights.opponentDecks', { count: decks.length }) }}
+                  <span class="stat-disclosure-chevron" aria-hidden="true"></span>
+                </button>
+              }
+            </div>
+            <app-result-strip [wins]="o.beat" [losses]="o.lostTo" [games]="o.games" />
+            @if (openOpponents().has(o.name)) {
+              <ul class="opp-deck-rows">
+                @for (d of decksOf().get(o.name) ?? []; track d.key) {
+                  <li>
+                    <app-card-thumb [name]="d.commander ?? d.label" size="large" />
+                    <div class="opp-deck-main">
+                      @if (d.deckId) {
+                        <button type="button" class="row-name profile-link" (click)="openDeck(d.deckId)">
+                          {{ d.label }}
+                        </button>
+                      } @else {
+                        <span class="row-name">{{ d.label }}</span>
+                      }
+                      <span class="row-detail">{{ i18n.t('stats.insights.gamesTogether', { games: d.games }) }}</span>
+                      <app-result-strip [wins]="d.beat" [losses]="d.lostTo" [games]="d.games" />
+                    </div>
+                  </li>
+                }
+              </ul>
+            }
+          </li>
+        }
+      </ul>
+    }
+  </section>
+  } @else {
   <section data-kind="analysis" data-chapter="opponents" class="glass-card insight-card">
     <!-- Gegner -->
     <app-info-toggle [label]="i18n.t('stats.insights.infoAria')">
@@ -174,28 +281,12 @@
               })
             }}</span>
             <app-meter [value]="o.games ? (o.beat / o.games) * 100 : 0" />
-            @if (decksOf().get(o.name); as decks) {
-              <div class="opp-decks">
-                @for (d of decks.slice(0, 4); track d.key) {
-                  <span class="opp-deck">
-                    <app-card-thumb [name]="d.commander ?? d.label" />
-                    @if (d.deckId) {
-                      <button type="button" class="profile-link" (click)="openDeck(d.deckId)">
-                        {{ d.label }}
-                      </button>
-                    } @else {
-                      <span>{{ d.label }}</span>
-                    }
-                    <span class="opp-deck-games">{{ d.games }}×</span>
-                  </span>
-                }
-              </div>
-            }
           </li>
         }
       </ul>
     }
   </section>
+  }
 }
 
 @if (split()) {
@@ -355,13 +446,13 @@
          17.12.2026: die Chip-Listen sahen nach keiner Statistik aus). Links: Gegner warf mich
          raus, rechts: ich warf ihn raus. -->
     <div class="ko-tiles">
-      <div class="ko-tile out">
-        <strong>{{ k.kills }}</strong>
-        <span>{{ i18n.t('stats.insights.koKills') }}</span>
-      </div>
       <div class="ko-tile in">
         <strong>{{ k.deaths }}</strong>
         <span>{{ i18n.t('stats.insights.koDeaths') }}</span>
+      </div>
+      <div class="ko-tile out">
+        <strong>{{ k.kills }}</strong>
+        <span>{{ i18n.t('stats.insights.koKills') }}</span>
       </div>
       @if (k.selfDeaths > 0) {
         <div class="ko-tile">

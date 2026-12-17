@@ -4,3 +4,62 @@
 .history-summary {
   margin-bottom: var(--sp-5);
 }
+
+// Siegart · Zug · Dauer · Notiz unter dem Kopf einer Partie (alles optional).
+.history-details {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1) var(--sp-2);
+  margin: var(--sp-1) 0 var(--sp-2);
+  font-size: 0.8rem;
+  opacity: 0.85;
+
+  span + span::before {
+    content: '·';
+    margin-right: var(--sp-2);
+  }
+}
+
+.history-note {
+  flex-basis: 100%;
+  overflow-wrap: anywhere;
+}
+
+.history-life-toggle {
+  display: inline-flex;
+  gap: var(--sp-2);
+  align-items: center;
+  margin: 0 0 var(--sp-2);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+// Name und Deck sind eigene Links in der Kachel - Knöpfe erben die Textfarbe nicht.
+.history-link,
+.history-deck-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+
+.history-link {
+  color: inherit;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+
+.history-deck-link {
+  padding: 1px var(--sp-2);
+  border: 1px solid currentColor;
+  border-radius: var(--r-xs);
+  color: var(--accent);
+  font-size: 0.72rem;
+}

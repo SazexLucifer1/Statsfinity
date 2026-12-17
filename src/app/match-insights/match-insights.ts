@@ -3,6 +3,9 @@ import { NgTemplateOutlet } from '@angular/common';
 import { DeckService } from '../deck.service';
 import { DeckViewerService } from '../deck-viewer.service';
 import { CardThumb } from '../ui/card-thumb/card-thumb';
+import { ResultStrip } from '../ui/result-strip/result-strip';
+import { PlayerAvatar } from '../player-avatar/player-avatar';
+import { MtgService } from '../mtg.service';
 import { Match } from '../models';
 import { I18nService } from '../i18n.service';
 import { NavigationService } from '../navigation.service';
@@ -35,7 +38,7 @@ import { YearReviewDialog } from '../year-review-dialog/year-review-dialog';
  */
 @Component({
   selector: 'app-match-insights',
-  imports: [BarChart, Meter, Icon, YearReviewDialog, InfoToggle, NgTemplateOutlet, CardThumb],
+  imports: [BarChart, Meter, Icon, YearReviewDialog, InfoToggle, NgTemplateOutlet, CardThumb, ResultStrip, PlayerAvatar],
   templateUrl: './match-insights.html',
   styleUrl: './match-insights.scss',
 })
@@ -45,6 +48,7 @@ export class MatchInsights {
   private readonly profileService = inject(ProfileService);
   private readonly deckService = inject(DeckService);
   private readonly deckViewer = inject(DeckViewerService);
+  private readonly mtg = inject(MtgService);
 
   readonly matches = input.required<readonly Match[]>();
   /** Gewählter Spieler aus "Spieler-Details", null = Auswertung über die ganze Gruppe. */
@@ -150,6 +154,28 @@ export class MatchInsights {
       ? opponentDecks(this.matches(), player)
       : new Map<string, OpponentDeck[]>();
   });
+
+  /** Angst- und Lieblingsgegner als zwei Karten mit Bild und Bilanz. */
+  readonly rivalCards = computed(() => [
+    { kind: 'nemesis' as const, stat: this.nemesis() },
+    { kind: 'victim' as const, stat: this.victim() },
+  ]);
+
+  /** Gegner, deren Decks aufgeklappt sind. */
+  readonly openOpponents = signal<ReadonlySet<string>>(new Set());
+
+  toggleOpponent(name: string): void {
+    this.openOpponents.update((open) => {
+      const next = new Set(open);
+      if (next.has(name)) next.delete(name);
+      else next.add(name);
+      return next;
+    });
+  }
+
+  avatarOf(name: string): string | null {
+    return this.mtg.playerAvatars()[name] ?? null;
+  }
 
   async openDeck(deckId: string): Promise<void> {
     const deck = await this.deckService.getDeckById(deckId);

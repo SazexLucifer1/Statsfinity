@@ -123,3 +123,73 @@ app-performance-summary {
   text-underline-offset: 3px;
   cursor: pointer;
 }
+
+.deck-tiles-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2) var(--sp-3);
+  margin-bottom: var(--sp-3);
+
+  h2 {
+    margin: 0;
+  }
+}
+
+// Gegen Commander (Persönlich): Bild, Name, Partien/Winrate und Ergebnis-Streifen, am Desktop
+// in zwei Spalten über die ganze Breite.
+.matchup-grid {
+  display: grid;
+  gap: var(--sp-3) var(--sp-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  @media (min-width: 1024px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  > li {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-3);
+    padding-bottom: var(--sp-3);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  }
+}
+
+.matchup-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.matchup-meta {
+  font-size: 0.78rem;
+  opacity: 0.7;
+}
+
+.matchup-avg {
+  margin: 0 0 var(--sp-2);
+  font-size: 0.82rem;
+  opacity: 0.8;
+}
+
+.matchup-delta {
+  margin-left: var(--sp-2);
+  padding: 1px 6px;
+  border-radius: var(--r-xs);
+  background: rgba(255, 255, 255, 0.08);
+  font-size: 0.75rem;
+
+  &.up {
+    color: var(--accent);
+  }
+
+  &.down {
+    color: var(--danger-strong);
+  }
+}

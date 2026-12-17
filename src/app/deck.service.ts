@@ -664,6 +664,14 @@ export class DeckService {
     }));
   }
 
+  /** Anlagedatum je Deck (ISO), für die Sortierung der Deck-Kacheln in der Statistik. */
+  async getCreatedAt(deckIds: readonly string[]): Promise<Map<string, string>> {
+    if (deckIds.length === 0) return new Map();
+    const { data, error } = await supabase.from('decks').select('id, created_at').in('id', [...deckIds]);
+    if (error) console.error('Konnte Anlagedatum der Decks nicht laden:', error);
+    return new Map(((data ?? []) as { id: string; created_at: string }[]).map((r) => [r.id, r.created_at]));
+  }
+
   /**
    * Einzelnes Deck per ID, auch Grabsteine - der Aufrufer soll erkennen, dass es das Deck nicht
    * mehr gibt.

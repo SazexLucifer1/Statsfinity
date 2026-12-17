@@ -58,7 +58,9 @@ wegen des harten Style-Budgets von 12 kB: `deck-detail-view` hat fünf weitere S
 
 ### Wiederverwendbare UI-Bausteine — hier zuerst nachsehen
 
-`src/app/ui/` enthält: `bar-chart`, `life-chart`, `radar-chart`, `meter`, `split-bar`, `pager`, `podium`, `overflow-menu`, `multi-select`, `filter-panel`, `effect-filter`, `color-filter`, `cmc-filter`, `rarity-filter`, `type-filter`, `stat-filter`, `print-search`, `mana-symbol`, `bracket-badge`, `icon`, `info-toggle`, `performance-summary`, `card-thumb`, `group-select`, `stats-filter-bar` sowie `chart-scale.ts`.
+`src/app/ui/` enthält: `bar-chart`, `life-chart`, `radar-chart`, `meter`, `split-bar`, `pager`, `podium`, `overflow-menu`, `multi-select`, `filter-panel`, `effect-filter`, `color-filter`, `cmc-filter`, `rarity-filter`, `type-filter`, `stat-filter`, `print-search`, `mana-symbol`, `bracket-badge`, `icon`, `info-toggle`, `performance-summary`, `card-thumb`, `group-select`, `stats-filter-bar`, `result-strip` sowie `chart-scale.ts`.
+
+`result-strip` ist der Ergebnis-Streifen gegen einen Gegner, ein Deck oder einen Commander (Wunsch des Users, 17.12.2026): links blau = ich gewann, Mitte grau = jemand anderes, rechts rot = der Gegner gewann (`<app-result-strip [wins] [losses] [games] />`). Die Legende dazu steht global als `.result-strip-legend` in `src/styles/_stats-boxes.scss`.
 
 `group-select` ist die Auswahl der aktiven Gruppe als Aufklappliste (Wunsch des Users, 15.12.2026), im Match-Tab (neues Match), im Gruppen-Tab (oben unter „Meine Gruppen“) und auf der Seite „Gruppe verwalten“; nur bei mehr als einer Gruppe sichtbar. `GroupService` merkt sich die zuletzt gewählte Gruppe je Konto im localStorage (`statsfinity.activeGroup.<userId>`) und nimmt sie beim Laden wieder, sonst die erste - mit nur einer Gruppe ist die immer gewählt.
 

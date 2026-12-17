@@ -1,4 +1,5 @@
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, signal } from '@angular/core';
+import { ResultStrip } from '../ui/result-strip/result-strip';
 import { DeckService } from '../deck.service';
 import { DeckViewerService } from '../deck-viewer.service';
 import { Meter } from '../ui/meter/meter';
@@ -30,7 +31,7 @@ import {
  */
 @Component({
   selector: 'app-performance-stats',
-  imports: [CardThumb, InfoToggle, PerformanceSummaryView, Meter, NgTemplateOutlet],
+  imports: [CardThumb, InfoToggle, PerformanceSummaryView, Meter, NgTemplateOutlet, ResultStrip],
   templateUrl: './performance-stats.html',
   styleUrl: './performance-stats.scss',
 })
@@ -53,6 +54,46 @@ export class PerformanceStats {
    * (Persönlich, Wunsch des Users 17.12.2026); Gegen Commander öffnet dort das Deck des Gegners.
    */
   readonly tiles = input(false);
+
+  /** Sortierung der Deck-Kacheln (Wunsch des Users, 17.12.2026). */
+  readonly deckSort = signal<'games' | 'rate' | 'name' | 'created'>('games');
+  readonly deckSorts = ['games', 'rate', 'name', 'created'] as const;
+  private readonly createdAt = signal<ReadonlyMap<string, string>>(new Map());
+  private readonly requestedCreatedAt = new Set<string>();
+
+  readonly sortedDecks = computed(() => {
+    const decks = [...this.decks()];
+    const created = this.createdAt();
+    switch (this.deckSort()) {
+      case 'rate':
+        return decks.sort(
+          (a, b) => (b.summary.winRate ?? -1) - (a.summary.winRate ?? -1) || b.summary.games - a.summary.games,
+        );
+      case 'name':
+        return decks.sort((a, b) => a.label.localeCompare(b.label));
+      case 'created':
+        return decks.sort((a, b) =>
+          (created.get(b.deckId ?? '') ?? '').localeCompare(created.get(a.deckId ?? '') ?? ''),
+        );
+      default:
+        return decks;
+    }
+  });
+
+  constructor() {
+    // Anlagedatum erst laden, wenn danach sortiert wird.
+    effect(() => {
+      if (this.deckSort() !== 'created') return;
+      const missing = this.decks()
+        .map((d) => d.deckId)
+        .filter((id): id is string => !!id && !this.requestedCreatedAt.has(id));
+      if (missing.length === 0) return;
+      for (const id of missing) this.requestedCreatedAt.add(id);
+      void this.deckService.getCreatedAt(missing).then((found) => {
+        this.createdAt.update((current) => new Map([...current, ...found]));
+      });
+    });
+  }
 
   readonly PREVIEW = 5;
   readonly expanded = signal(true);
@@ -92,6 +133,15 @@ export class PerformanceStats {
     if (!deckId) return;
     const deck = await this.deckService.getDeckById(deckId);
     if (deck) await this.deckViewer.open(deck);
+  }
+
+  /** Eigene Winrate über alle Partien - Vergleichswert für „Gegen Commander“. */
+  readonly myRate = computed(() => this.playerSummary()?.winRate ?? null);
+
+  /** Abstand der Winrate gegen diesen Commander zum eigenen Schnitt, in Prozentpunkten. */
+  rateDelta(winRate: number | null): number | null {
+    const mine = this.myRate();
+    return mine === null || winRate === null ? null : Math.round(winRate - mine);
   }
 
   rate(value: number | null): string {

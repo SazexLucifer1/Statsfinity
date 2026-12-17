@@ -1024,6 +1024,10 @@ export interface OpponentDeck {
   label: string;
   commander: string | null;
   games: number;
+  /** Partien mit diesem Deck, die player gewann. */
+  beat: number;
+  /** Partien, die der Gegner mit diesem Deck gewann. */
+  lostTo: number;
 }
 
 /**
@@ -1038,6 +1042,7 @@ export function opponentDecks(
   for (const match of countable(matches)) {
     const me = match.players.find((p) => p.name === player);
     if (!me) continue;
+    const winners = new Set(winnersOf(match).map((p) => p.name));
     for (const other of match.players) {
       if (other.name === player || isAlly(match, me, other)) continue;
       const key = deckKey(other);
@@ -1050,8 +1055,12 @@ export function opponentDecks(
         label,
         commander: other.commander ?? null,
         games: 0,
+        beat: 0,
+        lostTo: 0,
       };
       entry.games++;
+      if (winners.has(player)) entry.beat++;
+      else if (winners.has(other.name)) entry.lostTo++;
       decks.set(key, entry);
       byOpponent.set(other.name, decks);
     }
