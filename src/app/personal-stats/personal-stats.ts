@@ -1,6 +1,5 @@
 import {
   Component,
-  ElementRef,
   computed,
   effect,
   inject,
@@ -23,25 +22,11 @@ import { CardPreviewService } from '../card-preview.service';
 import { ProfileService } from '../profile.service';
 import { NavigationService } from '../navigation.service';
 import { GameMode, Match } from '../models';
-import {
-  DeckPerformance,
-  PersonMatches,
-  accountEntries,
-  deckPerformance,
-  didWin,
-  favoriteVictim,
-  headToHeadRecord,
-  mergePeopleMatches,
-  nemesis,
-  opponentStats,
-  performanceSummary,
-  pickPlayer,
-} from '../match-insights';
-import { labOption } from '../design-lab/design-lab';
+import { PersonMatches, accountEntries, didWin, headToHeadRecord, mergePeopleMatches } from '../match-insights';
 import { countsForPlayers } from '../match-utils';
 import { statYearOf } from '../stat-years';
 import { colorComboLabel, colorRadarData, sortColors } from '../color-combo-names';
-import { splitPodium } from '../rank-sort';
+import { podiumRestOffset, splitPodium } from '../rank-sort';
 import { PerformanceStats } from '../performance-stats/performance-stats';
 import { MatchInsights } from '../match-insights/match-insights';
 import { PlayerMatchHistory } from '../player-match-history/player-match-history';
@@ -54,6 +39,7 @@ import { CardThumb } from '../ui/card-thumb/card-thumb';
 import { ManaSymbol } from '../ui/mana-symbol/mana-symbol';
 import { Podium, PodiumEntry, PODIUM_SIZE } from '../ui/podium/podium';
 import { SplitBar, SplitSegment } from '../ui/split-bar/split-bar';
+import { Pager } from '../ui/pager/pager';
 
 /** Eine Person, deren Statistik gezeigt wird - mit Konto (userId) oder nur als Gruppen-Spieler. */
 export interface StatsPerson {
@@ -71,8 +57,10 @@ export interface StatsPerson {
  * (my_matches() plus Freundesspiele, wie friends-stats/) und der aktiven Gruppe
  * (mtg.history()). Mit `compareWith` (ich) kommt der direkte Vergleich dazu.
  */
-type Chapter = 'overview' | 'decks' | 'opponents' | 'games' | 'cards' | 'history';
-const CHAPTERS: readonly Chapter[] = ['overview', 'decks', 'opponents', 'games', 'cards', 'history'];
+type Chapter = 'overview' | 'cards' | 'decks' | 'opponents' | 'history';
+const CARDS_MAX = 100;
+const CARDS_PAGE_SIZE = 10;
+const CHAPTERS: readonly Chapter[] = ['overview', 'cards', 'decks', 'opponents', 'history'];
 
 @Component({
   selector: 'app-personal-stats',
@@ -92,15 +80,12 @@ const CHAPTERS: readonly Chapter[] = ['overview', 'decks', 'opponents', 'games',
     ManaSymbol,
     Podium,
     SplitBar,
+    Pager,
   ],
   templateUrl: './personal-stats.html',
   styleUrl: './personal-stats.scss',
-  // Design-Labor (vorübergehend): Anordnung der Kästen, Stile in src/styles/_stats-lab.scss.
-  host: {
-    '[attr.data-layout]': 'layout() || null',
-    '[attr.data-chapter-view]': 'layout() === 1 ? chapter() : null',
-    '[attr.data-open]': 'layout() === 3 ? openChapters().join(" ") : null',
-  },
+  // Unterreiter (Kapitel): blendet die übrigen Kästen aus, Stile in src/styles/_stats-boxes.scss.
+  host: { '[attr.data-chapter-view]': 'showFriends() ? null : chapter()' },
 })
 export class PersonalStats {
   readonly i18n = inject(I18nService);
@@ -110,37 +95,32 @@ export class PersonalStats {
   private readonly profileService = inject(ProfileService);
   private readonly navigation = inject(NavigationService);
 
-  // --- Design-Labor: Anordnung (0 heute, 1 Unterreiter, 2 Kapitel, 3 aufklappbar, 4 Dashboard) ---
+  // --- Unterreiter (Wunsch des Users, 17.12.2026): immer nur ein Kapitel sichtbar ---
 
   readonly chapters = CHAPTERS;
-  readonly layout = computed(() => labOption('stlayout'));
   readonly chapter = signal<Chapter>('overview');
-  readonly openChapters = signal<Chapter[]>(['overview']);
 
-  toggleChapter(c: Chapter): void {
-    this.openChapters.update((list) => (list.includes(c) ? list.filter((x) => x !== c) : [...list, c]));
+  /** Wechselt das Kapitel; auf dem Handy rückt der gewählte Reiter in der Leiste ins Bild. */
+  openChapter(c: Chapter, event: Event): void {
+    this.chapter.set(c);
+    (event.currentTarget as HTMLElement | null)?.scrollIntoView({
+      inline: 'center',
+      block: 'nearest',
+      behavior: 'smooth',
+    });
   }
 
-  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
-
-  jumpTo(c: Chapter): void {
-    this.host.nativeElement
-      .querySelector(`.chapter-title[data-chapter='${c}']`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }
-
-  /** Dashboard oben (Labor V4): die wichtigsten Zahlen auf einen Blick. */
-  readonly dashboard = computed(() => {
-    const name = this.person().name;
-    const matches = this.personMatches();
-    const summary = performanceSummary(matches, pickPlayer(name));
-    const opponents = opponentStats(matches, name);
-    const topDeck: DeckPerformance | null = deckPerformance(matches, name).at(0) ?? null;
-    return {
-      summary,
-      topDeck,
-      nemesis: nemesis(opponents),
-      victim: favoriteVictim(opponents),
-    };
+  /**
+   * Wer in Gegner und Rauswürfen anklickbar ist (öffnet seine Seite): in der aktiven Gruppe alle,
+   * über alle Gruppen nur Spieler der aktiven Gruppe, in einer anderen Gruppe niemand.
+   */
+  readonly linkNames = computed<ReadonlySet<string> | null>(() => {
+    if (this.effectiveScope() === 'group') return this.otherGroup() ? new Set() : null;
+    const names = new Set<string>();
+    for (const m of this.personMatches()) {
+      for (const p of m.players) if (this.mtg.playerIdFor(p.name)) names.add(p.name);
+    }
+    return names;
   });
 
   /**
@@ -552,8 +532,18 @@ export class PersonalStats {
   private readonly rankedCards = computed(() =>
     [...(this.cardAndColorStats()?.mostUsedCards ?? [])]
       .sort((a, b) => this.countFor(b) - this.countFor(a))
-      .slice(0, 5),
+      .slice(0, CARDS_MAX),
   );
+
+  /** Meistgespielte Karten seitenweise, bis Platz 100 (Wunsch des Users, 17.12.2026). */
+  readonly cardPage = signal(0);
+  readonly cardPageSize = CARDS_PAGE_SIZE;
+  readonly cardTotal = computed(() => this.rankedCards().length);
+  private readonly cardPageClamped = computed(() =>
+    Math.min(this.cardPage(), Math.max(0, Math.ceil(this.cardTotal() / CARDS_PAGE_SIZE) - 1)),
+  );
+  /** Rang der ersten Zeile unter dem Treppchen bzw. oben auf einer späteren Seite. */
+  readonly cardRestOffset = computed(() => podiumRestOffset(this.cardPageClamped(), CARDS_PAGE_SIZE));
   private readonly rankedCombos = computed(() =>
     [...(this.cardAndColorStats()?.colorComboRanking ?? [])].sort(
       (a, b) => this.countFor(b) - this.countFor(a),
@@ -571,7 +561,11 @@ export class PersonalStats {
     colorRadarData(this.i18n, this.cardAndColorStats()?.colorRanking ?? [], this.countFor),
   );
 
-  private readonly cardsSplit = computed(() => splitPodium(this.rankedCards(), 0));
+  private readonly cardsSplit = computed(() => {
+    const page = this.cardPageClamped();
+    const rows = this.rankedCards().slice(page * CARDS_PAGE_SIZE, (page + 1) * CARDS_PAGE_SIZE);
+    return splitPodium(rows, page);
+  });
   readonly cardsRest = computed(() => this.cardsSplit().rest);
   readonly cardsPodium = computed<PodiumEntry[]>(() =>
     this.cardsSplit().podium.map((c) => ({

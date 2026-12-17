@@ -1,4 +1,8 @@
 import { Component, computed, inject, input, signal } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { DeckService } from '../deck.service';
+import { DeckViewerService } from '../deck-viewer.service';
+import { CardThumb } from '../ui/card-thumb/card-thumb';
 import { Match } from '../models';
 import { I18nService } from '../i18n.service';
 import { NavigationService } from '../navigation.service';
@@ -11,6 +15,8 @@ import {
   monthlyWinRate,
   monthlyGames,
   nemesis,
+  OpponentDeck,
+  opponentDecks,
   opponentStats,
   recentForm,
   turnOrderStats,
@@ -29,7 +35,7 @@ import { YearReviewDialog } from '../year-review-dialog/year-review-dialog';
  */
 @Component({
   selector: 'app-match-insights',
-  imports: [BarChart, Meter, Icon, YearReviewDialog, InfoToggle],
+  imports: [BarChart, Meter, Icon, YearReviewDialog, InfoToggle, NgTemplateOutlet, CardThumb],
   templateUrl: './match-insights.html',
   styleUrl: './match-insights.scss',
 })
@@ -37,6 +43,8 @@ export class MatchInsights {
   readonly i18n = inject(I18nService);
   private readonly navigation = inject(NavigationService);
   private readonly profileService = inject(ProfileService);
+  private readonly deckService = inject(DeckService);
+  private readonly deckViewer = inject(DeckViewerService);
 
   readonly matches = input.required<readonly Match[]>();
   /** Gewählter Spieler aus "Spieler-Details", null = Auswertung über die ganze Gruppe. */
@@ -53,6 +61,18 @@ export class MatchInsights {
    * (auch ohne Konto) statt des Profils.
    */
   readonly personLinks = input(false);
+  /**
+   * Mit personLinks: nur diese Namen sind anklickbar (Persönlich über alle Gruppen - dort sind nur
+   * Spieler der aktiven Gruppe eine Personen-Seite). null = alle.
+   */
+  readonly linkNames = input<ReadonlySet<string> | null>(null);
+  /**
+   * Jede Analyse in einem eigenen Kasten mit Kapitel (Persönlich, Unterreiter seit 17.12.2026),
+   * dazu die Decks der Gegner und Rauswürfe als Duell-Balken.
+   */
+  readonly split = input(false);
+  /** Monatsdiagramm im geteilten Modus: Winrate oder Spiele (Wunsch des Users, 17.12.2026). */
+  readonly monthlyView = signal<'rate' | 'games'>('rate');
   /**
    * false = matches enthält nur die Partien dieser einen Person (Persönlich-Ansicht). Dann gibt es
    * keine "alle Spiele der Gruppe" zum Vergleich - die Säulen zeigen nur die gespielten Partien.
@@ -102,6 +122,39 @@ export class MatchInsights {
       .map((k) => ({ label: k.name, value: k.kills, color: 'var(--danger-strong)' })),
   );
   readonly showKnockoutDetails = signal(false);
+
+  /** Rauswürfe des gewählten Spielers je Gegner: wie oft er ihn und wie oft der ihn rauswarf. */
+  readonly knockoutSelf = computed(() => (this.player() ? (this.knockouts()[0] ?? null) : null));
+  readonly knockoutDuel = computed(() => {
+    const k = this.knockoutSelf();
+    if (!k) return [];
+    const rows = new Map<string, { name: string; out: number; by: number }>();
+    for (const v of k.victims) rows.set(v.name, { name: v.name, out: v.count, by: 0 });
+    for (const v of k.killers) {
+      const row = rows.get(v.name) ?? { name: v.name, out: 0, by: 0 };
+      row.by = v.count;
+      rows.set(v.name, row);
+    }
+    return [...rows.values()].sort(
+      (a, b) => b.out + b.by - (a.out + a.by) || a.name.localeCompare(b.name),
+    );
+  });
+  readonly knockoutMax = computed(() =>
+    Math.max(1, ...this.knockoutDuel().flatMap((r) => [r.out, r.by])),
+  );
+
+  /** Decks der Gegner gegen den gewählten Spieler, je Gegner (nur im geteilten Modus gezeigt). */
+  readonly decksOf = computed(() => {
+    const player = this.player();
+    return player && this.split()
+      ? opponentDecks(this.matches(), player)
+      : new Map<string, OpponentDeck[]>();
+  });
+
+  async openDeck(deckId: string): Promise<void> {
+    const deck = await this.deckService.getDeckById(deckId);
+    if (deck) await this.deckViewer.open(deck);
+  }
   /** Jedes Paar "A hat B rausgeworfen" mit Anzahl, häufigstes zuerst. */
   readonly knockoutPairs = computed(() =>
     this.knockouts()
@@ -146,11 +199,16 @@ export class MatchInsights {
   }
 
   isLinked(name: string): boolean {
-    return this.personLinks() || !!this.profileIds()[name];
+    if (this.personLinks()) {
+      const names = this.linkNames();
+      if (!names || names.has(name)) return true;
+    }
+    return !!this.profileIds()[name];
   }
 
   async openProfile(name: string): Promise<void> {
-    if (this.personLinks()) {
+    const names = this.linkNames();
+    if (this.personLinks() && (!names || names.has(name))) {
       this.navigation.openPersonStats(name);
       return;
     }

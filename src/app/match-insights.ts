@@ -954,6 +954,8 @@ export interface Matchup {
   /** Partien, die genau dieser Gegner gewonnen hat. */
   losses: number;
   winRate: number | null;
+  /** Deck, mit dem dieser Commander am häufigsten gegen einen gespielt wurde - für den Link. */
+  deckId: string | null;
 }
 
 /**
@@ -962,7 +964,8 @@ export interface Matchup {
  * gezählten Ergebnisse - wer wen "kontert", sagt das nicht.
  */
 export function commanderMatchups(matches: readonly Match[], pick: SelfPicker): Matchup[] {
-  const map = new Map<string, Matchup>();
+  const map = new Map<string, Omit<Matchup, 'deckId'>>();
+  const deckCounts = new Map<string, Map<string, number>>();
   for (const m of countable(matches)) {
     const self = pick(m);
     if (!self) continue;
@@ -978,6 +981,11 @@ export function commanderMatchups(matches: readonly Match[], pick: SelfPicker): 
       // Zwei Gegner mit demselben Commander in einer Partie sind trotzdem nur eine Partie.
       if (!label || seen.has(label)) continue;
       seen.add(label);
+      if (other.deckId) {
+        const counts = deckCounts.get(label) ?? new Map<string, number>();
+        counts.set(other.deckId, (counts.get(other.deckId) ?? 0) + 1);
+        deckCounts.set(label, counts);
+      }
       const entry = map.get(label) ?? {
         label,
         commander: other.commander ?? null,
@@ -993,8 +1001,67 @@ export function commanderMatchups(matches: readonly Match[], pick: SelfPicker): 
     }
   }
   return [...map.values()]
-    .map((e) => ({ ...e, winRate: winRateOf(e.wins, e.games) }))
+    .map((e) => ({ ...e, winRate: winRateOf(e.wins, e.games), deckId: mostFrequent(deckCounts.get(e.label)) }))
     .sort((a, b) => b.games - a.games || b.wins - a.wins || a.label.localeCompare(b.label));
+}
+
+function mostFrequent(counts: Map<string, number> | undefined): string | null {
+  let best: string | null = null;
+  let bestCount = 0;
+  for (const [key, count] of counts ?? []) {
+    if (count > bestCount) {
+      best = key;
+      bestCount = count;
+    }
+  }
+  return best;
+}
+
+export interface OpponentDeck {
+  /** Deck-ID, sonst "cmd:<Commander>" für Partien ohne verknüpftes Deck. */
+  key: string;
+  deckId: string | null;
+  label: string;
+  commander: string | null;
+  games: number;
+}
+
+/**
+ * Mit welchen Decks die Gegner gegen player gespielt haben, je Gegner meistgespielte zuerst -
+ * damit man aus der Gegnerliste direkt in ihre Decks springen kann (Wunsch des Users, 17.12.2026).
+ */
+export function opponentDecks(
+  matches: readonly Match[],
+  player: string,
+): Map<string, OpponentDeck[]> {
+  const byOpponent = new Map<string, Map<string, OpponentDeck>>();
+  for (const match of countable(matches)) {
+    const me = match.players.find((p) => p.name === player);
+    if (!me) continue;
+    for (const other of match.players) {
+      if (other.name === player || isAlly(match, me, other)) continue;
+      const key = deckKey(other);
+      const label = deckLabel(other);
+      if (!key || !label) continue;
+      const decks = byOpponent.get(other.name) ?? new Map<string, OpponentDeck>();
+      const entry = decks.get(key) ?? {
+        key,
+        deckId: other.deckId ?? null,
+        label,
+        commander: other.commander ?? null,
+        games: 0,
+      };
+      entry.games++;
+      decks.set(key, entry);
+      byOpponent.set(other.name, decks);
+    }
+  }
+  return new Map(
+    [...byOpponent.entries()].map(([name, decks]) => [
+      name,
+      [...decks.values()].sort((a, b) => b.games - a.games || a.label.localeCompare(b.label)),
+    ]),
+  );
 }
 
 export interface DeckVersionStat {

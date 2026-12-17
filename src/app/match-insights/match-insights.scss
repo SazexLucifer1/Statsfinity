@@ -178,3 +178,171 @@ h3 {
   background: rgba(255, 255, 255, 0.08);
   font-size: 0.85rem;
 }
+
+// Überschrift links, Umschalter rechts (Monatsdiagramm).
+.card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2) var(--sp-3);
+  margin-bottom: var(--sp-3);
+
+  h2 {
+    margin: 0;
+  }
+}
+
+// Decks eines Gegners unter seiner Zeile: Commander-Bild, Name (öffnet das Deck), Partien.
+.opp-decks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
+}
+
+.opp-deck {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 3px 10px 3px 3px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+  font-size: 0.82rem;
+
+  .profile-link,
+  > span:not(.opp-deck-games) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  app-card-thumb {
+    width: 22px;
+  }
+}
+
+.opp-deck-games {
+  opacity: 0.6;
+}
+
+// Rauswürfe eines Spielers: Kacheln und Duell-Balken je Gegner.
+.ko-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: var(--sp-3);
+
+  .ko-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: var(--sp-4) var(--sp-2);
+    border-radius: var(--r-md, 12px);
+    background: rgba(255, 255, 255, 0.06);
+    text-align: center;
+
+    strong {
+      font-size: 2rem;
+      line-height: 1.1;
+    }
+
+    span {
+      font-size: 0.78rem;
+      opacity: 0.75;
+    }
+
+    &.out strong {
+      color: var(--accent);
+    }
+
+    &.in strong {
+      color: var(--danger-strong);
+    }
+  }
+}
+
+.ko-legend {
+  display: flex;
+  justify-content: space-between;
+  margin: var(--sp-5) 0 var(--sp-2);
+  font-size: 0.75rem;
+  opacity: 0.75;
+
+  .in {
+    color: var(--danger-strong);
+  }
+
+  .out {
+    color: var(--accent);
+  }
+}
+
+.ko-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+
+  li {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: var(--sp-3) 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+
+    &:last-child {
+      border-bottom: none;
+    }
+  }
+
+  .ko-name {
+    align-self: center;
+    font-weight: 600;
+  }
+}
+
+.ko-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 2.2em 2.2em minmax(0, 1fr);
+  align-items: center;
+  gap: 4px;
+}
+
+.ko-side {
+  display: flex;
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  overflow: hidden;
+
+  &.left {
+    justify-content: flex-end;
+  }
+}
+
+.ko-fill {
+  height: 100%;
+  border-radius: 999px;
+
+  &.in {
+    background: var(--danger-strong);
+  }
+
+  &.out {
+    background: var(--accent);
+  }
+}
+
+.ko-num {
+  font-weight: 700;
+  text-align: center;
+
+  &.in {
+    color: var(--danger-strong);
+  }
+
+  &.out {
+    color: var(--accent);
+  }
+}

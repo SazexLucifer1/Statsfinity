@@ -62,75 +62,15 @@
 <app-friends-stats />
 } @else {
 
-<!-- Design-Labor (vorübergehend): Anordnung nach Kapiteln, Stile in src/styles/_stats-lab.scss. -->
-@if (layout() === 1 || layout() === 2) {
-  <nav class="chapter-bar" [attr.aria-label]="i18n.t('stats.chapter.nav')">
-    @for (c of chapters; track c) {
-      <button
-        type="button"
-        class="glass-chip"
-        [class.active]="layout() === 1 && chapter() === c"
-        (click)="layout() === 1 ? chapter.set(c) : jumpTo(c)"
-      >
-        {{ i18n.t('stats.chapter.' + c) }}
-      </button>
-    }
-  </nav>
-}
-@if (layout() === 2) {
+<!-- Unterreiter (Wunsch des Users, 17.12.2026): immer nur ein Kapitel sichtbar, die Kästen tragen
+     data-chapter (ausgeblendet über src/styles/_stats-boxes.scss). -->
+<nav class="chapter-bar" [attr.aria-label]="i18n.t('stats.chapter.nav')">
   @for (c of chapters; track c) {
-    <h2 class="chapter-title" [attr.data-chapter]="c">{{ i18n.t('stats.chapter.' + c) }}</h2>
-  }
-}
-@if (layout() === 3) {
-  @for (c of chapters; track c) {
-    <button
-      type="button"
-      class="chapter-title chapter-toggle"
-      [attr.data-chapter]="c"
-      [attr.aria-expanded]="openChapters().includes(c)"
-      (click)="toggleChapter(c)"
-    >
-      <span class="chevron">{{ openChapters().includes(c) ? '▾' : '▸' }}</span>
+    <button type="button" class="glass-chip" [class.active]="chapter() === c" (click)="openChapter(c, $event)">
       {{ i18n.t('stats.chapter.' + c) }}
     </button>
   }
-}
-@if (layout() === 4) {
-  @let d = dashboard();
-  <section data-kind="kpi" class="glass-card dashboard">
-    <h2>{{ i18n.t('stats.dash.title') }}</h2>
-    <div class="dash-grid">
-      <div class="dash-tile">
-        <span class="dash-value">{{ d.summary.winRate === null ? '—' : (d.summary.winRate | number: '1.0-0') + '%' }}</span>
-        <span class="dash-label">{{ i18n.t('stats.winRate') }}</span>
-      </div>
-      <div class="dash-tile">
-        <span class="dash-value">{{ d.summary.games }}</span>
-        <span class="dash-label">{{ i18n.t('stats.games') }}</span>
-      </div>
-      <div class="dash-tile">
-        <span class="dash-value">{{ d.summary.avgPlacement === null ? '—' : (d.summary.avgPlacement | number: '1.1-1') }}</span>
-        <span class="dash-label">{{ i18n.t('stats.dash.placement') }}</span>
-      </div>
-      <div class="dash-tile wide">
-        @if (d.topDeck?.commander; as cmd) {
-          <app-card-thumb [name]="cmd" />
-        }
-        <span class="dash-text">{{ d.topDeck?.label ?? '—' }}</span>
-        <span class="dash-label">{{ i18n.t('stats.dash.topDeck') }}</span>
-      </div>
-      <div class="dash-tile wide">
-        <span class="dash-text">{{ d.nemesis?.name ?? '—' }}</span>
-        <span class="dash-label">{{ i18n.t('stats.insights.nemesis') }}</span>
-      </div>
-      <div class="dash-tile wide">
-        <span class="dash-text">{{ d.victim?.name ?? '—' }}</span>
-        <span class="dash-label">{{ i18n.t('stats.insights.victim') }}</span>
-      </div>
-    </div>
-  </section>
-}
+</nav>
 
 @if (headToHead(); as h) {
   <section data-kind="analysis" data-chapter="opponents" class="glass-card">
@@ -199,10 +139,17 @@
   [player]="person().name"
   [allMatches]="reviewMatches()"
   [groupTotals]="false"
-  [personLinks]="effectiveScope() === 'group' && !otherGroup()"
+  [personLinks]="true"
+  [linkNames]="linkNames()"
+  [split]="true"
 />
 
-<app-performance-stats [matches]="personMatches()" [player]="person().name" part="lists" />
+<app-performance-stats
+  [matches]="personMatches()"
+  [player]="person().name"
+  part="lists"
+  [tiles]="true"
+/>
 
 @if (cardAndColorStats(); as stats) {
   @if (stats.mostUsedCards.length > 0 || stats.colorComboRanking.length > 0) {
@@ -219,20 +166,26 @@
   @if (stats.mostUsedCards.length > 0) {
     <section data-kind="chart" data-chapter="cards" class="glass-card">
       <h2>{{ i18n.t('profile.mostUsedCardsTitle') }}</h2>
-      <p class="hint">{{ i18n.t('profile.mostUsedCardsHint') }}</p>
+      <p class="hint">{{ i18n.t('stats.personal.topCardsHint') }}</p>
       <app-podium [entries]="cardsPodium()" (entrySelect)="openPodiumCard($event)" />
       <ul class="stat-list">
         @for (card of cardsRest(); track card.cardName; let i = $index) {
           <li class="stat-list-row">
             <app-card-thumb [name]="card.cardName" [imageUrl]="card.imageUrl" />
             <div class="stat-list-main">
-              <span class="stat-list-name">{{ podiumSize + i + 1 }}. {{ card.cardName }}</span>
+              <span class="stat-list-name">{{ cardRestOffset() + i + 1 }}. {{ card.cardName }}</span>
               <app-meter [value]="countFor(card)" [max]="maxCardCount()" />
             </div>
             <span class="stat-list-value">{{ countFor(card) }}×</span>
           </li>
         }
       </ul>
+      <app-pager
+        [page]="cardPage()"
+        [totalItems]="cardTotal()"
+        [pageSize]="cardPageSize"
+        (pageChange)="cardPage.set($event)"
+      />
     </section>
   }
 

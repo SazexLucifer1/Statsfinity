@@ -80,6 +80,13 @@
 
 .weight-toggle {
   align-self: flex-start;
+  margin-inline: 14px;
+
+  @include bp.up(lg) {
+    grid-column: 1 / -1;
+    justify-self: start;
+    margin: var(--sp-3);
+  }
 
   button {
     min-height: 32px;
@@ -114,7 +121,6 @@ app-meter {
 
     > .combo-card,
     > .person-head,
-    > .weight-toggle,
     > section:last-child {
       grid-column: 1 / -1;
     }
@@ -127,5 +133,35 @@ app-meter {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     column-gap: var(--sp-7);
+  }
+}
+
+// Unterreiter: bleiben beim Scrollen oben stehen, auf dem Handy seitlich wischbar.
+.chapter-bar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  gap: var(--sp-2);
+  margin: 0 14px;
+  padding: var(--sp-2);
+  overflow-x: auto;
+  border-radius: 16px;
+  background: rgba(12, 8, 23, 0.88);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+  scrollbar-width: none;
+
+  .glass-chip {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+
+  @include bp.up(lg) {
+    grid-column: 1 / -1;
+    align-self: start;
+    justify-content: center;
+    margin: var(--sp-3);
   }
 }

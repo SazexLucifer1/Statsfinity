@@ -1,4 +1,8 @@
 import { Component, computed, inject, input, signal } from '@angular/core';
+import { DeckService } from '../deck.service';
+import { DeckViewerService } from '../deck-viewer.service';
+import { Meter } from '../ui/meter/meter';
+import { NgTemplateOutlet } from '@angular/common';
 import { Match } from '../models';
 import { I18nService } from '../i18n.service';
 import {
@@ -26,12 +30,14 @@ import {
  */
 @Component({
   selector: 'app-performance-stats',
-  imports: [CardThumb, InfoToggle, PerformanceSummaryView],
+  imports: [CardThumb, InfoToggle, PerformanceSummaryView, Meter, NgTemplateOutlet],
   templateUrl: './performance-stats.html',
   styleUrl: './performance-stats.scss',
 })
 export class PerformanceStats {
   readonly i18n = inject(I18nService);
+  private readonly deckService = inject(DeckService);
+  private readonly deckViewer = inject(DeckViewerService);
 
   readonly matches = input.required<readonly Match[]>();
   /** Gewählter Spieler aus "Spieler-Details", null = ganze Gruppe. */
@@ -42,6 +48,11 @@ export class PerformanceStats {
    */
   readonly part = input<'all' | 'summary' | 'lists'>('all');
   readonly showCommanders = signal(false);
+  /**
+   * Decks als Kacheln mit Commander-Bild über die ganze Breite, Antippen öffnet das Deck
+   * (Persönlich, Wunsch des Users 17.12.2026); Gegen Commander öffnet dort das Deck des Gegners.
+   */
+  readonly tiles = input(false);
 
   readonly PREVIEW = 5;
   readonly expanded = signal(true);
@@ -76,6 +87,12 @@ export class PerformanceStats {
   readonly visibleMatchups = computed(() =>
     this.showAllMatchups() ? this.matchups() : this.matchups().slice(0, this.PREVIEW),
   );
+
+  async openDeck(deckId: string | null): Promise<void> {
+    if (!deckId) return;
+    const deck = await this.deckService.getDeckById(deckId);
+    if (deck) await this.deckViewer.open(deck);
+  }
 
   rate(value: number | null): string {
     return formatRate(value, this.i18n.lang());

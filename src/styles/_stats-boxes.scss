@@ -1,25 +1,17 @@
-// Kästen im Statistik-Tab nach Art unterscheiden (Wahl des Users im Design-Labor, 17.12.2026):
-// farbige Kante oben und leicht getönte Fläche, Kennzahlen groß in Gold. Global statt je
-// Komponente, weil die Kästen aus vielen Bausteinen kommen (personal-stats, global-stats,
-// match-insights, performance-stats …); jeder Kasten trägt dafür data-kind.
+// Statistik-Tab: Kästen mit farbiger Kante oben und leicht getönter Fläche, Kennzahlen groß in
+// Gold (Wahl des Users im Design-Labor, 17.12.2026). Die Farbe gehört zum Reiter - Persönlich
+// blau, Gruppe violett, Global türkis -, innerhalb eines Reiters sind alle Kästen gleich. Global
+// statt je Komponente, weil die Kästen aus vielen Bausteinen kommen (personal-stats, global-stats,
+// match-insights, performance-stats …); sie tragen dafür data-kind, der Tab data-scope.
 
-app-stats-tab section[data-kind] {
-  --k: rgba(255, 255, 255, 0.35);
-}
-app-stats-tab section[data-kind='kpi'] {
-  --k: var(--gold);
-}
-app-stats-tab section[data-kind='rank'] {
+app-stats-tab {
   --k: var(--accent);
 }
-app-stats-tab section[data-kind='chart'] {
-  --k: #4fd1c5;
-}
-app-stats-tab section[data-kind='analysis'] {
+app-stats-tab[data-scope='group'] {
   --k: #b794f6;
 }
-app-stats-tab section[data-kind='history'] {
-  --k: #a0aec0;
+app-stats-tab[data-scope='global'] {
+  --k: #4fd1c5;
 }
 
 app-stats-tab section[data-kind]:not([data-kind='filter'], [data-kind='head']) {
@@ -40,4 +32,25 @@ app-stats-tab {
     font-weight: 800;
     color: var(--gold);
   }
+}
+
+// Persönlich in Unterreitern (Wahl des Users, 17.12.2026): immer nur ein Kapitel sichtbar. Die
+// Kästen tragen data-chapter; match-insights/ und performance-stats/ sind display: contents, ihre
+// Kästen hängen also mit im Raster von app-personal-stats - deshalb hier global.
+$chapters: overview, cards, decks, opponents, history;
+
+@each $c in $chapters {
+  app-personal-stats[data-chapter-view='#{$c}'] [data-chapter]:not([data-chapter='#{$c}']) {
+    display: none;
+  }
+}
+
+// Decks-Kacheln über die ganze Breite des Rasters.
+app-personal-stats .deck-tiles-card {
+  grid-column: 1 / -1;
+}
+
+// Form über dem Match-Verlauf ebenfalls volle Breite, der Umschalter Partien/Decks nur so breit wie nötig.
+app-personal-stats .form-card {
+  grid-column: 1 / -1;
 }
