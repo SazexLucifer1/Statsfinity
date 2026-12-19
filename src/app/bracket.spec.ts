@@ -5,6 +5,7 @@ import {
   countFlavor,
   presentCombos,
   storedDeckBracket,
+  suggestFlavorTag,
 } from './bracket';
 import type { SpellbookCardFlags, SpellbookTwoCardCombo } from './card-data.service';
 
@@ -204,5 +205,27 @@ describe('bracket - gespeicherte Stufe', () => {
       source: 'auto',
     });
     expect(storedDeckBracket({ format: 'Modern', bracket: 3, bracketAuto: 3 })).toBeNull();
+  });
+});
+
+describe('bracket - Flavor-Vorschlag aus Artwork-Tags', () => {
+  const karten = (n: number, typeLine = 'Creature — Human') =>
+    Array.from({ length: n }, (_, i) => karte(`Karte${i}`, { typeLine }));
+
+  it('schlägt den Tag erst ab 80 % der Nicht-Länder vor, Länder zählen nicht', () => {
+    const cards = [
+      ...karten(10),
+      ...Array.from({ length: 5 }, (_, i) => karte(`Land${i}`, { isLand: true })),
+    ];
+    const tags = (n: number) =>
+      new Map(cards.slice(0, n).map((c) => [c.key, ['barefoot']] as [string, string[]]));
+    expect(suggestFlavorTag(cards, tags(8))).toEqual({ tag: 'barefoot', matched: 8, total: 10 });
+    expect(suggestFlavorTag(cards, tags(7))).toBeNull();
+  });
+
+  it('lässt Stammes-Tags aus, die nur den Kreaturentyp wiederholen', () => {
+    const cards = karten(10, 'Creature — Elf Druid');
+    const tags = new Map(cards.map((c) => [c.key, ['elf']] as [string, string[]]));
+    expect(suggestFlavorTag(cards, tags)).toBeNull();
   });
 });

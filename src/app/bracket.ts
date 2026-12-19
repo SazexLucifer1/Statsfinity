@@ -81,6 +81,63 @@ export function countFlavor(
   return { theme, matched, total };
 }
 
+/** Ein von der App gefundenes Flavor-Thema (Artwork-Tag), das der Besitzer übernehmen kann. */
+export interface FlavorSuggestion {
+  /** Slug des Artwork-Tags, z. B. "barefoot" - wird zu art:barefoot. */
+  tag: string;
+  matched: number;
+  total: number;
+}
+
+/**
+ * Stammes-Tag? Ein Tag wie "elf" auf einem Elfen-Deck ist kein Flavor-Thema, sondern der
+ * Kreaturentyp (gemessen 19.12.2026: "Elven Empire" kam auf 84 % "elf"). Gilt, wenn mindestens die
+ * Hälfte der getroffenen Karten ein Wort des Tags als Untertyp tragen (Mehrzahl "elves" → "elf").
+ */
+function istStammesTag(tag: string, karten: BracketCard[]): boolean {
+  const woerter = tag.split('-');
+  const formen = new Set(woerter.flatMap((w) => [w, w.replace(/s$/, ''), w.replace(/ves$/, 'f')]));
+  let treffer = 0;
+  for (const k of karten) {
+    const untertypen = (k.typeLine ?? '').toLowerCase().split('—')[1] ?? '';
+    if (untertypen.match(/[a-z]+/g)?.some((w) => formen.has(w))) treffer++;
+  }
+  return treffer * 2 >= karten.length;
+}
+
+/**
+ * Sucht unter den Artwork-Tags der Nicht-Länder (tagsByKey: Schlüssel wie BracketCard.key, aus
+ * dem Nachtlauf, schon ohne Ebenen, Marken & Co.) das Tag mit den meisten Exemplaren und schlägt es
+ * vor, wenn es FLAVOR_B1_SHARE erreicht. Stammes-Tags werden übersprungen. Nur ein Vorschlag -
+ * zählen tut erst das übernommene Thema (Entscheidung des Users, 19.12.2026).
+ */
+export function suggestFlavorTag(
+  cards: BracketCard[],
+  tagsByKey: ReadonlyMap<string, readonly string[]>,
+): FlavorSuggestion | null {
+  const nichtLaender = cards.filter((c) => !c.isLand);
+  const total = nichtLaender.reduce((s, c) => s + c.quantity, 0);
+  if (total === 0) return null;
+
+  const jeTag = new Map<string, BracketCard[]>();
+  for (const c of nichtLaender) {
+    for (const tag of tagsByKey.get(c.key) ?? []) {
+      const liste = jeTag.get(tag) ?? [];
+      liste.push(c);
+      jeTag.set(tag, liste);
+    }
+  }
+
+  const summe = (karten: BracketCard[]) => karten.reduce((s, c) => s + c.quantity, 0);
+  const kandidaten = [...jeTag]
+    .map(([tag, karten]) => ({ tag, karten, matched: summe(karten) }))
+    .filter((k) => k.matched / total >= FLAVOR_B1_SHARE)
+    .sort((a, b) => b.matched - a.matched || a.tag.localeCompare(b.tag));
+
+  const bester = kandidaten.find((k) => !istStammesTag(k.tag, k.karten));
+  return bester ? { tag: bester.tag, matched: bester.matched, total } : null;
+}
+
 /** Erfüllt das Thema die 80 %? */
 export function flavorMakesB1(flavor: BracketFlavor | null | undefined): boolean {
   return !!flavor && flavor.total > 0 && flavor.matched / flavor.total >= FLAVOR_B1_SHARE;
@@ -135,6 +192,8 @@ export interface BracketCard {
   isCommander: boolean;
   /** Land (zählt beim Flavor-Thema nicht mit). Fehlt es, gilt die Karte als Nicht-Land. */
   isLand?: boolean;
+  /** Typzeile - für den Flavor-Vorschlag (Stammes-Tags erkennen). */
+  typeLine?: string | null;
 }
 
 export interface BracketInput {

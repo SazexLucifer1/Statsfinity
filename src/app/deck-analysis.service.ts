@@ -473,6 +473,7 @@ export class DeckAnalysisService {
           this.cardData.gameChangerCategory(this.gameChangerList(), c.cardName) === 'fast_mana',
         isCommander: c.isCommander,
         isLand: isLand(detail?.typeLine ?? c.typeLine),
+        typeLine: detail?.typeLine ?? c.typeLine,
       };
     });
   });

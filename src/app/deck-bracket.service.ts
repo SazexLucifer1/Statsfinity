@@ -1,6 +1,12 @@
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { DeckService } from './deck.service';
-import { BracketAnalysis, analyzeBracket, countFlavor } from './bracket';
+import {
+  BracketAnalysis,
+  FlavorSuggestion,
+  analyzeBracket,
+  countFlavor,
+  suggestFlavorTag,
+} from './bracket';
 import { CardDataService } from './card-data.service';
 import {
   FlavorThemeKind,
@@ -114,6 +120,55 @@ export class DeckBracketService {
       this.flavorResult.set({ key: request.key, matched });
     });
   });
+
+  /**
+   * Artwork-Tags der Nicht-Länder fürs offene Deck (Nachtlauf, Teil 6). Nur für den Besitzer und
+   * nur ohne gesetztes Thema - der Vorschlag soll niemandem etwas aufdrängen, der schon eins hat.
+   */
+  private readonly artTagRequest = computed(
+    () => {
+      if (!this.canEditFlavorTheme() || this.state.viewingDeck()?.flavorTheme) return null;
+      if (!this.showsBracket()) return null;
+      const names = [
+        ...new Set(
+          this.analysis
+            .bracketCards()
+            .filter((c) => !c.isLand)
+            .map((c) => c.name),
+        ),
+      ].sort();
+      return names.length > 0 ? { names, key: names.join('|') } : null;
+    },
+    { equal: (a, b) => a?.key === b?.key },
+  );
+
+  private readonly artTagResult = signal<{ key: string; tags: Map<string, string[]> } | null>(null);
+
+  private readonly artTagLoad = effect(() => {
+    const request = this.artTagRequest();
+    if (!request) return;
+    void this.cardData.artTags(request.names).then((tags) => {
+      if (this.artTagRequest()?.key !== request.key) return;
+      this.artTagResult.set({ key: request.key, tags });
+    });
+  });
+
+  /**
+   * Von der App gefundenes Thema (ab 80 % der Nicht-Länder), das der Besitzer mit einem Tipp
+   * übernehmen kann. Zählt selbst NICHT für das Bracket (Entscheidung des Users, 19.12.2026).
+   */
+  readonly flavorSuggestion = computed<FlavorSuggestion | null>(() => {
+    const request = this.artTagRequest();
+    const result = this.artTagResult();
+    if (!request || result?.key !== request.key) return null;
+    return suggestFlavorTag(this.analysis.bracketCards(), result.tags);
+  });
+
+  /** Vorschlag als Artwork-Thema übernehmen. */
+  acceptFlavorSuggestion(): Promise<boolean> {
+    const suggestion = this.flavorSuggestion();
+    return suggestion ? this.setFlavorTheme('art', suggestion.tag) : Promise.resolve(false);
+  }
 
   readonly flavorSaving = signal(false);
 

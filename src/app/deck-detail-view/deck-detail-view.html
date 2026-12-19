@@ -360,6 +360,29 @@
             }
           </p>
         }
+        <!-- Vorschlag aus den Artwork-Tags (19.12.2026): zählt erst nach dem Tipp. -->
+        @if (viewer.bracket.flavorSuggestion(); as suggestion) {
+          <div class="bracket-flavor-suggestion">
+            <p>
+              {{
+                viewer.i18n.t('deckView.flavorSuggestion', {
+                  term: suggestion.tag.replaceAll('-', ' '),
+                  matched: suggestion.matched,
+                  total: suggestion.total,
+                  percent: Math.round((suggestion.matched / suggestion.total) * 100),
+                })
+              }}
+            </p>
+            <button
+              type="button"
+              class="glass-button small"
+              [disabled]="viewer.bracket.flavorSaving()"
+              (click)="viewer.bracket.acceptFlavorSuggestion()"
+            >
+              {{ viewer.i18n.t('deckView.flavorSuggestionAccept') }}
+            </button>
+          </div>
+        }
         @if (viewer.bracket.bracketAnalysis()?.flavorOverride) {
           <p class="bracket-flavor-warning">
             {{ viewer.i18n.t('deckView.flavorThemeOverride') }}

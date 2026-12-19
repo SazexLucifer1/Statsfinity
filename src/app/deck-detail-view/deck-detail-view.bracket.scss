@@ -62,6 +62,24 @@
   margin: calc(-1 * var(--sp-2)) 0 var(--sp-3);
 }
 
+.bracket-flavor-suggestion {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin: 0 0 var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-md);
+  border: 1px solid rgba(120, 170, 255, 0.5);
+  background: rgba(120, 170, 255, 0.1);
+  font-size: 0.85rem;
+
+  p {
+    flex: 1 1 12rem;
+    margin: 0;
+  }
+}
+
 .bracket-flavor-warning {
   margin: 0 0 var(--sp-3);
   padding: var(--sp-2) var(--sp-3);
