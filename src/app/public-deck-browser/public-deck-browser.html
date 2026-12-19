@@ -265,7 +265,7 @@
     } @else if (deckBusy()) {
       <p class="hint">{{ i18n.t('login.pleaseWait') }}</p>
     } @else {
-      <p class="hint">{{ i18n.t('deckView.cardsCount', { count: analyse.sectionCardCount(allCards()) }) }}</p>
+      <p class="hint">{{ i18n.t('deckView.cardsCount', { count: analyse.sectionCardCount(analyse.deckEntries()) }) }}</p>
 
       <div class="stat-tiles">
         <div class="stat-tile">

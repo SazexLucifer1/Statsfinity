@@ -768,7 +768,7 @@ export class DeckService {
    */
   static companionSpalteVerfuegbar = true;
 
-  private static istCompanionSpaltenFehler(error: { code?: string; message?: string } | null): boolean {
+  static istCompanionSpaltenFehler(error: { code?: string; message?: string } | null): boolean {
     return !!error && error.code === '42703' && (error.message ?? '').includes('is_companion');
   }
 

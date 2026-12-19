@@ -187,6 +187,13 @@ export class PublicDeckBrowser {
         quantity: e.quantity,
         typeLine: e.card.typeLine,
         oracleText: e.card.oracleText,
+        // Der Companion zählt nicht zur Deckgröße, wohl aber für Bannliste und Bedingung.
+        isMaybeboard: e.isCompanion,
+        isCompanion: e.isCompanion,
+        isCommander: e.isCommander,
+        cmc: e.card.cmc,
+        manaCost: e.card.manaCost,
+        colorIdentity: e.card.colorIdentity,
       })),
     ),
   );
@@ -440,13 +447,20 @@ export class PublicDeckBrowser {
     const all: ReadonlyDeckEntry[] = [];
     for (const entry of entries) {
       const card = cardMap.get(entry.name.toLowerCase());
-      if (card) all.push({ card, quantity: entry.quantity, isCommander: entry.isCommander });
+      if (card)
+        all.push({
+          card,
+          quantity: entry.quantity,
+          isCommander: entry.isCommander,
+          isCompanion: entry.isCompanion,
+        });
     }
 
     this.allCards.set(all);
     this.deckBusy.set(false);
 
-    this.loadCardPrices(all);
+    // Preis wie in der eigenen Deck-Ansicht nur fürs Deck, ohne Companion.
+    this.loadCardPrices(all.filter((e) => !e.isCompanion));
   }
 
   private async loadCardPrices(cards: ReadonlyDeckEntry[]): Promise<void> {
@@ -484,6 +498,8 @@ export class PublicDeckBrowser {
 
     const all: ReadonlyDeckEntry[] = [];
     for (const entry of entries) {
+      // Der Steckbrief zeigt nur das Deck selbst.
+      if (entry.isCompanion) continue;
       const card = cardMap.get(entry.name.toLowerCase());
       if (card) all.push({ card, quantity: entry.quantity, isCommander: entry.isCommander });
     }
@@ -581,7 +597,9 @@ export class PublicDeckBrowser {
   });
 
   /** Die Karten des geöffneten Decks für den Steckbrief - er zählt daraus die Wirkungs-Kacheln. */
-  readonly steckbriefKarten = computed<SteckbriefKarte[]>(() => alsSteckbriefKarten(this.allCards()));
+  readonly steckbriefKarten = computed<SteckbriefKarte[]>(() =>
+    alsSteckbriefKarten(this.analyse.deckEntries()),
+  );
 
   // Dasselbe für das Steckbrief-Popup über der Trefferliste.
   readonly passportSteckbrief = computed<SteckbriefDeckinfo | null>(() => {
