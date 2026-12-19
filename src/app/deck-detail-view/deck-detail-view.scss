@@ -894,6 +894,17 @@
     &:active {
       background: rgba(255, 255, 255, 0.24);
     }
+
+    // Companion markiert: gleiche Hervorhebung wie die Krone eines Commanders.
+    &.active {
+      background: rgba(255, 209, 102, 0.85);
+      color: #1a1a1a;
+    }
+  }
+
+  // Bei echten Companions kommt ein vierter Knopf dazu - dann vier in einer Reihe statt Umbruch.
+  &:has(> button:nth-child(4)) button {
+    flex-basis: calc(25% - 3px);
   }
 }
 

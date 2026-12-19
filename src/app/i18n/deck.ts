@@ -90,6 +90,7 @@ export const deck = {
     'deckViewer.type.OhneTag': 'Ohne Tag',
     'deckViewer.type.NachPreis': 'Nach Preis',
     'deckViewer.type.Maybeboard': 'Maybeboard',
+    'deckViewer.type.Companion': 'Companion',
     'deckViewer.type.Tokens': 'Tokens',
     'deckViewer.msg.maxTwoCommanders': 'Es können maximal 2 Commander gleichzeitig markiert sein.',
     'deckViewer.msg.secondCommanderInvalid':
@@ -369,6 +370,7 @@ export const deck = {
     'deckViewer.type.OhneTag': 'No Tag',
     'deckViewer.type.NachPreis': 'By price',
     'deckViewer.type.Maybeboard': 'Maybeboard',
+    'deckViewer.type.Companion': 'Companion',
     'deckViewer.type.Tokens': 'Tokens',
     'deckViewer.msg.maxTwoCommanders': 'A maximum of 2 commanders can be marked at the same time.',
     'deckViewer.msg.secondCommanderInvalid':

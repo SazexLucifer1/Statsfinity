@@ -204,6 +204,10 @@ export const deckView = {
     'deckView.addDestinationMaybeboard': '→ Maybeboard',
     'deckView.moveToMaybeboardAria': 'Ins Maybeboard verschieben',
     'deckView.moveToDeckAria': 'Ins Deck verschieben',
+    'deckView.markAsCompanion': 'Als Companion markieren',
+    'deckView.removeAsCompanion': 'Nicht mehr Companion (zurück ins Deck)',
+    'deckView.becomesCompanion': 'wird Companion',
+    'deckView.noLongerCompanion': 'ist nicht mehr Companion',
     'deckView.noCommanderForEdhrec':
       'Kein Commander im Deck gefunden - EDHREC-Vorschläge brauchen einen Commander.',
     'deckView.edhrecCredit': 'Empfehlungsdaten von',
@@ -680,6 +684,10 @@ export const deckView = {
     'deckView.addDestinationMaybeboard': '→ Maybeboard',
     'deckView.moveToMaybeboardAria': 'Move to maybeboard',
     'deckView.moveToDeckAria': 'Move to deck',
+    'deckView.markAsCompanion': 'Mark as companion',
+    'deckView.removeAsCompanion': 'No longer companion (back to deck)',
+    'deckView.becomesCompanion': 'becomes companion',
+    'deckView.noLongerCompanion': 'is no longer companion',
     'deckView.noCommanderForEdhrec':
       'No commander found in the deck - EDHREC suggestions need a commander.',
     'deckView.edhrecCredit': 'Recommendation data from',

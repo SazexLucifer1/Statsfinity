@@ -122,10 +122,12 @@ export class DeckImportService {
     const zeilen = (liste: DeckCard[]) => liste.map((c) => `${c.quantity} ${c.cardName}`).join('\n');
     const commander = cards.filter((c) => c.isCommander);
     const main = cards.filter((c) => !c.isCommander && !c.isMaybeboard);
-    const maybeboard = cards.filter((c) => !c.isCommander && c.isMaybeboard);
+    const maybeboard = cards.filter((c) => !c.isCommander && c.isMaybeboard && !c.isCompanion);
+    const companion = cards.filter((c) => !c.isCommander && c.isCompanion);
 
     const teile: string[] = [];
     if (commander.length > 0) teile.push(`Commander:\n${zeilen(commander)}`);
+    if (companion.length > 0) teile.push(`Companion:\n${zeilen(companion)}`);
     teile.push(`Deck:\n${zeilen(main)}`);
     if (maybeboard.length > 0) teile.push(`Maybeboard:\n${zeilen(maybeboard)}`);
     return teile.join('\n\n');

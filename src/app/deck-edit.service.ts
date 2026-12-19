@@ -101,6 +101,10 @@ export class DeckEditService {
     for (const [key, isMaybeboard] of this.state.pendingMaybeboardChanges()) {
       if (isMaybeboard !== (savedMaybeboard.get(key) ?? false)) return true;
     }
+    const savedCompanion = this.state.savedCompanionByKey();
+    for (const [key, isCompanion] of this.state.pendingCompanionChanges()) {
+      if (isCompanion !== (savedCompanion.get(key) ?? false)) return true;
+    }
     // Änderungen an einer Variante aus dem Vergleich - gespeichert mit demselben Knopf.
     return this.variants.hasPendingOther();
   });
@@ -141,20 +145,87 @@ export class DeckEditService {
     const changed: { cardName: string; isMaybeboard: boolean }[] = [];
     for (const [key, isMaybeboard] of this.state.pendingMaybeboardChanges()) {
       if (isMaybeboard !== (saved.get(key) ?? false)) {
-        const cardName =
-          this.state.editedDeckCards().find((c) => c.cardName.toLowerCase() === key)?.cardName ??
-          key;
-        changed.push({ cardName, isMaybeboard });
+        const card = this.state.editedDeckCards().find((c) => c.cardName.toLowerCase() === key);
+        // Ein neuer Companion steht intern auch im Maybeboard - angezeigt wird er unten als
+        // Companion, nicht als "ins Maybeboard verschoben".
+        if (card?.isCompanion) continue;
+        changed.push({ cardName: card?.cardName ?? key, isMaybeboard });
       }
     }
     return changed;
   });
 
+  /** Karten, deren Companion-Status sich geändert hat (noch ungespeichert) - für die Anzeige vor dem Speichern. */
+  readonly pendingCompanionChangeDetails = computed(() => {
+    const saved = this.state.savedCompanionByKey();
+    const changed: { cardName: string; isCompanion: boolean }[] = [];
+    for (const [key, isCompanion] of this.state.pendingCompanionChanges()) {
+      if (isCompanion !== (saved.get(key) ?? false)) {
+        const cardName =
+          this.state.editedDeckCards().find((c) => c.cardName.toLowerCase() === key)?.cardName ??
+          key;
+        changed.push({ cardName, isCompanion });
+      }
+    }
+    return changed;
+  });
+
+  /** Ob der Companion-Knopf angeboten wird - nur mit gelaufener Migration (deck_cards.is_companion). */
+  get companionAvailable(): boolean {
+    return DeckService.companionSpalteVerfuegbar;
+  }
+
+  /**
+   * Companion-Knopf nur an Karten mit dem Schlüsselwort "Companion" (Lurrus, Kaheera, …) - und an
+   * einer schon markierten Karte, damit sich die Markierung zurücknehmen lässt.
+   */
+  isCompanionEligible(card: DeckCard): boolean {
+    if (!this.companionAvailable || card.isToken || card.isCommander) return false;
+    if (card.isCompanion) return true;
+    const details = this.state.viewingCardDetails().get(card.cardName.toLowerCase());
+    if (!details) return false;
+    return (
+      (details.keywords ?? []).includes('Companion') ||
+      /^Companion\s+—/m.test(details.oracleText ?? '')
+    );
+  }
+
+  /**
+   * Markiert eine Karte als Companion bzw. holt sie zurück ins Deck - nur lokal, bis saveEdits().
+   * Ein Companion steht intern zugleich im Maybeboard (zählt so nirgends zur Deckgröße), wird aber
+   * im eigenen Abschnitt angezeigt. Ein Deck hat höchstens einen Companion: ein bisheriger wandert
+   * ins Maybeboard.
+   */
+  toggleCompanion(card: DeckCard): void {
+    if (!this.state.canEditViewingDeck() || card.isToken) return;
+    const key = card.cardName.toLowerCase();
+    if (card.isCompanion) {
+      this.state.pendingCompanionChanges.update((map) => new Map(map).set(key, false));
+      this.state.pendingMaybeboardChanges.update((map) => new Map(map).set(key, false));
+      return;
+    }
+    const previous = this.state.editedDeckCards().filter((c) => c.isCompanion);
+    this.state.pendingCompanionChanges.update((map) => {
+      const next = new Map(map);
+      for (const p of previous) next.set(p.cardName.toLowerCase(), false);
+      return next.set(key, true);
+    });
+    this.state.pendingMaybeboardChanges.update((map) => new Map(map).set(key, true));
+    if (card.isCommander) {
+      this.state.pendingCommanderChanges.update((map) => new Map(map).set(key, false));
+    }
+  }
+
   /** Verschiebt eine Karte im Bearbeitungsmodus zwischen Hauptdeck und Maybeboard - nur lokal, bis saveEdits(). */
   toggleCardMaybeboard(card: DeckCard): void {
     if (!this.state.canEditViewingDeck()) return;
+    // Ein Companion wandert über diesen Knopf zurück ins Deck, jede andere Karte ins bzw. aus dem
+    // Maybeboard - in beiden Fällen ist sie danach kein Companion.
     this.state.pendingMaybeboardChanges.update((map) =>
       new Map(map).set(card.cardName.toLowerCase(), !card.isMaybeboard),
+    );
+    this.state.pendingCompanionChanges.update((map) =>
+      new Map(map).set(card.cardName.toLowerCase(), false),
     );
     // Gegenstück zu toggleCommanderMark(): Wer ins Maybeboard wandert, ist kein Commander mehr.
     if (!card.isMaybeboard && card.isCommander) {
@@ -246,6 +317,9 @@ export class DeckEditService {
     // die Markierung holt ihn deshalb ins Deck.
     if (card.isMaybeboard) {
       this.state.pendingMaybeboardChanges.update((map) =>
+        new Map(map).set(card.cardName.toLowerCase(), false),
+      );
+      this.state.pendingCompanionChanges.update((map) =>
         new Map(map).set(card.cardName.toLowerCase(), false),
       );
     }

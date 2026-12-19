@@ -95,6 +95,20 @@ export class DeckViewerState {
     return map;
   });
 
+  /**
+   * Kartenname (lowercase) -> neuer Companion-Status, nur lokal bis saveEdits(). Ein Companion
+   * steht immer zugleich im Maybeboard; DeckEditService pflegt beide Karten gemeinsam.
+   */
+  readonly pendingCompanionChanges = signal<Map<string, boolean>>(new Map());
+
+  /** Kartenname (lowercase) -> gespeicherter Companion-Status. */
+  readonly savedCompanionByKey = computed(() => {
+    const map = new Map<string, boolean>();
+    for (const c of this.viewingDeckCards())
+      map.set(c.cardName.toLowerCase(), c.isCompanion === true);
+    return map;
+  });
+
   /** viewingDeckCards, überlagert von den noch ungespeicherten Änderungen - das, was während des Bearbeitens angezeigt wird. */
   readonly editedDeckCards = computed<DeckCard[]>(() => {
     if (!this.editMode()) return this.viewingDeckCards();
@@ -102,20 +116,24 @@ export class DeckViewerState {
     const pending = this.pendingChanges();
     const commanderChanges = this.pendingCommanderChanges();
     const maybeboardChanges = this.pendingMaybeboardChanges();
+    const companionChanges = this.pendingCompanionChanges();
     const result: DeckCard[] = [];
     for (const card of this.viewingDeckCards()) {
       const key = card.cardName.toLowerCase();
       const change = pending.get(key);
       const isCommander = commanderChanges.get(key) ?? card.isCommander;
       const isMaybeboard = maybeboardChanges.get(key) ?? card.isMaybeboard;
+      const isCompanion = isMaybeboard && (companionChanges.get(key) ?? card.isCompanion === true);
       if (!change) {
         result.push(
-          isCommander === card.isCommander && isMaybeboard === card.isMaybeboard
+          isCommander === card.isCommander &&
+            isMaybeboard === card.isMaybeboard &&
+            isCompanion === (card.isCompanion === true)
             ? card
-            : { ...card, isCommander, isMaybeboard },
+            : { ...card, isCommander, isMaybeboard, isCompanion },
         );
       } else if (change.quantity > 0) {
-        result.push({ ...card, quantity: change.quantity, isCommander, isMaybeboard });
+        result.push({ ...card, quantity: change.quantity, isCommander, isMaybeboard, isCompanion });
       }
     }
     const savedKeys = this.savedQuantityByKey();
@@ -129,6 +147,9 @@ export class DeckViewerState {
           cmc: change.cmc,
           isCommander: commanderChanges.get(change.cardName.toLowerCase()) ?? false,
           isMaybeboard: maybeboardChanges.get(change.cardName.toLowerCase()) ?? false,
+          isCompanion:
+            (maybeboardChanges.get(change.cardName.toLowerCase()) ?? false) &&
+            (companionChanges.get(change.cardName.toLowerCase()) ?? false),
           isToken: false,
           scryfallOracleId: null,
           customTags: [],
@@ -162,6 +183,7 @@ export class DeckViewerState {
     this.pendingChanges.set(new Map());
     this.pendingCommanderChanges.set(new Map());
     this.pendingMaybeboardChanges.set(new Map());
+    this.pendingCompanionChanges.set(new Map());
   }
 
   readonly deckFormatDraft = signal<DeckFormat | null>(null);

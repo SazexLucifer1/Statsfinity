@@ -78,6 +78,7 @@ const LABEL_KEYS: Record<string, string> = {
   Sonstiges: 'deckViewer.type.Sonstiges',
   'Ohne Tag': 'deckViewer.type.OhneTag',
   'Nach Preis': 'deckViewer.type.NachPreis',
+  Companion: 'deckViewer.type.Companion',
   Maybeboard: 'deckViewer.type.Maybeboard',
   Tokens: 'deckViewer.type.Tokens',
 };
