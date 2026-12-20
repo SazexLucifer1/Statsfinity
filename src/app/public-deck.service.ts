@@ -252,20 +252,40 @@ export class PublicDeckService {
     return result;
   }
 
-  /** Kartenliste eines einzelnen öffentlichen Decks (Hauptdeck, ohne Maybeboard) - für die Leseansicht. */
-  async loadDeckCards(deckId: string): Promise<{ name: string; quantity: number; isCommander: boolean }[]> {
-    const { data, error } = await supabase
-      .from('deck_cards')
-      .select('card_name, quantity, is_commander')
-      .eq('deck_id', deckId)
-      .eq('is_maybeboard', false)
-      .eq('is_token', false);
+  /**
+   * Kartenliste eines einzelnen öffentlichen Decks (Hauptdeck und Companion, ohne Maybeboard) - für
+   * die Leseansicht. Der Companion steht in deck_cards zugleich im Maybeboard (siehe
+   * sql/deck-companion-2026-12-19.sql) und kommt deshalb über das `or` mit.
+   */
+  async loadDeckCards(
+    deckId: string,
+  ): Promise<{ name: string; quantity: number; isCommander: boolean; isCompanion: boolean }[]> {
+    const abfrage = () => {
+      const mitCompanion = DeckService.companionSpalteVerfuegbar;
+      let q = supabase
+        .from('deck_cards')
+        .select(mitCompanion ? 'card_name, quantity, is_commander, is_companion' : 'card_name, quantity, is_commander')
+        .eq('deck_id', deckId)
+        .eq('is_token', false);
+      q = mitCompanion ? q.or('is_maybeboard.eq.false,is_companion.eq.true') : q.eq('is_maybeboard', false);
+      return q;
+    };
+    let { data, error } = await abfrage();
+    if (DeckService.companionSpalteVerfuegbar && DeckService.istCompanionSpaltenFehler(error)) {
+      DeckService.companionSpalteVerfuegbar = false;
+      ({ data, error } = await abfrage());
+    }
 
     if (error || !data) {
       console.error('Konnte Deckliste nicht laden:', error);
       return [];
     }
-    return (data as any[]).map((row) => ({ name: row.card_name, quantity: row.quantity, isCommander: row.is_commander }));
+    return (data as any[]).map((row) => ({
+      name: row.card_name,
+      quantity: row.quantity,
+      isCommander: row.is_commander,
+      isCompanion: row.is_companion === true,
+    }));
   }
 
   /** Distinkte Archetyp-Werte (decks.edhrec_tag) unter allen öffentlichen Decks - für das Archetyp-Dropdown. */

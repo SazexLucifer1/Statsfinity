@@ -43,6 +43,10 @@ export const deck = {
     'deck.ruleCountMin': '{{ist}} Karten – {{format}} verlangt mindestens {{soll}}',
     'deck.ruleCountMax': '{{ist}} Karten – {{format}} erlaubt höchstens {{soll}}',
     'deck.ruleCopies': 'Zu viele Kopien für {{format}}: {{cards}}',
+    'deck.ruleCompanion': 'Companion-Bedingung von {{companion}} nicht erfüllt: {{cards}}',
+    'deck.ruleCompanionMore': '{{cards}} und {{count}} weitere',
+    'deck.ruleCompanionSize': 'Companion-Bedingung von {{companion}} nicht erfüllt: Das Deck braucht mindestens {{soll}} Karten',
+    'deck.ruleCompanionColors': '{{companion}} liegt außerhalb der Farbidentität des Commanders',
     'deck.showOutdated': 'Nur Outdated',
     'deck.msg.confirmDuplicate':
       'Kopie von „{{name}}" als „{{copy}}" anlegen?\n\nDie Kopie bekommt dieselbe Kartenliste, startet aber bei null Partien - Statistiken und Änderungsverlauf des Originals werden nicht übernommen.',
@@ -90,6 +94,7 @@ export const deck = {
     'deckViewer.type.OhneTag': 'Ohne Tag',
     'deckViewer.type.NachPreis': 'Nach Preis',
     'deckViewer.type.Maybeboard': 'Maybeboard',
+    'deckViewer.type.Companion': 'Companion',
     'deckViewer.type.Tokens': 'Tokens',
     'deckViewer.msg.maxTwoCommanders': 'Es können maximal 2 Commander gleichzeitig markiert sein.',
     'deckViewer.msg.secondCommanderInvalid':
@@ -326,6 +331,10 @@ export const deck = {
     'deck.ruleCountMin': '{{ist}} cards – {{format}} requires at least {{soll}}',
     'deck.ruleCountMax': '{{ist}} cards – {{format}} allows at most {{soll}}',
     'deck.ruleCopies': 'Too many copies for {{format}}: {{cards}}',
+    'deck.ruleCompanion': 'Companion condition of {{companion}} not met: {{cards}}',
+    'deck.ruleCompanionMore': '{{cards}} and {{count}} more',
+    'deck.ruleCompanionSize': 'Companion condition of {{companion}} not met: the deck needs at least {{soll}} cards',
+    'deck.ruleCompanionColors': '{{companion}} is outside the commander\'s color identity',
     'deck.showOutdated': 'Only outdated',
     'deck.msg.confirmDuplicate':
       'Create a copy of "{{name}}" named "{{copy}}"?\n\nThe copy gets the same card list but starts at zero matches - statistics and change log of the original are not carried over.',
@@ -369,6 +378,7 @@ export const deck = {
     'deckViewer.type.OhneTag': 'No Tag',
     'deckViewer.type.NachPreis': 'By price',
     'deckViewer.type.Maybeboard': 'Maybeboard',
+    'deckViewer.type.Companion': 'Companion',
     'deckViewer.type.Tokens': 'Tokens',
     'deckViewer.msg.maxTwoCommanders': 'A maximum of 2 commanders can be marked at the same time.',
     'deckViewer.msg.secondCommanderInvalid':

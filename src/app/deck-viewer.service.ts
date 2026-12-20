@@ -359,7 +359,10 @@ export class DeckViewerService {
     const rest = this.state
       .editedDeckCards()
       .filter((c) => !c.isCommander && !c.isMaybeboard && !c.isToken);
-    const maybe = this.state.editedDeckCards().filter((c) => !c.isCommander && c.isMaybeboard);
+    const maybe = this.state
+      .editedDeckCards()
+      .filter((c) => !c.isCommander && c.isMaybeboard && !c.isCompanion);
+    const companion = this.state.editedDeckCards().filter((c) => !c.isCommander && c.isCompanion);
     const tokens = this.state.editedDeckCards().filter((c) => c.isToken);
 
     const sections: { label: string; cards: DeckCard[] }[] = [];
@@ -368,6 +371,9 @@ export class DeckViewerService {
         label: 'Commander',
         cards: [...commander].sort(DeckViewerService.sortByCmc),
       });
+    }
+    if (companion.length > 0) {
+      sections.push({ label: 'Companion', cards: [...companion].sort(DeckViewerService.sortByCmc) });
     }
     sections.push(...groupByTypeSection(rest, (c) => c.typeLine, DeckViewerService.sortByCmc));
     if (maybe.length > 0) {
@@ -401,7 +407,7 @@ export class DeckViewerService {
     const typeFilter = this.typeFilterValue();
     const preis = (c: DeckCard) => this.analysis.displayedCardPrice(c) ?? -1;
     const sections = this.groupedDeckCards();
-    const eigene = new Set(['Commander', 'Maybeboard', 'Tokens']);
+    const eigene = new Set(['Commander', 'Companion', 'Maybeboard', 'Tokens']);
     const karten = sections
       .filter((s) => !eigene.has(s.label) && (typeFilter === 'all' || s.label === typeFilter))
       .flatMap((s) => s.cards)
@@ -409,6 +415,8 @@ export class DeckViewerService {
     const result: { label: string; cards: DeckCard[] }[] = [];
     const commander = sections.find((s) => s.label === 'Commander');
     if (commander) result.push(commander);
+    const companion = sections.find((s) => s.label === 'Companion');
+    if (companion) result.push(companion);
     if (karten.length > 0) result.push({ label: 'Nach Preis', cards: karten });
     for (const s of sections) {
       if (s.label === 'Maybeboard' || s.label === 'Tokens') {
@@ -436,7 +444,10 @@ export class DeckViewerService {
     const rest = this.state
       .editedDeckCards()
       .filter((c) => !c.isCommander && !c.isMaybeboard && !c.isToken);
-    const maybe = this.state.editedDeckCards().filter((c) => !c.isCommander && c.isMaybeboard);
+    const maybe = this.state
+      .editedDeckCards()
+      .filter((c) => !c.isCommander && c.isMaybeboard && !c.isCompanion);
+    const companion = this.state.editedDeckCards().filter((c) => !c.isCommander && c.isCompanion);
     const tokens = this.state.editedDeckCards().filter((c) => c.isToken);
 
     const groups = new Map<string, DeckCard[]>();
@@ -459,6 +470,9 @@ export class DeckViewerService {
         label: 'Commander',
         cards: [...commander].sort(DeckViewerService.sortByCmc),
       });
+    }
+    if (companion.length > 0) {
+      sections.push({ label: 'Companion', cards: [...companion].sort(DeckViewerService.sortByCmc) });
     }
     for (const tag of [...groups.keys()].sort((a, b) => a.localeCompare(b))) {
       sections.push({ label: tag, cards: [...groups.get(tag)!].sort(DeckViewerService.sortByCmc) });
@@ -895,6 +909,15 @@ export class DeckViewerService {
       const cardName =
         this.state.editedDeckCards().find((c) => c.cardName.toLowerCase() === key)?.cardName ?? key;
       await this.deckService.setCardMaybeboardFlag(deck.id, cardName, isMaybeboard);
+    }
+
+    // Companion-Markierung (steht intern zusätzlich im Maybeboard, siehe oben).
+    const savedCompanion = this.state.savedCompanionByKey();
+    for (const [key, isCompanion] of this.state.pendingCompanionChanges()) {
+      if (isCompanion === (savedCompanion.get(key) ?? false)) continue;
+      const cardName =
+        this.state.editedDeckCards().find((c) => c.cardName.toLowerCase() === key)?.cardName ?? key;
+      await this.deckService.setCardCompanionFlag(deck.id, cardName, isCompanion);
     }
 
     // Änderungen an verknüpften Varianten aus dem Vergleich (deck-variant-compare/).

@@ -78,6 +78,7 @@ const LABEL_KEYS: Record<string, string> = {
   Sonstiges: 'deckViewer.type.Sonstiges',
   'Ohne Tag': 'deckViewer.type.OhneTag',
   'Nach Preis': 'deckViewer.type.NachPreis',
+  Companion: 'deckViewer.type.Companion',
   Maybeboard: 'deckViewer.type.Maybeboard',
   Tokens: 'deckViewer.type.Tokens',
 };
@@ -200,6 +201,8 @@ export interface ReadonlyDeckEntry {
   card: ScryfallCard;
   quantity: number;
   isCommander: boolean;
+  /** Companion des Decks: eigener Abschnitt, zählt in keiner Kennzahl mit. */
+  isCompanion?: boolean;
 }
 
 export interface ReadonlyCardSection {
@@ -231,7 +234,10 @@ export class ReadonlyDeckAnalysis {
   readonly creatureTypeFilter = signal<'all' | string>('all');
   readonly colorFilter = signal<ColorSelection>(EMPTY_COLOR_SELECTION);
 
-  private readonly karten = computed(() => this.entries().map(asAnalyseKarte));
+  /** Hauptdeck samt Commander, ohne Companion - Grundlage aller Kennzahlen. */
+  readonly deckEntries = computed(() => this.entries().filter((e) => !e.isCompanion));
+
+  private readonly karten = computed(() => this.deckEntries().map(asAnalyseKarte));
 
   readonly averageCmc = computed(() => averageCmc(this.karten()));
   readonly landCount = computed(() => landCount(this.karten()));
@@ -246,11 +252,16 @@ export class ReadonlyDeckAnalysis {
     typeChartData(typeBreakdown(this.karten(), this.i18n)),
   );
 
-  private readonly listCards = computed(() => this.entries().filter((e) => !e.isCommander));
+  private readonly listCards = computed(() => this.deckEntries().filter((e) => !e.isCommander));
 
-  private readonly groupedCards = computed<ReadonlyCardSection[]>(() =>
-    groupByTypeSection(this.listCards(), (e) => e.card.typeLine, compareEntries),
-  );
+  /** Companion als eigener Abschnitt vor den Kartentypen, wie in der eigenen Deck-Ansicht. */
+  private readonly groupedCards = computed<ReadonlyCardSection[]>(() => {
+    const companion = this.entries().filter((e) => e.isCompanion);
+    const sections = groupByTypeSection(this.listCards(), (e) => e.card.typeLine, compareEntries);
+    return companion.length > 0
+      ? [{ label: 'Companion', cards: companion }, ...sections]
+      : sections;
+  });
 
   readonly availableTypeSections = computed(() => this.groupedCards().map((s) => s.label));
 

@@ -4,6 +4,7 @@ import { normalizeCardName } from './array-utils';
 import { I18nService } from './i18n.service';
 import {
   KartenzahlFehler,
+  companionVerstoss,
   eigeneKopienGrenze,
   kartenzahlFehler,
   regelFuer,
@@ -19,6 +20,14 @@ export interface BanCheckCard {
   quantity: number;
   isMaybeboard?: boolean;
   isToken?: boolean;
+  /** Companion des Decks - steht zugleich im Maybeboard, zählt aber für Bannliste und Companion-Bedingung. */
+  isCompanion?: boolean;
+  /** Commander - für die Farbidentität des Companions. */
+  isCommander?: boolean;
+  /** Für die Companion-Bedingung (Manawert, Manakosten, Farbidentität). */
+  cmc?: number | null;
+  manaCost?: string | null;
+  colorIdentity?: string[] | null;
   /** Für die Kopien-Regel: Standardländer dürfen beliebig oft. */
   typeLine?: string | null;
   /** Für die Kopien-Regel: „A deck can have any number of cards named …". */
@@ -57,7 +66,7 @@ function banKey(cardName: string): string {
  *   paar Dutzend Namen) und prüfen selbst - eine Serverabfrage kennte nur den gespeicherten Stand.
  *
  * Die Regel steht damit zweimal (hier und in der SQL-Funktion): nicht mitgezählt werden Maybeboard
- * und Marken, eine beschränkte Karte zählt erst ab dem zweiten Exemplar.
+ * (außer dem Companion) und Marken, eine beschränkte Karte zählt erst ab dem zweiten Exemplar.
  *
  * Dazu die Bauregeln des Formats (deck-regeln.ts): Kartenzahl und Kopien. Für Listen liefert
  * deck_rule_facts() nur Fakten, die Grenzen selbst stehen ausschließlich in FORMAT_REGELN.
@@ -204,7 +213,8 @@ export class BanlistService {
 
     const mengen = new Map<string, { names: string[]; qty: number; status: BanStatus }>();
     for (const card of cards) {
-      if (card.isMaybeboard || card.isToken) continue;
+      // Der Companion steht im Maybeboard, zählt für die Bannliste aber mit (z. B. Lutri).
+      if ((card.isMaybeboard && !card.isCompanion) || card.isToken) continue;
       const key = banKey(card.cardName);
       const status = liste.get(key);
       if (!status) continue;
@@ -240,9 +250,11 @@ export class BanlistService {
       texte.push(this.i18n.t('deckView.bannedNotice', { format: format ?? '', cards: liste }));
     }
 
+    const haupt = cards.filter((c) => !c.isMaybeboard && !c.isToken);
+    this.pruefeCompanion(format, cards, haupt, markiert, texte);
+
     if (!regelFuer(format)) return { markiert, texte };
 
-    const haupt = cards.filter((c) => !c.isMaybeboard && !c.isToken);
     const zahl = kartenzahlFehler(
       format,
       haupt.reduce((sum, c) => sum + c.quantity, 0),
@@ -279,6 +291,70 @@ export class BanlistService {
     }
 
     return { markiert, texte };
+  }
+
+  /**
+   * Companion: Bedingung gegen das Startdeck (Hauptdeck samt Commander, deck-regeln.ts) und, wenn
+   * das Deck einen Commander hat, die Farbidentität. Verletzende Karten werden rot markiert.
+   */
+  private pruefeCompanion(
+    format: string | null,
+    cards: BanCheckCard[],
+    haupt: BanCheckCard[],
+    markiert: Set<string>,
+    texte: string[],
+  ): void {
+    const companion = cards.find((c) => c.isCompanion && !c.isToken);
+    if (!companion) return;
+
+    const commanders = haupt.filter((c) => c.isCommander);
+    if (commanders.length > 0 && companion.colorIdentity) {
+      const erlaubt = new Set(commanders.flatMap((c) => c.colorIdentity ?? []));
+      // Ohne bekannte Farben der Commander (Kartendaten noch nicht geladen) nicht urteilen.
+      const bekannt = commanders.every((c) => c.colorIdentity);
+      if (bekannt && companion.colorIdentity.some((f) => !erlaubt.has(f))) {
+        markiert.add(companion.cardName);
+        texte.push(this.i18n.t('deck.ruleCompanionColors', { companion: companion.cardName }));
+      }
+    }
+
+    const verstoss = companionVerstoss(
+      companion.cardName,
+      haupt.map((c) => ({
+        name: c.cardName,
+        quantity: c.quantity,
+        typeLine: c.typeLine,
+        manaCost: c.manaCost,
+        cmc: c.cmc,
+        oracleText: c.oracleText,
+      })),
+      format,
+    );
+    if (!verstoss) return;
+    if (verstoss.mindestKarten !== undefined) {
+      texte.push(
+        this.i18n.t('deck.ruleCompanionSize', {
+          companion: companion.cardName,
+          soll: String(verstoss.mindestKarten),
+        }),
+      );
+    }
+    if (verstoss.karten.length > 0) {
+      for (const name of verstoss.karten) markiert.add(name);
+      // Bei vielen Verstößen (Lurrus in einem normalen Deck) nur die ersten nennen.
+      const MAX = 8;
+      const genannt = verstoss.karten.slice(0, MAX).join(', ');
+      const liste =
+        verstoss.karten.length > MAX
+          ? this.i18n.t('deck.ruleCompanionMore', {
+              cards: genannt,
+              count: String(verstoss.karten.length - MAX),
+            })
+          : genannt;
+      texte.push(
+        this.i18n.t('deck.ruleCompanion', { companion: companion.cardName, cards: liste }),
+      );
+    }
   }
 
   private kartenzahlText(format: string | null, f: KartenzahlFehler): string {

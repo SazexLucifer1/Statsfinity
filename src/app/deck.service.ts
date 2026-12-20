@@ -229,6 +229,12 @@ export interface DeckCard {
   customTags: string[];
   /** Steht in der engeren Auswahl (Maybeboard) statt wirklich im Deck - zählt nicht zur Deckgröße/Analyse. */
   isMaybeboard: boolean;
+  /**
+   * Companion des Decks (deck_cards.is_companion). Steht immer zusammen mit isMaybeboard = true
+   * gespeichert, damit er in keiner Auswertung zur Deckgröße zählt - angezeigt wird er aber in
+   * einem eigenen Abschnitt, nicht im Maybeboard. Fehlt bei Quellen, die die Spalte nicht laden.
+   */
+  isCompanion?: boolean;
   /** Marke (Token), die eine andere Karte im Deck erzeugt - kein eigener Deckeintrag, zählt nicht zur Deckgröße/Analyse. */
   isToken: boolean;
   /**
@@ -434,6 +440,8 @@ export interface ParsedDecklistEntry {
   isCommanderCandidate: boolean;
   /** Stand unter einer "Maybeboard"-Überschrift - gehört in die engere Auswahl, nicht ins Deck. */
   isMaybeboard: boolean;
+  /** Stand unter einer "Companion"-Überschrift - eigener Abschnitt, zählt wie das Maybeboard nicht zur Deckgröße. */
+  isCompanion?: boolean;
   /** Set-Kürzel aus der Zeile, falls das Exportformat eines mitliefert ("Sol Ring (SOC) 128" -> "SOC"). */
   setCode: string | null;
   /** Sammelnummer zum Set-Kürzel ("Sol Ring (SOC) 128" -> "128") - nur zusammen mit setCode brauchbar. */
@@ -780,21 +788,37 @@ export class DeckService {
     };
   }
 
-  async loadDeckCards(deckId: string): Promise<DeckCard[]> {
-    const { data, error } = await supabase
-      .from('deck_cards')
-      .select(
-        'card_name, quantity, image_url, type_line, cmc, is_commander, custom_tags, is_maybeboard, is_token, scryfall_oracle_id'
-      )
-      .eq('deck_id', deckId)
-      .order('card_name', { ascending: true });
+  /**
+   * deck_cards.is_companion (sql/deck-companion-2026-12-19.sql) - beim ersten 42703 für die
+   * Sitzung abgeschaltet, dann gibt es keinen Companion-Abschnitt und keinen Knopf dafür.
+   */
+  static companionSpalteVerfuegbar = true;
 
-    if (error) {
+  static istCompanionSpaltenFehler(error: { code?: string; message?: string } | null): boolean {
+    return !!error && error.code === '42703' && (error.message ?? '').includes('is_companion');
+  }
+
+  async loadDeckCards(deckId: string): Promise<DeckCard[]> {
+    const basis =
+      'card_name, quantity, image_url, type_line, cmc, is_commander, custom_tags, is_maybeboard, is_token, scryfall_oracle_id';
+    const abfrage = () =>
+      supabase
+        .from('deck_cards')
+        .select(DeckService.companionSpalteVerfuegbar ? `${basis}, is_companion` : basis)
+        .eq('deck_id', deckId)
+        .order('card_name', { ascending: true });
+    let { data, error } = await abfrage();
+    if (DeckService.companionSpalteVerfuegbar && DeckService.istCompanionSpaltenFehler(error)) {
+      DeckService.companionSpalteVerfuegbar = false;
+      ({ data, error } = await abfrage());
+    }
+
+    if (error || !data) {
       console.error('Konnte Deck-Karten nicht laden:', error);
       return [];
     }
 
-    return data.map((row) => ({
+    return (data as any[]).map((row) => ({
       cardName: row.card_name,
       quantity: row.quantity,
       imageUrl: row.image_url,
@@ -803,6 +827,7 @@ export class DeckService {
       isCommander: row.is_commander,
       customTags: row.custom_tags ?? [],
       isMaybeboard: row.is_maybeboard ?? false,
+      isCompanion: row.is_companion === true,
       isToken: row.is_token ?? false,
       scryfallOracleId: row.scryfall_oracle_id ?? null,
     }));
@@ -839,7 +864,7 @@ export class DeckService {
     // Aus der eigenen Deck-Ansicht kopiert? Dann erst in ein normales "Anzahl Name"-Format bringen.
     const lines = normalisiereDeckAnsicht(rohZeilen) ?? rohZeilen;
     const roles = blockRoles(lines);
-    let section: 'main' | 'commander' | 'maybeboard' = 'main';
+    let section: 'main' | 'commander' | 'maybeboard' | 'companion' = 'main';
 
     for (const [lineNumber, line] of lines.entries()) {
       if (!line) {
@@ -854,14 +879,16 @@ export class DeckService {
       if (headerMatch || line.startsWith('//') || line.startsWith('#')) {
         if (headerMatch) {
           const header = headerMatch[1].toLowerCase();
-          // Sideboard und Companion sind keine Deckkarten - sie gehören in die engere Auswahl.
-          // Vorher fielen beide auf "main" zurück und landeten mitten in der Kartenliste.
+          // Sideboard und Companion sind keine Deckkarten - das Sideboard gehört in die engere
+          // Auswahl, der Companion in seinen eigenen Abschnitt (zählt ebenfalls nicht mit).
           section =
             header === 'commander'
               ? 'commander'
-              : header === 'maybeboard' || header === 'sideboard' || header === 'companion'
-                ? 'maybeboard'
-                : 'main';
+              : header === 'companion'
+                ? 'companion'
+                : header === 'maybeboard' || header === 'sideboard'
+                  ? 'maybeboard'
+                  : 'main';
         }
         continue;
       }
@@ -870,7 +897,9 @@ export class DeckService {
       // "Anzahl Name Druck" bleibt.
       let rest = line;
       let isCommanderLine = section === 'commander';
-      let isMaybeboardLine = section === 'maybeboard' || roles.get(lineNumber) === 'sideboard';
+      const isCompanionLine = section === 'companion';
+      let isMaybeboardLine =
+        section === 'maybeboard' || isCompanionLine || roles.get(lineNumber) === 'sideboard';
 
       if (SIDEBOARD_PREFIX.test(rest)) {
         isMaybeboardLine = true;
@@ -924,6 +953,7 @@ export class DeckService {
           isCommander: isCommanderLine,
           isCommanderCandidate,
           isMaybeboard,
+          isCompanion: isCompanionLine,
           setCode,
           collectorNumber,
         });
@@ -936,6 +966,7 @@ export class DeckService {
         // Karte in Maybeboard UND Deck: das Deck gewinnt, die Maybeboard-Zeile zählt nicht mit.
         existing.quantity = quantity;
         existing.isMaybeboard = false;
+        existing.isCompanion = false;
         if (setCode) {
           existing.setCode = setCode;
           existing.collectorNumber = collectorNumber;
@@ -952,7 +983,10 @@ export class DeckService {
     // Eine Commander-Zeile im Sideboard-/Maybeboard-Abschnitt gehört trotzdem ins Deck - sonst
     // zählt der Commander in keiner Analyse mit (Combos, Kartenzahl, Bannliste).
     for (const entry of merged.values()) {
-      if (entry.isCommander) entry.isMaybeboard = false;
+      if (entry.isCommander) {
+        entry.isMaybeboard = false;
+        entry.isCompanion = false;
+      }
     }
 
     return [...merged.values()];
@@ -1109,10 +1143,19 @@ export class DeckService {
         cmc: card?.cmc ?? 0,
         is_commander: p.isCommander,
         is_maybeboard: p.isMaybeboard,
+        ...(DeckService.companionSpalteVerfuegbar && p.isCompanion ? { is_companion: true } : {}),
       };
     });
 
-    const { error: insertError } = await supabase.from('deck_cards').insert(cardRows);
+    let { error: insertError } = await supabase.from('deck_cards').insert(cardRows);
+    if (DeckService.istCompanionSpaltenFehler(insertError)) {
+      // Migration für den Companion fehlt: ohne die Spalte speichern, der Companion bleibt dann
+      // als Maybeboard-Karte erhalten.
+      DeckService.companionSpalteVerfuegbar = false;
+      ({ error: insertError } = await supabase
+        .from('deck_cards')
+        .insert(cardRows.map(({ is_companion: _c, ...rest }: any) => rest)));
+    }
     if (insertError) {
       console.error('Konnte Kartenliste nicht speichern:', insertError);
       return null;
@@ -1492,9 +1535,8 @@ export class DeckService {
 
     const { data: karten, error: kartenError } = await supabase
       .from('deck_cards')
-      .select(
-        'card_name, quantity, image_url, type_line, cmc, is_commander, custom_tags, is_maybeboard, is_token, scryfall_oracle_id'
-      )
+      // '*' statt fester Spaltenliste: nimmt is_companion mit, wo die Migration gelaufen ist.
+      .select('*')
       .eq('deck_id', deckId);
 
     if (kartenError) {
@@ -1548,6 +1590,7 @@ export class DeckService {
       is_maybeboard: row.is_maybeboard ?? false,
       is_token: row.is_token ?? false,
       scryfall_oracle_id: row.scryfall_oracle_id ?? null,
+      ...((row as any).is_companion ? { is_companion: true } : {}),
     }));
 
     if (kartenZeilen.length > 0) {
@@ -1808,6 +1851,27 @@ export class DeckService {
 
     if (error) {
       console.error('Konnte Maybeboard-Status nicht ändern:', error);
+      return false;
+    }
+    return true;
+  }
+
+  /**
+   * Markiert eine Karte als Companion bzw. nimmt die Markierung zurück. Ein Companion steht immer
+   * auch im Maybeboard (zählt nicht zur Deckgröße); den Maybeboard-Status setzt der Aufrufer
+   * vorher über setCardMaybeboardFlag().
+   */
+  async setCardCompanionFlag(deckId: string, cardName: string, isCompanion: boolean): Promise<boolean> {
+    if (!DeckService.companionSpalteVerfuegbar) return false;
+    const { error } = await supabase
+      .from('deck_cards')
+      .update({ is_companion: isCompanion })
+      .eq('deck_id', deckId)
+      .ilike('card_name', cardName);
+
+    if (error) {
+      if (DeckService.istCompanionSpaltenFehler(error)) DeckService.companionSpalteVerfuegbar = false;
+      console.error('Konnte Companion-Status nicht ändern:', error);
       return false;
     }
     return true;

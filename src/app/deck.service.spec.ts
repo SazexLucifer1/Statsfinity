@@ -194,6 +194,9 @@ describe('DeckService.parseDecklistText', () => {
     expect(byName.get('Sol Ring')?.isMaybeboard).toBe(false);
     expect(byName.get('Duress')?.isMaybeboard).toBe(true);
     expect(byName.get('Lurrus of the Dream-Den')?.isMaybeboard).toBe(true);
+    // Der Companion bekommt seinen eigenen Abschnitt, das Sideboard nicht.
+    expect(byName.get('Lurrus of the Dream-Den')?.isCompanion).toBe(true);
+    expect(byName.get('Duress')?.isCompanion).toBe(false);
   });
 
   it('versteht die TappedOut-Markierung *CMDR* und die SB:-Zeilen von Cockatrice', () => {

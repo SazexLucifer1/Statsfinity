@@ -204,10 +204,16 @@ export class DeckDetailView {
     const details = this.viewer.state.viewingCardDetails();
     return this.banlist.pruefe(
       format,
-      this.viewer.state.editedDeckCards().map((c) => ({
-        ...c,
-        oracleText: details.get(c.cardName.toLowerCase())?.oracleText,
-      })),
+      this.viewer.state.editedDeckCards().map((c) => {
+        const d = details.get(c.cardName.toLowerCase());
+        return {
+          ...c,
+          oracleText: d?.oracleText,
+          // Für die Companion-Bedingung und die Farbidentität des Companions.
+          manaCost: d?.manaCost,
+          colorIdentity: d?.colorIdentity,
+        };
+      }),
     );
   });
 
