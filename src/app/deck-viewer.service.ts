@@ -906,9 +906,20 @@ export class DeckViewerService {
     for (const [key, isMaybeboard] of maybeboardChanges) {
       if (isMaybeboard === (savedMaybeboard.get(key) ?? false)) continue;
       deckChanged = true;
-      const cardName =
-        this.state.editedDeckCards().find((c) => c.cardName.toLowerCase() === key)?.cardName ?? key;
+      const edited = this.state.editedDeckCards().find((c) => c.cardName.toLowerCase() === key);
+      const cardName = edited?.cardName ?? key;
       await this.deckService.setCardMaybeboardFlag(deck.id, cardName, isMaybeboard);
+      // Verschieben gehört in den Verlauf: ins Maybeboard = aus dem Deck raus, zurück = rein.
+      // Mengenänderungen derselben Sitzung stehen schon oben im Verlauf, deshalb ins Maybeboard
+      // die Menge danach und zurück ins Deck die Menge davor - zusammen ergibt das die ganze Karte.
+      // Neue Karten (noch nicht gespeichert) hat addCardToDeck() schon eingetragen.
+      const savedQty = saved.get(key);
+      if (savedQty === undefined) continue;
+      if (isMaybeboard) {
+        await this.deckService.logCardChange(deck.id, cardName, 'removed', edited?.quantity ?? 0);
+      } else {
+        await this.deckService.logCardChange(deck.id, cardName, 'added', savedQty);
+      }
     }
 
     // Companion-Markierung (steht intern zusätzlich im Maybeboard, siehe oben).

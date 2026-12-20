@@ -1845,6 +1845,20 @@ export class DeckService {
   }
 
   /** Verschiebt eine bereits im Deck vorhandene Karte zwischen Hauptdeck und Maybeboard. */
+  /** Schreibt eine einzelne Zeile in den Änderungsverlauf (z. B. Karte ins Maybeboard verschoben). */
+  async logCardChange(
+    deckId: string,
+    cardName: string,
+    changeType: 'added' | 'removed',
+    quantity: number,
+  ): Promise<void> {
+    if (quantity <= 0) return;
+    const { error } = await supabase
+      .from('deck_change_log')
+      .insert({ deck_id: deckId, card_name: cardName, change_type: changeType, quantity });
+    if (error) console.error('Konnte Änderungsverlauf nicht speichern:', error);
+  }
+
   async setCardMaybeboardFlag(deckId: string, cardName: string, isMaybeboard: boolean): Promise<boolean> {
     const { error } = await supabase
       .from('deck_cards')
