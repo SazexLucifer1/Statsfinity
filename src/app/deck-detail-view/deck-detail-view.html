@@ -966,9 +966,9 @@
                 <div class="card-pick-tile">
                   <div class="card-pick-image">
                     @if (viewer.edit.isAddCardFlipped(card.name) && card.backImageUrl) {
-                      <img [src]="card.backImageUrl" [alt]="card.name" loading="lazy" />
+                      <img [src]="card.backImageUrl" [alt]="card.name" loading="lazy" (click)="cardPreview.open(card.backImageUrl, card.imageUrl, card.name)" />
                     } @else if (card.imageUrl) {
-                      <img [src]="card.imageUrl" [alt]="card.name" loading="lazy" />
+                      <img [src]="card.imageUrl" [alt]="card.name" loading="lazy" (click)="cardPreview.open(card.imageUrl, card.backImageUrl, card.name)" />
                     } @else {
                       <div class="deck-card-placeholder">{{ card.name }}</div>
                     }
@@ -1042,7 +1042,12 @@
                     <div class="card-pick-tile">
                       <div class="card-pick-image">
                         @if (viewer.edhrecPanel.edhrecCardImage(card.name); as img) {
-                          <app-card-image [imageUrl]="img" [backImageUrl]="viewer.edhrecPanel.edhrecCardBackImage(card.name)" [alt]="card.name" />
+                          <app-card-image
+                            [imageUrl]="img"
+                            [backImageUrl]="viewer.edhrecPanel.edhrecCardBackImage(card.name)"
+                            [alt]="card.name"
+                            (click)="cardPreview.open(img, viewer.edhrecPanel.edhrecCardBackImage(card.name), card.name)"
+                          />
                         } @else {
                           <div class="deck-card-placeholder">{{ card.name }}</div>
                         }
