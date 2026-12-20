@@ -1507,10 +1507,9 @@
                    beim Bearbeiten hinschaut. Außerhalb des Bearbeiten-Modus bleibt alles wie gehabt. -->
               <div class="deck-card-cell" [class.editing]="viewer.state.editMode()" data-tutorial="deck-card-edit-controls">
                 <div
-                  class="deck-card-tile"
+                  class="deck-card-tile clickable"
                   [class.banned-card]="pruefung().markiert.has(card.cardName)"
-                  [class.clickable]="!viewer.state.editMode()"
-                  (click)="!viewer.state.editMode() && viewer.openCardPreview(card.cardName)"
+                  (click)="viewer.openCardPreview(card.cardName)"
                 >
                   @if (viewer.isDeckCardFlipped(card.cardName) && viewer.resolvedCardBackImage(card); as img) {
                     <img [src]="img" [alt]="card.cardName" loading="lazy" />
