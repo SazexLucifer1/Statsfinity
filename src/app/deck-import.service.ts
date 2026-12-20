@@ -356,6 +356,7 @@ export class DeckImportService {
         bracketAuto: null,
         bracketAutoAt: null,
         isCedh: false,
+        flavorTheme: null,
       });
     } else {
       this.newDeckMessage.set(this.i18n.t('importDialog.msg.createFailed'));

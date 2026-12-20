@@ -40,8 +40,64 @@
   }
 }
 
-.bracket-never-auto {
+.bracket-never-auto,
+.bracket-flavor-field {
   flex: 1 1 100%;
+}
+
+// Flavor-Thema: Art, Begriff, Übernehmen in einer Zeile, der Begriff nimmt den Rest.
+.bracket-flavor-field {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+
+  input {
+    flex: 1 1 8rem;
+    min-width: 0;
+  }
+}
+
+.bracket-flavor-status {
+  margin: calc(-1 * var(--sp-2)) 0 var(--sp-3);
+}
+
+.bracket-flavor-suggestion {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin: 0 0 var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-md);
+  border: 1px solid rgba(120, 170, 255, 0.5);
+  background: rgba(120, 170, 255, 0.1);
+  font-size: 0.85rem;
+
+  p {
+    flex: 1 1 12rem;
+    margin: 0;
+  }
+}
+
+.bracket-flavor-warning {
+  margin: 0 0 var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-md);
+  border: 1px solid rgba(255, 193, 7, 0.6);
+  background: rgba(255, 193, 7, 0.12);
+  font-size: 0.85rem;
+
+  // Knöpfe erben die Textfarbe nicht (siehe CLAUDE.md, ui/icon).
+  button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+  }
 }
 
 // Begründung: ein Kasten mit den Befunden, darunter die Quellenangabe.

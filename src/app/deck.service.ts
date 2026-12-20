@@ -56,6 +56,11 @@ export interface Deck {
    * solange das Deck in Bracket 5 steht.
    */
   isCedh: boolean;
+  /**
+   * Flavor-Thema für Bracket 1 als Scryfall-Glied, z. B. "art:foot" oder "ft:book"
+   * (decks.flavor_theme, sql/deck-flavor-thema-2026-12-17.sql). null = kein Thema.
+   */
+  flavorTheme: string | null;
 }
 
 /**
@@ -560,6 +565,14 @@ export class DeckService {
     return DeckService.cedhSpalteVerfuegbar;
   }
 
+  /** Dasselbe für decks.flavor_theme (sql/deck-flavor-thema-2026-12-17.sql). */
+  private static flavorSpalteVerfuegbar = true;
+
+  /** false, solange die Flavor-Spalte fehlt - dann bietet die Deck-Ansicht das Feld nicht an. */
+  flavorThemeAvailable(): boolean {
+    return DeckService.flavorSpalteVerfuegbar;
+  }
+
   private static readonly BASIS_SPALTEN =
     'id, user_id, player_id, name, format, updated_at, created_at, is_precon, precon_release_year, edhrec_tag, is_private, is_outdated, commander_types, players ( group_id )';
   private static readonly BRACKET_SPALTEN = 'bracket, bracket_auto, bracket_auto_at';
@@ -569,7 +582,8 @@ export class DeckService {
       ? `${DeckService.BASIS_SPALTEN}, ${DeckService.BRACKET_SPALTEN}`
       : DeckService.BASIS_SPALTEN;
     const mitCedh = DeckService.cedhSpalteVerfuegbar ? `${mitBracket}, is_cedh` : mitBracket;
-    return DeckService.grabsteinSpalteVerfuegbar ? `${mitCedh}, deleted_at` : mitCedh;
+    const mitFlavor = DeckService.flavorSpalteVerfuegbar ? `${mitCedh}, flavor_theme` : mitCedh;
+    return DeckService.grabsteinSpalteVerfuegbar ? `${mitFlavor}, deleted_at` : mitFlavor;
   }
 
   /**
@@ -619,7 +633,8 @@ export class DeckService {
     return (
       DeckService.istFehlendeBracketSpalte(error) ||
       DeckService.istFehlendeGrabsteinSpalte(error) ||
-      DeckService.istFehlendeCedhSpalte(error)
+      DeckService.istFehlendeCedhSpalte(error) ||
+      DeckService.istFehlendeFlavorSpalte(error)
     );
   }
 
@@ -629,6 +644,15 @@ export class DeckService {
     if (!(error.message ?? '').includes('is_cedh')) return false;
     console.warn('decks.is_cedh fehlt noch - sql/bracket-update-2026-12-15.sql ausführen.');
     DeckService.cedhSpalteVerfuegbar = false;
+    return true;
+  }
+
+  /** true = Fehler kam von der fehlenden Flavor-Spalte (siehe flavorSpalteVerfuegbar). */
+  private static istFehlendeFlavorSpalte(error: { code?: string; message?: string } | null): boolean {
+    if (!error || !DeckService.flavorSpalteVerfuegbar || error.code !== '42703') return false;
+    if (!(error.message ?? '').includes('flavor_theme')) return false;
+    console.warn('decks.flavor_theme fehlt noch - sql/deck-flavor-thema-2026-12-17.sql ausführen.');
+    DeckService.flavorSpalteVerfuegbar = false;
     return true;
   }
 
@@ -686,6 +710,7 @@ export class DeckService {
       bracketAuto: row.bracket_auto ?? null,
       bracketAutoAt: row.bracket_auto_at ?? null,
       isCedh: row.is_cedh === true,
+      flavorTheme: row.flavor_theme ?? null,
     }));
   }
 
@@ -751,6 +776,7 @@ export class DeckService {
       bracketAuto: row.bracket_auto ?? null,
       bracketAutoAt: row.bracket_auto_at ?? null,
       isCedh: row.is_cedh === true,
+      flavorTheme: row.flavor_theme ?? null,
     };
   }
 
@@ -1694,6 +1720,19 @@ export class DeckService {
     const { error } = await supabase.from('decks').update({ is_cedh: isCedh }).eq('id', deckId);
     if (error) {
       console.error('Konnte cEDH-Markierung nicht ändern:', error);
+      return false;
+    }
+    return true;
+  }
+
+  /** Flavor-Thema setzen ("art:foot", "ft:book"), null = kein Thema. */
+  async setDeckFlavorTheme(deckId: string, flavorTheme: string | null): Promise<boolean> {
+    const { error } = await supabase
+      .from('decks')
+      .update({ flavor_theme: flavorTheme })
+      .eq('id', deckId);
+    if (error) {
+      console.error('Konnte Flavor-Thema nicht speichern:', error);
       return false;
     }
     return true;

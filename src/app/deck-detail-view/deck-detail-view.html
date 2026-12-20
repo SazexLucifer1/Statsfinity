@@ -313,7 +313,84 @@
           @if (bracketNoteOpen()) {
             <p class="hint bracket-caveat bracket-never-auto">{{ viewer.i18n.t('deckView.bracketNeverAutoNote') }}</p>
           }
+          <!-- Flavor-Thema für Bracket 1 (17.12.2026): dieselbe Suche wie Artwork/Flavortext in
+               der Kartensuche, ab 80 % der Nicht-Länder ist das Deck Bracket 1. -->
+          @if (viewer.bracket.canEditFlavorTheme()) {
+            <div class="bracket-flavor-field">
+              <span class="hint">{{ viewer.i18n.t('deckView.flavorThemeLabel') }}</span>
+              <select #flavorKind class="glass-input small" [value]="viewer.bracket.flavorTheme().kind">
+                <option value="art">{{ viewer.i18n.t('deckView.flavorThemeArt') }}</option>
+                <option value="ft">{{ viewer.i18n.t('deckView.flavorThemeFlavor') }}</option>
+              </select>
+              <input
+                #flavorTerm
+                class="glass-input small"
+                [value]="viewer.bracket.flavorTheme().term"
+                [placeholder]="viewer.i18n.t('deckView.flavorThemePlaceholder')"
+                (keydown.enter)="saveFlavorTheme(flavorKind.value, flavorTerm.value)"
+              />
+              <button
+                class="glass-button small"
+                [disabled]="viewer.bracket.flavorSaving()"
+                (click)="saveFlavorTheme(flavorKind.value, flavorTerm.value)"
+              >
+                {{ viewer.i18n.t('deckView.flavorThemeSave') }}
+              </button>
+            </div>
+          }
         </div>
+
+        <!-- Stand des Flavor-Themas für alle sichtbar, dazu die Warnung, wenn das Thema Befunde
+             überstimmt (Entscheidung des Users: Flavor schlägt alles, zeigt aber, was drin ist). -->
+        @if (deck.flavorTheme) {
+          <p class="hint bracket-flavor-status">
+            @if (viewer.bracket.flavorLoading()) {
+              {{ viewer.i18n.t('deckView.flavorThemeLoading') }}
+            } @else if (viewer.bracket.flavorFailed()) {
+              {{ viewer.i18n.t('deckView.flavorThemeFailed') }}
+            } @else if (viewer.bracket.bracketAnalysis()?.flavor; as flavor) {
+              {{
+                viewer.i18n.t('deckView.flavorThemeStatus', {
+                  term: viewer.bracket.flavorTheme().term,
+                  matched: flavor.matched,
+                  total: flavor.total,
+                  percent: flavor.total ? Math.round((flavor.matched / flavor.total) * 100) : 0,
+                })
+              }}
+            }
+          </p>
+        }
+        <!-- Vorschlag aus den Artwork-Tags (19.12.2026): zählt erst nach dem Tipp. -->
+        @if (viewer.bracket.flavorSuggestion(); as suggestion) {
+          <div class="bracket-flavor-suggestion">
+            <p>
+              {{
+                viewer.i18n.t('deckView.flavorSuggestion', {
+                  term: suggestion.tag.replaceAll('-', ' '),
+                  matched: suggestion.matched,
+                  total: suggestion.total,
+                  percent: Math.round((suggestion.matched / suggestion.total) * 100),
+                })
+              }}
+            </p>
+            <button
+              type="button"
+              class="glass-button small"
+              [disabled]="viewer.bracket.flavorSaving()"
+              (click)="viewer.bracket.acceptFlavorSuggestion()"
+            >
+              {{ viewer.i18n.t('deckView.flavorSuggestionAccept') }}
+            </button>
+          </div>
+        }
+        @if (viewer.bracket.bracketAnalysis()?.flavorOverride) {
+          <p class="bracket-flavor-warning">
+            {{ viewer.i18n.t('deckView.flavorThemeOverride') }}
+            <button type="button" (click)="viewer.bracket.showBracketWhy.set(true)">
+              {{ viewer.i18n.t('deckView.flavorThemeOverrideShow') }}
+            </button>
+          </p>
+        }
 
         @if (viewer.bracket.showBracketWhy()) {
           <!-- WAS die Stufe treibt, mit den verantwortlichen Karten als Bild. Seit 15.12.2026 nur
@@ -325,8 +402,14 @@
                 @for (reason of analysis.reasons; track reason.key) {
                   <div class="bracket-reason">
                     <p class="bracket-reason-head">
-                      {{ viewer.i18n.t('deckView.bracketReason.' + reason.key, { count: reason.count ?? '' }) }}
-                      @if (reason.key !== 'nothing') {
+                      {{
+                        viewer.i18n.t('deckView.bracketReason.' + reason.key, {
+                          count: reason.count ?? '',
+                          total: analysis.flavor?.total ?? '',
+                          term: viewer.bracket.flavorTheme().term,
+                        })
+                      }}
+                      @if (reason.key !== 'nothing' && reason.key !== 'flavor') {
                         <span class="hint"> · {{ viewer.i18n.t('deckView.bracketReasonMinimum', { level: reason.minimum }) }}</span>
                       }
                     </p>

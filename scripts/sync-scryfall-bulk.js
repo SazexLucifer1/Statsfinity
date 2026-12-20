@@ -878,12 +878,163 @@ async function schreibeDrucke(drucke) {
   console.log(`  ${rows.length} Drucke mit Preis-Infos geschrieben.`);
 }
 
+// =====================================================================================
+// Teil 6: Artwork-Tags je Karte für den Flavor-Vorschlag (sql/flavor-art-tags-2026-12-19.sql)
+// =====================================================================================
+
+/**
+ * Tag-Familien, die nie ein Flavor-Thema sind (gemessen 19.12.2026 an 234 öffentlichen Decks:
+ * ohne sie wären 225 davon "B1" gewesen). Ebenen und Herkunft stehen auf fast jeder Karte,
+ * Marken (external-ip: Warhammer, Herr der Ringe …) und echte Orte (Fallout: united-states) machen
+ * jedes Universes-Beyond-Precon zum Thema, Kunststil/Signatur sagen nichts über den Inhalt, und
+ * Figuren-Namen sind Personen statt Themen. Ausgeschlossen wird jeweils die ganze Familie.
+ */
+const ART_TAG_FAMILIEN_AUS = [
+  'plane',
+  'planar-origin',
+  'external-ip',
+  'real-life-location',
+  'art-media',
+  'signature',
+  'character',
+];
+
+/**
+ * Unter 20 Karten kann ein Tag nie 80 % eines Commander-Decks füllen; über 2000 ist er zu
+ * allgemein (Humanoid, Waffe, Himmel …), um ein Thema zu sein.
+ */
+const ART_TAG_MIN_KARTEN = 20;
+const ART_TAG_MAX_KARTEN = 2000;
+
+/** Liest eine gepackte JSONL-Bulk-Datei Zeile für Zeile. */
+async function* jsonlZeilen(typ) {
+  const eintrag = await fetchJson(`${API}/bulk-data/${typ}`);
+  const res = await fetch(eintrag.jsonl_download_uri, {
+    headers: { 'User-Agent': HEADERS['User-Agent'] },
+  });
+  if (!res.ok) throw new Error(`Download von ${typ} fehlgeschlagen: HTTP ${res.status}`);
+  const zeilen = readline.createInterface({
+    input: Readable.fromWeb(res.body).pipe(zlib.createGunzip()),
+    crlfDelay: Infinity,
+  });
+  for await (const zeile of zeilen) {
+    const inhalt = zeile.trim().replace(/,$/, '');
+    if (!inhalt || inhalt === '[' || inhalt === ']') continue;
+    try {
+      yield JSON.parse(inhalt);
+    } catch {
+      // kaputte Zeile überspringen
+    }
+  }
+}
+
+async function syncArtTags() {
+  console.log('--- Teil 6: Artwork-Tags ---');
+
+  // 1. Alle Tags samt Ober-Tags und Bildern.
+  const tags = new Map(); // id -> { slug, parents, illustrations }
+  for await (const t of jsonlZeilen('art_tags')) {
+    if (t.object !== 'tag' || !t.id || !t.slug) continue;
+    tags.set(t.id, {
+      slug: t.slug,
+      parents: t.parent_ids ?? [],
+      illustrations: (t.taggings ?? []).map((x) => x.illustration_id).filter(Boolean),
+    });
+  }
+  if (tags.size < 5000) {
+    console.log(`Nur ${tags.size} Tags gelesen - Artwork-Tags bleiben unverändert.`);
+    return;
+  }
+
+  const vorfahren = new Map();
+  const vorfahrenVon = (id, pfad = new Set()) => {
+    if (vorfahren.has(id)) return vorfahren.get(id);
+    const ergebnis = new Set();
+    for (const p of tags.get(id)?.parents ?? []) {
+      if (!tags.has(p) || pfad.has(p)) continue; // Schutz gegen Kreise im Tagger
+      ergebnis.add(p);
+      for (const v of vorfahrenVon(p, new Set([...pfad, id]))) ergebnis.add(v);
+    }
+    vorfahren.set(id, ergebnis);
+    return ergebnis;
+  };
+
+  const familienIds = new Set(
+    [...tags].filter(([, t]) => ART_TAG_FAMILIEN_AUS.includes(t.slug)).map(([id]) => id),
+  );
+  const ausgeschlossen = (id) =>
+    familienIds.has(id) || [...vorfahrenVon(id)].some((v) => familienIds.has(v));
+
+  // 2. Je Bild alle Tags samt Ober-Tags (wie Scryfalls Suche: art:cat findet auch Löwen).
+  const bildTags = new Map(); // illustration_id -> Set(tag id)
+  for (const [id, t] of tags) {
+    if (ausgeschlossen(id)) continue;
+    const mitVorfahren = [id, ...[...vorfahrenVon(id)].filter((v) => !ausgeschlossen(v))];
+    for (const bild of t.illustrations) {
+      const menge = bildTags.get(bild) ?? new Set();
+      for (const v of mitVorfahren) menge.add(v);
+      bildTags.set(bild, menge);
+    }
+  }
+
+  // 3. Je Karte die Tags aller ihrer Bilder (eine Karte zählt, wenn irgendein Druck trifft).
+  const kartenTags = new Map(); // name_normalized -> Set(tag id)
+  for await (const data of jsonlZeilen('unique_artwork')) {
+    if (!data.name || UEBERSPRUNGENE_LAYOUTS.has(data.layout)) continue;
+    const name = normalizedFrontName(data.name);
+    const bilder = [data.illustration_id, ...(data.card_faces ?? []).map((f) => f.illustration_id)];
+    const menge = kartenTags.get(name) ?? new Set();
+    for (const bild of bilder) for (const id of bildTags.get(bild) ?? []) menge.add(id);
+    kartenTags.set(name, menge);
+  }
+
+  // 4. Nur Tags mit 20 bis 2000 Karten.
+  const anzahl = new Map();
+  for (const menge of kartenTags.values())
+    for (const id of menge) anzahl.set(id, (anzahl.get(id) ?? 0) + 1);
+  const passt = (id) => {
+    const n = anzahl.get(id) ?? 0;
+    return n >= ART_TAG_MIN_KARTEN && n <= ART_TAG_MAX_KARTEN;
+  };
+
+  const start = new Date().toISOString();
+  const rows = [];
+  for (const [name_normalized, menge] of kartenTags) {
+    const slugs = [...new Set([...menge].filter(passt).map((id) => tags.get(id).slug))].sort();
+    if (slugs.length > 0) rows.push({ name_normalized, tags: slugs, synced_at: start });
+  }
+  // Lieber die Tags von gestern behalten als eine halb gelesene Datei schreiben.
+  if (rows.length < 20000) {
+    console.log(`Nur ${rows.length} Karten mit Tags - Artwork-Tags bleiben unverändert.`);
+    return;
+  }
+
+  for (let i = 0; i < rows.length; i += 1000) {
+    const { error } = await supabase
+      .from('scryfall_card_art_tags')
+      .upsert(rows.slice(i, i + 1000), { onConflict: 'name_normalized' });
+    if (error) {
+      if (i === 0 && ['42P01', 'PGRST205'].includes(error.code)) {
+        console.log(
+          'Tabelle scryfall_card_art_tags fehlt (Migration noch nicht gelaufen) - übersprungen.',
+        );
+        return;
+      }
+      throw new Error(`Upsert der Artwork-Tags fehlgeschlagen: ${error.message}`);
+    }
+  }
+  const { error } = await supabase.from('scryfall_card_art_tags').delete().lt('synced_at', start);
+  if (error) console.warn('Alte Artwork-Tag-Zeilen nicht gelöscht:', error.message);
+  console.log(`Teil 6 fertig: ${rows.length} Karten mit Artwork-Tags.`);
+}
+
 async function main() {
   await syncKarten();
   await syncEffekte();
   await syncBannlisten();
   await syncCommanderNamen();
   await syncPreise();
+  await syncArtTags();
   console.log('Abgleich abgeschlossen.');
 }
 

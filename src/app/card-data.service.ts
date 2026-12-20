@@ -96,6 +96,34 @@ export class CardDataService {
   /** PostgREST liefert höchstens 1000 Zeilen je Anfrage. */
   private static readonly ZEILEN_PRO_SEITE = 1000;
 
+  /** false, sobald die Tabelle scryfall_card_art_tags fehlt (sql/flavor-art-tags-2026-12-19.sql). */
+  private artTagsVerfuegbar = true;
+
+  /**
+   * Artwork-Tags je Karte aus dem Nachtlauf (Teil 6) für den Flavor-Vorschlag. Schlüssel wie
+   * spellbookKey(). Bei Fehler oder fehlender Tabelle eine leere Map - dann gibt es schlicht keinen
+   * Vorschlag; das eingetippte Thema geht weiter live über Scryfall.
+   */
+  async artTags(cardNames: string[]): Promise<Map<string, string[]>> {
+    const result = new Map<string, string[]>();
+    const keys = [...new Set(cardNames.map((n) => this.lookupKey(n)).filter(Boolean))];
+    if (keys.length === 0 || !this.artTagsVerfuegbar) return result;
+
+    for (const block of chunk(keys, CardDataService.NAMEN_PRO_ABFRAGE)) {
+      const { data, error } = await supabase
+        .from('scryfall_card_art_tags')
+        .select('name_normalized, tags')
+        .in('name_normalized', block);
+      if (error) {
+        if (['42P01', 'PGRST205'].includes(error.code ?? '')) this.artTagsVerfuegbar = false;
+        else console.warn('Artwork-Tags konnten nicht geladen werden:', error.message);
+        return new Map();
+      }
+      for (const row of data ?? []) result.set(row.name_normalized, row.tags ?? []);
+    }
+    return result;
+  }
+
   /**
    * Je Kategorie-Key die zutreffenden Namen. Bei Fehler eine leere Map - der Aufrufer fällt dann
    * auf Scryfall zurück.
@@ -196,7 +224,10 @@ export class CardDataService {
    * (wie dort), nachgeschlagen über den normalisierten Vorderseiten-Namen.
    */
   /** `failed` sammelt Namen, deren Scryfall-Abfrage scheiterte (z. B. gedrosselt) - nicht "gibt es nicht". */
-  async findCardsBulk(cardNames: string[], failed?: Set<string>): Promise<Map<string, ScryfallCard>> {
+  async findCardsBulk(
+    cardNames: string[],
+    failed?: Set<string>,
+  ): Promise<Map<string, ScryfallCard>> {
     const result = new Map<string, ScryfallCard>();
     const unique = [...new Set(cardNames.map((n) => n.trim()).filter(Boolean))];
     if (unique.length === 0) return result;
@@ -229,7 +260,8 @@ export class CardDataService {
     // nachsehen, sonst ginge jeder eigene Commander live an Scryfall und käme leer zurück.
     let fehlend = unique.filter((name) => !result.has(name.toLowerCase()));
     if (fehlend.length > 0) {
-      for (const [key, card] of await this.customCommanders.cardsFor(fehlend)) result.set(key, card);
+      for (const [key, card] of await this.customCommanders.cardsFor(fehlend))
+        result.set(key, card);
       fehlend = fehlend.filter((name) => !result.has(name.toLowerCase()));
     }
     // Was der nächtliche Abgleich noch nicht kennt (frische Spoiler), kommt weiterhin live dazu.
@@ -264,7 +296,9 @@ export class CardDataService {
     }
     // Vor Scryfalls Fuzzy-Suche: die fände zu einem eigenen Commander womöglich eine echte Karte
     // mit ähnlichem Namen.
-    const custom = (await this.customCommanders.cardsFor([cardName])).get(cardName.trim().toLowerCase());
+    const custom = (await this.customCommanders.cardsFor([cardName])).get(
+      cardName.trim().toLowerCase(),
+    );
     if (custom) return custom;
     const live = await this.scryfall.findCard(cardName);
     if (live) await this.applyGameChangerList([live]);

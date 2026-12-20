@@ -1,6 +1,19 @@
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { DeckService } from './deck.service';
-import { BracketAnalysis, analyzeBracket } from './bracket';
+import {
+  BracketAnalysis,
+  FlavorSuggestion,
+  analyzeBracket,
+  countFlavor,
+  suggestFlavorTag,
+} from './bracket';
+import { CardDataService } from './card-data.service';
+import {
+  FlavorThemeKind,
+  ScryfallService,
+  flavorThemeClause,
+  parseFlavorTheme,
+} from './scryfall.service';
 import { I18nService } from './i18n.service';
 import { DeckViewerState } from './deck-viewer-state.service';
 import { DeckAnalysisService } from './deck-analysis.service';
@@ -15,6 +28,8 @@ export class DeckBracketService {
   readonly i18n = inject(I18nService);
   private readonly state = inject(DeckViewerState);
   private readonly analysis = inject(DeckAnalysisService);
+  private readonly scryfall = inject(ScryfallService);
+  private readonly cardData = inject(CardDataService);
 
   /** Brackets gibt es nur im Commander - für Brawl, PDH und den Rest bleibt die Anzeige aus. */
   readonly showsBracket = computed(() => this.state.viewingDeck()?.format === 'Commander');
@@ -30,12 +45,146 @@ export class DeckBracketService {
     const cards = this.analysis.bracketCards();
     if (cards.length === 0) return null;
 
+    // Mit Thema erst rechnen, wenn die Treffer da sind - sonst stünde kurz B2 da und würde
+    // zurückgeschrieben. Scheiterte die Abfrage, gilt das Deck ohne Thema.
+    const request = this.flavorRequest();
+    const result = this.flavorResult();
+    let flavor = null;
+    if (request) {
+      if (!result || result.key !== request.key) return null;
+      if (result.matched) flavor = countFlavor(request.theme, cards, result.matched);
+    }
+
     return analyzeBracket({
       cards,
       flags: this.analysis.spellbookCardFlags(),
       combos: this.analysis.spellbookCombos(),
+      flavor,
     });
   });
+
+  /** Flavor-Thema des offenen Decks als Eingabe für das Feld (Art + Begriff). */
+  readonly flavorTheme = computed(() =>
+    parseFlavorTheme(this.state.viewingDeck()?.flavorTheme ?? null),
+  );
+
+  /** Das Thema setzen darf nur der Besitzer, und nur mit Migration. */
+  readonly canEditFlavorTheme = computed(
+    () => this.state.canEditViewingDeck() && this.deckService.flavorThemeAvailable(),
+  );
+
+  /**
+   * Was gerade nachzuschlagen ist: Thema plus Nicht-Land-Namen. Der Schlüssel ändert sich nur, wenn
+   * sich Thema oder Kartenliste ändern - sonst fragte jede Signal-Änderung Scryfall erneut.
+   */
+  private readonly flavorRequest = computed(
+    () => {
+      const theme = this.state.viewingDeck()?.flavorTheme;
+      if (!theme || !this.showsBracket()) return null;
+      const names = [
+        ...new Set(
+          this.analysis
+            .bracketCards()
+            .filter((c) => !c.isLand)
+            .map((c) => c.name),
+        ),
+      ].sort();
+      if (names.length === 0) return null;
+      return { theme, names, key: `${theme}|${names.join('|')}` };
+    },
+    { equal: (a, b) => a?.key === b?.key },
+  );
+
+  /** Treffer zum letzten flavorRequest (Schlüssel wie BracketCard.key); matched null = Fehler. */
+  private readonly flavorResult = signal<{ key: string; matched: Set<string> | null } | null>(null);
+
+  readonly flavorLoading = computed(() => {
+    const request = this.flavorRequest();
+    return !!request && this.flavorResult()?.key !== request.key;
+  });
+
+  /** true = Scryfall war für das Thema nicht erreichbar. */
+  readonly flavorFailed = computed(() => {
+    const request = this.flavorRequest();
+    const result = this.flavorResult();
+    return !!request && result?.key === request.key && result.matched === null;
+  });
+
+  private readonly flavorLoad = effect(() => {
+    const request = this.flavorRequest();
+    if (!request) return;
+    void this.scryfall.cardsMatchingTheme(request.theme, request.names).then((names) => {
+      // Überholt? Dann gehört die Antwort zu einem anderen Deck oder Thema.
+      if (this.flavorRequest()?.key !== request.key) return;
+      const matched = names ? new Set([...names].map((n) => this.cardData.spellbookKey(n))) : null;
+      this.flavorResult.set({ key: request.key, matched });
+    });
+  });
+
+  /**
+   * Artwork-Tags der Nicht-Länder fürs offene Deck (Nachtlauf, Teil 6). Nur für den Besitzer und
+   * nur ohne gesetztes Thema - der Vorschlag soll niemandem etwas aufdrängen, der schon eins hat.
+   */
+  private readonly artTagRequest = computed(
+    () => {
+      if (!this.canEditFlavorTheme() || this.state.viewingDeck()?.flavorTheme) return null;
+      if (!this.showsBracket()) return null;
+      const names = [
+        ...new Set(
+          this.analysis
+            .bracketCards()
+            .filter((c) => !c.isLand)
+            .map((c) => c.name),
+        ),
+      ].sort();
+      return names.length > 0 ? { names, key: names.join('|') } : null;
+    },
+    { equal: (a, b) => a?.key === b?.key },
+  );
+
+  private readonly artTagResult = signal<{ key: string; tags: Map<string, string[]> } | null>(null);
+
+  private readonly artTagLoad = effect(() => {
+    const request = this.artTagRequest();
+    if (!request) return;
+    void this.cardData.artTags(request.names).then((tags) => {
+      if (this.artTagRequest()?.key !== request.key) return;
+      this.artTagResult.set({ key: request.key, tags });
+    });
+  });
+
+  /**
+   * Von der App gefundenes Thema (ab 80 % der Nicht-Länder), das der Besitzer mit einem Tipp
+   * übernehmen kann. Zählt selbst NICHT für das Bracket (Entscheidung des Users, 19.12.2026).
+   */
+  readonly flavorSuggestion = computed<FlavorSuggestion | null>(() => {
+    const request = this.artTagRequest();
+    const result = this.artTagResult();
+    if (!request || result?.key !== request.key) return null;
+    return suggestFlavorTag(this.analysis.bracketCards(), result.tags);
+  });
+
+  /** Vorschlag als Artwork-Thema übernehmen. */
+  acceptFlavorSuggestion(): Promise<boolean> {
+    const suggestion = this.flavorSuggestion();
+    return suggestion ? this.setFlavorTheme('art', suggestion.tag) : Promise.resolve(false);
+  }
+
+  readonly flavorSaving = signal(false);
+
+  /** Flavor-Thema speichern; leerer Begriff entfernt es. */
+  async setFlavorTheme(kind: FlavorThemeKind, term: string): Promise<boolean> {
+    const deck = this.state.viewingDeck();
+    if (!deck || !this.canEditFlavorTheme()) return false;
+
+    const flavorTheme = flavorThemeClause(kind, term);
+    if (flavorTheme === deck.flavorTheme) return true;
+    this.flavorSaving.set(true);
+    const ok = await this.deckService.setDeckFlavorTheme(deck.id, flavorTheme);
+    this.flavorSaving.set(false);
+    if (ok) this.state.viewingDeck.set({ ...deck, flavorTheme });
+    return ok;
+  }
 
   /**
    * Angezeigte Stufe: manuell schlägt automatisch; während die Rechnung läuft, der zuletzt

@@ -8,8 +8,9 @@ import type { SpellbookCardFlags, SpellbookTwoCardCombo } from './card-data.serv
  *
  * Seit 15.12.2026 (Entscheidung des Users) NUR noch die offiziellen Regeln: keine Spellbook-
  * Zweitmeinung, keine Preisschwelle, keine Precon-Sonderregel, kein Tuning und kein Power-Wert.
- * Das Ergebnis ist immer "mindestens Bracket X". Bracket 1 vergibt die Automatik nie - es
- * unterscheidet sich von Bracket 2 nur durch die Absicht, nicht durch Karten.
+ * Das Ergebnis ist immer "mindestens Bracket X". Bracket 1 unterscheidet sich von Bracket 2 meist
+ * nur durch die Absicht, nicht durch Karten - die Automatik vergibt es deshalb nur auf einem Weg:
+ * über ein Flavor-Thema (17.12.2026, Wunsch des Users), siehe FLAVOR_B1_SHARE.
  */
 
 export type BracketLevel = 1 | 2 | 3 | 4 | 5;
@@ -43,6 +44,105 @@ export const FAST_MANA_MAX_B4 = 3;
  */
 export const EXTRA_TURN_CARDS_MIN_B4 = 2;
 
+/**
+ * Bracket 1 über Flavor (Wunsch des Users, 17.12.2026): Zeigen mindestens 80 % der Nicht-Länder
+ * dasselbe Artwork-Tag (art:foot) bzw. Wort im Flavortext (ft:book), gilt das Deck als Bracket 1.
+ * Das Thema SCHLÄGT ALLES (Entscheidung des Users) - Game Changer, Combos usw. bleiben aber als
+ * Befund stehen, damit der Besitzer sieht, worüber er nachdenken sollte (BracketAnalysis.flavorOverride).
+ */
+export const FLAVOR_B1_SHARE = 0.8;
+
+/** Gezähltes Flavor-Thema eines Decks. */
+export interface BracketFlavor {
+  /** Das Scryfall-Glied, z. B. "art:foot". */
+  theme: string;
+  /** Nicht-Land-Exemplare, die das Thema treffen. */
+  matched: number;
+  /** Alle Nicht-Land-Exemplare. */
+  total: number;
+}
+
+/**
+ * Zählt ein Flavor-Thema aus. matchedKeys = Schlüssel (BracketCard.key) der Karten, die die
+ * Scryfall-Suche getroffen hat. Länder zählen weder oben noch unten mit, Commander schon.
+ */
+export function countFlavor(
+  theme: string,
+  cards: BracketCard[],
+  matchedKeys: ReadonlySet<string>,
+): BracketFlavor {
+  let matched = 0;
+  let total = 0;
+  for (const c of cards) {
+    if (c.isLand) continue;
+    total += c.quantity;
+    if (matchedKeys.has(c.key)) matched += c.quantity;
+  }
+  return { theme, matched, total };
+}
+
+/** Ein von der App gefundenes Flavor-Thema (Artwork-Tag), das der Besitzer übernehmen kann. */
+export interface FlavorSuggestion {
+  /** Slug des Artwork-Tags, z. B. "barefoot" - wird zu art:barefoot. */
+  tag: string;
+  matched: number;
+  total: number;
+}
+
+/**
+ * Stammes-Tag? Ein Tag wie "elf" auf einem Elfen-Deck ist kein Flavor-Thema, sondern der
+ * Kreaturentyp (gemessen 19.12.2026: "Elven Empire" kam auf 84 % "elf"). Gilt, wenn mindestens die
+ * Hälfte der getroffenen Karten ein Wort des Tags als Untertyp tragen (Mehrzahl "elves" → "elf").
+ */
+function istStammesTag(tag: string, karten: BracketCard[]): boolean {
+  const woerter = tag.split('-');
+  const formen = new Set(woerter.flatMap((w) => [w, w.replace(/s$/, ''), w.replace(/ves$/, 'f')]));
+  let treffer = 0;
+  for (const k of karten) {
+    const untertypen = (k.typeLine ?? '').toLowerCase().split('—')[1] ?? '';
+    if (untertypen.match(/[a-z]+/g)?.some((w) => formen.has(w))) treffer++;
+  }
+  return treffer * 2 >= karten.length;
+}
+
+/**
+ * Sucht unter den Artwork-Tags der Nicht-Länder (tagsByKey: Schlüssel wie BracketCard.key, aus
+ * dem Nachtlauf, schon ohne Ebenen, Marken & Co.) das Tag mit den meisten Exemplaren und schlägt es
+ * vor, wenn es FLAVOR_B1_SHARE erreicht. Stammes-Tags werden übersprungen. Nur ein Vorschlag -
+ * zählen tut erst das übernommene Thema (Entscheidung des Users, 19.12.2026).
+ */
+export function suggestFlavorTag(
+  cards: BracketCard[],
+  tagsByKey: ReadonlyMap<string, readonly string[]>,
+): FlavorSuggestion | null {
+  const nichtLaender = cards.filter((c) => !c.isLand);
+  const total = nichtLaender.reduce((s, c) => s + c.quantity, 0);
+  if (total === 0) return null;
+
+  const jeTag = new Map<string, BracketCard[]>();
+  for (const c of nichtLaender) {
+    for (const tag of tagsByKey.get(c.key) ?? []) {
+      const liste = jeTag.get(tag) ?? [];
+      liste.push(c);
+      jeTag.set(tag, liste);
+    }
+  }
+
+  const summe = (karten: BracketCard[]) => karten.reduce((s, c) => s + c.quantity, 0);
+  const kandidaten = [...jeTag]
+    .map(([tag, karten]) => ({ tag, karten, matched: summe(karten) }))
+    .filter((k) => k.matched / total >= FLAVOR_B1_SHARE)
+    .sort((a, b) => b.matched - a.matched || a.tag.localeCompare(b.tag));
+
+  const bester = kandidaten.find((k) => !istStammesTag(k.tag, k.karten));
+  return bester ? { tag: bester.tag, matched: bester.matched, total } : null;
+}
+
+/** Erfüllt das Thema die 80 %? */
+export function flavorMakesB1(flavor: BracketFlavor | null | undefined): boolean {
+  return !!flavor && flavor.total > 0 && flavor.matched / flavor.total >= FLAVOR_B1_SHARE;
+}
+
 /** Welcher Befund die Einstufung getrieben hat - Grundlage der Begründung in der Oberfläche. */
 export type BracketReasonKey =
   | 'massLandDenial'
@@ -53,6 +153,7 @@ export type BracketReasonKey =
   | 'fastManaMany'
   | 'extraTurns'
   | 'combo'
+  | 'flavor'
   | 'nothing';
 
 export interface BracketReason {
@@ -68,6 +169,13 @@ export interface BracketReason {
 export interface BracketAnalysis {
   bracket: BracketLevel;
   reasons: BracketReason[];
+  /**
+   * true = das Flavor-Thema hat das Deck auf Bracket 1 gesetzt, obwohl andere Befunde eine höhere
+   * Stufe verlangen würden - die Oberfläche zeigt dann einen Hinweis.
+   */
+  flavorOverride?: boolean;
+  /** Das ausgezählte Flavor-Thema, falls eines gesetzt ist (auch unter 80 %). */
+  flavor?: BracketFlavor;
 }
 
 /** Eine Deck-Karte, so weit die Einstufung sie braucht. */
@@ -82,6 +190,10 @@ export interface BracketCard {
   /** Game Changer der Kategorie "Permanent Fast Mana" (game_changers.category = 'fast_mana'). */
   fastMana: boolean;
   isCommander: boolean;
+  /** Land (zählt beim Flavor-Thema nicht mit). Fehlt es, gilt die Karte als Nicht-Land. */
+  isLand?: boolean;
+  /** Typzeile - für den Flavor-Vorschlag (Stammes-Tags erkennen). */
+  typeLine?: string | null;
 }
 
 export interface BracketInput {
@@ -90,6 +202,8 @@ export interface BracketInput {
   flags: Map<string, SpellbookCardFlags>;
   /** Zwei-Karten-Combos, bei denen mindestens eine Karte im Deck liegt. */
   combos: SpellbookTwoCardCombo[];
+  /** Ausgezähltes Flavor-Thema (countFlavor), null/fehlend = kein Thema. */
+  flavor?: BracketFlavor | null;
 }
 
 /** Eine im Deck vollständig vorhandene Zwei-Karten-Combo, samt der beiden Karten. */
@@ -203,9 +317,17 @@ export function analyzeBracket(input: BracketInput): BracketAnalysis {
   }
 
   const bracket = reasons.reduce<BracketLevel>((hoechstes, r) => maxLevel(hoechstes, r.minimum), 2);
-  if (reasons.length === 0) reasons.push({ key: 'nothing', minimum: 2, cards: [] });
+  const flavor = input.flavor ?? undefined;
 
-  return { bracket, reasons };
+  // Flavor schlägt alles (Entscheidung des Users) - die übrigen Befunde bleiben als Warnung stehen.
+  if (flavorMakesB1(flavor)) {
+    const flavorOverride = reasons.length > 0;
+    reasons.unshift({ key: 'flavor', minimum: 1, count: flavor!.matched, cards: [] });
+    return { bracket: 1, reasons, flavorOverride, flavor };
+  }
+
+  if (reasons.length === 0) reasons.push({ key: 'nothing', minimum: 2, cards: [] });
+  return { bracket, reasons, flavor };
 }
 
 function maxLevel(a: BracketLevel, b: BracketLevel): BracketLevel {

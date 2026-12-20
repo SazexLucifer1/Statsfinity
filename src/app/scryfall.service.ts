@@ -120,6 +120,25 @@ export function printSearchActive(search: PrintSearch | undefined): boolean {
   return printSearchQuery(search).length > 0;
 }
 
+/** Art eines Flavor-Themas für Bracket 1: Artwork-Tag oder Wort im Flavortext. */
+export type FlavorThemeKind = 'art' | 'ft';
+
+/**
+ * Flavor-Thema als gespeichertes Scryfall-Glied (decks.flavor_theme), dieselbe Schreibweise wie
+ * die Kartensuche (printSearchQuery). Leerer Begriff → null.
+ */
+export function flavorThemeClause(kind: FlavorThemeKind, term: string): string | null {
+  const teile = printSearchQuery(kind === 'art' ? { artTag: term } : { flavor: term });
+  return teile[0] ?? null;
+}
+
+/** Gegenrichtung für das Eingabefeld: "art:foot" → { kind: 'art', term: 'foot' }. */
+export function parseFlavorTheme(theme: string | null): { kind: FlavorThemeKind; term: string } {
+  if (!theme) return { kind: 'art', term: '' };
+  const kind: FlavorThemeKind = theme.startsWith('ft:') ? 'ft' : 'art';
+  return { kind, term: theme.slice(theme.indexOf(':') + 1).replace(/"/g, '') };
+}
+
 /** Die Scryfall-Glieder zu einer PrintSearch, ohne leere Felder. */
 export function printSearchQuery(search: PrintSearch | undefined): string[] {
   if (!search) return [];
@@ -1112,6 +1131,49 @@ export class ScryfallService {
       const druck = drucke.get(ScryfallService.druckSchluessel(ziel, karte.name));
       return druck ? ScryfallService.mitDruckbild(karte, druck) : karte;
     });
+  }
+
+  /** Sitzungs-Cache für cardsMatchingTheme(): "glied|name" → trifft / trifft nicht. */
+  private readonly themeCache = new Map<string, boolean>();
+
+  /**
+   * Welche dieser Karten treffen ein Flavor-Thema ("art:foot", 'ft:"book"')? Für Bracket 1
+   * (bracket.ts, FLAVOR_B1_SHARE). Gebündelt wie druckeInSprache(): glied (!"A" or !"B" ...) mit
+   * 25 Namen je Anfrage, nacheinander. Scryfall sucht dabei über alle Drucke - eine Karte zählt,
+   * wenn irgendein Druck das Thema zeigt. Ergebnis: die Namen (Vorderseite) der Treffer;
+   * null, wenn eine Anfrage scheiterte (dann lieber keine Aussage als eine falsche).
+   */
+  async cardsMatchingTheme(theme: string, namen: string[]): Promise<Set<string> | null> {
+    const treffer = new Set<string>();
+    const offen: string[] = [];
+    for (const name of new Set(namen.map((n) => ScryfallService.vorderseite(n)))) {
+      const bekannt = this.themeCache.get(`${theme}|${name.toLowerCase()}`);
+      if (bekannt === undefined) offen.push(name);
+      else if (bekannt) treffer.add(name);
+    }
+
+    for (let i = 0; i < offen.length; i += 25) {
+      const block = offen.slice(i, i + 25);
+      const namensteil = block.map((name) => `!"${name.replace(/"/g, '')}"`).join(' or ');
+      const q = encodeURIComponent(`${theme} (${namensteil})`);
+      const res = await this.fetchWithRetry(`${API}/cards/search?q=${q}&unique=cards`);
+      if (!res || (!res.ok && res.status !== 404)) return null;
+
+      const gefunden = new Set<string>();
+      if (res.ok) {
+        const data = await res.json();
+        for (const karte of (data.data as any[]) ?? []) {
+          gefunden.add(ScryfallService.vorderseite(karte.name as string).toLowerCase());
+        }
+      }
+      for (const name of block) {
+        const hit = gefunden.has(name.toLowerCase());
+        this.themeCache.set(`${theme}|${name.toLowerCase()}`, hit);
+        if (hit) treffer.add(name);
+      }
+      if (i + 25 < offen.length) await sleep(100);
+    }
+    return treffer;
   }
 
   /**

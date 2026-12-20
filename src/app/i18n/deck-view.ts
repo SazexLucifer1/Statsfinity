@@ -27,11 +27,13 @@ export const deckView = {
     'deckView.extra.effectProfile': 'Effekt-Profil',
     'deckView.extra.effectsLoading': 'Die Wirkungs-Kategorien werden noch geladen …',
     'deckView.extra.creatureCurve': 'Kurve: Kreaturen von allen Karten',
-    'deckView.extra.creatureCurveHint': 'Je Manawert: hell alle Nicht-Länder, gefüllt davon die Kreaturen.',
+    'deckView.extra.creatureCurveHint':
+      'Je Manawert: hell alle Nicht-Länder, gefüllt davon die Kreaturen.',
     'deckView.extra.colorBalance': 'Farbbedarf gegen Farbquellen',
     'deckView.extra.need': 'Bedarf',
     'deckView.extra.have': 'Quellen',
-    'deckView.extra.colorBalanceHint': 'Bedarf = Anteil der Manasymbole in den Kosten, Quellen = Anteil der Karten, die diese Farbe erzeugen. Liegen Quellen deutlich unter dem Bedarf, fehlt die Farbe oft.',
+    'deckView.extra.colorBalanceHint':
+      'Bedarf = Anteil der Manasymbole in den Kosten, Quellen = Anteil der Karten, die diese Farbe erzeugen. Liegen Quellen deutlich unter dem Bedarf, fehlt die Farbe oft.',
     'deckView.tabCards': 'Karten',
     'deckView.tabAnalysis': 'Analyse',
     'deckView.tabStats': 'Statistik',
@@ -42,35 +44,47 @@ export const deckView = {
     'deckView.performance.title': 'Performance',
     'deckView.performance.summary': '{{games}} · {{rate}}',
     'deckView.performance.infoAria': 'Erklärung zur Performance',
-    'deckView.performance.info': 'Aus allen gespeicherten Partien mit diesem Deck, egal wer es gespielt hat. Ein Schnitt rechnet nur über die Partien, in denen der Wert eingetragen ist. Die Zahlen zeigen, was passiert ist, nicht warum.',
+    'deckView.performance.info':
+      'Aus allen gespeicherten Partien mit diesem Deck, egal wer es gespielt hat. Ein Schnitt rechnet nur über die Partien, in denen der Wert eingetragen ist. Die Zahlen zeigen, was passiert ist, nicht warum.',
     'deckView.performance.diffToggle': 'Karten-Unterschied zu heute',
     'deckView.performance.diffTitle': '{{version}} gegen die heutige Liste',
     'deckView.performance.diffLoading': 'Lade Änderungsverlauf …',
-    'deckView.performance.diffNone': 'Seit dieser Version hat sich laut Änderungsverlauf keine Karte geändert.',
+    'deckView.performance.diffNone':
+      'Seit dieser Version hat sich laut Änderungsverlauf keine Karte geändert.',
     'deckView.performance.diffRemoved': 'Damals drin, heute nicht ({{count}})',
     'deckView.performance.diffAdded': 'Seitdem neu ({{count}})',
-    'deckView.performance.diffSource': 'Aus dem Änderungsverlauf ab der letzten Partie dieser Version.',
+    'deckView.performance.diffSource':
+      'Aus dem Änderungsverlauf ab der letzten Partie dieser Version.',
     'deckView.performance.diffUnavailable': 'Der Änderungsverlauf dieses Decks ist nicht lesbar.',
     'deckView.performance.versionsTitle': 'Versionen',
     'deckView.performance.version': 'v{{version}}',
     'deckView.performance.versionCurrent': 'aktuell',
     'deckView.performance.versionNone': 'Ohne Version',
-    'deckView.performance.versionsInfo': 'Eine neue Version beginnt, wenn der Besitzer beim Speichern einer Änderung „Neue Version“ wählt. Partien von vor der Versionierung stehen unter „Ohne Version“. Der Vergleich zeigt nur die aufgezeichneten Ergebnisse - ob die Änderungen der Grund sind, lässt sich daraus nicht ablesen.',
-    'deckView.performance.compareHigher': 'v{{newer}} hat in den aufgezeichneten Partien eine höhere Winrate als v{{older}}.',
-    'deckView.performance.compareLower': 'v{{newer}} hat in den aufgezeichneten Partien eine niedrigere Winrate als v{{older}}.',
-    'deckView.performance.compareEqual': 'v{{newer}} hat in den aufgezeichneten Partien dieselbe Winrate wie v{{older}}.',
-    'deckView.version.ask': 'Kartenliste gespeichert. Soll das als neue Version des Decks zählen? Partien ab jetzt laufen dann unter v{{next}}, die bisherigen bleiben bei v{{current}}.',
+    'deckView.performance.versionsInfo':
+      'Eine neue Version beginnt, wenn der Besitzer beim Speichern einer Änderung „Neue Version“ wählt. Partien von vor der Versionierung stehen unter „Ohne Version“. Der Vergleich zeigt nur die aufgezeichneten Ergebnisse - ob die Änderungen der Grund sind, lässt sich daraus nicht ablesen.',
+    'deckView.performance.compareHigher':
+      'v{{newer}} hat in den aufgezeichneten Partien eine höhere Winrate als v{{older}}.',
+    'deckView.performance.compareLower':
+      'v{{newer}} hat in den aufgezeichneten Partien eine niedrigere Winrate als v{{older}}.',
+    'deckView.performance.compareEqual':
+      'v{{newer}} hat in den aufgezeichneten Partien dieselbe Winrate wie v{{older}}.',
+    'deckView.version.ask':
+      'Kartenliste gespeichert. Soll das als neue Version des Decks zählen? Partien ab jetzt laufen dann unter v{{next}}, die bisherigen bleiben bei v{{current}}.',
     'deckView.version.new': 'Neue Version (v{{next}})',
     'deckView.version.same': 'Bleibt v{{current}}',
     'deckView.matchups.infoAria': 'Wie wird das gezählt?',
-    'deckView.matchups.info': 'Alle Partien mit diesem Deck, die du sehen kannst (deine Gruppen und Freundesspiele). Links steht, wie oft dieses Deck gewonnen hat, rechts, wie oft das Gegnerdeck - hat jemand Drittes gewonnen, zählt das für keine Seite. Teamkollegen und Verbündete gegen den Archenemy sind keine Gegner.',
+    'deckView.matchups.info':
+      'Alle Partien mit diesem Deck, die du sehen kannst (deine Gruppen und Freundesspiele). Links steht, wie oft dieses Deck gewonnen hat, rechts, wie oft das Gegnerdeck - hat jemand Drittes gewonnen, zählt das für keine Seite. Teamkollegen und Verbündete gegen den Archenemy sind keine Gegner.',
     'deckView.matchups.thisDeck': 'Dieses Deck',
     'deckView.matchups.owner': 'von {{name}}',
-    'deckView.matchups.explain': '{{games}} Partien gegen {{name}}: {{wins}} hat dieses Deck gewonnen, {{losses}} das Gegnerdeck, {{other}} jemand anderes.',
+    'deckView.matchups.explain':
+      '{{games}} Partien gegen {{name}}: {{wins}} hat dieses Deck gewonnen, {{losses}} das Gegnerdeck, {{other}} jemand anderes.',
     'deckView.statsInfoHint':
       'Zählt alle Spiele mit diesem Deck über alle Gruppen hinweg – unabhängig davon, wer es gespielt hat. Wurde es mal verliehen, fließen auch diese Spiele mit ein.',
-    'deckView.statsInfoHintMine': 'Zählt nur die Spiele, in denen du dieses Deck selbst gespielt hast. „Alle Spiele“ nimmt auch die dazu, in denen es jemand anderes gespielt hat.',
-    'deckView.statsInfoHintOwner': 'Zählt nur die Spiele, in denen der Besitzer dieses Deck selbst gespielt hat. „Alle Spiele“ nimmt auch die dazu, in denen es jemand anderes gespielt hat.',
+    'deckView.statsInfoHintMine':
+      'Zählt nur die Spiele, in denen du dieses Deck selbst gespielt hast. „Alle Spiele“ nimmt auch die dazu, in denen es jemand anderes gespielt hat.',
+    'deckView.statsInfoHintOwner':
+      'Zählt nur die Spiele, in denen der Besitzer dieses Deck selbst gespielt hat. „Alle Spiele“ nimmt auch die dazu, in denen es jemand anderes gespielt hat.',
     'deckView.images': 'Bilder',
     'deckView.text': 'Text',
     'deckView.edit': 'Bearbeiten',
@@ -123,7 +137,8 @@ export const deckView = {
     'deckView.colorless': 'Farblos',
     'deckView.effectAll': 'Effekt: alle',
     'deckView.check.title': 'Deck-Check',
-    'deckView.check.intro': 'Richtwerte für ein rundes Deck, angepasst an die Spielweise. Grün trifft das Ziel, gelb liegt noch in der Spanne, rot außerhalb.',
+    'deckView.check.intro':
+      'Richtwerte für ein rundes Deck, angepasst an die Spielweise. Grün trifft das Ziel, gelb liegt noch in der Spanne, rot außerhalb.',
     'deckView.check.lands': 'Länder',
     'deckView.check.ramp': 'Rampe',
     'deckView.check.draw': 'Kartenziehen',
@@ -137,27 +152,35 @@ export const deckView = {
     'deckView.check.adviceLess': '{{count}} weniger wären besser.',
     'deckView.check.effectsLoading': 'Rampe, Kartenziehen und Removal werden noch eingeordnet …',
     'deckView.check.landsSourceBefore': 'Länder nach',
-    'deckView.check.landsSourceAfter': ' (Magic-Profi und Mathematiker): für dieses Deck etwa {{lands}}, aus Ø Manawert, billiger Rampe und Draw.',
+    'deckView.check.landsSourceAfter':
+      ' (Magic-Profi und Mathematiker): für dieses Deck etwa {{lands}}, aus Ø Manawert, billiger Rampe und Draw.',
     'deckView.check.sourceArticle': 'Zum Artikel',
     'deckView.check.playStyle': 'Spielweise:',
     'deckView.check.curveAuto': 'Automatisch aus dem Ø Manawert erkannt',
     'deckView.check.noStyle': 'nicht festgelegt - Ziele aus der Mitte der Spanne',
     'deckView.check.chooseStyle': 'Spielweise wählen',
-    'deckView.check.styleSuggested': 'Vorschlag aus dem Archetyp des Decks - zum Bestätigen einmal über „Spielweise wählen“ übernehmen.',
-    'deckView.check.styleNotSaved': 'Speichern geht erst nach der Datenbank-Migration - die Auswahl gilt bis zum Neuladen.',
+    'deckView.check.styleSuggested':
+      'Vorschlag aus dem Archetyp des Decks - zum Bestätigen einmal über „Spielweise wählen“ übernehmen.',
+    'deckView.check.styleNotSaved':
+      'Speichern geht erst nach der Datenbank-Migration - die Auswahl gilt bis zum Neuladen.',
     'deckView.check.targetRange': 'Ziel {{target}} (Spanne {{min}}–{{max}})',
     'deckView.check.targetOnly': 'Ziel {{target}}',
     'deckView.check.styleMore': '{{styles}}: eher mehr',
     'deckView.check.styleFewer': '{{styles}}: eher weniger',
     'deckView.check.wincons': 'Win Cons',
     'deckView.check.winconsTarget': 'Ziel ~{{target}} (± 3)',
-    'deckView.check.winconsGrouped': 'Automatisch gefunden: {{wincons}} Win Cons aus {{count}} spielbeendenden Combos ({{combos}} Combos insgesamt). Varianten derselben Combo zählen einmal.',
+    'deckView.check.winconsGrouped':
+      'Automatisch gefunden: {{wincons}} Win Cons aus {{count}} spielbeendenden Combos ({{combos}} Combos insgesamt). Varianten derselben Combo zählen einmal.',
     'deckView.check.winconsVariants': '+{{n}} Varianten',
-    'deckView.check.winconsFound': 'Automatisch gefunden: {{count}} spielbeendende Combos ({{combos}} Combos insgesamt).',
-    'deckView.check.winconsMaybeMissing': 'Vielleicht nicht alle - erkannt werden nur Combos aus Commander Spellbook, kein Sieg über Kampfschaden oder Einzelkarten.',
-    'deckView.check.benchmarkSource': 'Spannen und Spielweisen aus einer Deckbau-Tabelle aus der Community.',
+    'deckView.check.winconsFound':
+      'Automatisch gefunden: {{count}} spielbeendende Combos ({{combos}} Combos insgesamt).',
+    'deckView.check.winconsMaybeMissing':
+      'Vielleicht nicht alle - erkannt werden nur Combos aus Commander Spellbook, kein Sieg über Kampfschaden oder Einzelkarten.',
+    'deckView.check.benchmarkSource':
+      'Spannen und Spielweisen aus einer Deckbau-Tabelle aus der Community.',
     'deckView.check.benchmarkDownload': 'Tabelle herunterladen (Excel)',
-    'deckView.check.mdfcLine': 'Doppelseitige Karten mit Land-Rückseite: {{untapped}} können ungetappt kommen und zählen voll, {{tapped}} kommen immer getappt und zählen je {{weight}} - zusammen {{value}} Länder.',
+    'deckView.check.mdfcLine':
+      'Doppelseitige Karten mit Land-Rückseite: {{untapped}} können ungetappt kommen und zählen voll, {{tapped}} kommen immer getappt und zählen je {{weight}} - zusammen {{value}} Länder.',
     'deckView.check.mdfcTooMany': 'Mehr als 5–6 davon machen das Deck langsam.',
     'deckView.style.aggro': 'Aggro',
     'deckView.style.control': 'Control',
@@ -179,7 +202,8 @@ export const deckView = {
     'deckView.check.howCounted': 'Wie wird gezählt?',
     'deckView.check.colorCardAfter': 'auf Kurve',
     'deckView.check.colorsSourceBefore': 'Angelehnt an die Tabellen von',
-    'deckView.check.colorsSourceAfter': ': rund 90 % Wahrscheinlichkeit, die anspruchsvollste Karte jeder Farbe pünktlich zu wirken.',
+    'deckView.check.colorsSourceAfter':
+      ': rund 90 % Wahrscheinlichkeit, die anspruchsvollste Karte jeder Farbe pünktlich zu wirken.',
     'deckView.check.oddsTitle': 'Wahrscheinlichkeiten',
     'deckView.check.oddsKeepable': 'Starthand mit 2–4 Ländern',
     'deckView.check.oddsThreeLands': '3 Länder bis Zug 3',
@@ -189,8 +213,10 @@ export const deckView = {
     'deckView.check.oddsHint': 'Exakt gerechnet (hypergeometrisch), ohne Mulligan, auf dem Draw.',
     'deckView.check.testHand': 'Testhand ziehen',
     'deckView.check.suggestionsTitle': 'Was andere Decks mit diesem Commander spielen',
-    'deckView.check.suggestionsEmpty': 'Noch zu wenige öffentliche Statsfinity-Decks mit diesem Commander (mindestens 3).',
-    'deckView.check.suggestionsAbout': 'Karten, die in diesem Deck fehlen, aber in öffentlichen Statsfinity-Decks mit demselben Commander oft gespielt werden. Ohne EDHREC - gezählt wird nur in Statsfinity.',
+    'deckView.check.suggestionsEmpty':
+      'Noch zu wenige öffentliche Statsfinity-Decks mit diesem Commander (mindestens 3).',
+    'deckView.check.suggestionsAbout':
+      'Karten, die in diesem Deck fehlen, aber in öffentlichen Statsfinity-Decks mit demselben Commander oft gespielt werden. Ohne EDHREC - gezählt wird nur in Statsfinity.',
     'deckView.check.suggestionsCount': 'Aus {{total}} öffentlichen Decks mit diesem Commander.',
     'deckView.check.infoAria': 'Was misst der Deck-Check?',
     'deckView.check.colorsInfoAria': 'Woher kommen die nötigen Farbquellen?',
@@ -280,15 +306,19 @@ export const deckView = {
     'deckView.bracketOption': 'Bracket {{level}} – {{name}}',
     'deckView.bracketWhyToggle': 'Warum diese Stufe?',
     'deckView.bracketNeverAutoNote':
-      'Bracket 1 (Exhibition) vergibt die Automatik nie – es unterscheidet sich von Bracket 2 nicht durch Karten, sondern durch Absicht. Die stellst du selbst ein. Ein Deck in Bracket 5 kannst du hier zusätzlich als cEDH markieren.',
+      'Bracket 1 (Exhibition) unterscheidet sich von Bracket 2 meist nicht durch Karten, sondern durch Absicht – die stellst du selbst ein. Einen Weg gibt es für die Automatik: ein Flavor-Thema. Trag ein Artwork-Tag (z. B. „foot“) oder ein Wort aus dem Flavortext (z. B. „book“) ein, genau wie in der Kartensuche. Treffen mindestens 80 % der Nicht-Länder das Thema, gilt das Deck als Bracket 1 – auch wenn Game Changer oder Combos drin sind; die zeigt die App dir dann als Warnung. Ein Deck in Bracket 5 kannst du hier zusätzlich als cEDH markieren.',
     'deckView.bracketReasonHeading': 'Was die Stufe treibt',
     'deckView.bracketReason.massLandDenial': 'Mass Land Denial – nur in Bracket 5 erlaubt',
-    'deckView.bracketReason.gameChangerFew': '{{count}} Game Changer – Bracket 3 erlaubt bis zu drei',
-    'deckView.bracketReason.gameChangerSome': '{{count}} Game Changer – Bracket 4 erlaubt bis zu sechs',
-    'deckView.bracketReason.gameChangerMany': '{{count}} Game Changer – mehr als sechs nur in Bracket 5',
+    'deckView.bracketReason.gameChangerFew':
+      '{{count}} Game Changer – Bracket 3 erlaubt bis zu drei',
+    'deckView.bracketReason.gameChangerSome':
+      '{{count}} Game Changer – Bracket 4 erlaubt bis zu sechs',
+    'deckView.bracketReason.gameChangerMany':
+      '{{count}} Game Changer – mehr als sechs nur in Bracket 5',
     'deckView.bracketReason.fastManaFew':
       '{{count}}× Permanent Fast Mana – in Bracket 3 gar nicht erlaubt, in Bracket 4 bis zu drei',
-    'deckView.bracketReason.fastManaMany': '{{count}}× Permanent Fast Mana – mehr als drei nur in Bracket 5',
+    'deckView.bracketReason.fastManaMany':
+      '{{count}}× Permanent Fast Mana – mehr als drei nur in Bracket 5',
     'deckView.bracketReason.extraTurns': '{{count}} Extrazug-Karten – bis Bracket 3 höchstens eine',
     'deckView.bracketReason.combo': 'Zwei-Karten-Combo – bis Bracket 3 nicht erlaubt',
     'deckView.bracketReason.nothing': 'Nichts gefunden, was eine höhere Stufe erzwingt',
@@ -302,7 +332,25 @@ export const deckView = {
     'deckView.priceTile': 'Kartenpreis (ca.)',
     'deckView.cardPrices': 'Preise',
     'deckView.addCardTarget': 'Hinzufügen zu',
-    'deckView.bracketNeverAutoToggle': 'Warum vergibt die Automatik nie Bracket 1?',
+    'deckView.bracketNeverAutoToggle': 'Wie kommt ein Deck in Bracket 1?',
+    'deckView.flavorThemeLabel': 'Flavor-Thema',
+    'deckView.flavorThemeArt': 'Artwork',
+    'deckView.flavorThemeFlavor': 'Flavortext',
+    'deckView.flavorThemePlaceholder': 'z. B. foot',
+    'deckView.flavorThemeSave': 'Übernehmen',
+    'deckView.flavorThemeLoading': 'Flavor-Thema wird bei Scryfall nachgeschlagen …',
+    'deckView.flavorThemeFailed':
+      'Scryfall ist gerade nicht erreichbar – das Flavor-Thema zählt solange nicht.',
+    'deckView.flavorThemeStatus':
+      'Flavor „{{term}}“: {{matched}} von {{total}} Nicht-Ländern ({{percent}} %) – Bracket 1 ab 80 %',
+    'deckView.flavorThemeOverride':
+      'Bracket 1 wegen des Flavor-Themas – das Deck enthält aber Karten oder Combos, die sonst eine höhere Stufe verlangen. Darüber solltest du nachdenken.',
+    'deckView.flavorThemeOverrideShow': 'Zeigen',
+    'deckView.flavorSuggestion':
+      'Flavor-Vorschlag: {{matched}} von {{total}} Nicht-Ländern ({{percent}} %) zeigen „{{term}}“ im Artwork. Als Thema übernommen wäre das Deck Bracket 1.',
+    'deckView.flavorSuggestionAccept': 'Als Flavor-Thema übernehmen',
+    'deckView.bracketReason.flavor':
+      'Flavor-Deck: {{count}} von {{total}} Nicht-Ländern zeigen „{{term}}“ – Bracket 1',
     'deckView.bracketCedhToggle': 'cEDH',
     'deckView.gameChangerCategory.fast_mana': 'Permanent Fast Mana',
     'deckView.gameChangerCategory.tutor': 'Tutoren',
@@ -359,7 +407,8 @@ export const deckView = {
       '{{count}} von {{total}} Karten erzeugen Mana · davon {{nonLand}} ohne Land',
     'deckView.manaSourceEmpty': 'Keine Karten gefunden, die Mana erzeugen.',
     'deckView.gameChangerTitle': 'Game Changer',
-    'deckView.gameChangerBadge': 'Game Changer – steht auf der offiziellen Liste und zählt fürs Bracket',
+    'deckView.gameChangerBadge':
+      'Game Changer – steht auf der offiziellen Liste und zählt fürs Bracket',
     'deckView.gameChangerSummary':
       '{{count}} von {{total}} Karten auf der offiziellen Game-Changer-Liste · {{hint}}',
     'deckView.tutorsTitle': 'Tutoren',
@@ -399,7 +448,8 @@ export const deckView = {
     'deckView.comboFinderAdded': 'Im Deck',
     'deckView.toMaybeboard': 'Ins Maybeboard',
     'deckView.backToDeck': 'Zurück ins Deck',
-    'deckView.saveInEditBar': 'Noch nicht gespeichert – zum Übernehmen in der Bearbeiten-Leiste speichern.',
+    'deckView.saveInEditBar':
+      'Noch nicht gespeichert – zum Übernehmen in der Bearbeiten-Leiste speichern.',
     'deckView.comboFinderStepsTitle': 'So läuft die Combo ab',
     'deckView.comboFinderShowing':
       'Zeigt die {{shown}} nützlichsten von {{total}} passenden Karten – zuerst die, die auf einen Schlag die meisten Combos freischalten.',
@@ -437,7 +487,8 @@ export const deckView = {
     'deckView.variants.title': 'Varianten',
     'deckView.variants.titleWith': 'Variante: {{name}}',
     'deckView.variants.infoAria': 'Was sind Varianten?',
-    'deckView.variants.info': 'Mehrere Fassungen desselben Decks, z. B. Bracket 4 und Bracket 2 mit demselben Commander. Der Vergleich zeigt, welche Karten in beiden stehen und welche du zum Umbauen tauschst. Jede Liste lässt sich als PDF drucken. Statistiken bleiben je Deck getrennt. Maybeboard und Marken zählen nicht.',
+    'deckView.variants.info':
+      'Mehrere Fassungen desselben Decks, z. B. Bracket 4 und Bracket 2 mit demselben Commander. Der Vergleich zeigt, welche Karten in beiden stehen und welche du zum Umbauen tauschst. Jede Liste lässt sich als PDF drucken. Statistiken bleiben je Deck getrennt. Maybeboard und Marken zählen nicht.',
     'deckView.variants.common': 'In beiden ({{count}})',
     'deckView.variants.onlyThis': 'Nur hier ({{count}})',
     'deckView.variants.onlyOther': 'Nur in {{name}} ({{count}})',
@@ -454,7 +505,8 @@ export const deckView = {
     'deckView.variantCompare.removeHere': '{{name}} aus diesem Deck nehmen',
     'deckView.variantCompare.removeThere': '{{name}} aus {{variant}} nehmen',
     'deckView.variantCompare.addToOther': '{{name}} auch in {{variant}} aufnehmen',
-    'deckView.variantCompare.hint': 'Links und rechts lassen sich beide Decks ändern, die Pfeile holen eine Karte auf die andere Seite dazu. „Speichern“ oben speichert beide.',
+    'deckView.variantCompare.hint':
+      'Links und rechts lassen sich beide Decks ändern, die Pfeile holen eine Karte auf die andere Seite dazu. „Speichern“ oben speichert beide.',
     'deckView.variants.print': 'Diese Liste als PDF drucken',
     'deckView.variants.linkLabel': 'Als Variante verknüpfen:',
     'deckView.variants.choose': 'Deck wählen …',
@@ -463,8 +515,10 @@ export const deckView = {
     'deckView.variants.linkFailed': 'Das hat nicht geklappt. Bitte später noch einmal versuchen.',
     'deckView.collection.title': 'Sammlung: {{owned}} von {{total}} vorhanden',
     'deckView.collection.infoAria': 'Erklärung zum Sammlungs-Abgleich',
-    'deckView.collection.info': 'Vergleicht das Deck mit deiner Sammlung im Profil. „Reicht nicht für alle Decks“ heißt: Für dieses Deck hast du genug, aber deine eigenen Decks zusammen brauchen mehr Exemplare, als du besitzt. Maybeboard und Marken zählen nicht.',
-    'deckView.collection.empty': 'Deine Sammlung ist noch leer – Karten fügst du im Profil unter „Sammlung“ hinzu.',
+    'deckView.collection.info':
+      'Vergleicht das Deck mit deiner Sammlung im Profil. „Reicht nicht für alle Decks“ heißt: Für dieses Deck hast du genug, aber deine eigenen Decks zusammen brauchen mehr Exemplare, als du besitzt. Maybeboard und Marken zählen nicht.',
+    'deckView.collection.empty':
+      'Deine Sammlung ist noch leer – Karten fügst du im Profil unter „Sammlung“ hinzu.',
     'deckView.collection.anyArt': 'Artwork egal',
     'deckView.collection.exactArt': 'Genau dieses Artwork',
     'deckView.collection.pick': 'Artwork aus meiner Sammlung wählen',
@@ -504,11 +558,13 @@ export const deckView = {
     'deckView.extra.effectProfile': 'Effect profile',
     'deckView.extra.effectsLoading': 'Effect categories are still loading …',
     'deckView.extra.creatureCurve': 'Curve: creatures among all cards',
-    'deckView.extra.creatureCurveHint': 'Per mana value: light = all non-lands, filled = the creatures among them.',
+    'deckView.extra.creatureCurveHint':
+      'Per mana value: light = all non-lands, filled = the creatures among them.',
     'deckView.extra.colorBalance': 'Colour demand vs. colour sources',
     'deckView.extra.need': 'Demand',
     'deckView.extra.have': 'Sources',
-    'deckView.extra.colorBalanceHint': 'Demand = share of mana symbols in the costs, sources = share of cards that produce this colour. If sources are clearly below demand, the colour is often missing.',
+    'deckView.extra.colorBalanceHint':
+      'Demand = share of mana symbols in the costs, sources = share of cards that produce this colour. If sources are clearly below demand, the colour is often missing.',
     'deckView.tabCards': 'Cards',
     'deckView.tabAnalysis': 'Analysis',
     'deckView.tabStats': 'Stats',
@@ -519,35 +575,47 @@ export const deckView = {
     'deckView.performance.title': 'Performance',
     'deckView.performance.summary': '{{games}} · {{rate}}',
     'deckView.performance.infoAria': 'About performance',
-    'deckView.performance.info': 'From all saved games with this deck, whoever played it. An average only uses the games where the value was entered. The numbers show what happened, not why.',
+    'deckView.performance.info':
+      'From all saved games with this deck, whoever played it. An average only uses the games where the value was entered. The numbers show what happened, not why.',
     'deckView.performance.diffToggle': 'Card changes until today',
-    'deckView.performance.diffTitle': '{{version}} compared with today\'s list',
+    'deckView.performance.diffTitle': "{{version}} compared with today's list",
     'deckView.performance.diffLoading': 'Loading change history …',
-    'deckView.performance.diffNone': 'According to the change history, no card has changed since this version.',
+    'deckView.performance.diffNone':
+      'According to the change history, no card has changed since this version.',
     'deckView.performance.diffRemoved': 'In it back then, not today ({{count}})',
     'deckView.performance.diffAdded': 'New since then ({{count}})',
-    'deckView.performance.diffSource': 'From the change history after the last game of this version.',
+    'deckView.performance.diffSource':
+      'From the change history after the last game of this version.',
     'deckView.performance.diffUnavailable': 'The change history of this deck cannot be read.',
     'deckView.performance.versionsTitle': 'Versions',
     'deckView.performance.version': 'v{{version}}',
     'deckView.performance.versionCurrent': 'current',
     'deckView.performance.versionNone': 'No version',
-    'deckView.performance.versionsInfo': 'A new version starts when the owner picks "New version" while saving a change. Games from before versioning are listed under "No version". The comparison only shows recorded results - it cannot tell whether the changes are the reason.',
-    'deckView.performance.compareHigher': 'v{{newer}} has a higher win rate than v{{older}} in the recorded games.',
-    'deckView.performance.compareLower': 'v{{newer}} has a lower win rate than v{{older}} in the recorded games.',
-    'deckView.performance.compareEqual': 'v{{newer}} has the same win rate as v{{older}} in the recorded games.',
-    'deckView.version.ask': 'Card list saved. Should this count as a new version of the deck? Games from now on are then counted as v{{next}}, earlier ones stay with v{{current}}.',
+    'deckView.performance.versionsInfo':
+      'A new version starts when the owner picks "New version" while saving a change. Games from before versioning are listed under "No version". The comparison only shows recorded results - it cannot tell whether the changes are the reason.',
+    'deckView.performance.compareHigher':
+      'v{{newer}} has a higher win rate than v{{older}} in the recorded games.',
+    'deckView.performance.compareLower':
+      'v{{newer}} has a lower win rate than v{{older}} in the recorded games.',
+    'deckView.performance.compareEqual':
+      'v{{newer}} has the same win rate as v{{older}} in the recorded games.',
+    'deckView.version.ask':
+      'Card list saved. Should this count as a new version of the deck? Games from now on are then counted as v{{next}}, earlier ones stay with v{{current}}.',
     'deckView.version.new': 'New version (v{{next}})',
     'deckView.version.same': 'Keep v{{current}}',
     'deckView.matchups.infoAria': 'How is this counted?',
-    'deckView.matchups.info': 'All games with this deck that you can see (your groups and friend games). On the left how often this deck won, on the right how often the opposing deck did - if someone else won, it counts for neither side. Teammates and allies against the Archenemy are not opponents.',
+    'deckView.matchups.info':
+      'All games with this deck that you can see (your groups and friend games). On the left how often this deck won, on the right how often the opposing deck did - if someone else won, it counts for neither side. Teammates and allies against the Archenemy are not opponents.',
     'deckView.matchups.thisDeck': 'This deck',
     'deckView.matchups.owner': 'by {{name}}',
-    'deckView.matchups.explain': '{{games}} games against {{name}}: this deck won {{wins}}, the opposing deck {{losses}}, someone else {{other}}.',
+    'deckView.matchups.explain':
+      '{{games}} games against {{name}}: this deck won {{wins}}, the opposing deck {{losses}}, someone else {{other}}.',
     'deckView.statsInfoHint':
       'Counts all games with this deck across all groups – regardless of who played it. If it was ever lent out, those games are included too.',
-    'deckView.statsInfoHintMine': 'Only counts games in which you played this deck yourself. “All games” also adds those in which someone else played it.',
-    'deckView.statsInfoHintOwner': 'Only counts games in which the owner played this deck themselves. “All games” also adds those in which someone else played it.',
+    'deckView.statsInfoHintMine':
+      'Only counts games in which you played this deck yourself. “All games” also adds those in which someone else played it.',
+    'deckView.statsInfoHintOwner':
+      'Only counts games in which the owner played this deck themselves. “All games” also adds those in which someone else played it.',
     'deckView.images': 'Images',
     'deckView.text': 'Text',
     'deckView.edit': 'Edit',
@@ -599,7 +667,8 @@ export const deckView = {
     'deckView.colorless': 'Colorless',
     'deckView.effectAll': 'Effect: all',
     'deckView.check.title': 'Deck check',
-    'deckView.check.intro': 'Guidelines for a well-rounded deck, adjusted to its play style. Green hits the target, yellow is still in range, red is outside.',
+    'deckView.check.intro':
+      'Guidelines for a well-rounded deck, adjusted to its play style. Green hits the target, yellow is still in range, red is outside.',
     'deckView.check.lands': 'Lands',
     'deckView.check.ramp': 'Ramp',
     'deckView.check.draw': 'Card draw',
@@ -613,27 +682,34 @@ export const deckView = {
     'deckView.check.adviceLess': '{{count}} fewer would be better.',
     'deckView.check.effectsLoading': 'Still classifying ramp, card draw and removal …',
     'deckView.check.landsSourceBefore': 'Lands per',
-    'deckView.check.landsSourceAfter': ' (Magic pro and mathematician): about {{lands}} for this deck, from average mana value, cheap ramp and draw.',
+    'deckView.check.landsSourceAfter':
+      ' (Magic pro and mathematician): about {{lands}} for this deck, from average mana value, cheap ramp and draw.',
     'deckView.check.sourceArticle': 'Read the article',
     'deckView.check.playStyle': 'Play style:',
     'deckView.check.curveAuto': 'Detected automatically from the average mana value',
     'deckView.check.noStyle': 'not set - targets from the middle of each range',
     'deckView.check.chooseStyle': 'Choose play style',
-    'deckView.check.styleSuggested': "Suggested from the deck's archetype - confirm it once via “Choose play style”.",
-    'deckView.check.styleNotSaved': 'Saving needs the database migration first - the choice lasts until reload.',
+    'deckView.check.styleSuggested':
+      "Suggested from the deck's archetype - confirm it once via “Choose play style”.",
+    'deckView.check.styleNotSaved':
+      'Saving needs the database migration first - the choice lasts until reload.',
     'deckView.check.targetRange': 'Target {{target}} (range {{min}}–{{max}})',
     'deckView.check.targetOnly': 'Target {{target}}',
     'deckView.check.styleMore': '{{styles}}: rather more',
     'deckView.check.styleFewer': '{{styles}}: rather fewer',
     'deckView.check.wincons': 'Win cons',
     'deckView.check.winconsTarget': 'Target ~{{target}} (± 3)',
-    'deckView.check.winconsGrouped': 'Found automatically: {{wincons}} win cons from {{count}} game-ending combos ({{combos}} combos in total). Variants of the same combo count once.',
+    'deckView.check.winconsGrouped':
+      'Found automatically: {{wincons}} win cons from {{count}} game-ending combos ({{combos}} combos in total). Variants of the same combo count once.',
     'deckView.check.winconsVariants': '+{{n}} variants',
-    'deckView.check.winconsFound': 'Found automatically: {{count}} game-ending combos ({{combos}} combos in total).',
-    'deckView.check.winconsMaybeMissing': 'Maybe not all - only combos from Commander Spellbook are detected, no wins through combat damage or single cards.',
+    'deckView.check.winconsFound':
+      'Found automatically: {{count}} game-ending combos ({{combos}} combos in total).',
+    'deckView.check.winconsMaybeMissing':
+      'Maybe not all - only combos from Commander Spellbook are detected, no wins through combat damage or single cards.',
     'deckView.check.benchmarkSource': 'Ranges and play styles from a community deckbuilding sheet.',
     'deckView.check.benchmarkDownload': 'Download the sheet (Excel)',
-    'deckView.check.mdfcLine': 'Double-faced cards with a land back: {{untapped}} can enter untapped and count fully, {{tapped}} always enter tapped and count {{weight}} each - {{value}} lands in total.',
+    'deckView.check.mdfcLine':
+      'Double-faced cards with a land back: {{untapped}} can enter untapped and count fully, {{tapped}} always enter tapped and count {{weight}} each - {{value}} lands in total.',
     'deckView.check.mdfcTooMany': 'More than 5–6 of them make the deck slow.',
     'deckView.style.aggro': 'Aggro',
     'deckView.style.control': 'Control',
@@ -655,18 +731,22 @@ export const deckView = {
     'deckView.check.howCounted': 'How is this counted?',
     'deckView.check.colorCardAfter': 'on curve',
     'deckView.check.colorsSourceBefore': 'Based on the tables by',
-    'deckView.check.colorsSourceAfter': ': about 90% to cast the most demanding card of each color on time.',
+    'deckView.check.colorsSourceAfter':
+      ': about 90% to cast the most demanding card of each color on time.',
     'deckView.check.oddsTitle': 'Odds',
     'deckView.check.oddsKeepable': 'Opening hand with 2–4 lands',
     'deckView.check.oddsThreeLands': '3 lands by turn 3',
     'deckView.check.oddsFourLands': '4 lands by turn 4',
     'deckView.check.oddsRamp': 'Ramp in the first 9 cards',
     'deckView.check.oddsDraw': 'Card draw by turn 4',
-    'deckView.check.oddsHint': 'Calculated exactly (hypergeometric), without mulligans, on the draw.',
+    'deckView.check.oddsHint':
+      'Calculated exactly (hypergeometric), without mulligans, on the draw.',
     'deckView.check.testHand': 'Draw a test hand',
     'deckView.check.suggestionsTitle': 'What other decks with this commander play',
-    'deckView.check.suggestionsEmpty': 'Not enough public Statsfinity decks with this commander yet (at least 3).',
-    'deckView.check.suggestionsAbout': 'Cards missing from this deck that public Statsfinity decks with the same commander often play. No EDHREC - only Statsfinity decks are counted.',
+    'deckView.check.suggestionsEmpty':
+      'Not enough public Statsfinity decks with this commander yet (at least 3).',
+    'deckView.check.suggestionsAbout':
+      'Cards missing from this deck that public Statsfinity decks with the same commander often play. No EDHREC - only Statsfinity decks are counted.',
     'deckView.check.suggestionsCount': 'From {{total}} public decks with this commander.',
     'deckView.check.infoAria': 'What does the deck check measure?',
     'deckView.check.colorsInfoAria': 'Where do the required color sources come from?',
@@ -717,7 +797,7 @@ export const deckView = {
       "How many cards can produce mana of each color - lands, mana rocks and mana dorks together, based on Scryfall's produced_mana. Cards are counted, not mana symbols: a card producing several colors (e.g. a triome) counts towards each of them, so the bars add up to more than the number of mana sources.",
     'deckView.priceInfoLabel': 'Total card price:',
     'deckView.priceInfoText':
-      "Sum of the Scryfall EUR prices (Cardmarket) of each card's cheapest printing, without maybeboard and tokens. If a card only exists as a foil, its cheapest foil price counts. With \"Chosen artwork\" the price of the printing chosen in the deck counts instead.",
+      'Sum of the Scryfall EUR prices (Cardmarket) of each card\'s cheapest printing, without maybeboard and tokens. If a card only exists as a foil, its cheapest foil price counts. With "Chosen artwork" the price of the printing chosen in the deck counts instead.',
     'deckView.typeBreakdownInfoLabel': 'Card type breakdown:',
     'deckView.typeBreakdownInfoText':
       'Each card counts exactly once - cards with multiple types (e.g. artifact creature) are assigned by fixed priority (Creature > Planeswalker > Battle > Land > Artifact > Enchantment > Instant > Sorcery).',
@@ -726,7 +806,7 @@ export const deckView = {
       "Sourced from Scryfall's oracle tags (community-maintained effect categories) - a card can appear in multiple categories at once.",
     'deckView.gameChangerInfoLabel': 'Game Changer & bracket estimate:',
     'deckView.gameChangerInfoText':
-      'Cards from the official Game Changer list (as of Dec 14, 2026), grouped by Wizards\' five categories. Limits: 0 → Bracket 1–2, 1–3 → Bracket 3, 4–6 → Bracket 4, 7 or more → Bracket 5. Permanent Fast Mana is not allowed in Bracket 3 at all and at most three times in Bracket 4.',
+      "Cards from the official Game Changer list (as of Dec 14, 2026), grouped by Wizards' five categories. Limits: 0 → Bracket 1–2, 1–3 → Bracket 3, 4–6 → Bracket 4, 7 or more → Bracket 5. Permanent Fast Mana is not allowed in Bracket 3 at all and at most three times in Bracket 4.",
     'deckView.tutorsInfoLabel': 'Tutors:',
     'deckView.tutorsInfoText':
       'Estimated via text recognition in the card text ("… search your library …"). Pure land tutors don\'t count per the official criterion - not an exact detection.',
@@ -755,15 +835,19 @@ export const deckView = {
     'deckView.bracketOption': 'Bracket {{level}} – {{name}}',
     'deckView.bracketWhyToggle': 'Why this bracket?',
     'deckView.bracketNeverAutoNote':
-      'The automatic rating never assigns Bracket 1 (Exhibition) – it differs from Bracket 2 not by cards but by intent. You set that yourself. A Bracket 5 deck can additionally be marked as cEDH here.',
+      'Bracket 1 (Exhibition) usually differs from Bracket 2 not by cards but by intent – you set that yourself. There is one way for the automatic rating: a flavor theme. Enter an artwork tag (e.g. "foot") or a word from the flavor text (e.g. "book"), just like in the card search. If at least 80 % of the non-land cards match, the deck counts as Bracket 1 – even with Game Changers or combos; the app then shows those as a warning. A Bracket 5 deck can additionally be marked as cEDH here.',
     'deckView.bracketReasonHeading': 'What drives the bracket',
     'deckView.bracketReason.massLandDenial': 'Mass land denial – only allowed in Bracket 5',
-    'deckView.bracketReason.gameChangerFew': '{{count}} Game Changers – Bracket 3 allows up to three',
-    'deckView.bracketReason.gameChangerSome': '{{count}} Game Changers – Bracket 4 allows up to six',
-    'deckView.bracketReason.gameChangerMany': '{{count}} Game Changers – more than six only in Bracket 5',
+    'deckView.bracketReason.gameChangerFew':
+      '{{count}} Game Changers – Bracket 3 allows up to three',
+    'deckView.bracketReason.gameChangerSome':
+      '{{count}} Game Changers – Bracket 4 allows up to six',
+    'deckView.bracketReason.gameChangerMany':
+      '{{count}} Game Changers – more than six only in Bracket 5',
     'deckView.bracketReason.fastManaFew':
       '{{count}}× Permanent Fast Mana – not allowed in Bracket 3, up to three in Bracket 4',
-    'deckView.bracketReason.fastManaMany': '{{count}}× Permanent Fast Mana – more than three only in Bracket 5',
+    'deckView.bracketReason.fastManaMany':
+      '{{count}}× Permanent Fast Mana – more than three only in Bracket 5',
     'deckView.bracketReason.extraTurns': '{{count}} extra-turn cards – at most one up to Bracket 3',
     'deckView.bracketReason.combo': 'Two-card combo – not allowed up to Bracket 3',
     'deckView.bracketReason.nothing': 'Nothing found that forces a higher bracket',
@@ -777,7 +861,25 @@ export const deckView = {
     'deckView.priceTile': 'Card price (approx.)',
     'deckView.cardPrices': 'Prices',
     'deckView.addCardTarget': 'Add to',
-    'deckView.bracketNeverAutoToggle': 'Why does the automatic rating never assign Bracket 1?',
+    'deckView.bracketNeverAutoToggle': 'How does a deck get into Bracket 1?',
+    'deckView.flavorThemeLabel': 'Flavor theme',
+    'deckView.flavorThemeArt': 'Artwork',
+    'deckView.flavorThemeFlavor': 'Flavor text',
+    'deckView.flavorThemePlaceholder': 'e.g. foot',
+    'deckView.flavorThemeSave': 'Apply',
+    'deckView.flavorThemeLoading': 'Looking up the flavor theme on Scryfall …',
+    'deckView.flavorThemeFailed':
+      'Scryfall is not reachable right now – the flavor theme does not count until then.',
+    'deckView.flavorThemeStatus':
+      'Flavor "{{term}}": {{matched}} of {{total}} non-land cards ({{percent}} %) – Bracket 1 from 80 %',
+    'deckView.flavorThemeOverride':
+      'Bracket 1 because of the flavor theme – but the deck contains cards or combos that would otherwise require a higher bracket. You should think about that.',
+    'deckView.flavorThemeOverrideShow': 'Show',
+    'deckView.flavorSuggestion':
+      'Flavor suggestion: {{matched}} of {{total}} non-land cards ({{percent}} %) show "{{term}}" in their artwork. Applied as a theme, the deck would be Bracket 1.',
+    'deckView.flavorSuggestionAccept': 'Use as flavor theme',
+    'deckView.bracketReason.flavor':
+      'Flavor deck: {{count}} of {{total}} non-land cards show "{{term}}" – Bracket 1',
     'deckView.bracketCedhToggle': 'cEDH',
     'deckView.gameChangerCategory.fast_mana': 'Permanent Fast Mana',
     'deckView.gameChangerCategory.tutor': 'Tutors',
@@ -910,7 +1012,8 @@ export const deckView = {
     'deckView.variants.title': 'Variants',
     'deckView.variants.titleWith': 'Variant: {{name}}',
     'deckView.variants.infoAria': 'What are variants?',
-    'deckView.variants.info': 'Several versions of the same deck, e.g. bracket 4 and bracket 2 with the same commander. The comparison shows which cards are in both and which you swap to rebuild. Each list can be printed as a PDF. Stats stay separate per deck. Maybeboard and tokens are not counted.',
+    'deckView.variants.info':
+      'Several versions of the same deck, e.g. bracket 4 and bracket 2 with the same commander. The comparison shows which cards are in both and which you swap to rebuild. Each list can be printed as a PDF. Stats stay separate per deck. Maybeboard and tokens are not counted.',
     'deckView.variants.common': 'In both ({{count}})',
     'deckView.variants.onlyThis': 'Only here ({{count}})',
     'deckView.variants.onlyOther': 'Only in {{name}} ({{count}})',
@@ -927,7 +1030,8 @@ export const deckView = {
     'deckView.variantCompare.removeHere': 'Remove {{name}} from this deck',
     'deckView.variantCompare.removeThere': 'Remove {{name}} from {{variant}}',
     'deckView.variantCompare.addToOther': 'Also add {{name}} to {{variant}}',
-    'deckView.variantCompare.hint': 'Both decks can be changed on the left and right; the arrows copy a card to the other side. “Save” above saves both.',
+    'deckView.variantCompare.hint':
+      'Both decks can be changed on the left and right; the arrows copy a card to the other side. “Save” above saves both.',
     'deckView.variants.print': 'Print this list as PDF',
     'deckView.variants.linkLabel': 'Link as variant:',
     'deckView.variants.choose': 'Choose deck …',
@@ -936,8 +1040,10 @@ export const deckView = {
     'deckView.variants.linkFailed': 'That did not work. Please try again later.',
     'deckView.collection.title': 'Collection: {{owned}} of {{total}} owned',
     'deckView.collection.infoAria': 'About the collection check',
-    'deckView.collection.info': 'Compares the deck with the collection in your profile. “Not enough for all decks” means you own enough for this deck, but your own decks together need more copies than you have. Maybeboard and tokens are not counted.',
-    'deckView.collection.empty': 'Your collection is still empty – add cards in your profile under “Collection”.',
+    'deckView.collection.info':
+      'Compares the deck with the collection in your profile. “Not enough for all decks” means you own enough for this deck, but your own decks together need more copies than you have. Maybeboard and tokens are not counted.',
+    'deckView.collection.empty':
+      'Your collection is still empty – add cards in your profile under “Collection”.',
     'deckView.collection.anyArt': 'Any artwork',
     'deckView.collection.exactArt': 'Exactly this artwork',
     'deckView.collection.pick': 'Pick artwork from my collection',
