@@ -1,3 +1,4 @@
+import { CardPreviewService } from '../card-preview.service';
 import { CustomCommanderService } from '../custom-commander.service';
 import { CardImageLookupService } from '../card-image-lookup.service';
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
@@ -67,6 +68,8 @@ type DeckViewTab = 'cards' | 'analysis' | 'stats' | 'primer';
 })
 export class DeckDetailView {
   readonly viewer = inject(DeckViewerService);
+  /** Große Vorschau für die Treffer beim Karten-Hinzufügen (Suche und EDHREC). */
+  readonly cardPreview = inject(CardPreviewService);
 
   /** Gewählter Bereich der Kartenansicht (Reiter Karten | Analyse | Statistik). */
   readonly tab = signal<Exclude<DeckViewTab, 'primer'>>('cards');
