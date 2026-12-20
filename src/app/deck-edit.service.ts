@@ -414,6 +414,67 @@ export class DeckEditService {
     await this.selectArtwork(url);
   }
 
+  // Eigene Kartenbilder in einem Rutsch (Wunsch des Users, 20.12.2026: geschenktes Deck mit
+  // selbst gestalteten Karten, 100 Bilder einzeln hochladen war keine Option). Zugeordnet wird
+  // über den Dateinamen: "Sol Ring.jpg" gehört zu Sol Ring, Zusätze wie " (2)" oder "_2" zählen
+  // nicht. Mehrere Dateien zur selben Karte (z. B. 9 Wälder): das erste Bild gilt.
+  readonly bulkArtBusy = signal(false);
+  readonly bulkArtMessage = signal<string | null>(null);
+
+  async uploadArtworksByFileName(files: File[]): Promise<void> {
+    const deck = this.state.viewingDeck();
+    const uid = this.auth.currentUser()?.id;
+    if (!deck || !uid || !this.state.canEditViewingDeck() || files.length === 0) return;
+
+    const byKey = new Map<string, string>();
+    for (const c of this.state.viewingDeckCards()) {
+      byKey.set(artFileKey(c.cardName), c.cardName);
+      const front = c.cardName.split(' // ')[0];
+      if (front !== c.cardName) byKey.set(artFileKey(front), c.cardName);
+    }
+
+    const chosen = new Map<string, File>();
+    const unmatched: string[] = [];
+    for (const f of [...files].sort((a, b) => a.name.localeCompare(b.name))) {
+      const base = f.name.replace(/\.[^.]+$/, '');
+      const name = byKey.get(artFileKey(base)) ?? byKey.get(artFileKey(base.replace(/^\d+[\s_-]+/, '')));
+      if (!name) unmatched.push(f.name);
+      else if (!chosen.has(name)) chosen.set(name, f);
+    }
+
+    this.bulkArtBusy.set(true);
+    this.bulkArtMessage.set(this.i18n.t('deckView.bulkArt.progress', { done: 0, total: chosen.size }));
+    const done = new Map<string, string>();
+    let failed = 0;
+    const queue = [...chosen.entries()];
+    const worker = async () => {
+      for (let next = queue.shift(); next; next = queue.shift()) {
+        const [name, file] = next;
+        const url = await this.deckService.uploadCustomCardArt(uid, file);
+        if (url && (await this.deckService.updateCardImage(deck.id, name, url))) done.set(name.toLowerCase(), url);
+        else failed++;
+        this.bulkArtMessage.set(
+          this.i18n.t('deckView.bulkArt.progress', { done: done.size + failed, total: chosen.size }),
+        );
+      }
+    };
+    await Promise.all([worker(), worker(), worker(), worker()]);
+
+    this.state.viewingDeckCards.update((cards) =>
+      cards.map((c) => {
+        const url = done.get(c.cardName.toLowerCase());
+        return url ? { ...c, imageUrl: url } : c;
+      }),
+    );
+    this.bulkArtBusy.set(false);
+    let msg = this.i18n.t('deckView.bulkArt.done', { count: done.size });
+    if (failed > 0) msg += ' ' + this.i18n.t('deckView.bulkArt.failed', { count: failed });
+    if (unmatched.length > 0) {
+      msg += ' ' + this.i18n.t('deckView.bulkArt.unmatched', { names: unmatched.join(', ') });
+    }
+    this.bulkArtMessage.set(msg);
+  }
+
   // eigene Sortier-Tags einer Karte bearbeiten (Bearbeitungsmodus)
   readonly tagEditorCard = signal<DeckCard | null>(null);
   readonly tagEditorNewTag = signal('');
@@ -742,4 +803,16 @@ export class DeckEditService {
     this.addCardMessage.set('');
     this.flashState.set(null);
   }
+}
+
+/** Vergleichsschlüssel aus Datei- bzw. Kartenname: ohne Akzente, Satzzeichen und Kopie-Zusatz. */
+function artFileKey(name: string): string {
+  return name
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/['’`]/g, '')
+    .replace(/\s*(\(\d+\)|[_-]\d+)$/, '')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
 }

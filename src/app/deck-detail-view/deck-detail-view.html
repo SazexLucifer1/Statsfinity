@@ -708,6 +708,10 @@
             <button class="glass-chip small" [disabled]="viewer.edit.tokenScanBusy()" (click)="viewer.scanForTokens()">
               {{ viewer.edit.tokenScanBusy() ? viewer.i18n.t('deckView.scanningTokens') : viewer.i18n.t('deckView.scanTokens') }}
             </button>
+            <label class="glass-chip small" [class.disabled]="viewer.edit.bulkArtBusy()" [title]="viewer.i18n.t('deckView.bulkArt.hint')">
+              {{ viewer.edit.bulkArtBusy() ? viewer.i18n.t('deckView.bulkArt.busy') : viewer.i18n.t('deckView.bulkArt.button') }}
+              <input type="file" accept="image/*" multiple hidden [disabled]="viewer.edit.bulkArtBusy()" (change)="onBulkArtworkSelected($event)" />
+            </label>
             @if (canCompareVariants()) {
               <button class="glass-chip small" [class.active]="variantCompareOpen()" (click)="variantCompareOpen.set(!variantCompareOpen())">
                 {{ viewer.i18n.t('deckView.variantCompare.toggle') }}
@@ -748,6 +752,9 @@
               </select>
             </label>
           </div>
+          @if (viewer.edit.bulkArtMessage()) {
+            <p class="hint">{{ viewer.edit.bulkArtMessage() }}</p>
+          }
           @if (viewer.edit.tokenScanMessage()) {
             <p class="hint">{{ viewer.edit.tokenScanMessage() }}</p>
           }

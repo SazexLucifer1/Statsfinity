@@ -109,6 +109,14 @@ export const deckView = {
     'deckView.movedToMaybeboard': 'wandert ins Maybeboard',
     'deckView.movedToDeck': 'wandert ins Deck',
     'deckView.scanTokens': 'Marken scannen',
+    'deckView.bulkArt.button': 'Eigene Kartenbilder hochladen',
+    'deckView.bulkArt.hint':
+      'Mehrere Bilder auf einmal wählen. Jedes Bild wird über seinen Dateinamen zugeordnet, z. B. „Sol Ring.jpg“.',
+    'deckView.bulkArt.busy': 'Lade hoch …',
+    'deckView.bulkArt.progress': 'Lade Bilder hoch … {{done}} / {{total}}',
+    'deckView.bulkArt.done': '{{count}} Kartenbilder übernommen.',
+    'deckView.bulkArt.failed': '{{count}} fehlgeschlagen.',
+    'deckView.bulkArt.unmatched': 'Keine passende Karte im Deck: {{names}}',
     'deckView.scanningTokens': 'Scanne …',
     'deckView.tokensFound': '{{count}} neue Marke(n) gefunden',
     'deckView.tokensBackfilled':
@@ -643,6 +651,14 @@ export const deckView = {
     'deckView.movedToMaybeboard': 'moves to maybeboard',
     'deckView.movedToDeck': 'moves to deck',
     'deckView.scanTokens': 'Scan for tokens',
+    'deckView.bulkArt.button': 'Upload own card images',
+    'deckView.bulkArt.hint':
+      'Pick several images at once. Each image is matched by its file name, e.g. "Sol Ring.jpg".',
+    'deckView.bulkArt.busy': 'Uploading …',
+    'deckView.bulkArt.progress': 'Uploading images … {{done}} / {{total}}',
+    'deckView.bulkArt.done': '{{count}} card images applied.',
+    'deckView.bulkArt.failed': '{{count}} failed.',
+    'deckView.bulkArt.unmatched': 'No matching card in the deck: {{names}}',
     'deckView.scanningTokens': 'Scanning …',
     'deckView.tokensFound': '{{count}} new token(s) found',
     'deckView.tokensBackfilled':

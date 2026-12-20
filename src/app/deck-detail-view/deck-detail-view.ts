@@ -445,6 +445,13 @@ export class DeckDetailView {
     });
   }
 
+  async onBulkArtworkSelected(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const files = [...(input.files ?? [])];
+    input.value = '';
+    await this.viewer.edit.uploadArtworksByFileName(files);
+  }
+
   async onCustomArtworkSelected(event: Event): Promise<void> {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
