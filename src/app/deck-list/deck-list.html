@@ -29,14 +29,28 @@
       <option [ngValue]="f">{{ f }}</option>
     }
   </select>
+  @if (formatFilter() === 'Commander' || formatFilter() === 'all') {
+    <select
+      class="glass-input"
+      [attr.aria-label]="i18n.t('deck.bracketFilterAria')"
+      [ngModel]="bracketFilter()"
+      (ngModelChange)="setBracketFilter($event)"
+    >
+      <option [ngValue]="'all'">{{ i18n.t('deck.bracketFilterAll') }}</option>
+      @for (b of bracketLevels; track b) {
+        <option [ngValue]="b">Bracket {{ b }}</option>
+      }
+    </select>
+  }
   </div>
   <div class="chip-row sort-toggle">
     <div class="segmented">
-      <button [class.active]="sortMode() === 'alpha' || hideStats()" (click)="setSortMode('alpha')">{{ i18n.t('deck.sortAlpha') }}</button>
+      <button [class.active]="sortMode() === 'alpha' || (hideStats() && sortMode() !== 'bracket')" (click)="setSortMode('alpha')">{{ i18n.t('deck.sortAlpha') }}</button>
       @if (!hideStats()) {
         <button [class.active]="sortMode() === 'winRate'" (click)="setSortMode('winRate')">{{ i18n.t('sort.winRate') }}</button>
         <button [class.active]="sortMode() === 'games'" (click)="setSortMode('games')">{{ i18n.t('profile.sortMostPlayed') }}</button>
       }
+      <button [class.active]="sortMode() === 'bracket'" (click)="setSortMode('bracket')">Bracket</button>
     </div>
     <button class="glass-chip small" [class.active]="showOutdated()" (click)="toggleShowOutdated()">{{ i18n.t('deck.showOutdated') }}</button>
   </div>
