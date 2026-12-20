@@ -839,7 +839,10 @@ export class DeckService {
       .select('changed_at, card_name, change_type, quantity')
       .eq('deck_id', deckId)
       .order('changed_at', { ascending: false })
-      .limit(50);
+      // Früher 50: saveEdits() schreibt je Karte eine Zeile, eine größere Bearbeitung (30 raus,
+      // 30 rein) überschritt das, und abgeschnitten wurden die zuerst geschriebenen Zeilen -
+      // meist die entfernten Karten. 1000 ist die Obergrenze je Abfrage bei PostgREST.
+      .limit(1000);
 
     if (error) {
       console.error('Konnte Änderungsverlauf nicht laden:', error);
