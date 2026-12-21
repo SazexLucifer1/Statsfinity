@@ -23,13 +23,14 @@ export interface LegalInfo {
 }
 
 export const LEGAL_INFO: LegalInfo = {
-  name: '',
-  street: '',
-  city: '',
+  name: 'Fabian Hofsäß',
+  street: 'Rappenwörthstraße 9',
+  city: '76287 Rheinstetten',
   email: '',
   phone: '',
-  authorityName: '',
-  authorityUrl: '',
+  authorityName:
+    'Der Landesbeauftragte für den Datenschutz und die Informationsfreiheit Baden-Württemberg',
+  authorityUrl: 'https://www.baden-wuerttemberg.datenschutz.de',
 };
 
 /** Stand der Rechtstexte, steht unter jeder Seite. */
