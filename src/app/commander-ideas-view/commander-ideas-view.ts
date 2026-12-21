@@ -1,16 +1,18 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { NavigationService } from '../navigation.service';
 import { FormsModule } from '@angular/forms';
 import { I18nService } from '../i18n.service';
 import { AuthService } from '../auth.service';
 import { CardDataService } from '../card-data.service';
-import { ScryfallService } from '../scryfall.service';
+import { ScryfallCard, ScryfallService } from '../scryfall.service';
 import { CommanderIdea, CommanderIdeasService } from '../commander-ideas.service';
 import { DeckImportService } from '../deck-import.service';
 import { DeckViewerService } from '../deck-viewer.service';
 import { CardThumb } from '../ui/card-thumb/card-thumb';
 import { Icon } from '../ui/icon/icon';
 import { InfoToggle } from '../ui/info-toggle/info-toggle';
+import { ArtRotator } from '../ui/art-rotator/art-rotator';
+import { ManaSymbol } from '../ui/mana-symbol/mana-symbol';
 
 /**
  * Commander-Ideen als eigene Seite (Wunsch eines Spielers, 22.10.2026): eine private Merkliste,
@@ -20,7 +22,7 @@ import { InfoToggle } from '../ui/info-toggle/info-toggle';
  */
 @Component({
   selector: 'app-commander-ideas-view',
-  imports: [FormsModule, CardThumb, Icon, InfoToggle],
+  imports: [FormsModule, CardThumb, Icon, InfoToggle, ArtRotator, ManaSymbol],
   templateUrl: './commander-ideas-view.html',
   styleUrl: './commander-ideas-view.scss',
 })
@@ -45,6 +47,37 @@ export class CommanderIdeasView {
   readonly partnerError = signal<string | null>(null);
   /** Ideen, deren Commander einen zweiten Commander erlaubt (Partner, Background, Doctor …). */
   readonly allowsPartner = signal<ReadonlySet<string>>(new Set());
+  /** Kartendaten der Commander und Partner (Bild, Farben), Schlüssel Name klein. */
+  private readonly cards = signal<ReadonlyMap<string, ScryfallCard>>(new Map());
+
+  /** Artwork einer Karte (Scryfalls Ausschnitt), null = unbekannt. */
+  art(name: string | null): string | null {
+    const url = name ? this.cards().get(name.toLowerCase())?.imageUrl : undefined;
+    return url ? url.replace(/\/(normal|large|png|small)\//, '/art_crop/') : null;
+  }
+
+  /** Farbidentität einer Idee (Commander und Partner zusammen) in WUBRG-Reihenfolge. */
+  colors(idea: CommanderIdea): string[] {
+    const set = new Set<string>();
+    for (const name of [idea.commander, idea.partner])
+      for (const c of (name && this.cards().get(name.toLowerCase())?.colorIdentity) || [])
+        set.add(c);
+    return ['W', 'U', 'B', 'R', 'G'].filter((c) => set.has(c));
+  }
+
+  /** Artworks für den Kopf, der alle paar Sekunden eine andere Idee zeigt. */
+  readonly heroArts = computed(() =>
+    (this.ideas.ideas() ?? []).map((i) => this.art(i.commander)).filter((a): a is string => !!a),
+  );
+
+  readonly partnerCount = computed(
+    () => (this.ideas.ideas() ?? []).filter((i) => i.partner).length,
+  );
+
+  /** Verschiedene Farbkombinationen unter den Ideen. */
+  readonly comboCount = computed(
+    () => new Set((this.ideas.ideas() ?? []).map((i) => this.colors(i).join('') || 'C')).size,
+  );
 
   constructor() {
     void this.ideas.ensureLoaded().then(() => this.checkPartners());
@@ -80,9 +113,12 @@ export class CommanderIdeasView {
 
   /** Welche Commander einen Partner zulassen - einmal über den Karten-Cache. */
   private async checkPartners(): Promise<void> {
-    const names = (this.ideas.ideas() ?? []).map((i) => i.commander);
+    const list = this.ideas.ideas() ?? [];
+    const names = list.map((i) => i.commander);
     if (!names.length) return;
-    const cards = await this.cardData.findCardsBulk(names);
+    const partners = list.map((i) => i.partner).filter((p): p is string => !!p);
+    const cards = await this.cardData.findCardsBulk([...names, ...partners]);
+    this.cards.set(cards);
     const allowed = new Set<string>();
     for (const name of names) {
       const card = cards.get(name.toLowerCase());
@@ -124,7 +160,10 @@ export class CommanderIdeasView {
       );
       return;
     }
-    if (await this.ideas.update(idea.id, { partner: second.name })) this.partnerFor.set(null);
+    if (await this.ideas.update(idea.id, { partner: second.name })) {
+      this.partnerFor.set(null);
+      await this.checkPartners();
+    }
   }
 
   removePartner(idea: CommanderIdea): void {

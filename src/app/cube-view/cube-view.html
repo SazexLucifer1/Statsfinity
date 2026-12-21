@@ -11,6 +11,7 @@
           <button class="glass-button" (click)="openEdit()">{{ i18n.t('cube.edit') }}</button>
         }
         <button class="glass-button" (click)="copyList()">{{ i18n.t('cube.copyList') }}</button>
+        <button class="glass-button" (click)="printPdf()">{{ i18n.t('cube.printPdf') }}</button>
         @if (!readonly()) {
           <button class="glass-button danger" (click)="deleteCube()">
             {{ i18n.t('cube.delete') }}
@@ -151,6 +152,43 @@
           } @else {
             <p class="hint">{{ i18n.t('cube.formatMissing') }}</p>
           }
+          <!-- Artwork im Kopf: wechselnd zufällig oder eine feste Karte (Wunsch des Users, 21.12.2026). -->
+          @if (cubes.artSettingsAvailable()) {
+            <label class="format-line">
+              {{ i18n.t('cube.bannerArt') }}
+              <select
+                class="glass-input small"
+                [ngModel]="cube.bannerArt"
+                (ngModelChange)="setBannerArt($event)"
+              >
+                <option [ngValue]="null">{{ i18n.t('cube.bannerArtRandom') }}</option>
+                @for (name of bannerChoices(); track name) {
+                  <option [ngValue]="name">{{ name }}</option>
+                }
+              </select>
+            </label>
+          }
+          <!-- Sammlung nach Karte oder nach genau dem gewählten Artwork prüfen (Flavor-Cubes). -->
+          @if (cubes.artSettingsAvailable()) {
+            <div class="art-check">
+              <span>{{ i18n.t('cube.artCheck') }}</span>
+              <div
+                class="segmented block"
+                role="radiogroup"
+                [attr.aria-label]="i18n.t('cube.artCheck')"
+              >
+                <button [class.active]="!cube.artStrict" (click)="setArtStrict(false)">
+                  {{ i18n.t('cube.artCheckCard') }}
+                </button>
+                <button [class.active]="cube.artStrict" (click)="setArtStrict(true)">
+                  {{ i18n.t('cube.artCheckArt') }}
+                </button>
+              </div>
+              @if (cube.artStrict) {
+                <p class="hint">{{ i18n.t('cube.artCheckHint') }}</p>
+              }
+            </div>
+          }
           <!-- Quelle der Karten: alle existierenden oder nur die eigene Sammlung. -->
           <div
             class="segmented block source-toggle"
@@ -210,8 +248,23 @@
       <button type="button" class="glass-button small bulk-toggle" (click)="bulkOpen.set(true)">
         {{ i18n.t('cube.bulk') }}
       </button>
+      <!-- Nur Karten aus der eigenen Sammlung zeigen, auch wenn der Cube alle Karten erlaubt. -->
+      @if (!cube.collectionOnly) {
+        <div
+          class="segmented block pick-source"
+          role="radiogroup"
+          [attr.aria-label]="i18n.t('cube.source')"
+        >
+          <button [class.active]="!pickOwned()" (click)="pickOwned.set(false)">
+            {{ i18n.t('cube.modeAll') }}
+          </button>
+          <button [class.active]="pickOwned()" (click)="pickOwned.set(true)">
+            {{ i18n.t('cube.modeCollection') }}
+          </button>
+        </div>
+      }
       <app-cube-card-picker
-        [collectionOnly]="cube.collectionOnly"
+        [collectionOnly]="cube.collectionOnly || pickOwned()"
         [format]="cube.format"
         [inCube]="inCube()"
         (add)="addCard($event)"
@@ -596,6 +649,9 @@
               (click)="setPrint(item, p.scryfallId)"
             >
               <img [src]="p.imageUrl" [alt]="p.cardName" loading="lazy" />
+              @if (ownedPrints().has(p.scryfallId)) {
+                <span class="owned-art">{{ i18n.t('cube.printOwned') }}</span>
+              }
               <span class="meta">{{ p.setCode.toUpperCase() }} · {{ p.lang }}</span>
             </button>
           }

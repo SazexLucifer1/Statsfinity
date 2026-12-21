@@ -3,8 +3,30 @@
     <button type="button" class="glass-button small back" (click)="back()">
       ‹ {{ i18n.t('collection.back') }}
     </button>
-    <h2>{{ i18n.t('profile.ideas.title') }}</h2>
   </div>
+
+  <!-- Kopf auf wechselndem Artwork der gemerkten Commander mit goldenen Kennzahlen, wie Sammlung
+       und Cube (Wunsch des Users, 21.12.2026). Stile in src/styles/_collection-cube.scss. -->
+  <section class="glass-card page-hero">
+    <app-art-rotator class="page-hero-art" [images]="heroArts()" />
+    <h2 class="page-hero-name">{{ i18n.t('profile.ideas.title') }}</h2>
+    @if (ideas.ideas(); as list) {
+      <div class="totals hero-kpis">
+        <div>
+          <strong>{{ list.length }}</strong>
+          <span>{{ i18n.t('profile.ideas.kpiIdeas') }}</span>
+        </div>
+        <div>
+          <strong>{{ partnerCount() }}</strong>
+          <span>{{ i18n.t('profile.ideas.kpiPartner') }}</span>
+        </div>
+        <div>
+          <strong>{{ comboCount() }}</strong>
+          <span>{{ i18n.t('profile.ideas.kpiCombos') }}</span>
+        </div>
+      </div>
+    }
+  </section>
 
   @if (!ideas.available()) {
     <p class="glass-card hint">{{ i18n.t('profile.ideas.unavailable') }}</p>
@@ -44,13 +66,17 @@
       <ul class="idea-list">
         @for (idea of list; track idea.id; let first = $first; let last = $last) {
           <li class="glass-card idea">
-            <div class="images">
-              <app-card-thumb [name]="idea.commander" size="large" />
-              @if (idea.partner) {
-                <app-card-thumb [name]="idea.partner" size="large" />
+            <!-- Kopf der Idee auf dem Artwork des Commanders. -->
+            <div class="idea-head">
+              @if (art(idea.commander); as a) {
+                <img class="idea-art" [src]="a" alt="" loading="lazy" />
               }
-            </div>
-            <div class="body">
+              <div class="images">
+                <app-card-thumb [name]="idea.commander" size="large" />
+                @if (idea.partner) {
+                  <app-card-thumb [name]="idea.partner" size="large" />
+                }
+              </div>
               <div class="names">
                 <strong>{{ idea.commander }}</strong>
                 @if (idea.partner) {
@@ -66,7 +92,16 @@
                     </button>
                   </span>
                 }
+                @if (colors(idea); as cs) {
+                  <span class="pips">
+                    @for (c of cs; track c) {
+                      <app-mana-symbol [symbol]="c" />
+                    }
+                  </span>
+                }
               </div>
+            </div>
+            <div class="body">
               <input
                 class="glass-input small note"
                 maxlength="200"

@@ -487,6 +487,28 @@
   &.current img {
     outline: 2px solid #4ade80;
   }
+
+  // Artwork liegt in der eigenen Sammlung.
+  .owned-art {
+    padding: 0 6px;
+    border-radius: 8px;
+    background: var(--gold);
+    color: #000;
+    font-size: 0.65rem;
+    font-weight: 700;
+  }
+}
+
+.art-check {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.85rem;
+}
+
+.pick-source {
+  margin: 0 14px var(--sp-2);
+  width: auto;
 }
 
 // Fremder Cube: Anzahl statt −/+ in der Liste.

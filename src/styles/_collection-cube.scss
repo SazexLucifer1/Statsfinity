@@ -1,6 +1,7 @@
 @use 'breakpoints' as bp;
 
-// Gestaltung von Sammlung und Cube-Builder, gewählt vom User im Design-Labor (21.12.2026):
+// Gestaltung von Sammlung, Cube-Builder und Commander-Ideen, gewählt vom User im Design-Labor
+// (21.12.2026, Ideen übernommen am selben Tag):
 // Kästen mit blauer Kante und Tönung wie im Statistik-Tab, Kopf auf wechselndem Artwork
 // (ui/art-rotator) mit goldenen Kennzahlen, Reiter mit Unterstrich, schlanke Werkzeugleiste,
 // große Kacheln, Gruppen als eigene Kästen, Cube-Tabelle aus Kästen und Analyse als Dashboard.
@@ -8,13 +9,15 @@
 // cube-packs-panel, cube-card-picker) und die Stil-Budgets der beiden Seiten schon knapp sind.
 // Der Vorsatz `:root` hebt die Regeln über die Komponenten-Stile (`.grid[_ngcontent-…]`).
 
-:root :is(app-collection-view, app-cube-view) {
+:root :is(app-collection-view, app-cube-view, app-commander-ideas-view) {
   --page-k: var(--accent);
 }
 
 // --- Kästen: Kante oben + getönte Fläche -------------------------------------------------------
 
-:root :is(app-collection-view, app-cube-view) .glass-card:not(.cube-row, .toolbar) {
+:root
+  :is(app-collection-view, app-cube-view, app-commander-ideas-view)
+  .glass-card:not(.cube-row, .toolbar) {
   background-image: linear-gradient(
     180deg,
     color-mix(in srgb, var(--page-k) 14%, transparent),
