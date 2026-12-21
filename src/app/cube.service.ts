@@ -34,6 +34,11 @@ export interface CubeSummary {
    * (sql/cube-kopf-artwork-2026-12-21.sql).
    */
   bannerArt: string | null;
+  /**
+   * Sammlung prüfen mit genau dem gewählten Artwork statt nur der Karte (Wunsch des Users,
+   * 21.12.2026, z. B. für Flavor-Cubes); gilt nur für Karten mit gewähltem Druck.
+   */
+  artStrict: boolean;
 }
 
 export interface CubeCard {
@@ -63,6 +68,7 @@ function toSummary(row: any): CubeSummary {
     ownerId: row.user_id ?? null,
     isPrivate: !!row.is_private,
     bannerArt: row.banner_art ?? null,
+    artStrict: !!row.art_strict,
   };
 }
 
@@ -137,14 +143,18 @@ export class CubeService {
       if (error) console.error('Konnte Cube nicht laden:', error);
       if (!data) return;
       cube = toSummary(data);
-    } else if (this.bannerAvailable()) {
-      // Öffentliche Listen kennen das gewählte Kopf-Artwork nicht - einzeln nachfragen.
+    } else if (this.artSettingsAvailable()) {
+      // Öffentliche Listen kennen die Artwork-Einstellungen nicht - einzeln nachfragen.
       const { data } = await supabase
         .from('cube_lists')
-        .select('banner_art')
+        .select('banner_art, art_strict')
         .eq('id', cubeId)
         .maybeSingle();
-      cube = { ...cube, bannerArt: (data?.banner_art as string | null) ?? null };
+      cube = {
+        ...cube,
+        bannerArt: (data?.banner_art as string | null) ?? null,
+        artStrict: !!data?.art_strict,
+      };
     }
     if (me && cube.ownerId === me) {
       this.foreignCube.set(null);
@@ -205,6 +215,7 @@ export class CubeService {
       ownerName: r.owner_name ?? null,
       isPrivate: false,
       bannerArt: null,
+      artStrict: false,
     }));
   }
 
@@ -214,12 +225,15 @@ export class CubeService {
   /** false, solange sql/cubes-oeffentlich-2026-10-21.sql fehlt - dann kein Privat-Schalter. */
   readonly privacyAvailable = signal(true);
 
-  /** false, solange sql/cube-kopf-artwork-2026-12-21.sql fehlt - dann wechselt das Artwork immer. */
-  readonly bannerAvailable = signal(true);
+  /**
+   * false, solange sql/cube-artwork-2026-12-21.sql fehlt - dann wechselt das Kopf-Artwork immer
+   * und die Sammlung wird nur nach Karten geprüft.
+   */
+  readonly artSettingsAvailable = signal(true);
 
   /** Bei 42703 die jüngste noch abgefragte Spalte abschalten; false = keine mehr übrig. */
   private dropNewestColumn(): boolean {
-    if (this.bannerAvailable()) this.bannerAvailable.set(false);
+    if (this.artSettingsAvailable()) this.artSettingsAvailable.set(false);
     else if (this.privacyAvailable()) this.privacyAvailable.set(false);
     else if (this.formatAvailable()) this.formatAvailable.set(false);
     else return false;
@@ -227,7 +241,7 @@ export class CubeService {
   }
 
   private columns(): string {
-    return `id, user_id, name, description, collection_only, updated_at${this.formatAvailable() ? ', format' : ''}${this.privacyAvailable() ? ', is_private' : ''}${this.bannerAvailable() ? ', banner_art' : ''}`;
+    return `id, user_id, name, description, collection_only, updated_at${this.formatAvailable() ? ', format' : ''}${this.privacyAvailable() ? ', is_private' : ''}${this.artSettingsAvailable() ? ', banner_art, art_strict' : ''}`;
   }
 
   async loadCubes(): Promise<CubeSummary[]> {
@@ -274,7 +288,13 @@ export class CubeService {
     patch: Partial<
       Pick<
         CubeSummary,
-        'name' | 'description' | 'collectionOnly' | 'format' | 'isPrivate' | 'bannerArt'
+        | 'name'
+        | 'description'
+        | 'collectionOnly'
+        | 'format'
+        | 'isPrivate'
+        | 'bannerArt'
+        | 'artStrict'
       >
     >,
   ): Promise<boolean> {
@@ -285,8 +305,10 @@ export class CubeService {
     if (patch.format !== undefined && this.formatAvailable()) row['format'] = patch.format;
     if (patch.isPrivate !== undefined && this.privacyAvailable())
       row['is_private'] = patch.isPrivate;
-    if (patch.bannerArt !== undefined && this.bannerAvailable())
+    if (patch.bannerArt !== undefined && this.artSettingsAvailable())
       row['banner_art'] = patch.bannerArt;
+    if (patch.artStrict !== undefined && this.artSettingsAvailable())
+      row['art_strict'] = patch.artStrict;
     const { error } = await supabase.from('cube_lists').update(row).eq('id', id);
     if (error) {
       console.error('Konnte Cube nicht speichern:', error);

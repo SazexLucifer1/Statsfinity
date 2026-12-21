@@ -1,5 +1,6 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { ArtRotator } from '../ui/art-rotator/art-rotator';
+import { DeckPdfService, PdfSourceCard } from '../deck-pdf.service';
 import { FormsModule } from '@angular/forms';
 import { I18nService } from '../i18n.service';
 import { CubeCard, CubeService } from '../cube.service';
@@ -74,6 +75,7 @@ export class CubeView {
   private readonly deckService = inject(DeckService);
   private readonly dialog = inject(DialogService);
   private readonly scryfall = inject(ScryfallService);
+  private readonly pdf = inject(DeckPdfService);
 
   readonly cubeId = computed(() => this.cubes.view()?.cubeId ?? null);
   /** Fremder Cube: nur ansehen - keine Karten hinzufügen, nichts speichern (Wunsch des Users, 21.10.2026). */
@@ -133,15 +135,29 @@ export class CubeView {
 
   readonly collectionOnly = computed(() => this.current()?.collectionOnly ?? false);
 
+  /** illustration_id je gewähltem Druck (für die Artwork-Prüfung), aus CollectionService.printInfo(). */
+  private readonly printArts = signal<ReadonlyMap<string, string | null>>(new Map());
+  private readonly requestedArts = new Set<string>();
+
+  /**
+   * Kartenauswahl „Hinzufügen“ nur aus der eigenen Sammlung - auch in einem Cube mit allen Karten
+   * umschaltbar (Wunsch des Users, 21.12.2026). Startet je Cube mit dessen Einstellung.
+   */
+  readonly pickOwned = signal(false);
+
   readonly items = computed<CubeItem[]>(() => {
     const details = this.details();
     const owned = this.collection.ownedByName();
+    const strict = this.current()?.artStrict ?? false;
+    const arts = this.printArts();
     return (this.cards() ?? []).map((card) => {
       const d = details.get(card.cardName.toLowerCase());
-      const ownedCount = (owned.get(collectionKey(card.cardName)) ?? []).reduce(
-        (sum, e) => sum + e.quantity,
-        0,
-      );
+      // Mit „Genau dieses Artwork“ zählen bei Karten mit gewähltem Druck nur eigene Exemplare
+      // mit derselben illustration_id (Set und Sprache egal) - wie decks.collection_strict_art.
+      const art = strict && card.scryfallId ? arts.get(card.scryfallId) : null;
+      const ownedCount = (owned.get(collectionKey(card.cardName)) ?? [])
+        .filter((e) => !art || e.illustrationId === art)
+        .reduce((sum, e) => sum + e.quantity, 0);
       return {
         card,
         name: card.cardName,
@@ -252,8 +268,26 @@ export class CubeView {
         this.tab.set('cards');
         this.search.set('');
         this.addMessage.set(null);
+        this.pickOwned.set(false);
       });
       if (id) void this.loadCards(id);
+    });
+
+    // Artwork der gewählten Drucke nachladen, sobald die Artwork-Prüfung an ist.
+    effect(() => {
+      if (!this.current()?.artStrict) return;
+      const ids = (this.cards() ?? [])
+        .map((c) => c.scryfallId)
+        .filter((id): id is string => !!id && !this.requestedArts.has(id));
+      if (ids.length === 0) return;
+      for (const id of ids) this.requestedArts.add(id);
+      void this.collection.printInfo(ids).then((info) => {
+        this.printArts.update((map) => {
+          const next = new Map(map);
+          for (const id of ids) next.set(id, info.get(id)?.illustrationId ?? null);
+          return next;
+        });
+      });
     });
 
     // Kartendaten für neue Namen nachladen - gebündelt, eine Anfrage je Schub.
@@ -347,7 +381,13 @@ export class CubeView {
 
   /** Plus in der Kartenauswahl: ein Exemplar dazu, im Sammlungs-Modus mit dem eigenen Druck. */
   async addCard(card: PickerCard): Promise<void> {
-    const result = this.withAdded([{ name: card.name, quantity: 1, scryfallId: card.scryfallId }]);
+    // Aus der eigenen Sammlung gewählt: das eigene Artwork zeigen.
+    const own = this.pickOwned()
+      ? (this.collection.ownedByName().get(collectionKey(card.name)) ?? [])[0]?.scryfallId
+      : null;
+    const result = this.withAdded([
+      { name: card.name, quantity: 1, scryfallId: card.scryfallId ?? own ?? null },
+    ]);
     if (result.changed.length === 0) {
       this.addMessage.set(this.i18n.t('cube.notEnoughOwned', { name: card.name }));
       return;
@@ -563,20 +603,46 @@ export class CubeView {
     await this.replaceCard({ ...item.card, scryfallId });
   }
 
-  /** Alle Drucke der Karte - im Sammlungs-Modus nur die eigenen. */
+  /**
+   * Alle Drucke der Karte, auch im Sammlungs-Modus (Wunsch des Users, 21.12.2026: für Flavor-Cubes
+   * zählt das Bild) - Artworks aus der eigenen Sammlung zuerst und markiert (ownedArt()).
+   */
   async loadPrints(item: CubeItem): Promise<void> {
     this.printsBusy.set(true);
-    let prints = await this.collection.printsOf(item.name);
-    if (this.collectionOnly()) {
-      const own = new Set(
-        (this.collection.ownedByName().get(collectionKey(item.name)) ?? []).map(
-          (e) => e.scryfallId,
-        ),
-      );
-      prints = prints.filter((p) => own.has(p.scryfallId));
-    }
+    const own = this.collection.ownedByName().get(collectionKey(item.name)) ?? [];
+    const ownIds = new Set(own.map((e) => e.scryfallId));
+    const ownArts = new Set(own.map((e) => e.illustrationId).filter((a) => !!a));
+    const prints = await this.collection.printsOf(item.name);
+    const owned = (p: CollectionPrint) =>
+      ownIds.has(p.scryfallId) || (!!p.illustrationId && ownArts.has(p.illustrationId));
+    this.ownedPrints.set(new Set(prints.filter(owned).map((p) => p.scryfallId)));
     this.printsBusy.set(false);
-    this.prints.set(prints);
+    this.prints.set([...prints.filter(owned), ...prints.filter((p) => !owned(p))]);
+  }
+
+  /** Drucke, deren Artwork in der eigenen Sammlung liegt (für die Markierung). */
+  readonly ownedPrints = signal<ReadonlySet<string>>(new Set());
+
+  async setArtStrict(strict: boolean): Promise<void> {
+    const cube = this.current();
+    if (cube) await this.cubes.update(cube.id, { artStrict: strict });
+  }
+
+  /** Der Cube als PDF zum Ausdrucken (Proxys), mit den gewählten Drucken, sortiert wie die Tabelle. */
+  printPdf(): void {
+    const cube = this.current();
+    if (!cube) return;
+    const cards: PdfSourceCard[] = cubeTable(this.items()).flatMap((column) =>
+      column.groups.flatMap((group) =>
+        group.cards.map((item) => ({
+          cardName: item.name,
+          quantity: item.quantity,
+          imageUrl: item.image,
+          backImageUrl: item.backImage,
+        })),
+      ),
+    );
+    this.pdf.open(cube.name, cards);
   }
 
   private async replaceCard(card: CubeCard): Promise<void> {
