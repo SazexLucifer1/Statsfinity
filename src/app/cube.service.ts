@@ -29,6 +29,11 @@ export interface CubeSummary {
   ownerName?: string | null;
   /** true = nur der Besitzer sieht ihn (sql/cubes-oeffentlich-2026-10-21.sql). */
   isPrivate: boolean;
+  /**
+   * Karte, deren Artwork der Kopf des Cubes zeigt; null = wechselnd zufällig
+   * (sql/cube-kopf-artwork-2026-12-21.sql).
+   */
+  bannerArt: string | null;
 }
 
 export interface CubeCard {
@@ -57,6 +62,7 @@ function toSummary(row: any): CubeSummary {
     updatedAt: row.updated_at,
     ownerId: row.user_id ?? null,
     isPrivate: !!row.is_private,
+    bannerArt: row.banner_art ?? null,
   };
 }
 
@@ -131,6 +137,14 @@ export class CubeService {
       if (error) console.error('Konnte Cube nicht laden:', error);
       if (!data) return;
       cube = toSummary(data);
+    } else if (this.bannerAvailable()) {
+      // Öffentliche Listen kennen das gewählte Kopf-Artwork nicht - einzeln nachfragen.
+      const { data } = await supabase
+        .from('cube_lists')
+        .select('banner_art')
+        .eq('id', cubeId)
+        .maybeSingle();
+      cube = { ...cube, bannerArt: (data?.banner_art as string | null) ?? null };
     }
     if (me && cube.ownerId === me) {
       this.foreignCube.set(null);
@@ -190,6 +204,7 @@ export class CubeService {
       ownerId: r.owner_id ?? null,
       ownerName: r.owner_name ?? null,
       isPrivate: false,
+      bannerArt: null,
     }));
   }
 
@@ -199,16 +214,20 @@ export class CubeService {
   /** false, solange sql/cubes-oeffentlich-2026-10-21.sql fehlt - dann kein Privat-Schalter. */
   readonly privacyAvailable = signal(true);
 
+  /** false, solange sql/cube-kopf-artwork-2026-12-21.sql fehlt - dann wechselt das Artwork immer. */
+  readonly bannerAvailable = signal(true);
+
   /** Bei 42703 die jüngste noch abgefragte Spalte abschalten; false = keine mehr übrig. */
   private dropNewestColumn(): boolean {
-    if (this.privacyAvailable()) this.privacyAvailable.set(false);
+    if (this.bannerAvailable()) this.bannerAvailable.set(false);
+    else if (this.privacyAvailable()) this.privacyAvailable.set(false);
     else if (this.formatAvailable()) this.formatAvailable.set(false);
     else return false;
     return true;
   }
 
   private columns(): string {
-    return `id, user_id, name, description, collection_only, updated_at${this.formatAvailable() ? ', format' : ''}${this.privacyAvailable() ? ', is_private' : ''}`;
+    return `id, user_id, name, description, collection_only, updated_at${this.formatAvailable() ? ', format' : ''}${this.privacyAvailable() ? ', is_private' : ''}${this.bannerAvailable() ? ', banner_art' : ''}`;
   }
 
   async loadCubes(): Promise<CubeSummary[]> {
@@ -253,7 +272,10 @@ export class CubeService {
   async update(
     id: string,
     patch: Partial<
-      Pick<CubeSummary, 'name' | 'description' | 'collectionOnly' | 'format' | 'isPrivate'>
+      Pick<
+        CubeSummary,
+        'name' | 'description' | 'collectionOnly' | 'format' | 'isPrivate' | 'bannerArt'
+      >
     >,
   ): Promise<boolean> {
     const row: Record<string, unknown> = { updated_at: new Date().toISOString() };
@@ -263,6 +285,8 @@ export class CubeService {
     if (patch.format !== undefined && this.formatAvailable()) row['format'] = patch.format;
     if (patch.isPrivate !== undefined && this.privacyAvailable())
       row['is_private'] = patch.isPrivate;
+    if (patch.bannerArt !== undefined && this.bannerAvailable())
+      row['banner_art'] = patch.bannerArt;
     const { error } = await supabase.from('cube_lists').update(row).eq('id', id);
     if (error) {
       console.error('Konnte Cube nicht speichern:', error);

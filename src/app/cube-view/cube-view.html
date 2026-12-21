@@ -151,6 +151,22 @@
           } @else {
             <p class="hint">{{ i18n.t('cube.formatMissing') }}</p>
           }
+          <!-- Artwork im Kopf: wechselnd zufällig oder eine feste Karte (Wunsch des Users, 21.12.2026). -->
+          @if (cubes.bannerAvailable()) {
+            <label class="format-line">
+              {{ i18n.t('cube.bannerArt') }}
+              <select
+                class="glass-input small"
+                [ngModel]="cube.bannerArt"
+                (ngModelChange)="setBannerArt($event)"
+              >
+                <option [ngValue]="null">{{ i18n.t('cube.bannerArtRandom') }}</option>
+                @for (name of bannerChoices(); track name) {
+                  <option [ngValue]="name">{{ name }}</option>
+                }
+              </select>
+            </label>
+          }
           <!-- Quelle der Karten: alle existierenden oder nur die eigene Sammlung. -->
           <div
             class="segmented block source-toggle"

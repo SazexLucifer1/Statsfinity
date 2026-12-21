@@ -172,6 +172,10 @@ export class CubeView {
    */
   readonly heroArts = computed(() => {
     const withImage = this.items().filter((i) => i.image);
+    // Fest gewähltes Artwork (Einstellungen des Cubes), solange die Karte noch drin ist.
+    const chosen = this.current()?.bannerArt?.toLowerCase();
+    const fixed = chosen ? withImage.find((i) => i.name.toLowerCase() === chosen) : undefined;
+    if (fixed) return [fixed.image!.replace(/\/(normal|large|png|small)\//, '/art_crop/')];
     const legends = withImage.filter(
       (i) => i.typeLine?.includes('Legendary') && i.typeLine.includes('Creature'),
     );
@@ -584,6 +588,19 @@ export class CubeView {
 
   autoCategoryOf(item: CubeItem): CubeColumnKey {
     return colorCategory({ ...item, colorCategory: null });
+  }
+
+  /** Karten mit Bild für die Wahl des Kopf-Artworks, nach Namen. */
+  readonly bannerChoices = computed(() =>
+    this.items()
+      .filter((i) => i.image)
+      .map((i) => i.name)
+      .sort((a, b) => a.localeCompare(b)),
+  );
+
+  async setBannerArt(name: string | null): Promise<void> {
+    const cube = this.current();
+    if (cube) await this.cubes.update(cube.id, { bannerArt: name });
   }
 
   async setFormat(format: DeckFormat | null): Promise<void> {

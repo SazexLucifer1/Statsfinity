@@ -8,10 +8,6 @@
   display: flex;
   align-items: center;
   gap: var(--sp-3);
-
-  h2 {
-    margin: 0;
-  }
 }
 
 .search {
@@ -43,7 +39,7 @@
 
 .idea-list {
   list-style: none;
-  margin: 0;
+  margin: 0 14px; // dieselbe Breite wie die übrigen Kästen (.glass-card hat 14px Rand)
   padding: 0;
   display: grid;
   gap: var(--sp-3);
@@ -55,20 +51,49 @@
 
 .idea {
   display: flex;
+  flex-direction: column;
   gap: var(--sp-3);
   margin: 0;
 }
 
+// Kopf der Idee: Kartenbilder links, Name und Farben daneben, dahinter das Artwork des
+// Commanders, nach links ausgeblendet (wie der Kopf der Seite).
+.idea-head {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: var(--sp-3);
+  min-height: 130px;
+  padding: var(--sp-2);
+  overflow: hidden;
+  border-radius: var(--r-md);
+  background: rgba(10, 6, 20, 0.6);
+
+  > :not(.idea-art) {
+    position: relative;
+    z-index: 1;
+  }
+}
+
+.idea-art {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 75%;
+  height: 100%;
+  object-fit: cover;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 55%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 55%);
+  opacity: 0.85;
+  pointer-events: none;
+}
+
 .images {
   display: flex;
-  flex-direction: column;
   gap: 6px;
   flex: 0 0 auto;
 }
 
 .body {
-  flex: 1;
-  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -77,11 +102,33 @@
 .names {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
+  min-width: 0;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
+
+  strong {
+    font-size: 1.1rem;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
 
   .partner {
-    opacity: 0.85;
+    opacity: 0.9;
   }
+}
+
+.pips {
+  display: flex;
+  gap: 3px;
+  font-size: 1.05rem;
+}
+
+// Kennzahlen im Kopf: Zahl über der Beschriftung (die Kacheln selbst kommen aus .hero-kpis).
+.totals div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
 }
 
 .link-button,
