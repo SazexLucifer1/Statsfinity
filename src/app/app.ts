@@ -1,3 +1,4 @@
+import { DesignLab } from './design-lab/design-lab';
 import { AppearanceService } from './appearance.service';
 import { Component, computed, inject } from '@angular/core';
 import { MatchTab } from './match-tab/match-tab';
@@ -59,6 +60,7 @@ import { APP_VERSION, APP_COMMIT } from './version';
 @Component({
   selector: 'app-root',
   imports: [
+    DesignLab,
     MatchTab,
     StatsTab,
     ProfileTab,

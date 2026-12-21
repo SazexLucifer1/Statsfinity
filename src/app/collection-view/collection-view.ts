@@ -1,7 +1,8 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { NavigationService } from '../navigation.service';
 import { FormsModule } from '@angular/forms';
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { DatePipe, DecimalPipe, NgTemplateOutlet } from '@angular/common';
+import { labOption } from '../design-lab/design-lab';
 import { I18nService } from '../i18n.service';
 import {
   CollectionService,
@@ -81,6 +82,7 @@ const FLAG_EFFECTS: Record<string, keyof SpellbookCardFlags> = {
     FormsModule,
     DecimalPipe,
     DatePipe,
+    NgTemplateOutlet,
     Icon,
     InfoToggle,
     CmcFilter,
@@ -519,6 +521,31 @@ export class CollectionView {
         .map((e) => e.collectorNumber),
     ).size;
     return this.i18n.t('collection.setProgress', { owned, total });
+  }
+
+  // --- Design-Labor (vorübergehend, 21.12.2026) -------------------------------------------
+  readonly lab = labOption;
+
+  /** Artwork der wertvollsten Karte für den Kopf im Labor (Variante „Artwork-Banner“). */
+  readonly heroArt = computed(() => {
+    let best: CollectionItem | null = null;
+    for (const item of this.items())
+      if (item.price !== null && (best === null || item.price > (best.price ?? 0))) best = item;
+    const id = best?.entry.scryfallId ?? this.entries()[0]?.scryfallId;
+    return id ? printImageUrl(id).replace('/normal/', '/art_crop/') : null;
+  });
+
+  /** Fortschritt eines Sets als Zahlen für den Balken im Labor. */
+  labSetShare(section: CollectionSection): number | null {
+    if (this.group() !== 'set') return null;
+    const total = this.sets().get(section.key)?.card_count;
+    if (!total) return null;
+    const owned = new Set(
+      this.entries()
+        .filter((e) => e.setCode === section.key)
+        .map((e) => e.collectorNumber),
+    ).size;
+    return Math.min(100, Math.round((owned / total) * 100));
   }
 
   sectionValue(section: CollectionSection): number {

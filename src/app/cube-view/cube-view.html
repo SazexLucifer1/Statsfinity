@@ -68,6 +68,9 @@
           @for (cube of list; track cube.id) {
             <li>
               <button type="button" class="glass-card cube-row" (click)="cubes.openCube(cube.id)">
+                @if (lab('cuhome')) {
+                  <span class="lab-count">{{ cube.cardCount }}</span>
+                }
                 <strong
                   >{{ cube.name }}
                   @if (cube.isPrivate) {
@@ -91,100 +94,129 @@
     }
   } @else if (current(); as cube) {
     <!-- Kopf des Cubes -->
-    <section class="glass-card head">
-      @if (readonly()) {
-        <!-- Fremder Cube: Besitzer und Format nur zum Lesen. -->
-        <p class="hint">
-          @if (cube.ownerName) {
-            {{ i18n.t('cube.byOwner', { name: cube.ownerName }) }} ·
+    @if (!lab('cuhead')) {
+      <section class="glass-card head">
+        <ng-container *ngTemplateOutlet="cubeFormat; context: { $implicit: cube }" />
+        @if (cube.isPrivate && !readonly()) {
+          <p class="hint"><app-icon name="lock" /> {{ i18n.t('cube.privateHint') }}</p>
+        }
+        @if (cube.description) {
+          <p class="description">{{ cube.description }}</p>
+        }
+        <div class="totals">
+          <div>
+            <strong>{{ totalCards() }}</strong>
+            <span>{{ i18n.t('cube.cards') }}</span>
+          </div>
+          <div>
+            <strong>{{ items().length }}</strong>
+            <span>{{ i18n.t('cube.distinct') }}</span>
+          </div>
+          <div>
+            <strong>{{ totalCards() - missingCopies() }}</strong>
+            <span>{{ i18n.t('cube.inCollection') }}</span>
+          </div>
+        </div>
+
+        <ng-container *ngTemplateOutlet="cubeSource; context: { $implicit: cube }" />
+        @if (addMessage(); as message) {
+          <p class="hint">{{ message }}</p>
+        }
+        @if (importUnknown().length) {
+          <p class="hint warn">
+            {{ i18n.t('cube.importUnknownList', { names: importUnknown().join(', ') }) }}
+          </p>
+        }
+      </section>
+    } @else {
+      <!-- Labor (vorübergehend): Kopf in drei Varianten, Format und Kartenquelle aufklappbar. -->
+      <section class="glass-card head lab-cube-head" [class.lab-hero]="lab('cuhead') === 1">
+        @if (lab('cuhead') === 1) {
+          @if (heroArt(); as art) {
+            <img class="lab-hero-art" [src]="art" alt="" />
           }
-          {{ cube.format ?? i18n.t('cube.formatFree') }}
-        </p>
-      } @else if (cubes.formatAvailable()) {
-        <!-- Format direkt hier umstellbar (Wunsch des Users, 19.10.2026), nicht nur im ⋮-Menü. -->
-        <label class="format-line">
-          {{ i18n.t('cube.format') }}
-          <select
-            class="glass-input small"
-            [ngModel]="cube.format"
-            (ngModelChange)="setFormat($event)"
-          >
-            <option [ngValue]="null">{{ i18n.t('cube.formatFree') }}</option>
-            @for (f of formats; track f) {
-              <option [ngValue]="f">{{ f }}</option>
-            }
-          </select>
-        </label>
-      } @else {
-        <p class="hint">{{ i18n.t('cube.formatMissing') }}</p>
-      }
-      @if (cube.isPrivate && !readonly()) {
-        <p class="hint"><app-icon name="lock" /> {{ i18n.t('cube.privateHint') }}</p>
-      }
-      @if (cube.description) {
-        <p class="description">{{ cube.description }}</p>
-      }
-      <div class="totals">
-        <div>
-          <strong>{{ totalCards() }}</strong>
-          <span>{{ i18n.t('cube.cards') }}</span>
-        </div>
-        <div>
-          <strong>{{ items().length }}</strong>
-          <span>{{ i18n.t('cube.distinct') }}</span>
-        </div>
-        <div>
-          <strong>{{ totalCards() - missingCopies() }}</strong>
-          <span>{{ i18n.t('cube.inCollection') }}</span>
-        </div>
-      </div>
-
-      @if (!readonly()) {
-        <!-- Quelle der Karten: alle existierenden oder nur die eigene Sammlung. -->
-        <div
-          class="segmented block source-toggle"
-          role="radiogroup"
-          [attr.aria-label]="i18n.t('cube.source')"
-        >
-          <button [class.active]="!cube.collectionOnly" (click)="setCollectionOnly(false)">
-            {{ i18n.t('cube.modeAll') }}
-          </button>
-          <button [class.active]="cube.collectionOnly" (click)="setCollectionOnly(true)">
-            {{ i18n.t('cube.modeCollection') }}
-          </button>
-        </div>
-        @if (cube.collectionOnly && missingCopies() > 0) {
-          <p class="hint warn">{{ i18n.t('cube.missingHint', { count: missingCopies() }) }}</p>
+          <h2 class="lab-hero-name">{{ cube.name }}</h2>
         }
-        @if (cube.collectionOnly && collection.totalCards() === 0) {
-          <p class="hint warn">{{ i18n.t('cube.emptyCollection') }}</p>
-        }
-      }
-
-      @if (addMessage(); as message) {
-        <p class="hint">{{ message }}</p>
-      }
-      @if (importUnknown().length) {
-        <p class="hint warn">
-          {{ i18n.t('cube.importUnknownList', { names: importUnknown().join(', ') }) }}
+        <p class="lab-pills">
+          <span>{{ cube.format ?? i18n.t('cube.formatFree') }}</span>
+          @if (cube.ownerName && readonly()) {
+            <span>{{ i18n.t('cube.byOwner', { name: cube.ownerName }) }}</span>
+          }
+          @if (!readonly()) {
+            <span>{{
+              cube.collectionOnly ? i18n.t('cube.modeCollection') : i18n.t('cube.modeAll')
+            }}</span>
+          }
+          @if (cube.isPrivate) {
+            <span><app-icon name="lock" /> {{ i18n.t('cube.private') }}</span>
+          }
         </p>
-      }
-    </section>
+        @if (cube.description) {
+          <p class="description">{{ cube.description }}</p>
+        }
+        <div class="totals">
+          <div>
+            <strong>{{ totalCards() }}</strong>
+            <span>{{ i18n.t('cube.cards') }}</span>
+          </div>
+          <div>
+            <strong>{{ items().length }}</strong>
+            <span>{{ i18n.t('cube.distinct') }}</span>
+          </div>
+          <div>
+            <strong>{{ totalCards() - missingCopies() }}</strong>
+            <span>{{ i18n.t('cube.inCollection') }}</span>
+          </div>
+        </div>
 
-    <div class="segmented block tabs">
+        @if (!readonly()) {
+          <details class="lab-settings">
+            <summary>Einstellungen</summary>
+            <ng-container *ngTemplateOutlet="cubeFormat; context: { $implicit: cube }" />
+            <ng-container *ngTemplateOutlet="cubeSource; context: { $implicit: cube }" />
+          </details>
+        }
+        @if (addMessage(); as message) {
+          <p class="hint">{{ message }}</p>
+        }
+        @if (importUnknown().length) {
+          <p class="hint warn">
+            {{ i18n.t('cube.importUnknownList', { names: importUnknown().join(', ') }) }}
+          </p>
+        }
+      </section>
+    }
+
+    <div
+      class="segmented block tabs"
+      [class.top-tabs]="lab('cutabs') > 0"
+      [class.lab-icon-tabs]="lab('cutabs') === 2"
+    >
       <button [class.active]="tab() === 'cards'" (click)="tab.set('cards')">
+        @if (lab('cutabs') === 2) {
+          <app-icon name="card" />
+        }
         {{ i18n.t('cube.tabCards') }}
       </button>
       @if (!readonly()) {
         <button [class.active]="tab() === 'add'" (click)="tab.set('add')">
+          @if (lab('cutabs') === 2) {
+            <app-icon name="plus" />
+          }
           {{ i18n.t('cube.tabAdd') }}
         </button>
       }
       <button [class.active]="tab() === 'analysis'" (click)="tab.set('analysis')">
+        @if (lab('cutabs') === 2) {
+          <app-icon name="chart" />
+        }
         {{ i18n.t('cube.tabAnalysis') }}
       </button>
       @if (!readonly()) {
         <button [class.active]="tab() === 'pack'" (click)="tab.set('pack')">
+          @if (lab('cutabs') === 2) {
+            <app-icon name="package" />
+          }
           {{ i18n.t('cube.tabPack') }}
         </button>
       }
@@ -339,6 +371,51 @@
           }
         </ul>
       }
+    } @else if (tab() === 'analysis' && lab('cuanalysis')) {
+      <!-- Labor (vorübergehend): Analyse als Dashboard wie im Statistik-Tab. -->
+      <div class="lab-dashboard">
+        <section class="glass-card lab-kpis">
+          <div class="lab-kpi">
+            <strong>{{ totalCards() }}</strong>
+            <span>{{ i18n.t('cube.cards') }}</span>
+          </div>
+          <div class="lab-kpi">
+            <strong>{{ averageCmc() === null ? '—' : averageCmc()!.toFixed(2) }}</strong>
+            <span>{{ i18n.t('cube.avgCmc') }}</span>
+          </div>
+          <div class="lab-kpi">
+            <strong>{{ draftPlayers() }}</strong>
+            <span>{{ i18n.t('cube.draftPlayers') }}</span>
+          </div>
+        </section>
+        <section class="glass-card">
+          <h3>{{ i18n.t('cube.colors') }}</h3>
+          <app-bar-chart [data]="columnChart()" labelWidth="110px" />
+        </section>
+        <section class="glass-card">
+          <h3>{{ i18n.t('cube.types') }}</h3>
+          <app-bar-chart [data]="typeChart()" labelWidth="110px" />
+        </section>
+        <section class="glass-card lab-wide">
+          <h3>{{ i18n.t('cube.curve') }}</h3>
+          <app-bar-chart [data]="curveChart()" orientation="vertical" />
+        </section>
+        @if (gaps().length) {
+          <section class="glass-card lab-wide">
+            <details class="gaps">
+              <summary>{{ i18n.t('cube.notInCollection', { count: missingCopies() }) }}</summary>
+              <ul class="gap-list">
+                @for (gap of gaps(); track gap.name) {
+                  <li>
+                    <span>{{ gap.name }}</span
+                    ><span class="meta">{{ gap.missing }}×</span>
+                  </li>
+                }
+              </ul>
+            </details>
+          </section>
+        }
+      </div>
     } @else if (tab() === 'analysis') {
       <section class="glass-card analysis">
         <div class="totals">
@@ -564,3 +641,52 @@
     </div>
   </div>
 }
+
+<ng-template #cubeFormat let-cube>
+  @if (readonly()) {
+    <!-- Fremder Cube: Besitzer und Format nur zum Lesen. -->
+    <p class="hint">
+      @if (cube.ownerName) {
+        {{ i18n.t('cube.byOwner', { name: cube.ownerName }) }} ·
+      }
+      {{ cube.format ?? i18n.t('cube.formatFree') }}
+    </p>
+  } @else if (cubes.formatAvailable()) {
+    <!-- Format direkt hier umstellbar (Wunsch des Users, 19.10.2026), nicht nur im ⋮-Menü. -->
+    <label class="format-line">
+      {{ i18n.t('cube.format') }}
+      <select class="glass-input small" [ngModel]="cube.format" (ngModelChange)="setFormat($event)">
+        <option [ngValue]="null">{{ i18n.t('cube.formatFree') }}</option>
+        @for (f of formats; track f) {
+          <option [ngValue]="f">{{ f }}</option>
+        }
+      </select>
+    </label>
+  } @else {
+    <p class="hint">{{ i18n.t('cube.formatMissing') }}</p>
+  }
+</ng-template>
+
+<ng-template #cubeSource let-cube>
+  @if (!readonly()) {
+    <!-- Quelle der Karten: alle existierenden oder nur die eigene Sammlung. -->
+    <div
+      class="segmented block source-toggle"
+      role="radiogroup"
+      [attr.aria-label]="i18n.t('cube.source')"
+    >
+      <button [class.active]="!cube.collectionOnly" (click)="setCollectionOnly(false)">
+        {{ i18n.t('cube.modeAll') }}
+      </button>
+      <button [class.active]="cube.collectionOnly" (click)="setCollectionOnly(true)">
+        {{ i18n.t('cube.modeCollection') }}
+      </button>
+    </div>
+    @if (cube.collectionOnly && missingCopies() > 0) {
+      <p class="hint warn">{{ i18n.t('cube.missingHint', { count: missingCopies() }) }}</p>
+    }
+    @if (cube.collectionOnly && collection.totalCards() === 0) {
+      <p class="hint warn">{{ i18n.t('cube.emptyCollection') }}</p>
+    }
+  }
+</ng-template>

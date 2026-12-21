@@ -1,0 +1,47 @@
+@if (visible) {
+  <button type="button" class="lab-toggle" (click)="open.set(!open())" aria-label="Design-Labor">
+    Labor
+  </button>
+  @if (open()) {
+    <div class="lab-panel" role="dialog" aria-label="Design-Labor">
+      <div class="lab-head">
+        <strong>Design-Labor</strong>
+        <button type="button" class="lab-close" (click)="open.set(false)">Schließen</button>
+      </div>
+      <p class="lab-note">
+        Nur in der Preview. Öffne Profil › Sammlung bzw. Profil › Cubes und wähle je Thema eine
+        Version - gilt sofort und auch nach dem Neuladen. Die Pakete stellen ganze Richtungen auf
+        einmal ein, danach lässt sich jedes Thema einzeln weiter umschalten.
+      </p>
+      <div class="lab-presets">
+        @for (p of presets; track p.label) {
+          <button type="button" (click)="usePreset(p)">{{ p.label }}</button>
+        }
+      </div>
+      @for (t of topics; track t.key; let ti = $index) {
+        @if (groupStart(ti)) {
+          <div class="lab-group">{{ t.group }}</div>
+        }
+        <div class="lab-topic">
+          <div class="lab-title">{{ t.title }}</div>
+          <div class="lab-hint">{{ t.hint }}</div>
+          <div class="lab-options">
+            @for (o of t.options; track o; let i = $index) {
+              <button
+                type="button"
+                [class.on]="(choice()[t.key] ?? 0) === i"
+                (click)="pick(t.key, i)"
+              >
+                {{ o }}
+              </button>
+            }
+          </div>
+        </div>
+      }
+      <div class="lab-foot">
+        <button type="button" class="lab-close" (click)="reset()">Alles auf „Heute“</button>
+      </div>
+      <pre class="lab-summary">{{ summary() }}</pre>
+    </div>
+  }
+}
