@@ -161,6 +161,8 @@ export const deck = {
     'pdfDialog.title': 'Als PDF exportieren',
     'pdfDialog.hint':
       'Karten in echter Größe (63×88mm) mit Schnittlinien, 9 pro Seite. Einzelne Karten unten abwählen, um sie wegzulassen.',
+    'pdfDialog.playtestNote':
+      'Nur als Testkarten für den privaten, nicht kommerziellen Gebrauch: zum Spielen in eine Hülle vor eine echte Karte stecken. Nicht verkaufen und nicht in offiziellen Turnieren verwenden.',
     'pdfDialog.fillCorners': 'Ecken ausfüllen',
     'pdfDialog.fillCornersHint':
       'Füllt die abgerundeten Kartenecken mit der jeweiligen Rahmenfarbe der Karte auf, statt sie weiß zu lassen - vermeidet kleine weiße Lücken beim Ausschneiden.',
@@ -446,6 +448,8 @@ export const deck = {
     'pdfDialog.title': 'Export as PDF',
     'pdfDialog.hint':
       'Cards at true size (63×88mm) with cut guides, 9 per page. Deselect individual cards below to leave them out.',
+    'pdfDialog.playtestNote':
+      'For playtest cards in personal, non-commercial use only: put them in a sleeve in front of a real card. Do not sell them or use them in sanctioned tournaments.',
     'pdfDialog.fillCorners': 'Fill corners',
     'pdfDialog.fillCornersHint':
       "Fills the rounded card corners with the card's own border color instead of leaving them white - avoids small white gaps when cutting.",
