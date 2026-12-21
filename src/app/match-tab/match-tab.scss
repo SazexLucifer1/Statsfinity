@@ -98,7 +98,8 @@
 
 // Deck-Auswahl-Dialog (eigenes/geliehenes Deck): kleineres Vorschaubild als in der Deck-Liste
 // (deck-list.scss), da der Dialog nur max-width: 300px hat (siehe .options-menu-sheet).
-.deck-picker-more-filters {
+.deck-picker-more-filters,
+.match-bracket-select {
   display: flex;
   flex-direction: column;
   gap: 6px;

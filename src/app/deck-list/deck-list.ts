@@ -117,8 +117,11 @@ export class DeckList {
    * das gespielte Standardformat ist - wer etwas anderes sucht, stellt einmal um.
    */
   readonly formatFilter = signal<DeckFormat | 'all'>('Commander');
-  /** Bracket-Filter (gespeicherte Stufe wie das Abzeichen, nur Commander-Decks haben eine). */
-  readonly bracketFilter = signal<number | 'all'>('all');
+  /**
+   * Bracket-Filter (gespeicherte Stufe wie das Abzeichen, nur Commander-Decks haben eine). 'cedh'
+   * = als cEDH markierte B5-Decks; „Bracket 5“ zeigt dann nur die übrigen B5-Decks.
+   */
+  readonly bracketFilter = signal<number | 'all' | 'cedh'>('all');
   readonly bracketLevels = [1, 2, 3, 4, 5];
   readonly page = signal(0);
   /** Als "Outdated" markierte Decks sind standardmäßig ausgeblendet. */
@@ -354,7 +357,7 @@ export class DeckList {
     }
     const bracket = this.bracketFilter();
     if (bracket !== 'all') {
-      list = list.filter((d) => storedDeckBracket(d)?.level === bracket);
+      list = list.filter((d) => this.bracketSortLevel(d) === (bracket === 'cedh' ? 5.5 : bracket));
     }
 
     // Bei ausgeblendeten Stats zählt nur noch alphabetisch - sonst würde die reine Sortier-Reihenfolge
@@ -366,8 +369,8 @@ export class DeckList {
     if (mode === 'alpha') {
       list.sort((a, b) => a.name.localeCompare(b.name));
     } else if (mode === 'bracket') {
-      // Aufsteigend B1 → B5, Decks ohne Bracket ans Ende.
-      const level = (d: DeckWithStats) => storedDeckBracket(d)?.level ?? 99;
+      // Aufsteigend B1 → B5 → cEDH, Decks ohne Bracket ans Ende.
+      const level = (d: DeckWithStats) => this.bracketSortLevel(d) ?? 99;
       list.sort((a, b) => level(a) - level(b) || a.name.localeCompare(b.name));
     } else if (mode === 'winRate') {
       list.sort((a, b) => b.winRate - a.winRate || b.games - a.games);
@@ -433,7 +436,13 @@ export class DeckList {
     this.page.set(0);
   }
 
-  setBracketFilter(bracket: number | 'all'): void {
+  /** Bracket für Sortierung und Filter: cEDH als eigene Stufe hinter B5 (5,5). */
+  private bracketSortLevel(deck: DeckWithStats): number | null {
+    const level = storedDeckBracket(deck)?.level ?? null;
+    return level === 5 && deck.isCedh ? 5.5 : level;
+  }
+
+  setBracketFilter(bracket: number | 'all' | 'cedh'): void {
     this.bracketFilter.set(bracket);
     this.page.set(0);
   }

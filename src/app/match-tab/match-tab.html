@@ -40,6 +40,26 @@
   }
   </div>
 
+  <!-- Bracket der Runde: Die Deck-Auswahl zeigt dann zuerst nur diese Brackets, andere bleiben
+       über „Filter“ in der Auswahl erreichbar (GameSessionService.matchBrackets). -->
+  @if (session.format() === 'Commander' && session.mode() !== 'Spezialevent') {
+    <div class="match-bracket-select">
+      <span class="hint">{{ i18n.t('match.matchBracket') }}</span>
+      <div class="chip-row">
+        @for (level of bracketLevels; track level) {
+          <button
+            type="button"
+            class="glass-chip small"
+            [class.active]="session.matchBrackets().has(level)"
+            (click)="toggleMatchBracket(level)"
+          >
+            B{{ level }}
+          </button>
+        }
+      </div>
+    </div>
+  }
+
   <!-- Mit der Gruppe oder mit Freunden (Partie ohne Gruppe, sql/freunde-2026-10-04.sql). -->
   @if (auth.currentUser() && friends.verfuegbar()) {
     <div class="segmented block friend-mode-toggle" data-tutorial="match-friend-toggle" role="group" [attr.aria-label]="i18n.t('match.playWithAria')">

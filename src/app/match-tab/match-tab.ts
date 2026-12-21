@@ -369,6 +369,26 @@ export class MatchTab {
     });
   }
 
+  /** Bracket der Runde umschalten (neues Match, vor der Deckwahl). */
+  toggleMatchBracket(level: number): void {
+    this.session.matchBrackets.update((current) => {
+      const next = new Set(current);
+      if (next.has(level)) next.delete(level);
+      else next.add(level);
+      return next;
+    });
+  }
+
+  /**
+   * Startet die Deck-Auswahl mit dem Bracket der Runde als Filter - nur im neuen Match und nur bei
+   * Commander. Ändern lässt er sich im Filter der Auswahl wie jeder andere.
+   */
+  private presetDeckPickerBrackets(): void {
+    if (this.deckPickerHistoryMode() || this.deckPickerFormat() !== 'Commander') return;
+    const brackets = this.session.matchBrackets();
+    if (brackets.size > 0) this.deckPickerBrackets.set(new Set(brackets));
+  }
+
   private resetDeckPickerFilters(): void {
     this.deckPickerSearchQuery.set('');
     this.deckPickerYearFilter.set(null);
@@ -484,6 +504,7 @@ export class MatchTab {
     if (format !== null && !this.deckPickerOptions().some((o) => o.format === format)) {
       return this.i18n.t('match.deckPickerNoFormatMatch', { format });
     }
+    if (this.deckPickerBrackets().size > 0) return this.i18n.t('match.deckPickerNoBracketMatch');
     return this.i18n.t('match.deckPickerNoMatch');
   });
   /** Kartenname (lowercase) -> Scryfall-Daten oder null (nicht gefunden) - Fallback fürs Vorschaubild, wenn das Deck kein individuell gewähltes Artwork hinterlegt hat. */
@@ -515,6 +536,7 @@ export class MatchTab {
     this.deckPickerBusy.set(true);
     this.deckPickerCards.set({});
     this.resetDeckPickerFilters();
+    this.presetDeckPickerBrackets();
 
     const options = await this.deckOptionsFor(owner);
     this.deckPickerOptions.set(options);
@@ -533,6 +555,7 @@ export class MatchTab {
     this.deckPickerMessage.set('');
     this.deckPickerOptions.set([]);
     this.resetDeckPickerFilters();
+    this.presetDeckPickerBrackets();
 
     // Im History-Modus (Verlauf bearbeiten) gibt es keine laufende session-Spielerauswahl mehr -
     // dort kommen alle Gruppenmitglieder mit eigenem Deck-Bestand als Leihgeber infrage, nicht nur
@@ -584,6 +607,7 @@ export class MatchTab {
     this.deckPickerMessage.set('');
     this.deckPickerCards.set({});
     this.resetDeckPickerFilters();
+    this.presetDeckPickerBrackets();
   }
 
   /**
