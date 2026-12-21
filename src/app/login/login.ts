@@ -37,7 +37,15 @@ export class Login {
     this.loading.set(true);
     try {
       if (this.mode() === 'signup') {
-        const { needsConfirmation } = await this.auth.signUp(this.email(), this.password());
+        // Das neue Konto übernimmt die Sprache, in der man sich gerade registriert (siehe I18nService).
+        this.i18n.rememberForNewAccount();
+        let needsConfirmation: boolean;
+        try {
+          ({ needsConfirmation } = await this.auth.signUp(this.email(), this.password()));
+        } catch (err) {
+          this.i18n.forgetNewAccount();
+          throw err;
+        }
         if (needsConfirmation) {
           this.infoMessage.set(this.i18n.t('login.msg.signupConfirmation'));
           this.mode.set('signin');

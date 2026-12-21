@@ -3,11 +3,11 @@
   "version": "0.0.0",
   "scripts": {
     "ng": "ng",
-    "version:generate": "node scripts/generate-version.js",
+    "version:generate": "node scripts/generate-version.js && node scripts/generate-i18n.js",
     "start": "npm run version:generate && ng serve",
     "build": "npm run version:generate && ng build",
     "watch": "npm run version:generate && ng build --watch --configuration development",
-    "test": "ng test",
+    "test": "npm run version:generate && ng test",
     "typecheck": "npm run version:generate && ng build --configuration development",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

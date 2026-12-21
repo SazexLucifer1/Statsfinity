@@ -142,13 +142,16 @@ const totePfade = [...erwaehnt].filter(
     !token.includes(' ') &&
     !exists(token) &&
     // version.ts wird bei jedem Build erzeugt und ist gitignored - im frischen Checkout fehlt sie.
-    token !== 'src/app/version.ts',
+    token !== 'src/app/version.ts' &&
+    // Ebenso die Wörterbücher aus scripts/generate-i18n.js.
+    !token.startsWith('src/app/i18n/generated'),
 );
 // Verzeichnisse nennt die Komponenten-Tabelle meist ohne "src/app/"-Präfix (`deck-list/`). Ohne
 // diese Prüfung bliebe ein veralteter Eintrag stehen, wenn beim Umbenennen nur der neue Name
 // ergänzt wurde.
 const toteVerzeichnisse = [...genannteVerzeichnisse].filter(
-  (token) => !exists(token) && !exists(`src/app/${token}`),
+  (token) =>
+    !exists(token) && !exists(`src/app/${token}`) && !token.startsWith('src/app/i18n/generated'),
 );
 melde('Diese Pfade nennt die Karte, es gibt sie aber nicht mehr', [
   ...totePfade,
@@ -183,7 +186,8 @@ melde('Die Tabelle "Große Dateien" stimmt nicht mehr', abweichungen);
 function sammleQuellen(dir) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
     const voll = path.join(dir, e.name);
-    if (e.isDirectory()) return sammleQuellen(voll);
+    // Von scripts/generate-i18n.js erzeugt und gitignored, wie version.ts - kein Fall für die Karte.
+    if (e.isDirectory()) return e.name === 'generated' ? [] : sammleQuellen(voll);
     return /\.(ts|html)$/.test(e.name) && !e.name.endsWith('.spec.ts') ? [voll] : [];
   });
 }
