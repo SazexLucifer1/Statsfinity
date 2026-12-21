@@ -164,6 +164,12 @@ export class GameSessionService {
   readonly mode = signal<GameMode>('Normal');
   /** Gespieltes MTG-Format, kombiniert mit mode - null nur bei mode 'Spezialevent' (siehe setMode()). */
   readonly format = signal<DeckFormat | null>('Commander');
+  /**
+   * Bracket(s) der Runde, im neuen Match vor der Deckwahl festgelegt (Wunsch des Users,
+   * 21.12.2026): Die Deck-Auswahl im Match-Tab startet dann mit genau diesem Bracket-Filter, lässt
+   * sich dort aber über „Filter“ ändern (B2-Deck in einer B3-Runde). Leer = alle. Nur Commander.
+   */
+  readonly matchBrackets = signal<ReadonlySet<number>>(new Set());
   readonly selectedPlayers = signal<MatchPlayer[]>([]);
   readonly winner = signal<string | null>(null);
   /**
