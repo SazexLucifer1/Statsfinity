@@ -42,6 +42,9 @@ import { ProfileService } from './profile.service';
 import { AuthService } from './auth.service';
 import { NavigationService, AppTab } from './navigation.service';
 import { DeckViewerService } from './deck-viewer.service';
+import { DeckImportService } from './deck-import.service';
+import { DeckPdfService } from './deck-pdf.service';
+import { LegalPageService } from './legal-page.service';
 import { DeckCommentInboxService } from './deck-comment-inbox.service';
 import { FriendsService } from './friends.service';
 import { I18nService } from './i18n.service';
@@ -105,6 +108,10 @@ export class App {
   readonly feedback = inject(FeedbackService);
   readonly tutorial = inject(TutorialService);
   readonly tournament = inject(TournamentService);
+  /** Nur für die @defer-Bedingungen in app.html (Dialoge erst laden, wenn sie aufgehen). */
+  readonly deckImport = inject(DeckImportService);
+  readonly deckPdf = inject(DeckPdfService);
+  readonly legalPage = inject(LegalPageService);
   readonly loginOverlay = inject(LoginOverlayService);
   readonly deckViewer = inject(DeckViewerService);
   readonly collection = inject(CollectionService);

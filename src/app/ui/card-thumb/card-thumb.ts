@@ -65,6 +65,23 @@ export class CardThumb {
 
   readonly partnerImage = computed(() => this.partnerEntry()?.imageUrl ?? null);
 
+  /**
+   * Was die Vorschau-Kachel anzeigt: bei 'small'/'large' Scryfalls kleine Fassung (146 px breit,
+   * ~14 kB) statt 'normal' (488 px, ~97 kB) - die Kachel ist höchstens 62 px breit, eine Liste mit
+   * 30 Commandern lud sonst knapp 3 MB Bilder (Performance-Prüfung 21.12.2026). Die Kartenvorschau
+   * beim Antippen bekommt weiter das große Bild. Eigene Bilder (Supabase) bleiben unverändert.
+   */
+  readonly shownImage = computed(() => this.thumbUrl(this.image()));
+  readonly shownBackImage = computed(() => this.thumbUrl(this.backImage()));
+  readonly shownPartnerImage = computed(() => this.thumbUrl(this.partnerImage()));
+
+  private thumbUrl(url: string | null): string | null {
+    if (!url || this.size() === 'cover') return url;
+    const m =
+      /^https:\/\/cards\.scryfall\.io\/(?:normal|large|png)\/(.+?)\.(?:jpg|png)(\?.*)?$/.exec(url);
+    return m ? `https://cards.scryfall.io/small/${m[1]}.jpg${m[2] ?? ''}` : url;
+  }
+
   constructor() {
     effect(() => {
       const name = this.cardName();

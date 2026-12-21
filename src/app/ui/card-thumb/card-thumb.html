@@ -1,16 +1,16 @@
-@if (image(); as img) {
+@if (shownImage(); as img) {
   <button type="button" class="thumb" [attr.aria-label]="cardName()" (click)="open($event)">
     <app-card-image
       [compact]="true"
       [imageUrl]="img"
-      [backImageUrl]="backImage()"
+      [backImageUrl]="shownBackImage()"
       [alt]="cardName()"
     />
   </button>
 } @else {
   <span class="thumb placeholder" aria-hidden="true"></span>
 }
-@if (partnerImage(); as img2) {
+@if (shownPartnerImage(); as img2) {
   <button
     type="button"
     class="thumb partner"

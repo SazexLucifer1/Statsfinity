@@ -21,3 +21,20 @@
 
 /index.html
   Cache-Control: public, max-age=0, must-revalidate
+
+# Die vom Build erzeugten Dateien tragen einen Hash im Namen (outputHashing "all") - ändert sich
+# der Inhalt, ändert sich der Name. Sie dürfen deshalb ein Jahr ohne Rückfrage im Cache bleiben.
+# Ohne diese Regel setzte Cloudflare max-age=14400: jeder Start nach mehr als 4 Stunden fragte rund
+# 70 Dateien einzeln beim Server nach (Performance-Prüfung 21.12.2026). Ungehashte Dateien
+# (Bilder, Schrift, Scanner unter /tesseract/) fallen nicht unter diese Muster.
+/chunk-*
+  Cache-Control: public, max-age=31536000, immutable
+
+/main-*
+  Cache-Control: public, max-age=31536000, immutable
+
+/polyfills-*
+  Cache-Control: public, max-age=31536000, immutable
+
+/styles-*
+  Cache-Control: public, max-age=31536000, immutable
