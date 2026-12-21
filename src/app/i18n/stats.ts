@@ -161,7 +161,10 @@ export const stats = {
       'Jeder Gegner mit Bracket ist ein Duell: Gewinnst du die Partie, zählt ein Sieg gegen sein Bracket, gewinnt er, eine Niederlage, gewinnt jemand anderes, nur ein Spiel. In einer Viererrunde liegt der Erwartungswert deshalb bei etwa 25 %. Es zählt das Bracket, das das Deck beim Speichern der Partie hatte; Partien bis zum 21.12.2026 haben das Bracket ihres Decks von diesem Tag. Partien ohne verknüpftes Deck fehlen.',
     'stats.bracketVs.infoGroup':
       'Oben: Decks einer Stufe gegen Decks jeder Stufe. Darunter jeder Spieler gegen die Stufen, ganz unten der Schnitt aller.',
-    'stats.bracketVs.against': 'gegen {{name}}',
+    'stats.bracketVs.against': 'gegen B{{level}} · {{name}}',
+    'stats.bracketVs.matrixPersonTitle': 'Nach Stufe des eigenen Decks',
+    'stats.bracketVs.infoPerson':
+      'Oben zählen alle Partien, egal mit welchem eigenen Deck - „gegen B2“ heißt: gegen Gegner mit B2-Deck. Darunter dieselben Duelle aufgeteilt nach der Stufe des eigenen Decks.',
     'stats.bracketVs.others': 'Andere Spieler: {{rate}} aus {{games}} Duellen',
     'stats.bracketVs.othersNone': 'Andere Spieler: noch keine Duelle',
     'stats.bracketVs.deckWins': 'Dieses Deck gewinnt',
@@ -574,7 +577,10 @@ export const stats = {
       'Every opponent with a bracket is a duel: if you win the game, it counts as a win against their bracket, if they win, as a loss, if someone else wins, only as played. In a four-player game the expected rate is therefore about 25 %. The bracket is the one the deck had when the game was saved; games up to 21 Dec 2026 use the bracket their deck had on that day. Games without a linked deck are left out.',
     'stats.bracketVs.infoGroup':
       'Top: decks of one bracket against decks of every bracket. Below: every player against the brackets, with the average of all at the bottom.',
-    'stats.bracketVs.against': 'vs. {{name}}',
+    'stats.bracketVs.against': 'vs. B{{level}} · {{name}}',
+    'stats.bracketVs.matrixPersonTitle': 'By bracket of your own deck',
+    'stats.bracketVs.infoPerson':
+      'Top: all games, whatever your own deck - “vs. B2” means against opponents with a B2 deck. Below: the same duels split by the bracket of your own deck.',
     'stats.bracketVs.others': 'Other players: {{rate}} from {{games}} duels',
     'stats.bracketVs.othersNone': 'Other players: no duels yet',
     'stats.bracketVs.deckWins': 'This deck wins',

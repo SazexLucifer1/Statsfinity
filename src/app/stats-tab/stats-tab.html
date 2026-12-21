@@ -304,11 +304,9 @@
   [profileIds]="mtg.playerUserIds()"
   [split]="true"
 />
-<app-performance-stats
-  [matches]="viewedFilteredMatches()"
-  part="lists"
-  [tiles]="true"
-/>
+<!-- Bracket gegen Bracket (Wunsch eines Spielers, 21.12.2026): eigener Kasten im Reiter Spieler. -->
+<app-bracket-matchups [matches]="viewedFilteredMatches()" chapter="opponents" />
+
 
 @if (!deckComparisonAvailable()) {
 <section data-chapter="decks" class="glass-card" data-tutorial="stats-decks-commanders">
@@ -316,9 +314,6 @@
   <p class="hint">{{ i18n.t('stats.chooseFormatForDecksHint') }}</p>
 </section>
 } @else if (combinedDeckCommanderStats().length > 0) {
-<!-- Bracket gegen Bracket (Wunsch eines Spielers, 21.12.2026): eigener Kasten im Reiter Spieler. -->
-<app-bracket-matchups [matches]="viewedFilteredMatches()" chapter="opponents" />
-
 <section data-kind="rank" data-chapter="decks" class="glass-card ranking-wide deck-ranking" data-tutorial="stats-decks-commanders">
   <div class="ranking-layout">
   <div>
@@ -393,6 +388,13 @@
   </div>
 </section>
 }
+
+<!-- Deck-Kacheln erst nach der Rangliste „Decks & Commander“ (Wunsch des Users, 21.12.2026). -->
+<app-performance-stats
+  [matches]="viewedFilteredMatches()"
+  part="lists"
+  [tiles]="true"
+/>
 
 @if (rankedGroupColorCombos().length > 0 || groupCardsPodium().length > 0) {
 <div class="segmented sort-toggle" data-chapter="cards">
