@@ -63,3 +63,6 @@ src/app/version.ts
 # Automatisch von scripts/generate-i18n.js erzeugt (je Sprache ein Wörterbuch aus src/app/i18n/*.ts,
 # siehe package.json version:generate) - die Quelle sind die Module, nicht diese Dateien.
 src/app/i18n/generated/
+
+# Mana-Schrift nur mit den gebrauchten Zeichen, erzeugt von scripts/generate-mana-font.js
+public/fonts/mana.woff2

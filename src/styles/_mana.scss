@@ -8,8 +8,9 @@
    Sass-Teile plus ein eigenes @font-face:
 
    - Das Paket-Stylesheet lädt über _path.scss vier Schriftformate (eot/woff/ttf/svg, zusammen gut
-     3 MB) und zusätzlich die Textschrift MPlantin, die wir nirgends benutzen. Hier reicht woff2
-     (187 KB), das jeder Browser seit 2016 kann.
+     3 MB) und zusätzlich die Textschrift MPlantin, die wir nirgends benutzen. Hier reicht woff2,
+     das jeder Browser seit 2016 kann - und davon nur die gut 30 Zeichen, die manaKlasse() erzeugen
+     kann (~6 KB statt 187 KB, scripts/generate-mana-font.js, Performance-Prüfung 21.12.2026).
    - Von den Sass-Teilen brauchen wir "core" (Grundklasse .ms), "icons" (Zeichenzuordnung) und
      "cost" (runder Symbolhintergrund je Farbe). Größenklassen, Duo-Symbole, Loyalitätszähler,
      Gilden-Aliasse und Ähnliches bleiben draußen. Das kostet trotzdem gut
@@ -17,8 +18,10 @@
      sie garantiert zur Schriftdatei, und die sechs Farbsymbole von Hand einzutragen hieße, eine
      zweite Quelle für dieselbe Zuordnung zu pflegen.
 
-   Die Schriftdatei selbst wird nicht ins Repo kopiert, sondern in angular.json aus dem Paket nach
-   /fonts kopiert - so bleibt npm die einzige Quelle für Datei UND Zeichenzuordnung. */
+   Die Schriftdatei selbst liegt nicht im Repo: scripts/generate-mana-font.js schneidet sie bei jedem
+   start/build/test aus der Datei des Pakets zu und liest dafür die Zeichen aus denselben Sass-Teilen
+   wie hier - so bleibt npm die einzige Quelle für Datei UND Zeichenzuordnung. Ein neues Symbol in
+   manaKlasse() gehört dort in ERLAUBT, sonst bleibt es leer. */
 
 @use 'mana-font/sass/core';
 @use 'mana-font/sass/icons';

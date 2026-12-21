@@ -52,11 +52,6 @@
                 "input": "public"
               },
               {
-                "glob": "mana.woff2",
-                "input": "node_modules/mana-font/fonts",
-                "output": "fonts"
-              },
-              {
                 "glob": "worker.min.js",
                 "input": "node_modules/tesseract.js/dist",
                 "output": "tesseract"
