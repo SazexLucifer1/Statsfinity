@@ -96,3 +96,22 @@
     margin: 0;
   }
 }
+
+// Hinweis auf Nutzungsbedingungen und Datenschutz beim Registrieren. Die Verweise sind Knöpfe
+// (die Rechtsseiten haben keine Adresse) und brauchen deshalb eine eigene Farbe.
+.legal-consent {
+  font-size: 0.8rem;
+  line-height: 1.45;
+  opacity: 0.85;
+  margin: 0;
+}
+
+.legal-consent-link {
+  background: none;
+  border: none;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}

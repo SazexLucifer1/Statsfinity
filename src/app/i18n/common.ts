@@ -39,6 +39,8 @@ export const common = {
     'legal.datenschutz': 'Datenschutz',
     'legal.nutzungsbedingungen': 'Nutzungsbedingungen',
     'legal.close': 'Schließen',
+    'legal.report': 'Inhalt melden',
+    'legal.germanOnly': 'Diese Seite gibt es nur auf Deutsch.',
   },
   en: {
     // --- Global confirm dialog (replacement for confirm()/alert()) ---
@@ -79,5 +81,8 @@ export const common = {
     'legal.datenschutz': 'Privacy Policy',
     'legal.nutzungsbedingungen': 'Terms of Use',
     'legal.close': 'Close',
+    'legal.report': 'Report content',
+    'legal.germanOnly':
+      'This page is only available in German. Questions? Write to us in German or English.',
   },
 };

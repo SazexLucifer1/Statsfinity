@@ -12,6 +12,11 @@ export const auth = {
     'login.forgotPassword': 'Passwort vergessen?',
     'login.noAccountYet': 'Noch keinen Account? Registrieren',
     'login.alreadyHaveAccount': 'Schon einen Account? Anmelden',
+    'login.consentPrefix': 'Mit der Registrierung akzeptierst du die',
+    'login.consentMiddle': 'und hast die',
+    'login.consentSuffix': ' gelesen. Mindestalter: 16 Jahre.',
+    'login.consentTerms': 'Nutzungsbedingungen',
+    'login.consentPrivacy': 'Datenschutzerklärung',
 
     // --- "Bitte anmelden"-Hinweis für Tabs, die einen Account brauchen ---
     'loginRequired.genericHint': 'Melde dich an, um diesen Bereich zu nutzen.',
@@ -51,6 +56,11 @@ export const auth = {
     'login.forgotPassword': 'Forgot password?',
     'login.noAccountYet': "Don't have an account? Sign up",
     'login.alreadyHaveAccount': 'Already have an account? Sign in',
+    'login.consentPrefix': 'By signing up you accept the',
+    'login.consentMiddle': 'and confirm that you have read the',
+    'login.consentSuffix': '. Minimum age: 16.',
+    'login.consentTerms': 'Terms of Use',
+    'login.consentPrivacy': 'Privacy Policy',
 
     // --- "Please sign in" hint for tabs that need an account ---
     'loginRequired.genericHint': 'Sign in to use this area.',

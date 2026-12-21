@@ -53,6 +53,15 @@
     <p class="success">{{ infoMessage() }}</p>
   }
 
+  @if (mode() === 'signup') {
+    <p class="legal-consent">
+      {{ i18n.t('login.consentPrefix') }}
+      <button type="button" class="legal-consent-link" (click)="legal.open('nutzungsbedingungen')">{{ i18n.t('login.consentTerms') }}</button>
+      {{ i18n.t('login.consentMiddle') }}
+      <button type="button" class="legal-consent-link" (click)="legal.open('datenschutz')">{{ i18n.t('login.consentPrivacy') }}</button>{{ i18n.t('login.consentSuffix') }}
+    </p>
+  }
+
   <button type="button" class="glass-button primary submit-button" [disabled]="loading()" (click)="submit()">
     {{ loading() ? i18n.t('login.pleaseWait') : (mode() === 'signin' ? i18n.t('login.signIn') : i18n.t('login.createAccount')) }}
   </button>
