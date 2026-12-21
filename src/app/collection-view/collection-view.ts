@@ -1,8 +1,8 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { NavigationService } from '../navigation.service';
 import { FormsModule } from '@angular/forms';
-import { DatePipe, DecimalPipe, NgTemplateOutlet } from '@angular/common';
-import { labOption } from '../design-lab/design-lab';
+import { DatePipe, DecimalPipe } from '@angular/common';
+import { ArtRotator } from '../ui/art-rotator/art-rotator';
 import { I18nService } from '../i18n.service';
 import {
   CollectionService,
@@ -82,7 +82,7 @@ const FLAG_EFFECTS: Record<string, keyof SpellbookCardFlags> = {
     FormsModule,
     DecimalPipe,
     DatePipe,
-    NgTemplateOutlet,
+    ArtRotator,
     Icon,
     InfoToggle,
     CmcFilter,
@@ -523,20 +523,20 @@ export class CollectionView {
     return this.i18n.t('collection.setProgress', { owned, total });
   }
 
-  // --- Design-Labor (vorübergehend, 21.12.2026) -------------------------------------------
-  readonly lab = labOption;
-
-  /** Artwork der wertvollsten Karte für den Kopf im Labor (Variante „Artwork-Banner“). */
-  readonly heroArt = computed(() => {
-    let best: CollectionItem | null = null;
+  /**
+   * Artworks für den Kopf, der alle paar Sekunden eine zufällige Karte der Sammlung zeigt
+   * (Wunsch des Users, 21.12.2026). Standardländer bleiben draußen - die sähen alle gleich aus.
+   */
+  readonly heroArts = computed(() => {
+    const ids = new Set<string>();
     for (const item of this.items())
-      if (item.price !== null && (best === null || item.price > (best.price ?? 0))) best = item;
-    const id = best?.entry.scryfallId ?? this.entries()[0]?.scryfallId;
-    return id ? printImageUrl(id).replace('/normal/', '/art_crop/') : null;
+      if (!item.typeLine?.startsWith('Basic')) ids.add(item.entry.scryfallId);
+    if (!ids.size) for (const e of this.entries()) ids.add(e.scryfallId);
+    return [...ids].map((id) => printImageUrl(id).replace('/normal/', '/art_crop/'));
   });
 
-  /** Fortschritt eines Sets als Zahlen für den Balken im Labor. */
-  labSetShare(section: CollectionSection): number | null {
+  /** Anteil eines Sets in Prozent für den Balken unter der Überschrift (nur Gruppierung Set). */
+  setShare(section: CollectionSection): number | null {
     if (this.group() !== 'set') return null;
     const total = this.sets().get(section.key)?.card_count;
     if (!total) return null;

@@ -1,683 +1,93 @@
 @use 'breakpoints' as bp;
 
-// Design-Labor für Sammlung und Cube (vorübergehend, 21.12.2026). Jede Variante greift über
-// `data-dl-<thema>` am <html>-Element (gesetzt von design-lab/, nur in der Preview). Global statt je
-// Komponente, weil die Regeln auch in Kind-Bausteine greifen (collection-stats, cube-packs-panel)
-// und das Labor so in einem Stück wieder verschwindet. Ohne Labor-Attribut gilt hier nur die
-// unsichtbare Hülle .col-section.
+// Design-Labor (vorübergehend, 21.12.2026): Nach der Wahl für Sammlung und Cube (fest in
+// _collection-cube.scss) ist nur noch die Bilder-Ansicht des Cubes offen. Jede Variante greift über
+// `data-dl-cuimages` am <html>-Element (gesetzt von design-lab/, nur in der Preview). Ohne
+// Labor-Attribut sind die Hüllen unsichtbar und alles sieht aus wie heute.
 
-app-collection-view .col-section {
-  display: contents;
-}
-
-app-collection-view {
-  --lab-k: var(--gold);
-}
 app-cube-view {
-  --lab-k: #4fd1c5;
-}
-html[data-dl-crframe='2'] :is(app-collection-view, app-cube-view) {
-  --lab-k: var(--accent);
-}
-
-// =================================================================================================
-// Kästen (beide Seiten)
-// =================================================================================================
-
-// V1/V2: Kante oben + getönte Fläche wie im Statistik-Tab.
-html:is([data-dl-crframe='1'], [data-dl-crframe='2'])
-  :is(app-collection-view, app-cube-view)
-  .glass-card:not(.cube-row, .toolbar) {
-  background-image: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--lab-k) 14%, transparent),
-    transparent 160px
-  );
-  box-shadow:
-    inset 0 4px 0 var(--lab-k),
-    0 8px 30px rgba(0, 0, 0, 0.35);
-}
-
-// V3: Linien statt Kästen - die Seite ist eine dunkle Fläche, Bereiche durch Linien getrennt wie
-// die Zonen der Deck-Ansicht.
-html[data-dl-crframe='3'] {
-  :is(app-collection-view .collection-view, app-cube-view .cube-view) {
-    margin: var(--sp-2) 10px;
-    padding: var(--sp-4) var(--sp-3) var(--sp-7);
-    border: 1px solid var(--glass-border);
-    border-radius: var(--r-lg);
-    background: rgba(10, 6, 20, 0.82);
-  }
-
-  :is(app-collection-view, app-cube-view) .glass-card:not(.cube-row) {
-    margin: 0;
-    padding: var(--sp-4) 0;
-    border: 0;
-    border-top: 2px solid var(--glass-border);
-    border-radius: 0;
-    background: none;
-    box-shadow: none;
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-  }
-
-  :is(app-collection-view, app-cube-view) .segmented.top-tabs {
-    margin-inline: 0;
-  }
-}
-
-// =================================================================================================
-// Kopf (Sammlung und Cube teilen sich die Klassen)
-// =================================================================================================
-
-.lab-settings {
-  margin-top: var(--sp-3);
-  padding-top: var(--sp-2);
-  border-top: 1px solid var(--divider);
-
-  > summary {
-    cursor: pointer;
-    font-size: 0.85rem;
-    font-weight: 600;
-    opacity: 0.85;
-  }
-
-  &[open] > summary {
-    margin-bottom: var(--sp-3);
-  }
-
-  > * + * {
-    margin-top: var(--sp-2);
-  }
-}
-
-.lab-pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sp-2);
-  margin: 0;
-
-  span {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    padding: 4px 10px;
-    border: 1px solid var(--glass-border);
-    border-radius: var(--r-pill);
-    background: rgba(255, 255, 255, 0.06);
-    font-size: 0.8rem;
-  }
-}
-
-// V1 Artwork-Banner: Bild rechts bzw. oben, ins Dunkle ausgeblendet (wie .dv-hero).
-.glass-card.lab-hero {
-  position: relative;
-  overflow: hidden;
-  min-height: 200px;
-  background: rgba(10, 6, 20, 0.85);
-
-  > * {
-    position: relative;
-    z-index: 1;
-  }
-
-  > .lab-hero-art {
-    position: absolute;
-    z-index: 0;
-    top: 0;
-    right: 0;
-    width: 100%;
-    aspect-ratio: 4 / 3;
-    object-fit: cover;
-    -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.6) 0%, transparent 100%);
-    mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.6) 0%, transparent 100%);
-    pointer-events: none;
-  }
-
-  .lab-hero-name {
-    margin: var(--sp-6) 0 var(--sp-2);
-    font-size: 1.6rem;
-    font-weight: 800;
-    line-height: 1.15;
-    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
-    overflow-wrap: anywhere;
-  }
-
-  // Zahlen als Pillen statt drei Spalten.
-  .totals {
-    justify-content: flex-start;
-    flex-wrap: wrap;
-    gap: var(--sp-2);
-    margin: var(--sp-2) 0;
-    text-align: left;
-
-    div {
-      flex-direction: row;
-      align-items: baseline;
-      gap: 6px;
-      padding: 4px 12px;
-      border: 1px solid var(--glass-border);
-      border-radius: var(--r-pill);
-      background: rgba(10, 6, 20, 0.6);
-    }
-
-    strong {
-      font-size: 1rem;
-    }
-
-    span {
-      font-size: 0.8rem;
-      opacity: 0.85;
-    }
-  }
-
-  @include bp.up(md) {
-    > .lab-hero-art {
-      width: auto;
-      height: 100%;
-      max-width: 75%;
-      aspect-ratio: auto;
-      -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 40%);
-      mask-image: linear-gradient(90deg, transparent 0%, #000 40%);
-    }
-
-    .lab-hero-name {
-      margin-top: var(--sp-2);
-      font-size: 2rem;
-    }
-  }
-}
-
-// Die Erklärung (ⓘ) rückt im Banner unter die Zahlen, sonst stünde sie wie ein zweiter Titel
-// unter dem Namen.
-.glass-card.lab-hero {
-  display: flex;
-  flex-direction: column;
-
-  > app-info-toggle {
-    order: 5;
-    margin-top: var(--sp-3);
-  }
-
-  > .lab-settings {
-    order: 6;
-  }
-
-  > .actions,
-  > .hint {
-    order: 7;
-  }
-}
-
-// Im Banner steht der Name, oben bleibt nur „Zurück“.
-html[data-dl-cohead='1'] app-collection-view .view-header h2,
-html[data-dl-cuhead='1'] app-cube-view .view-header h2 {
-  visibility: hidden;
-}
-
-html[data-dl-cohead='1'] app-collection-view .head .actions {
-  justify-content: flex-start;
-}
-
-// V2 Goldene Kennzahlen: drei Kacheln wie im Statistik-Tab.
-html[data-dl-cohead='2'] app-collection-view .head,
-html[data-dl-cuhead='2'] app-cube-view .head {
-  .totals {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--sp-2);
-    margin: var(--sp-2) 0;
-
-    div {
-      padding: var(--sp-3) var(--sp-1);
-      border: 1px solid var(--glass-border);
-      border-radius: var(--r-md);
-      background: rgba(0, 0, 0, 0.25);
-    }
-
-    strong {
-      font-size: clamp(1.05rem, 5vw, 2.1rem);
-      font-weight: 800;
-      color: var(--gold);
-      line-height: 1.1;
-      white-space: nowrap;
-    }
-
-    span {
-      margin-top: 2px;
-      font-size: 0.75rem;
-    }
-  }
-}
-
-html[data-dl-cohead='2'] app-collection-view .head .actions {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-
-  .glass-button {
-    width: 100%;
-  }
-}
-
-// V3 Schmal: Zahlen in einer Zeile, Aktionen daneben.
-html[data-dl-cohead='3'] app-collection-view .head,
-html[data-dl-cuhead='3'] app-cube-view .head {
-  display: flex;
-  flex-direction: row;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-start;
-  gap: var(--sp-2) var(--sp-4);
-  padding-block: var(--sp-3);
-  text-align: left;
-
-  > app-info-toggle,
-  > .lab-settings,
-  > .hint,
-  > .lab-pills,
-  > .description {
-    flex: 1 1 100%;
-  }
-
-  .totals {
-    flex: 0 1 auto;
-    justify-content: flex-start;
-    gap: var(--sp-4);
-
-    div {
-      flex-direction: row;
-      align-items: baseline;
-      gap: 4px;
-    }
-
-    strong {
-      font-size: 1.05rem;
-    }
-  }
-
-  .actions {
-    flex: 0 0 auto;
-    margin: 0 0 0 auto;
-  }
-
-  .lab-settings {
-    margin-top: 0;
-  }
-}
-
-// =================================================================================================
-// Reiter
-// =================================================================================================
-
-html[data-dl-cotabs] app-collection-view .segmented.top-tabs,
-html[data-dl-cutabs] app-cube-view .segmented.top-tabs {
-  display: flex;
-  margin: var(--sp-2) 14px var(--sp-1);
-
-  button {
-    min-height: 46px;
-  }
-}
-
-.segmented.top-tabs.lab-icon-tabs button {
-  display: inline-flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  min-height: 58px;
-  font-size: 0.85rem;
-
-  app-icon {
-    font-size: 1.25rem;
-  }
-}
-
-// =================================================================================================
-// Sammlung: Suche & Werkzeuge
-// =================================================================================================
-
-// V1 Klebt oben, solange die Filter zu sind.
-html[data-dl-cotools='1'] app-collection-view .toolbar:not(:has(.filters)) {
-  position: sticky;
-  top: 0;
-  z-index: 20;
-  background: rgba(12, 8, 23, 0.9);
-}
-
-// V2 (und V3 auf dem Handy) Schlank: Suche + Filter-Knopf in einer Zeile, darunter Ansicht und
-// Drucke, darunter Sortierung und Gruppierung je halb.
-html:is([data-dl-cotools='2'], [data-dl-cotools='3']) app-collection-view .toolbar {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--sp-2);
-  padding: var(--sp-3);
-
-  > input[type='search'] {
-    grid-column: 1 / 3;
-    grid-row: 1;
-  }
-
-  > .toolbar-row {
+  .spoiler,
+  .spoiler-section {
     display: contents;
   }
 
-  > .toolbar-row:nth-of-type(1) {
-    > .segmented {
-      grid-column: 1;
-      grid-row: 2;
-      justify-self: start;
-    }
-
-    > .glass-chip {
-      grid-column: 3;
-      grid-row: 1;
-    }
-  }
-
-  > .toolbar-row:nth-of-type(2) {
-    > select:nth-of-type(1) {
-      grid-column: 1;
-      grid-row: 3;
-      width: 100%;
-    }
-
-    > select:nth-of-type(2) {
-      grid-column: 2 / 4;
-      grid-row: 3;
-      width: 100%;
-    }
-
-    > .merge-toggle {
-      grid-column: 2 / 4;
-      grid-row: 2;
-      justify-self: end;
-      flex-wrap: nowrap;
-    }
-  }
-
-  > .filters {
-    grid-column: 1 / -1;
+  .tile-bar {
+    display: none;
   }
 }
 
-html:is([data-dl-cotools='2'], [data-dl-cotools='3']) app-collection-view .result-line {
-  margin-inline: 14px;
-}
-
-// V3 Filter-Spalte links ab Desktop-Breite (wie die Kartensuche im Suche-Tab).
-@include bp.up(lg) {
-  html[data-dl-cotools='3'] app-collection-view .collection-view {
-    display: grid;
-    grid-template-columns: 360px minmax(0, 1fr);
-    column-gap: var(--sp-4);
-    row-gap: 0;
-    align-items: start;
-
-    > * {
-      grid-column: 2;
-      margin-bottom: var(--sp-3);
-    }
-
-    > .view-header,
-    > .head,
-    > .page-toggle {
-      grid-column: 1 / -1;
-    }
-
-    > .toolbar {
-      grid-column: 1;
-      grid-row: span 60;
-      position: sticky;
-      top: var(--sp-3);
-      max-height: calc(100vh - 2 * var(--sp-3));
-      overflow-y: auto;
-      margin-right: 0;
-    }
-
-    .filters .filter-block.selects select {
-      flex-basis: 100%;
-    }
-
-    > .toolbar > .toolbar-row:nth-of-type(1) > .segmented {
-      grid-column: 1 / -1;
-    }
-
-    > .toolbar > .toolbar-row:nth-of-type(2) {
-      > .merge-toggle {
-        grid-column: 1 / -1;
-        grid-row: 3;
-        justify-self: start;
-      }
-
-      > select:nth-of-type(1) {
-        grid-row: 4;
-      }
-
-      > select:nth-of-type(2) {
-        grid-row: 4;
-      }
-    }
-  }
-}
-
-// =================================================================================================
-// Sammlung: Kacheln
-// =================================================================================================
-
-// V1 Rahmen mit Leiste, wie die Kacheln im öffentlichen Stöbern.
-html[data-dl-cotiles='1'] app-collection-view .grid .tile {
-  gap: 0;
-  overflow: hidden;
-  border: 1px solid var(--glass-border);
-  border-radius: 10px;
-  background: rgba(10, 6, 20, 0.7);
-
-  .tile-image img {
-    border-radius: 0;
-  }
-
-  .tile-meta {
-    padding: 4px 6px;
-    border-top: 1px solid var(--glass-border);
-  }
-
-  .qty {
-    border-top: 1px solid var(--glass-border);
-
-    .icon-button {
-      flex: 1;
-      height: 30px;
-      border-radius: 0;
-    }
-
-    .icon-button + .icon-button {
-      border-left: 1px solid var(--glass-border);
-    }
-  }
-
-  &.foil {
-    border-color: #ffd34d;
-
-    .tile-image img {
-      box-shadow: none;
-    }
-  }
-}
-
-// V2 Preis und Decks unten auf dem Bild.
-html[data-dl-cotiles='2'] app-collection-view .grid .tile {
-  display: grid;
-  gap: 2px;
-
-  .tile-image,
-  .tile-meta {
-    grid-area: 1 / 1;
-  }
-
-  .tile-meta {
-    align-self: end;
-    z-index: 1;
-    padding: 14px 6px 4px;
-    border-radius: 0 0 5px 5px;
-    background: linear-gradient(180deg, transparent, rgba(0, 0, 0, 0.85) 55%);
-    color: #fff;
-    font-weight: 600;
-    pointer-events: none;
-    opacity: 1;
-  }
-
-  .badge.qty {
-    top: 4px;
-    right: 4px;
-    bottom: auto;
-  }
-
-  .qty {
-    grid-row: 2;
-  }
-}
-
-html[data-dl-cotiles='3'] app-collection-view .grid {
-  grid-template-columns: repeat(auto-fill, minmax(78px, 1fr));
-  gap: 6px;
-}
-
-html[data-dl-cotiles='3'] app-collection-view .grid {
-  .tile-meta {
-    font-size: 0.66rem;
-  }
-
-  .qty .icon-button {
-    width: 24px;
-    height: 24px;
-    min-height: 0;
-    font-size: 0.8rem;
-  }
-}
-
-html[data-dl-cotiles='4'] app-collection-view .grid {
+// V1 Größer: zwei Karten je Reihe auf dem Handy.
+html[data-dl-cuimages='1'] app-cube-view .spoiler .grid {
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   gap: var(--sp-3);
 }
 
-// =================================================================================================
-// Sammlung: Gruppen
-// =================================================================================================
-
-.lab-progress {
-  display: none;
-}
-
-html[data-dl-cogroups] app-collection-view {
-  .section-title {
-    flex-wrap: wrap;
-    align-items: baseline;
-    padding-left: 10px;
-    border-left: 4px solid var(--lab-k);
-    font-size: 1rem;
+// V2 Rahmen mit Namensleiste: jede Karte im Rahmen, darunter Name und Anzahl (wie im Stöbern).
+html[data-dl-cuimages='2'] app-cube-view .spoiler {
+  .grid {
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    gap: var(--sp-3);
   }
 
-  .lab-progress {
-    display: block;
-    flex: 1 1 100%;
-    height: 6px;
-    margin-top: 4px;
+  .tile {
+    display: flex;
+    flex-direction: column;
     overflow: hidden;
-    border-radius: 3px;
-    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid var(--glass-border);
+    border-radius: 10px;
+    background: rgba(10, 6, 20, 0.7);
+    box-shadow: inset 0 3px 0 var(--column-color);
 
-    i {
-      display: block;
-      height: 100%;
-      border-radius: inherit;
-      background: var(--lab-k);
+    img,
+    .no-image {
+      border-radius: 0;
     }
   }
-}
 
-html[data-dl-cogroups='2'] app-collection-view .col-section.grouped {
-  display: block;
-  padding: var(--sp-3);
-  border: 1px solid var(--glass-border);
-  border-radius: var(--r-lg);
-  background: rgba(10, 6, 20, 0.6);
-  box-shadow: inset 0 3px 0 var(--lab-k);
-
-  .section-title {
-    margin: 0 0 var(--sp-3);
-  }
-}
-
-// =================================================================================================
-// Cube: Übersicht
-// =================================================================================================
-
-.lab-count {
-  display: none;
-}
-
-html[data-dl-cuhome='1'] app-cube-view {
-  .cube-list {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-    gap: var(--sp-3);
-    margin: 0 14px;
+  .badge {
+    display: none;
   }
 
-  .cube-row {
-    height: 100%;
-    margin: 0;
-    padding: var(--sp-4) var(--sp-3);
-    gap: var(--sp-1);
-    box-shadow:
-      inset 0 4px 0 var(--lab-k),
-      0 8px 30px rgba(0, 0, 0, 0.35);
+  .tile-bar {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    padding: 5px 7px;
+    border-top: 1px solid var(--glass-border);
+    font-size: 0.72rem;
+    text-align: left;
   }
 
-  .lab-count {
-    display: block;
-    font-size: 2.2rem;
-    font-weight: 800;
-    line-height: 1;
-    color: var(--gold);
-  }
-}
-
-html[data-dl-cuhome='2'] app-cube-view {
-  .cube-row {
-    position: relative;
-    width: calc(100% - 28px);
-    margin-block: 0;
-    padding-right: 72px;
-    border-left: 4px solid var(--lab-k);
-    border-radius: var(--r-md);
+  .tile-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
-  .lab-count {
-    display: block;
-    position: absolute;
-    top: 50%;
-    right: var(--sp-4);
-    transform: translateY(-50%);
-    font-size: 1.4rem;
+  .tile-qty {
     font-weight: 800;
     color: var(--gold);
   }
 }
 
-// =================================================================================================
-// Cube: Tabelle
-// =================================================================================================
+// V3 Gestapelt in Farbspalten: wie die Tabelle eine Spalte je Farbe, die Karten liegen
+// übereinander und zeigen nur die Namenszeile, die letzte ganz (wie der Bilder-Stapel bei
+// CubeCobra). Auf dem Handy seitlich wischbar, am Desktop über die volle Breite.
+html[data-dl-cuimages='3'] app-cube-view .spoiler {
+  display: flex;
+  gap: var(--sp-3);
+  align-items: flex-start;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  margin: var(--sp-2) 14px 0;
+  padding-bottom: var(--sp-2);
 
-// V1/V3 Spalten als Kästen mit farbiger Kante oben.
-html:is([data-dl-cutable='1'], [data-dl-cutable='3']) app-cube-view {
-  .cube-table {
-    gap: var(--sp-3);
-  }
-
-  .column {
+  .spoiler-section {
+    display: block;
+    flex: 0 0 150px;
+    padding: 0 8px 8px;
     border: 1px solid var(--glass-border);
     border-radius: var(--r-md);
     background:
@@ -687,145 +97,86 @@ html:is([data-dl-cutable='1'], [data-dl-cutable='3']) app-cube-view {
         transparent 140px
       ),
       rgba(10, 6, 20, 0.75);
-    box-shadow:
-      inset 0 4px 0 var(--column-color),
-      0 6px 18px rgba(0, 0, 0, 0.35);
+    box-shadow: inset 0 4px 0 var(--column-color);
   }
 
-  .column-head {
-    padding: 10px 10px 6px;
-    background: none;
-    font-size: 0.95rem;
+  .section-title {
+    margin: 0;
+    padding: 10px 2px 8px;
+    font-size: 0.85rem;
+  }
 
-    span {
-      color: var(--gold);
+  .section-meta {
+    font-weight: 800;
+    color: var(--gold);
+    opacity: 1;
+  }
+
+  .grid {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .tile {
+    transition: transform 0.15s ease;
+
+    img {
+      box-shadow: 0 -2px 6px rgba(0, 0, 0, 0.5);
     }
   }
 
-  .group-head {
-    padding: 8px 10px 3px;
+  // Nur die obersten ~13 % jeder Karte bleiben sichtbar (Kartenformat 63 × 88).
+  .tile + .tile {
+    margin-top: -121%;
   }
 
-  .cell {
-    padding: 4px 10px;
-    border-left: 0;
-  }
-}
-
-// V3: am Desktop alle Spalten nebeneinander über die volle Breite.
-@include bp.up(lg) {
-  html[data-dl-cutable='3'] app-cube-view {
-    .table-scroll {
-      overflow-x: visible;
-      margin: 0 14px;
-      padding: 0;
-    }
-
-    .column-head {
-      gap: 4px;
-      font-size: 0.85rem;
-      overflow-wrap: anywhere;
-    }
-
-    .cube-table {
-      display: grid;
-      grid-auto-flow: column;
-      grid-auto-columns: minmax(0, 1fr);
-      width: 100%;
-    }
-
-    .column {
-      width: auto;
-    }
-  }
-}
-
-// V2 Zeilen-Streifen, Kopf als Pille.
-html[data-dl-cutable='2'] app-cube-view {
-  .column {
-    background: rgba(10, 6, 20, 0.7);
-    border: 1px solid var(--glass-border);
+  .tile:hover {
+    z-index: 2;
+    transform: translateY(-6px);
   }
 
-  .column-head {
-    margin: 8px;
-    padding: 4px 10px;
-    border-radius: var(--r-pill);
-  }
-
-  .cell {
-    border-left-width: 4px;
-
-    &:nth-of-type(even) {
-      background: rgba(255, 255, 255, 0.05);
-    }
-  }
-}
-
-// =================================================================================================
-// Cube: Analyse als Dashboard
-// =================================================================================================
-
-.lab-dashboard {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-
-  > .glass-card {
-    margin-block: 7px;
-  }
-
-  h3 {
-    margin-top: 0;
+  .badge {
+    top: 3px;
+    bottom: auto;
+    font-size: 0.65rem;
   }
 
   @include bp.up(lg) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    overflow-x: visible;
 
-    > .lab-kpis,
-    > .lab-wide {
-      grid-column: 1 / -1;
+    .spoiler-section {
+      flex: 1 1 0;
+      min-width: 0;
     }
   }
 }
 
-.lab-kpis {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--sp-2);
-}
+// V4 Abschnitte als Kästen: jede Farbe ein eigener Kasten mit Kante in ihrer Farbe.
+html[data-dl-cuimages='4'] app-cube-view .spoiler {
+  .spoiler-section {
+    display: block;
+    margin: var(--sp-3) 14px;
+    padding: var(--sp-3);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--r-lg);
+    background:
+      linear-gradient(
+        180deg,
+        color-mix(in srgb, var(--column-color) 18%, transparent),
+        transparent 160px
+      ),
+      rgba(10, 6, 20, 0.6);
+    box-shadow: inset 0 4px 0 var(--column-color);
+  }
 
-.lab-kpi {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: var(--sp-3) var(--sp-1);
-  border: 1px solid var(--glass-border);
-  border-radius: var(--r-md);
-  background: rgba(0, 0, 0, 0.25);
-  text-align: center;
+  .section-title {
+    margin: 0 0 var(--sp-3);
+    font-size: 1rem;
+  }
 
-  strong {
-    font-size: clamp(1.3rem, 6vw, 2.3rem);
+  .section-meta {
     font-weight: 800;
     color: var(--gold);
-    line-height: 1.1;
-  }
-
-  span {
-    margin-top: 2px;
-    font-size: 0.75rem;
-    opacity: 0.75;
-  }
-}
-
-// Diagramme füllen ihren Kasten wie im Statistik-Tab (Deckel von ui/bar-chart aufgehoben).
-.lab-dashboard {
-  .bar-chart.bar-chart,
-  .bc-col.bc-col {
-    max-width: none;
-  }
-
-  .bc-bar.bc-bar {
-    max-width: 40px;
+    opacity: 1;
   }
 }

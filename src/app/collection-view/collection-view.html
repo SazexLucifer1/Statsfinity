@@ -3,29 +3,19 @@
     <button type="button" class="glass-button small back" (click)="back()">
       ‹ {{ i18n.t('collection.back') }}
     </button>
-    <h2>
+  </div>
+
+  <!-- Kopf auf wechselndem Artwork der eigenen Karten mit goldenen Kennzahlen (Wahl des Users im
+       Design-Labor, 21.12.2026). Stile in src/styles/_collection-cube.scss. -->
+  <section class="glass-card head page-hero">
+    <app-art-rotator class="page-hero-art" [images]="heroArts()" />
+    <h2 class="page-hero-name">
       {{
         ownerName()
           ? i18n.t('collection.ofPlayer', { name: ownerName() ?? '' })
           : i18n.t('collection.title')
       }}
     </h2>
-  </div>
-
-  <section class="glass-card head" [class.lab-hero]="lab('cohead') === 1">
-    <!-- Labor (vorübergehend): Kopf auf dem Artwork der wertvollsten Karte. -->
-    @if (lab('cohead') === 1) {
-      @if (heroArt(); as art) {
-        <img class="lab-hero-art" [src]="art" alt="" />
-      }
-      <h2 class="lab-hero-name">
-        {{
-          ownerName()
-            ? i18n.t('collection.ofPlayer', { name: ownerName() ?? '' })
-            : i18n.t('collection.title')
-        }}
-      </h2>
-    }
     <!-- Erklärung aller Zeichen und Funktionen hinter dem ⓘ (Wunsch des Users, 20.10.2026). -->
     <app-info-toggle [label]="i18n.t('collection.infoAria')">
       <h3 info-title>{{ i18n.t('collection.infoTitle') }}</h3>
@@ -100,7 +90,7 @@
         </li>
       </ul>
     </app-info-toggle>
-    <div class="totals">
+    <div class="totals hero-kpis">
       <div>
         <strong>{{ totalCards() }}</strong>
         <span>{{ i18n.t('collection.cards') }}</span>
@@ -114,15 +104,56 @@
         <span>{{ i18n.t('collection.value') }}</span>
       </div>
     </div>
-    @if (lab('cohead')) {
-      <!-- Labor: Preis-Einstellungen zum Aufklappen statt immer offen. -->
-      <details class="lab-settings">
-        <summary>Preis-Einstellungen</summary>
-        <ng-container *ngTemplateOutlet="priceSettings" />
-      </details>
-    } @else {
-      <ng-container *ngTemplateOutlet="priceSettings" />
-    }
+    <!-- Preis-Einstellungen zum Aufklappen statt immer offen. -->
+    <details class="hero-settings">
+      <summary>{{ i18n.t('collection.priceSettings') }}</summary>
+      <!-- Welcher Cardmarket-Wert als Preis gilt (für alle Sprachen gleich), je Konto gespeichert. -->
+      <label class="basis-select">
+        <span>{{ i18n.t('collection.basisLabel') }}</span>
+        <select
+          class="glass-input small"
+          [ngModel]="collection.priceBasis()"
+          (ngModelChange)="setPriceBasis($event)"
+        >
+          @for (b of priceBases; track b) {
+            <option [ngValue]="b">{{ i18n.t('collection.basis.' + b) }}</option>
+          }
+        </select>
+      </label>
+      <!-- Eigene Preise einzelner Karten (Bearbeiten-Blatt) beachten oder überall die Einstellung
+           oben nehmen - frei umschaltbar (Wunsch des Users, 08.11.2026). -->
+      @if (collection.cardBasisAvailable() && ownPriceCount() > 0) {
+        <label class="card-prices-toggle">
+          <input
+            type="checkbox"
+            [ngModel]="collection.useCardPrices()"
+            (ngModelChange)="collection.setUseCardPrices($event)"
+          />
+          {{ i18n.t('collection.useCardPrices', { count: ownPriceCount() }) }}
+        </label>
+      }
+      <!-- Preise liegen auf dem Gerät, neu geladen nur über diesen Knopf (Wunsch des Users, 15.11.2026). -->
+      <div class="price-refresh">
+        @if (collection.storedPricesAt(); as at) {
+          <span>{{
+            i18n.t('collection.pricesFrom', { date: (at | date: 'dd.MM.yyyy, HH:mm') ?? '' })
+          }}</span>
+        }
+        <button
+          type="button"
+          class="glass-button small"
+          [disabled]="refreshingPrices() || entries().length === 0"
+          (click)="refreshPrices()"
+        >
+          {{ i18n.t('collection.refreshPrices') }}
+        </button>
+      </div>
+      @if (priceProgress(); as p) {
+        <p class="hint">
+          {{ i18n.t('collection.loadingPrices', { done: p.done, total: p.total }) }}
+        </p>
+      }
+    </details>
     @if (editable()) {
       <div class="chip-row actions">
         <button type="button" class="glass-button small" (click)="openAdd()">
@@ -145,21 +176,11 @@
     </section>
   } @else {
     <!-- Karten oder Statistik über dieselben Filter (Wunsch des Users, 06.11.2026). -->
-    <div
-      class="segmented page-toggle"
-      [class.top-tabs]="lab('cotabs') > 0"
-      [class.lab-icon-tabs]="lab('cotabs') === 2"
-    >
+    <div class="segmented page-toggle top-tabs">
       <button type="button" [class.active]="page() === 'cards'" (click)="page.set('cards')">
-        @if (lab('cotabs') === 2) {
-          <app-icon name="card" />
-        }
         {{ i18n.t('collection.pageCards') }}
       </button>
       <button type="button" [class.active]="page() === 'stats'" (click)="page.set('stats')">
-        @if (lab('cotabs') === 2) {
-          <app-icon name="chart" />
-        }
         {{ i18n.t('collection.pageStats') }}
       </button>
     </div>
@@ -394,7 +415,7 @@
       </p>
 
       @for (section of visibleSections(); track section.key) {
-        <!-- Labor: Hülle je Gruppe, ohne Variante display: contents (sieht aus wie heute). -->
+        <!-- Mit Gruppierung ist jede Gruppe ein eigener Kasten, ohne ist die Hülle unsichtbar. -->
         <div class="col-section" [class.grouped]="group() !== 'none'">
           @if (group() !== 'none') {
             <h4 class="section-title">
@@ -406,8 +427,8 @@
                 }
                 · {{ sectionValue(section) | number: '1.2-2' }} €
               </span>
-              @if (lab('cogroups') && labSetShare(section) !== null) {
-                <span class="lab-progress"><i [style.width.%]="labSetShare(section)"></i></span>
+              @if (setShare(section); as share) {
+                <span class="set-progress"><i [style.width.%]="share"></i></span>
               }
             </h4>
           }
@@ -743,50 +764,3 @@
 @if (editEntry(); as entry) {
   <app-collection-card-editor [entry]="entry" (closed)="editEntry.set(null)" />
 }
-
-<ng-template #priceSettings>
-  <!-- Welcher Cardmarket-Wert als Preis gilt (für alle Sprachen gleich), je Konto gespeichert. -->
-  <label class="basis-select">
-    <span>{{ i18n.t('collection.basisLabel') }}</span>
-    <select
-      class="glass-input small"
-      [ngModel]="collection.priceBasis()"
-      (ngModelChange)="setPriceBasis($event)"
-    >
-      @for (b of priceBases; track b) {
-        <option [ngValue]="b">{{ i18n.t('collection.basis.' + b) }}</option>
-      }
-    </select>
-  </label>
-  <!-- Eigene Preise einzelner Karten (Bearbeiten-Blatt) beachten oder überall die Einstellung
-         oben nehmen - frei umschaltbar (Wunsch des Users, 08.11.2026). -->
-  @if (collection.cardBasisAvailable() && ownPriceCount() > 0) {
-    <label class="card-prices-toggle">
-      <input
-        type="checkbox"
-        [ngModel]="collection.useCardPrices()"
-        (ngModelChange)="collection.setUseCardPrices($event)"
-      />
-      {{ i18n.t('collection.useCardPrices', { count: ownPriceCount() }) }}
-    </label>
-  }
-  <!-- Preise liegen auf dem Gerät, neu geladen nur über diesen Knopf (Wunsch des Users, 15.11.2026). -->
-  <div class="price-refresh">
-    @if (collection.storedPricesAt(); as at) {
-      <span>{{
-        i18n.t('collection.pricesFrom', { date: (at | date: 'dd.MM.yyyy, HH:mm') ?? '' })
-      }}</span>
-    }
-    <button
-      type="button"
-      class="glass-button small"
-      [disabled]="refreshingPrices() || entries().length === 0"
-      (click)="refreshPrices()"
-    >
-      {{ i18n.t('collection.refreshPrices') }}
-    </button>
-  </div>
-  @if (priceProgress(); as p) {
-    <p class="hint">{{ i18n.t('collection.loadingPrices', { done: p.done, total: p.total }) }}</p>
-  }
-</ng-template>

@@ -103,24 +103,6 @@
   font-size: 0.75rem;
 }
 
-.lab-presets {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 8px;
-
-  button {
-    padding: 6px 10px;
-    border-radius: 8px;
-    border: 1px solid #ffd166;
-    background: #2a1f00;
-    color: #ffd166;
-    font: inherit;
-    font-weight: 700;
-    cursor: pointer;
-  }
-}
-
 .lab-group {
   margin: 10px 0 0;
   color: #ffd166;

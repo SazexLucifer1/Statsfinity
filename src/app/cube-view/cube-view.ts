@@ -1,6 +1,5 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
-import { NgTemplateOutlet } from '@angular/common';
-import { labOption } from '../design-lab/design-lab';
+import { ArtRotator } from '../ui/art-rotator/art-rotator';
 import { FormsModule } from '@angular/forms';
 import { I18nService } from '../i18n.service';
 import { CubeCard, CubeService } from '../cube.service';
@@ -61,15 +60,7 @@ const PACK_SIZE = 15;
  */
 @Component({
   selector: 'app-cube-view',
-  imports: [
-    FormsModule,
-    NgTemplateOutlet,
-    BarChart,
-    Icon,
-    OverflowMenu,
-    CubeCardPicker,
-    CubePacksPanel,
-  ],
+  imports: [FormsModule, ArtRotator, BarChart, Icon, OverflowMenu, CubeCardPicker, CubePacksPanel],
   templateUrl: './cube-view.html',
   styleUrl: './cube-view.scss',
 })
@@ -163,14 +154,18 @@ export class CubeView {
     });
   });
 
-  // --- Design-Labor (vorübergehend, 21.12.2026) -------------------------------------------
-  readonly lab = labOption;
-
-  /** Artwork für den Kopf im Labor: zuerst eine legendäre Karte, sonst die erste mit Bild. */
-  readonly heroArt = computed(() => {
+  /**
+   * Artworks für den Kopf, der alle paar Sekunden eine zufällige Karte zeigt (Wunsch des Users,
+   * 21.12.2026): am liebsten die legendären Kreaturen des Cubes, sonst jede Karte mit Bild.
+   */
+  readonly heroArts = computed(() => {
     const withImage = this.items().filter((i) => i.image);
-    const pick = withImage.find((i) => i.typeLine?.includes('Legendary')) ?? withImage[0];
-    return pick?.image?.replace(/\/(normal|large|png|small)\//, '/art_crop/') ?? null;
+    const legends = withImage.filter(
+      (i) => i.typeLine?.includes('Legendary') && i.typeLine.includes('Creature'),
+    );
+    return (legends.length ? legends : withImage).map((i) =>
+      i.image!.replace(/\/(normal|large|png|small)\//, '/art_crop/'),
+    );
   });
 
   /** Exemplare je Kartenname im Cube - für die Kennzeichnung in der Kartenauswahl. */
