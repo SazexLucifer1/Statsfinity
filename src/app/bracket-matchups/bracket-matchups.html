@@ -29,9 +29,10 @@
     }
   </app-info-toggle>
 
-  @if (mode() !== 'group') {
+  @if (mode() === 'deck') {
+    <!-- Deck: ein festes Bracket, deshalb nur die Gegnerstufen als Ergebnis-Streifen. -->
     <div class="result-strip-legend">
-      <span class="win">{{ winLabel() }}</span>
+      <span class="win">{{ i18n.t('stats.bracketVs.deckWins') }}</span>
       <span class="other">{{ i18n.t('stats.strip.other') }}</span>
       <span class="loss">{{ i18n.t('stats.strip.loss') }}</span>
     </div>
@@ -48,21 +49,12 @@
             </span>
           </div>
           <app-result-strip [wins]="r.wins" [losses]="r.losses" [games]="r.games" />
-          @if (r.others; as o) {
-            <span class="vs-compare">{{
-              o.games > 0
-                ? i18n.t('stats.bracketVs.others', { rate: rate(o), games: o.games })
-                : i18n.t('stats.bracketVs.othersNone')
-            }}</span>
-          }
         </li>
       }
     </ul>
-    <!-- Person: dieselbe Bilanz aufgeteilt nach der Stufe des eigenen Decks (B2 gegen B2 …). -->
-    @if (mode() === 'person' && matrix().length > 0) {
-      <h3 class="vs-sub">{{ i18n.t('stats.bracketVs.matrixPersonTitle') }}</h3>
-      <ng-container [ngTemplateOutlet]="matrixTable" />
-    }
+  } @else if (mode() === 'person') {
+    <!-- Person (Wunsch des Users, 21.12.2026): nur die Tabelle, unten Gesamt und andere Spieler. -->
+    <ng-container [ngTemplateOutlet]="matrixTable" />
   } @else {
     <h3 class="vs-sub">{{ i18n.t('stats.bracketVs.matrixTitle') }}</h3>
     <ng-container [ngTemplateOutlet]="matrixTable" />
@@ -138,6 +130,32 @@
           </tr>
         }
       </tbody>
+      @if (mode() === 'person') {
+        <tfoot>
+          <tr>
+            <th scope="row">{{ i18n.t('stats.bracketVs.allOwn') }}</th>
+            @for (level of levels(); track level) {
+              @let c = total()[level - 1];
+              <td>
+                <span class="cell-rate">{{ rate(c) }}</span>
+                <small>{{ c.wins }}/{{ c.games }}</small>
+              </td>
+            }
+          </tr>
+          @if (others(); as o) {
+            <tr class="others-row">
+              <th scope="row">{{ i18n.t('stats.bracketVs.othersRow') }}</th>
+              @for (level of levels(); track level) {
+                @let c = o[level - 1];
+                <td>
+                  <span class="cell-rate">{{ rate(c) }}</span>
+                  <small>{{ c.wins }}/{{ c.games }}</small>
+                </td>
+              }
+            </tr>
+          }
+        </tfoot>
+      }
     </table>
   </div>
 </ng-template>

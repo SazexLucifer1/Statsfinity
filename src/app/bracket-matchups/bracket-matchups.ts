@@ -54,21 +54,18 @@ export class BracketMatchups {
 
   readonly hasData = computed(() => this.duels().length > 0);
 
-  /** Person/Deck: eine Zeile je Gegnerstufe mit Duellen. */
-  readonly rows = computed(() => {
-    const own = recordsByOpponentBracket(this.duels());
+  /** Deck: eine Zeile je Gegnerstufe mit Duellen. */
+  readonly rows = computed(() => recordsByOpponentBracket(this.duels()).filter((r) => r.games > 0));
+
+  /** Person: dieselbe Bilanz aller anderen Spieler aus `compareMatches`, zum Vergleich. */
+  readonly others = computed(() => {
     const player = this.player();
     const compare = this.compareMatches();
-    const others =
-      player && compare
-        ? recordsByOpponentBracket(bracketDuels(compare, (p) => p.name !== player))
-        : null;
-    return own
-      .filter((r) => r.games > 0)
-      .map((r) => ({ ...r, others: others?.[r.bracket - 1] ?? null }));
+    if (!player || !compare) return null;
+    return recordsByOpponentBracket(bracketDuels(compare, (p) => p.name !== player));
   });
 
-  /** Gruppe: Spalten nur für Gegnerstufen, gegen die überhaupt gespielt wurde. */
+  /** Tabellen: Spalten nur für Gegnerstufen, gegen die überhaupt gespielt wurde. */
   readonly levels = computed(() => {
     const all = recordsByOpponentBracket(this.duels());
     return BRACKET_LEVELS.filter((level) => all[level - 1].games > 0);
@@ -77,12 +74,6 @@ export class BracketMatchups {
   readonly matrix = computed(() => bracketMatrix(this.duels()));
   readonly players = computed(() => playerBracketTable(this.duels()));
   readonly total = computed(() => recordsByOpponentBracket(this.duels()));
-
-  winLabel(): string {
-    const player = this.player();
-    if (player) return this.i18n.t('stats.strip.winOf', { player });
-    return this.i18n.t('stats.bracketVs.deckWins');
-  }
 
   levelName(level: number): string {
     return this.i18n.t(`deck.bracket.name${level}`);

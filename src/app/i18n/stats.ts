@@ -162,11 +162,10 @@ export const stats = {
     'stats.bracketVs.infoGroup':
       'Oben: Decks einer Stufe gegen Decks jeder Stufe. Darunter jeder Spieler gegen die Stufen, ganz unten der Schnitt aller.',
     'stats.bracketVs.against': 'gegen B{{level}} · {{name}}',
-    'stats.bracketVs.matrixPersonTitle': 'Nach Stufe des eigenen Decks',
     'stats.bracketVs.infoPerson':
-      'Oben zählen alle Partien, egal mit welchem eigenen Deck - „gegen B2“ heißt: gegen Gegner mit B2-Deck. Darunter dieselben Duelle aufgeteilt nach der Stufe des eigenen Decks.',
-    'stats.bracketVs.others': 'Andere Spieler: {{rate}} aus {{games}} Duellen',
-    'stats.bracketVs.othersNone': 'Andere Spieler: noch keine Duelle',
+      'Zeilen: Bracket deines eigenen Decks, Spalten: Bracket des Gegners. „Gesamt“ zählt alle deine Partien, egal mit welchem Deck, „Andere Spieler“ ist dieselbe Rechnung für alle anderen zum Vergleich.',
+    'stats.bracketVs.allOwn': 'Gesamt',
+    'stats.bracketVs.othersRow': 'Andere Spieler',
     'stats.bracketVs.deckWins': 'Dieses Deck gewinnt',
     'stats.bracketVs.matrixTitle': 'Stufe gegen Stufe',
     'stats.bracketVs.playersTitle': 'Spieler gegen Stufen',
@@ -578,11 +577,10 @@ export const stats = {
     'stats.bracketVs.infoGroup':
       'Top: decks of one bracket against decks of every bracket. Below: every player against the brackets, with the average of all at the bottom.',
     'stats.bracketVs.against': 'vs. B{{level}} · {{name}}',
-    'stats.bracketVs.matrixPersonTitle': 'By bracket of your own deck',
     'stats.bracketVs.infoPerson':
-      'Top: all games, whatever your own deck - “vs. B2” means against opponents with a B2 deck. Below: the same duels split by the bracket of your own deck.',
-    'stats.bracketVs.others': 'Other players: {{rate}} from {{games}} duels',
-    'stats.bracketVs.othersNone': 'Other players: no duels yet',
+      'Rows: bracket of your own deck, columns: bracket of the opponent. “Total” counts all your games whatever deck you played, “Other players” is the same for everyone else, for comparison.',
+    'stats.bracketVs.allOwn': 'Total',
+    'stats.bracketVs.othersRow': 'Other players',
     'stats.bracketVs.deckWins': 'This deck wins',
     'stats.bracketVs.matrixTitle': 'Deck bracket vs. opponent bracket',
     'stats.bracketVs.playersTitle': 'Players vs. brackets',
