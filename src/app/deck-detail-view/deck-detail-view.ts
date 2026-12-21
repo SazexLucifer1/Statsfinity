@@ -1,4 +1,5 @@
 import { CardPreviewService } from '../card-preview.service';
+import { PrintBasketService } from '../print-basket.service';
 import { CustomCommanderService } from '../custom-commander.service';
 import { CardImageLookupService } from '../card-image-lookup.service';
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
@@ -70,6 +71,8 @@ export class DeckDetailView {
   readonly viewer = inject(DeckViewerService);
   /** Große Vorschau für die Treffer beim Karten-Hinzufügen (Suche und EDHREC). */
   readonly cardPreview = inject(CardPreviewService);
+  /** Druckliste: neue Karten mehrerer Bearbeitungen/Decks in einem PDF (print-basket.service.ts). */
+  readonly printBasket = inject(PrintBasketService);
 
   /** Gewählter Bereich der Kartenansicht (Reiter Karten | Analyse | Statistik). */
   readonly tab = signal<Exclude<DeckViewTab, 'primer'>>('cards');
@@ -446,6 +449,28 @@ export class DeckDetailView {
       deckId: deck.id,
       canSave: this.viewer.state.canEditViewingDeck(),
     });
+  }
+
+  /** Legt die neuen Karten einer Bearbeitung in die Druckliste bzw. nimmt sie wieder heraus. */
+  async toggleChangeGroupInBasket(group: DeckChangeGroup): Promise<void> {
+    const deck = this.viewer.state.viewingDeck();
+    if (!deck) return;
+    if (this.printBasket.has(deck.id, group.changedAt)) {
+      this.printBasket.remove(deck.id, group.changedAt);
+      return;
+    }
+    const cards = await this.viewer.addedCardsForPrint(group);
+    if (cards.length === 0) return;
+    this.printBasket.add({ deckId: deck.id, deckName: deck.name, changedAt: group.changedAt, cards });
+  }
+
+  printBasketPdf(): void {
+    // ISO-Datum aus demselben Grund wie in printChangeGroup().
+    this.printBasket.openPdf(`${this.viewer.i18n.t('deckView.printBasket.title')} ${new Date().toISOString().slice(0, 10)}`);
+  }
+
+  basketEntryCount(cards: { quantity: number }[]): number {
+    return cards.reduce((sum, c) => sum + c.quantity, 0);
   }
 
   async onCustomArtworkSelected(event: Event): Promise<void> {

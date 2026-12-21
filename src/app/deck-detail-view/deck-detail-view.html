@@ -608,6 +608,36 @@
 
       @if (viewer.showChangeLog()) {
         <div class="change-log-panel">
+          @if (printBasket.entries().length > 0) {
+            <div class="print-basket">
+              <p class="print-basket-title">
+                <app-icon name="layers" />
+                {{ viewer.i18n.t('deckView.printBasket.summary', { cards: printBasket.cardCount(), edits: printBasket.entries().length }) }}
+              </p>
+              <ul class="print-basket-list">
+                @for (entry of printBasket.entries(); track entry.deckId + entry.changedAt) {
+                  <li>
+                    <span>{{ entry.deckName }} · {{ entry.changedAt | date: 'dd.MM.yyyy' }} · {{ basketEntryCount(entry.cards) }}</span>
+                    <button
+                      class="icon-button"
+                      (click)="printBasket.remove(entry.deckId, entry.changedAt)"
+                      [attr.aria-label]="viewer.i18n.t('deckView.printBasket.removeAria')"
+                    >
+                      <app-icon name="trash" />
+                    </button>
+                  </li>
+                }
+              </ul>
+              <div class="chip-row">
+                <button class="glass-button small primary" (click)="printBasketPdf()">
+                  {{ viewer.i18n.t('deckView.printBasket.create') }}
+                </button>
+                <button class="glass-button small" (click)="printBasket.clear()">
+                  {{ viewer.i18n.t('deckView.printBasket.clear') }}
+                </button>
+              </div>
+            </div>
+          }
           @if (viewer.changeLogGroups().length === 0) {
             <p class="hint">{{ viewer.i18n.t('deckView.noChangesLogYet') }}</p>
           } @else {
@@ -654,6 +684,20 @@
                       : viewer.i18n.t('deckView.printAddedCards', { count: group.addedCount })
                   }}
                 </button>
+                @if (viewer.state.viewingDeck(); as deck) {
+                  <button
+                    class="glass-button small"
+                    [class.active]="printBasket.has(deck.id, group.changedAt)"
+                    [disabled]="viewer.changeGroupPrintBusy()"
+                    (click)="toggleChangeGroupInBasket(group)"
+                  >
+                    {{
+                      printBasket.has(deck.id, group.changedAt)
+                        ? viewer.i18n.t('deckView.printBasket.inBasket')
+                        : viewer.i18n.t('deckView.printBasket.add')
+                    }}
+                  </button>
+                }
               }
             }
           }
