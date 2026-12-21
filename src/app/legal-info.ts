@@ -26,7 +26,7 @@ export const LEGAL_INFO: LegalInfo = {
   name: 'Fabian Hofsäß',
   street: 'Rappenwörthstraße 9',
   city: '76287 Rheinstetten',
-  email: '',
+  email: 'statsfinity@gmail.com',
   phone: '',
   authorityName:
     'Der Landesbeauftragte für den Datenschutz und die Informationsfreiheit Baden-Württemberg',
