@@ -186,18 +186,6 @@
               </td>
             }
           </tr>
-          @if (others(); as o) {
-            <tr class="others-row">
-              <th scope="row">{{ i18n.t('stats.bracketVs.othersRow') }}</th>
-              @for (level of levels(); track level) {
-                @let c = o[level - 1];
-                <td>
-                  <span class="cell-rate">{{ rate(c) }}</span>
-                  <small>{{ detail(c) }}</small>
-                </td>
-              }
-            </tr>
-          }
         </tfoot>
       }
     </table>
