@@ -1,7 +1,7 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { DeckFormat, GameMode } from './models';
 import { MtgService } from './mtg.service';
-import { statYearOf } from './stat-years';
+import { isYearReleased, statYearOf } from './stat-years';
 
 export type StatsYear = number | 'Alle';
 export type StatsFormat = DeckFormat | 'Alle';
@@ -20,7 +20,7 @@ export const DEFAULT_STATS_FORMAT: StatsFormat = 'Commander';
 export class StatsFilterService {
   private readonly mtg = inject(MtgService);
 
-  /** null = laufendes Statistik-Jahr (das wandert mit dem Jahresabschluss). */
+  /** null = Startjahr (defaultYear, wandert mit dem Jahresabschluss und der Freigabe). */
   private readonly chosenYear = signal<StatsYear | null>(null);
   readonly format = signal<StatsFormat>(DEFAULT_STATS_FORMAT);
   readonly mode = signal<StatsMode>('Alle');
@@ -28,7 +28,24 @@ export class StatsFilterService {
   /** Laufendes Statistik-Jahr der aktiven Gruppe (nach dem Jahresabschluss schon das nächste). */
   readonly currentYear = computed(() => statYearOf(new Date().toISOString(), this.mtg.statYears()));
 
-  readonly year = computed<StatsYear>(() => this.chosenYear() ?? this.currentYear());
+  /**
+   * Startjahr: das neueste freigegebene Statistik-Jahr bis zum laufenden (Wunsch des Users,
+   * 21.12.2026). Nach dem Jahresabschluss ist das laufende Jahr meist noch gesperrt - als Start
+   * zeigte es dann leere Ranglisten bzw. Verwaltern Zahlen, die sonst niemand sieht. Ist kein Jahr
+   * freigegeben, bleibt es beim laufenden.
+   */
+  readonly defaultYear = computed(() => {
+    const years = this.mtg.statYears();
+    const current = this.currentYear();
+    if (years.size === 0) return current;
+    const oldest = Math.min(...years.keys());
+    for (let y = current; y >= oldest; y--) {
+      if (isYearReleased(y, years)) return y;
+    }
+    return current;
+  });
+
+  readonly year = computed<StatsYear>(() => this.chosenYear() ?? this.defaultYear());
 
   readonly isDefault = computed(
     () =>
@@ -38,7 +55,7 @@ export class StatsFilterService {
   );
 
   setYear(year: StatsYear): void {
-    this.chosenYear.set(year === this.currentYear() ? null : year);
+    this.chosenYear.set(year === this.defaultYear() ? null : year);
   }
 
   reset(): void {
