@@ -1,3 +1,4 @@
+import { BracketMatchups } from '../bracket-matchups/bracket-matchups';
 import {
   Component,
   computed,
@@ -69,6 +70,7 @@ const CHAPTERS: readonly Chapter[] = ['overview', 'cards', 'decks', 'opponents',
 @Component({
   selector: 'app-personal-stats',
   imports: [
+    BracketMatchups,
     ColorWinRates,
     StatsFilterBar,
     FormsModule,

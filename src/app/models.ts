@@ -124,6 +124,12 @@ export interface MatchPlayer {
    */
   deckVersion?: number;
   /**
+   * Bracket des Decks, als die Partie gespeichert wurde (match_players.deck_bracket, vom Trigger aus
+   * decks.bracket bzw. bracket_auto gesetzt, sql/partie-bracket-2026-12-21.sql). Fehlt = ohne Deck
+   * bzw. Deck ohne Bracket. Grundlage von „Bracket gegen Bracket“ (bracket-matchups.ts).
+   */
+  deckBracket?: number;
+  /**
    * Nur bei Freundesspielen (Partie ohne Gruppe, sql/freunde-2026-10-04.sql): Account des
    * Spielers. Gruppenpartien kennen ihre Spieler über players, die es dort nicht gibt.
    */

@@ -126,6 +126,7 @@ export function mapMatchRow(row: any): Match {
       turnOrder: mp.turn_order ?? undefined,
       eliminatedBy: mp.eliminated_by ?? undefined,
       deckVersion: mp.deck_version ?? undefined,
+      deckBracket: mp.deck_bracket ?? undefined,
     })),
   };
 

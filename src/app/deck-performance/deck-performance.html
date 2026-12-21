@@ -122,6 +122,9 @@
               <p class="compare">{{ text }}</p>
             }
           }
+
+          <!-- Bracket gegen Bracket (Wunsch eines Spielers, 21.12.2026). -->
+          <app-bracket-matchups [matches]="matches() ?? []" [deckId]="deckId()" [compact]="true" />
         </div>
       }
     </div>

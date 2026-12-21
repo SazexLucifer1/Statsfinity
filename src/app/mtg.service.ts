@@ -45,6 +45,7 @@ const MATCH_HISTORY_SELECT = `
     turn_order,
     eliminated_by,
     deck_version,
+    deck_bracket,
     decks ( name, user_id, player_id, is_precon ),
     players ( display_name )
   )
@@ -63,7 +64,7 @@ function isMissingGameFormatError(error: { code?: string; message?: string } | n
 }
 
 function ohneFehlendeSpalten(select: string): string {
-  return ohnePerformance(ohneZugUhr(ohneSiegartenListe(ohneRauswurf(ohnePartieVerlauf(select)))));
+  return ohnePartieBracket(ohnePerformance(ohneZugUhr(ohneSiegartenListe(ohneRauswurf(ohnePartieVerlauf(select))))));
 }
 
 /**
@@ -172,6 +173,26 @@ function ohnePerformance(select: string): string {
         .replace('  win_condition,\n', '')
         .replace('  win_turn,\n  note,\n', '')
         .replace('    deck_version,\n', '');
+}
+
+/**
+ * Fehlt match_players.deck_bracket noch (sql/partie-bracket-2026-12-21.sql)? Dann einmal je
+ * Sitzung ohne sie laden - die Auswertung „Bracket gegen Bracket“ bleibt dann leer und blendet sich
+ * aus. Geschrieben wird die Spalte nur vom Trigger, nie vom Client.
+ */
+let partieBracketVerfuegbar = true;
+
+function isMissingPartieBracketError(error: { code?: string; message?: string } | null): boolean {
+  if (!error || !partieBracketVerfuegbar) return false;
+  if (error.code !== '42703' && error.code !== 'PGRST204') return false;
+  if (!(error.message ?? '').includes('deck_bracket')) return false;
+  console.warn('Spalte match_players.deck_bracket fehlt noch - sql/partie-bracket-2026-12-21.sql im Supabase-SQL-Editor ausführen. Bis dahin gibt es keine Auswertung Bracket gegen Bracket.');
+  partieBracketVerfuegbar = false;
+  return true;
+}
+
+function ohnePartieBracket(select: string): string {
+  return partieBracketVerfuegbar ? select : select.replace('    deck_bracket,\n', '');
 }
 
 /** Ab so langer Zeit im Hintergrund lädt MtgService die Gruppendaten beim Zurückkommen neu. */
@@ -1061,8 +1082,9 @@ export class MtgService {
     // Mehrere neuere Spalten können fehlen - jede schaltet sich beim ersten Fehler einmal selbst ab.
     for (
       let i = 0;
-      i < 6 &&
-      (isMissingSiegartenListeError(first.error) ||
+      i < 7 &&
+      (isMissingPartieBracketError(first.error) ||
+        isMissingSiegartenListeError(first.error) ||
         isMissingZugUhrError(first.error) ||
         isMissingPartieVerlaufError(first.error) ||
         isMissingRauswurfError(first.error) ||
@@ -1390,16 +1412,28 @@ export class MtgService {
 
     // Die Deck-Version setzt der Trigger (sql/partie-ergebnis-deck-version-2026-10-06.sql) - hier
     // nur nachlesen, damit die gerade gespeicherte Partie gleich in der richtigen Version zählt.
+    // Dasselbe für das Bracket (sql/partie-bracket-2026-12-21.sql).
     let deckVersions: Record<string, number> = {};
-    if (deckIds.length > 0 && performanceVerfuegbar) {
+    let deckBrackets: Record<string, number> = {};
+    if (deckIds.length > 0 && (performanceVerfuegbar || partieBracketVerfuegbar)) {
+      const spalten = [
+        'player_name',
+        ...(performanceVerfuegbar ? ['deck_version'] : []),
+        ...(partieBracketVerfuegbar ? ['deck_bracket'] : []),
+      ].join(', ');
       const { data: versionRows } = await supabase
         .from('match_players')
-        .select('player_name, deck_version')
+        .select(spalten)
         .eq('match_id', matchRow.id);
+      const zeilen =
+        (versionRows as unknown as
+          | { player_name: string; deck_version?: number | null; deck_bracket?: number | null }[]
+          | null) ?? [];
       deckVersions = Object.fromEntries(
-        ((versionRows as { player_name: string; deck_version: number | null }[] | null) ?? [])
-          .filter((r) => r.deck_version != null)
-          .map((r) => [r.player_name, r.deck_version as number]),
+        zeilen.filter((r) => r.deck_version != null).map((r) => [r.player_name, r.deck_version as number]),
+      );
+      deckBrackets = Object.fromEntries(
+        zeilen.filter((r) => r.deck_bracket != null).map((r) => [r.player_name, r.deck_bracket as number]),
       );
     }
 
@@ -1423,6 +1457,7 @@ export class MtgService {
       players: players.map((p) => ({
         ...p,
         deckVersion: deckVersions[p.name],
+        deckBracket: deckBrackets[p.name],
         deckName: p.deckId ? deckNames[p.deckId] : undefined,
         deckOwnerId: p.deckId ? deckOwners[p.deckId] : undefined,
         deckOwnerPlayerId: p.deckId ? deckOwnerPlayerIds[p.deckId] : undefined,

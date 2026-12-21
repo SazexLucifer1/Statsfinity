@@ -316,6 +316,9 @@
   <p class="hint">{{ i18n.t('stats.chooseFormatForDecksHint') }}</p>
 </section>
 } @else if (combinedDeckCommanderStats().length > 0) {
+<!-- Bracket gegen Bracket (Wunsch eines Spielers, 21.12.2026): eigener Kasten im Reiter Spieler. -->
+<app-bracket-matchups [matches]="viewedFilteredMatches()" chapter="opponents" />
+
 <section data-kind="rank" data-chapter="decks" class="glass-card ranking-wide deck-ranking" data-tutorial="stats-decks-commanders">
   <div class="ranking-layout">
   <div>

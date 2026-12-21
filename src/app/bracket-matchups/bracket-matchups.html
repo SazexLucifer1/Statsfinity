@@ -1,0 +1,132 @@
+@if (hasData()) {
+  @if (compact()) {
+    <div class="bracket-vs compact"><ng-container [ngTemplateOutlet]="body" /></div>
+  } @else {
+    <section
+      class="glass-card bracket-vs"
+      [class.ranking-wide]="mode() === 'group'"
+      data-kind="rank"
+      [attr.data-chapter]="chapter()"
+    >
+      <ng-container [ngTemplateOutlet]="body" />
+    </section>
+  }
+}
+
+<ng-template #body>
+  <app-info-toggle [label]="i18n.t('stats.bracketVs.infoAria')">
+    @if (compact()) {
+      <h3 info-title class="stat-list-title">{{ i18n.t('stats.bracketVs.title') }}</h3>
+    } @else {
+      <h2 info-title>{{ i18n.t('stats.bracketVs.title') }}</h2>
+    }
+    <p class="hint">{{ i18n.t('stats.bracketVs.info') }}</p>
+    @if (mode() === 'group') {
+      <p class="hint">{{ i18n.t('stats.bracketVs.infoGroup') }}</p>
+    }
+  </app-info-toggle>
+
+  @if (mode() !== 'group') {
+    <div class="result-strip-legend">
+      <span class="win">{{ winLabel() }}</span>
+      <span class="other">{{ i18n.t('stats.strip.other') }}</span>
+      <span class="loss">{{ i18n.t('stats.strip.loss') }}</span>
+    </div>
+    <ul class="vs-rows">
+      @for (r of rows(); track r.bracket) {
+        <li>
+          <div class="vs-head">
+            <span class="vs-level">B{{ r.bracket }}</span>
+            <span class="vs-name">{{
+              i18n.t('stats.bracketVs.against', { name: levelName(r.bracket) })
+            }}</span>
+            <span class="vs-value">
+              {{ rate(r) }}
+              <small>{{ r.wins }}/{{ r.games }}</small>
+            </span>
+          </div>
+          <app-result-strip [wins]="r.wins" [losses]="r.losses" [games]="r.games" />
+          @if (r.others; as o) {
+            <span class="vs-compare">{{
+              o.games > 0
+                ? i18n.t('stats.bracketVs.others', { rate: rate(o), games: o.games })
+                : i18n.t('stats.bracketVs.othersNone')
+            }}</span>
+          }
+        </li>
+      }
+    </ul>
+  } @else {
+    <h3 class="vs-sub">{{ i18n.t('stats.bracketVs.matrixTitle') }}</h3>
+    <div class="vs-table-wrap">
+      <table class="vs-table">
+        <thead>
+          <tr>
+            <th scope="col">{{ i18n.t('stats.bracketVs.colOwn') }}</th>
+            @for (level of levels(); track level) {
+              <th scope="col">{{ i18n.t('stats.bracketVs.colVs', { level }) }}</th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of matrix(); track row.bracket) {
+            <tr>
+              <th scope="row">B{{ row.bracket }}</th>
+              @for (level of levels(); track level) {
+                @let c = row.cells[level - 1];
+                <td [style.--rate]="c.winRate ?? 0" [class.empty]="c.games === 0">
+                  <span class="cell-rate">{{ rate(c) }}</span>
+                  @if (c.games > 0) {
+                    <small>{{ c.wins }}/{{ c.games }}</small>
+                  }
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <h3 class="vs-sub">{{ i18n.t('stats.bracketVs.playersTitle') }}</h3>
+    <div class="vs-table-wrap">
+      <table class="vs-table">
+        <thead>
+          <tr>
+            <th scope="col">{{ i18n.t('stats.bracketVs.colPlayer') }}</th>
+            @for (level of levels(); track level) {
+              <th scope="col">{{ i18n.t('stats.bracketVs.colVs', { level }) }}</th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of players(); track row.name) {
+            <tr>
+              <th scope="row" class="player-name">{{ row.name }}</th>
+              @for (level of levels(); track level) {
+                @let c = row.cells[level - 1];
+                <td [style.--rate]="c.winRate ?? 0" [class.empty]="c.games === 0">
+                  <span class="cell-rate">{{ rate(c) }}</span>
+                  @if (c.games > 0) {
+                    <small>{{ c.wins }}/{{ c.games }}</small>
+                  }
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+        <tfoot>
+          <tr>
+            <th scope="row">{{ i18n.t('stats.bracketVs.allPlayers') }}</th>
+            @for (level of levels(); track level) {
+              @let c = total()[level - 1];
+              <td>
+                <span class="cell-rate">{{ rate(c) }}</span>
+                <small>{{ c.wins }}/{{ c.games }}</small>
+              </td>
+            }
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  }
+</ng-template>

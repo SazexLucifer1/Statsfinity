@@ -10,6 +10,7 @@ import {
   untracked,
 } from '@angular/core';
 import { watchLoneBoxes } from '../stats-lone-boxes';
+import { BracketMatchups } from '../bracket-matchups/bracket-matchups';
 import { ColorWinRates } from '../color-win-rates/color-win-rates';
 import { isYearReleased, statYearOf, statYearsOf } from '../stat-years';
 import { StatsYearCompare } from '../stats-year-compare/stats-year-compare';
@@ -132,6 +133,7 @@ interface CombinedRankEntry {
     GlobalStats,
     StatsYearCompare,
     ColorWinRates,
+    BracketMatchups,
    Icon],
   templateUrl: './stats-tab.html',
   styleUrl: './stats-tab.scss',

@@ -1,3 +1,4 @@
+import { BracketMatchups } from '../bracket-matchups/bracket-matchups';
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { I18nService } from '../i18n.service';
 import { MtgService } from '../mtg.service';
@@ -30,7 +31,7 @@ import {
  */
 @Component({
   selector: 'app-deck-performance',
-  imports: [DeckMatchups, InfoToggle, PerformanceSummaryView, Meter, CardThumb],
+  imports: [BracketMatchups, DeckMatchups, InfoToggle, PerformanceSummaryView, Meter, CardThumb],
   templateUrl: './deck-performance.html',
   styleUrl: './deck-performance.scss',
 })
