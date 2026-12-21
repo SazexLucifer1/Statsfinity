@@ -211,7 +211,12 @@
   }
 </main>
 
+<!-- Tracker und die drei Overlays darunter erst laden, wenn sie gebraucht werden (Performance-
+     Prüfung 21.12.2026: zusammen ~110 kB im Startpaket). "when" lädt einmal und lässt sie dann
+     stehen; "prefetch on idle" holt den Code vorher im Leerlauf, damit sich nichts verzögert. -->
+@defer (when session.phase() === 'ingame' || tournament.autoAdvancing(); prefetch on idle) {
 <app-ingame-tracker />
+}
 <!-- Goldfish erst beim Öffnen nachladen (Startpaket an der 2,5-MB-Grenze, 14.12.2026); die
      Komponente zeigt ohnehin nur etwas, solange ein Deck geöffnet ist. -->
 @if (goldfish.activeDeck()) {
@@ -219,9 +224,13 @@
 <app-goldfish-tracker />
 }
 }
+@defer (when deckImport.showImportDialog() || deckImport.showNewEmptyDeckDialog() || deckImport.showPreconDialog(); prefetch on idle) {
 <app-deck-import-dialogs />
+}
 <app-custom-commander-dialog />
+@defer (when deckPdf.showDialog(); prefetch on idle) {
 <app-deck-pdf-dialog />
+}
 <app-manual-deck-link-dialog />
 <app-tutorial-overlay />
 <app-feedback-dialog />
@@ -239,6 +248,8 @@
 <app-username-prompt />
 }
 
+@defer (when legalPage.activePage(); prefetch on idle) {
 <app-legal-page-view />
+}
 <app-card-preview-dialog />
 
