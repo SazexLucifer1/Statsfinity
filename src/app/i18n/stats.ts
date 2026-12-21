@@ -165,6 +165,14 @@ export const stats = {
     'stats.bracketVs.infoPerson':
       'Zeilen: Bracket deines eigenen Decks, Spalten: Bracket des Gegners. „Gesamt“ zählt alle deine Partien, egal mit welchem Deck, „Andere Spieler“ ist dieselbe Rechnung für alle anderen zum Vergleich.',
     'stats.bracketVs.allOwn': 'Gesamt',
+    'stats.bracketVs.metricAria': 'Welche Zahl zeigen die Tabellen?',
+    'stats.bracketVs.metricTable': 'Winrate am Tisch',
+    'stats.bracketVs.personTitle': 'Eigenes Deck gegen Stufe',
+    'stats.bracketVs.metricDirect': 'Direkter Vergleich',
+    'stats.bracketVs.explainTable':
+      'Winrate am Tisch: Wie oft gewonnen, wenn ein Deck dieser Stufe mitspielt. Siege ÷ alle Partien gegen diese Stufe - gewinnt ein Dritter, zählt die Partie als nicht gewonnen. Unten klein: Siege/Partien.',
+    'stats.bracketVs.explainDirect':
+      'Direkter Vergleich: Wer gewinnt - man selbst oder der Gegner dieser Stufe? Siege ÷ (Siege + Niederlagen) - gewinnt ein Dritter, zählt die Partie gar nicht. Unten klein: Siege:Niederlagen.',
     'stats.bracketVs.othersRow': 'Andere Spieler',
     'stats.bracketVs.deckWins': 'Dieses Deck gewinnt',
     'stats.bracketVs.matrixTitle': 'Stufe gegen Stufe',
@@ -580,6 +588,14 @@ export const stats = {
     'stats.bracketVs.infoPerson':
       'Rows: bracket of your own deck, columns: bracket of the opponent. “Total” counts all your games whatever deck you played, “Other players” is the same for everyone else, for comparison.',
     'stats.bracketVs.allOwn': 'Total',
+    'stats.bracketVs.metricAria': 'Which number do the tables show?',
+    'stats.bracketVs.metricTable': 'Win rate at the table',
+    'stats.bracketVs.personTitle': 'Own deck vs. bracket',
+    'stats.bracketVs.metricDirect': 'Head-to-head',
+    'stats.bracketVs.explainTable':
+      'Win rate at the table: how often you win when a deck of this bracket is playing. Wins ÷ all games against this bracket - if someone else wins, the game counts as not won. Small number: wins/games.',
+    'stats.bracketVs.explainDirect':
+      'Head-to-head: who wins - you or the opponent of this bracket? Wins ÷ (wins + losses) - if someone else wins, the game does not count at all. Small number: wins:losses.',
     'stats.bracketVs.othersRow': 'Other players',
     'stats.bracketVs.deckWins': 'This deck wins',
     'stats.bracketVs.matrixTitle': 'Deck bracket vs. opponent bracket',

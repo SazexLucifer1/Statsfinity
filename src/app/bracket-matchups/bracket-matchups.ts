@@ -1,4 +1,4 @@
-import { Component, computed, inject, input } from '@angular/core';
+import { Component, computed, inject, input, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { I18nService } from '../i18n.service';
 import { Match } from '../models';
@@ -40,6 +40,13 @@ export class BracketMatchups {
   /** Unterreiter des Statistik-Tabs, in dem der eigene Kasten steht (nicht bei `compact`). */
   readonly chapter = input<string | null>(null);
 
+  /**
+   * Welche Zahl die Tabellen zeigen (Wunsch des Users, 21.12.2026):
+   *  - 'table': Winrate am Tisch = Siege ÷ alle Duelle (gewinnt ein Dritter, zählt es als gespielt).
+   *  - 'direct': Direkter Vergleich = Siege ÷ (Siege + Niederlagen), Siege Dritter fallen heraus.
+   */
+  readonly metric = signal<'table' | 'direct'>('table');
+
   readonly mode = computed<'person' | 'deck' | 'group'>(() =>
     this.player() ? 'person' : this.deckId() ? 'deck' : 'group',
   );
@@ -79,7 +86,21 @@ export class BracketMatchups {
     return this.i18n.t(`deck.bracket.name${level}`);
   }
 
+  /** Wert der Zelle in Prozent nach gewählter Rechnung, null ohne Grundlage. */
+  value(r: BracketRecord | null): number | null {
+    if (!r) return null;
+    if (this.metric() === 'table') return r.winRate;
+    const decided = r.wins + r.losses;
+    return decided > 0 ? (r.wins / decided) * 100 : null;
+  }
+
   rate(r: BracketRecord | null): string {
-    return r?.winRate == null ? '–' : `${Math.round(r.winRate)} %`;
+    const v = this.value(r);
+    return v == null ? '–' : `${Math.round(v)} %`;
+  }
+
+  /** Kleine Zahl unter dem Wert: „Siege/Duelle“ bzw. „Siege:Niederlagen“. */
+  detail(r: BracketRecord): string {
+    return this.metric() === 'table' ? `${r.wins}/${r.games}` : `${r.wins}:${r.losses}`;
   }
 }
