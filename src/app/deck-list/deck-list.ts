@@ -26,7 +26,7 @@ import { variantLabel } from '../deck-variants';
 import { CardPreviewService } from '../card-preview.service';
 import { ManaSymbol, farbSymbole } from '../ui/mana-symbol/mana-symbol';
 
-export type DeckSortMode = 'alpha' | 'winRate' | 'games';
+export type DeckSortMode = 'alpha' | 'winRate' | 'games' | 'bracket';
 
 /** Eine Kachel der Liste - ein Deck oder mehrere verknüpfte Varianten mit Umschalter. */
 interface DeckRow {
@@ -117,6 +117,9 @@ export class DeckList {
    * das gespielte Standardformat ist - wer etwas anderes sucht, stellt einmal um.
    */
   readonly formatFilter = signal<DeckFormat | 'all'>('Commander');
+  /** Bracket-Filter (gespeicherte Stufe wie das Abzeichen, nur Commander-Decks haben eine). */
+  readonly bracketFilter = signal<number | 'all'>('all');
+  readonly bracketLevels = [1, 2, 3, 4, 5];
   readonly page = signal(0);
   /** Als "Outdated" markierte Decks sind standardmäßig ausgeblendet. */
   readonly showOutdated = signal(false);
@@ -349,13 +352,23 @@ export class DeckList {
     if (format !== 'all') {
       list = list.filter((d) => d.format === format);
     }
+    const bracket = this.bracketFilter();
+    if (bracket !== 'all') {
+      list = list.filter((d) => storedDeckBracket(d)?.level === bracket);
+    }
 
     // Bei ausgeblendeten Stats zählt nur noch alphabetisch - sonst würde die reine Sortier-Reihenfolge
     // schon verraten, welches Deck besser abschneidet, auch ohne die Zahlen selbst anzuzeigen.
-    const mode = this.hideStats() ? 'alpha' : this.sortMode();
+    // Bracket ist keine Spielstatistik und bleibt deshalb auch bei ausgeblendeten Stats wählbar.
+    const chosen = this.sortMode();
+    const mode = this.hideStats() && chosen !== 'bracket' ? 'alpha' : chosen;
     list = [...list];
     if (mode === 'alpha') {
       list.sort((a, b) => a.name.localeCompare(b.name));
+    } else if (mode === 'bracket') {
+      // Aufsteigend B1 → B5, Decks ohne Bracket ans Ende.
+      const level = (d: DeckWithStats) => storedDeckBracket(d)?.level ?? 99;
+      list.sort((a, b) => level(a) - level(b) || a.name.localeCompare(b.name));
     } else if (mode === 'winRate') {
       list.sort((a, b) => b.winRate - a.winRate || b.games - a.games);
     } else {
@@ -417,6 +430,11 @@ export class DeckList {
 
   setFormatFilter(format: DeckFormat | 'all'): void {
     this.formatFilter.set(format);
+    this.page.set(0);
+  }
+
+  setBracketFilter(bracket: number | 'all'): void {
+    this.bracketFilter.set(bracket);
     this.page.set(0);
   }
 
