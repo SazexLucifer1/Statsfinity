@@ -3,16 +3,19 @@
     <button type="button" class="glass-button small back" (click)="back()">
       ‹ {{ i18n.t('collection.back') }}
     </button>
-    <h2>
+  </div>
+
+  <!-- Kopf auf wechselndem Artwork der eigenen Karten mit goldenen Kennzahlen (Wahl des Users im
+       Design-Labor, 21.12.2026). Stile in src/styles/_collection-cube.scss. -->
+  <section class="glass-card head page-hero">
+    <app-art-rotator class="page-hero-art" [images]="heroArts()" />
+    <h2 class="page-hero-name">
       {{
         ownerName()
           ? i18n.t('collection.ofPlayer', { name: ownerName() ?? '' })
           : i18n.t('collection.title')
       }}
     </h2>
-  </div>
-
-  <section class="glass-card head">
     <!-- Erklärung aller Zeichen und Funktionen hinter dem ⓘ (Wunsch des Users, 20.10.2026). -->
     <app-info-toggle [label]="i18n.t('collection.infoAria')">
       <h3 info-title>{{ i18n.t('collection.infoTitle') }}</h3>
@@ -87,7 +90,7 @@
         </li>
       </ul>
     </app-info-toggle>
-    <div class="totals">
+    <div class="totals hero-kpis">
       <div>
         <strong>{{ totalCards() }}</strong>
         <span>{{ i18n.t('collection.cards') }}</span>
@@ -101,50 +104,56 @@
         <span>{{ i18n.t('collection.value') }}</span>
       </div>
     </div>
-    <!-- Welcher Cardmarket-Wert als Preis gilt (für alle Sprachen gleich), je Konto gespeichert. -->
-    <label class="basis-select">
-      <span>{{ i18n.t('collection.basisLabel') }}</span>
-      <select
-        class="glass-input small"
-        [ngModel]="collection.priceBasis()"
-        (ngModelChange)="setPriceBasis($event)"
-      >
-        @for (b of priceBases; track b) {
-          <option [ngValue]="b">{{ i18n.t('collection.basis.' + b) }}</option>
-        }
-      </select>
-    </label>
-    <!-- Eigene Preise einzelner Karten (Bearbeiten-Blatt) beachten oder überall die Einstellung
-         oben nehmen - frei umschaltbar (Wunsch des Users, 08.11.2026). -->
-    @if (collection.cardBasisAvailable() && ownPriceCount() > 0) {
-      <label class="card-prices-toggle">
-        <input
-          type="checkbox"
-          [ngModel]="collection.useCardPrices()"
-          (ngModelChange)="collection.setUseCardPrices($event)"
-        />
-        {{ i18n.t('collection.useCardPrices', { count: ownPriceCount() }) }}
+    <!-- Preis-Einstellungen zum Aufklappen statt immer offen. -->
+    <details class="hero-settings">
+      <summary>{{ i18n.t('collection.priceSettings') }}</summary>
+      <!-- Welcher Cardmarket-Wert als Preis gilt (für alle Sprachen gleich), je Konto gespeichert. -->
+      <label class="basis-select">
+        <span>{{ i18n.t('collection.basisLabel') }}</span>
+        <select
+          class="glass-input small"
+          [ngModel]="collection.priceBasis()"
+          (ngModelChange)="setPriceBasis($event)"
+        >
+          @for (b of priceBases; track b) {
+            <option [ngValue]="b">{{ i18n.t('collection.basis.' + b) }}</option>
+          }
+        </select>
       </label>
-    }
-    <!-- Preise liegen auf dem Gerät, neu geladen nur über diesen Knopf (Wunsch des Users, 15.11.2026). -->
-    <div class="price-refresh">
-      @if (collection.storedPricesAt(); as at) {
-        <span>{{
-          i18n.t('collection.pricesFrom', { date: (at | date: 'dd.MM.yyyy, HH:mm') ?? '' })
-        }}</span>
+      <!-- Eigene Preise einzelner Karten (Bearbeiten-Blatt) beachten oder überall die Einstellung
+           oben nehmen - frei umschaltbar (Wunsch des Users, 08.11.2026). -->
+      @if (collection.cardBasisAvailable() && ownPriceCount() > 0) {
+        <label class="card-prices-toggle">
+          <input
+            type="checkbox"
+            [ngModel]="collection.useCardPrices()"
+            (ngModelChange)="collection.setUseCardPrices($event)"
+          />
+          {{ i18n.t('collection.useCardPrices', { count: ownPriceCount() }) }}
+        </label>
       }
-      <button
-        type="button"
-        class="glass-button small"
-        [disabled]="refreshingPrices() || entries().length === 0"
-        (click)="refreshPrices()"
-      >
-        {{ i18n.t('collection.refreshPrices') }}
-      </button>
-    </div>
-    @if (priceProgress(); as p) {
-      <p class="hint">{{ i18n.t('collection.loadingPrices', { done: p.done, total: p.total }) }}</p>
-    }
+      <!-- Preise liegen auf dem Gerät, neu geladen nur über diesen Knopf (Wunsch des Users, 15.11.2026). -->
+      <div class="price-refresh">
+        @if (collection.storedPricesAt(); as at) {
+          <span>{{
+            i18n.t('collection.pricesFrom', { date: (at | date: 'dd.MM.yyyy, HH:mm') ?? '' })
+          }}</span>
+        }
+        <button
+          type="button"
+          class="glass-button small"
+          [disabled]="refreshingPrices() || entries().length === 0"
+          (click)="refreshPrices()"
+        >
+          {{ i18n.t('collection.refreshPrices') }}
+        </button>
+      </div>
+      @if (priceProgress(); as p) {
+        <p class="hint">
+          {{ i18n.t('collection.loadingPrices', { done: p.done, total: p.total }) }}
+        </p>
+      }
+    </details>
     @if (editable()) {
       <div class="chip-row actions">
         <button type="button" class="glass-button small" (click)="openAdd()">
@@ -167,7 +176,7 @@
     </section>
   } @else {
     <!-- Karten oder Statistik über dieselben Filter (Wunsch des Users, 06.11.2026). -->
-    <div class="segmented page-toggle">
+    <div class="segmented page-toggle top-tabs">
       <button type="button" [class.active]="page() === 'cards'" (click)="page.set('cards')">
         {{ i18n.t('collection.pageCards') }}
       </button>
@@ -406,160 +415,166 @@
       </p>
 
       @for (section of visibleSections(); track section.key) {
-        @if (group() !== 'none') {
-          <h4 class="section-title">
-            <span>{{ sectionLabel(section) }}</span>
-            <span class="section-meta">
-              {{ section.cards }}
-              @if (setProgress(section); as progress) {
-                · {{ progress }}
+        <!-- Mit Gruppierung ist jede Gruppe ein eigener Kasten, ohne ist die Hülle unsichtbar. -->
+        <div class="col-section" [class.grouped]="group() !== 'none'">
+          @if (group() !== 'none') {
+            <h4 class="section-title">
+              <span>{{ sectionLabel(section) }}</span>
+              <span class="section-meta">
+                {{ section.cards }}
+                @if (setProgress(section); as progress) {
+                  · {{ progress }}
+                }
+                · {{ sectionValue(section) | number: '1.2-2' }} €
+              </span>
+              @if (setShare(section); as share) {
+                <span class="set-progress"><i [style.width.%]="share"></i></span>
               }
-              · {{ sectionValue(section) | number: '1.2-2' }} €
-            </span>
-          </h4>
-        }
-        @if (mode() === 'grid') {
-          <div class="grid">
-            @for (
-              item of section.items;
-              track item.entry.scryfallId + item.entry.foil + item.entry.lang
-            ) {
-              <div class="tile" [class.foil]="item.entry.foil">
-                <button
-                  type="button"
-                  class="tile-image"
-                  (click)="open(item)"
-                  [attr.aria-label]="item.entry.cardName"
-                >
-                  <img [src]="image(item.entry)" [alt]="item.entry.cardName" loading="lazy" />
-                  <span class="badge qty">×{{ item.entry.quantity }}</span>
-                  @if (merge()) {
-                    @if ((item.printCount ?? 1) > 1) {
-                      <span class="badge lang">{{
-                        i18n.t('collection.printCount', { count: item.printCount ?? 1 })
-                      }}</span>
-                    }
-                  } @else {
-                    <span class="badge lang"
-                      >{{ item.entry.lang.toUpperCase() }}
-                      @if (item.entry.condition === 'pl') {
-                        PL
+            </h4>
+          }
+          @if (mode() === 'grid') {
+            <div class="grid">
+              @for (
+                item of section.items;
+                track item.entry.scryfallId + item.entry.foil + item.entry.lang
+              ) {
+                <div class="tile" [class.foil]="item.entry.foil">
+                  <button
+                    type="button"
+                    class="tile-image"
+                    (click)="open(item)"
+                    [attr.aria-label]="item.entry.cardName"
+                  >
+                    <img [src]="image(item.entry)" [alt]="item.entry.cardName" loading="lazy" />
+                    <span class="badge qty">×{{ item.entry.quantity }}</span>
+                    @if (merge()) {
+                      @if ((item.printCount ?? 1) > 1) {
+                        <span class="badge lang">{{
+                          i18n.t('collection.printCount', { count: item.printCount ?? 1 })
+                        }}</span>
                       }
-                      @if (item.entry.foil) {
-                        ★
+                    } @else {
+                      <span class="badge lang"
+                        >{{ item.entry.lang.toUpperCase() }}
+                        @if (item.entry.condition === 'pl') {
+                          PL
+                        }
+                        @if (item.entry.foil) {
+                          ★
+                        }
+                      </span>
+                    }
+                  </button>
+                  <div class="tile-meta">
+                    <!-- Preis links, Deck-Symbol mit Zahl rechts, beides in einer Zeile. Was die
+                     Zeichen bedeuten, erklärt das ⓘ im Kopf. -->
+                    <span class="price" [class.own-price]="item.ownPrice">
+                      @if (item.price !== null) {
+                        {{ item.priceFromEnglish ? '≈' : '' }}{{ item.price | number: '1.2-2' }} €
                       }
                     </span>
-                  }
-                </button>
-                <div class="tile-meta">
-                  <!-- Preis links, Deck-Symbol mit Zahl rechts, beides in einer Zeile. Was die
-                     Zeichen bedeuten, erklärt das ⓘ im Kopf. -->
-                  <span class="price" [class.own-price]="item.ownPrice">
-                    @if (item.price !== null) {
-                      {{ item.priceFromEnglish ? '≈' : '' }}{{ item.price | number: '1.2-2' }} €
-                    }
-                  </span>
-                  @if (item.inDecks > 0) {
-                    <span
-                      class="in-decks"
-                      [attr.aria-label]="i18n.t('collection.inDecks', { count: item.inDecks })"
-                      ><app-icon name="deck" />{{ item.inDecks }}</span
-                    >
-                  }
-                </div>
-                @if (editable() && !merge()) {
-                  <div class="qty">
-                    <button
-                      type="button"
-                      class="icon-button"
-                      (click)="change(item, -1)"
-                      [attr.aria-label]="i18n.t('collection.less')"
-                    >
-                      −
-                    </button>
-                    <button
-                      type="button"
-                      class="icon-button"
-                      (click)="change(item, 1)"
-                      [attr.aria-label]="i18n.t('collection.more')"
-                    >
-                      +
-                    </button>
-                  </div>
-                }
-              </div>
-            }
-          </div>
-        } @else {
-          <ul class="list">
-            @for (
-              item of section.items;
-              track item.entry.scryfallId + item.entry.foil + item.entry.lang
-            ) {
-              <li>
-                <button
-                  type="button"
-                  class="thumb"
-                  (click)="open(item)"
-                  [attr.aria-label]="item.entry.cardName"
-                >
-                  <img [src]="image(item.entry)" alt="" loading="lazy" />
-                </button>
-                <div class="info">
-                  <span class="name">{{ item.entry.cardName }}</span>
-                  <span class="meta">
-                    {{ item.entry.setCode.toUpperCase() }} #{{ item.entry.collectorNumber }} ·
-                    {{ item.entry.lang.toUpperCase() }}
-                    @if (item.entry.foil) {
-                      · <span class="foil-mark">★</span>
-                    }
-                    @if (item.entry.condition === 'pl') {
-                      · PL
-                    }
-                    @if (item.price !== null) {
-                      ·
-                      <span [class.own-price]="item.ownPrice"
-                        >{{ item.priceFromEnglish ? '≈ ' : ''
-                        }}{{ item.price | number: '1.2-2' }} €</span
-                      >
-                    }
                     @if (item.inDecks > 0) {
-                      ·
                       <span
                         class="in-decks"
                         [attr.aria-label]="i18n.t('collection.inDecks', { count: item.inDecks })"
                         ><app-icon name="deck" />{{ item.inDecks }}</span
                       >
                     }
-                  </span>
-                </div>
-                @if (editable() && !merge()) {
-                  <div class="qty">
-                    <button
-                      type="button"
-                      class="icon-button"
-                      (click)="change(item, -1)"
-                      [attr.aria-label]="i18n.t('collection.less')"
-                    >
-                      −
-                    </button>
-                    <span>{{ item.entry.quantity }}</span>
-                    <button
-                      type="button"
-                      class="icon-button"
-                      (click)="change(item, 1)"
-                      [attr.aria-label]="i18n.t('collection.more')"
-                    >
-                      +
-                    </button>
                   </div>
-                } @else {
-                  <span class="qty readonly">×{{ item.entry.quantity }}</span>
-                }
-              </li>
-            }
-          </ul>
-        }
+                  @if (editable() && !merge()) {
+                    <div class="qty">
+                      <button
+                        type="button"
+                        class="icon-button"
+                        (click)="change(item, -1)"
+                        [attr.aria-label]="i18n.t('collection.less')"
+                      >
+                        −
+                      </button>
+                      <button
+                        type="button"
+                        class="icon-button"
+                        (click)="change(item, 1)"
+                        [attr.aria-label]="i18n.t('collection.more')"
+                      >
+                        +
+                      </button>
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+          } @else {
+            <ul class="list">
+              @for (
+                item of section.items;
+                track item.entry.scryfallId + item.entry.foil + item.entry.lang
+              ) {
+                <li>
+                  <button
+                    type="button"
+                    class="thumb"
+                    (click)="open(item)"
+                    [attr.aria-label]="item.entry.cardName"
+                  >
+                    <img [src]="image(item.entry)" alt="" loading="lazy" />
+                  </button>
+                  <div class="info">
+                    <span class="name">{{ item.entry.cardName }}</span>
+                    <span class="meta">
+                      {{ item.entry.setCode.toUpperCase() }} #{{ item.entry.collectorNumber }} ·
+                      {{ item.entry.lang.toUpperCase() }}
+                      @if (item.entry.foil) {
+                        · <span class="foil-mark">★</span>
+                      }
+                      @if (item.entry.condition === 'pl') {
+                        · PL
+                      }
+                      @if (item.price !== null) {
+                        ·
+                        <span [class.own-price]="item.ownPrice"
+                          >{{ item.priceFromEnglish ? '≈ ' : ''
+                          }}{{ item.price | number: '1.2-2' }} €</span
+                        >
+                      }
+                      @if (item.inDecks > 0) {
+                        ·
+                        <span
+                          class="in-decks"
+                          [attr.aria-label]="i18n.t('collection.inDecks', { count: item.inDecks })"
+                          ><app-icon name="deck" />{{ item.inDecks }}</span
+                        >
+                      }
+                    </span>
+                  </div>
+                  @if (editable() && !merge()) {
+                    <div class="qty">
+                      <button
+                        type="button"
+                        class="icon-button"
+                        (click)="change(item, -1)"
+                        [attr.aria-label]="i18n.t('collection.less')"
+                      >
+                        −
+                      </button>
+                      <span>{{ item.entry.quantity }}</span>
+                      <button
+                        type="button"
+                        class="icon-button"
+                        (click)="change(item, 1)"
+                        [attr.aria-label]="i18n.t('collection.more')"
+                      >
+                        +
+                      </button>
+                    </div>
+                  } @else {
+                    <span class="qty readonly">×{{ item.entry.quantity }}</span>
+                  }
+                </li>
+              }
+            </ul>
+          }
+        </div>
       } @empty {
         <p class="hint">{{ i18n.t('collection.noMatch') }}</p>
       }

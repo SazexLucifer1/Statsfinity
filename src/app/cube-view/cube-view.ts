@@ -1,4 +1,5 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ArtRotator } from '../ui/art-rotator/art-rotator';
 import { FormsModule } from '@angular/forms';
 import { I18nService } from '../i18n.service';
 import { CubeCard, CubeService } from '../cube.service';
@@ -41,6 +42,7 @@ interface CubeItem extends CubeCardData {
 }
 
 const PACK_SIZE = 15;
+const SPOILER_STACK_KEY = 'statsfinity.cubeSpoilerStack';
 
 /**
  * Cube-Builder als eigene Seite wie die Sammlung (Wunsch des Users, 17.10.2026, Vorbild
@@ -59,7 +61,7 @@ const PACK_SIZE = 15;
  */
 @Component({
   selector: 'app-cube-view',
-  imports: [FormsModule, BarChart, Icon, OverflowMenu, CubeCardPicker, CubePacksPanel],
+  imports: [FormsModule, ArtRotator, BarChart, Icon, OverflowMenu, CubeCardPicker, CubePacksPanel],
   templateUrl: './cube-view.html',
   styleUrl: './cube-view.scss',
 })
@@ -98,6 +100,8 @@ export class CubeView {
 
   readonly tab = signal<'cards' | 'add' | 'analysis' | 'pack'>('cards');
   readonly display = signal<'table' | 'spoiler' | 'list'>('table');
+  /** Bilder-Ansicht als Farbkästen oder als Stapel je Farbe, auf dem Gerät gemerkt. */
+  readonly spoilerStack = signal(localStorage.getItem(SPOILER_STACK_KEY) === '1');
   readonly search = signal('');
   readonly columns = CUBE_COLUMNS;
 
@@ -151,6 +155,29 @@ export class CubeView {
         owned: ownedCount,
       };
     });
+  });
+
+  setSpoilerStack(stack: boolean): void {
+    this.spoilerStack.set(stack);
+    try {
+      localStorage.setItem(SPOILER_STACK_KEY, stack ? '1' : '0');
+    } catch {
+      // Privater Modus: gilt dann nur bis zum Neuladen.
+    }
+  }
+
+  /**
+   * Artworks für den Kopf, der alle paar Sekunden eine zufällige Karte zeigt (Wunsch des Users,
+   * 21.12.2026): am liebsten die legendären Kreaturen des Cubes, sonst jede Karte mit Bild.
+   */
+  readonly heroArts = computed(() => {
+    const withImage = this.items().filter((i) => i.image);
+    const legends = withImage.filter(
+      (i) => i.typeLine?.includes('Legendary') && i.typeLine.includes('Creature'),
+    );
+    return (legends.length ? legends : withImage).map((i) =>
+      i.image!.replace(/\/(normal|large|png|small)\//, '/art_crop/'),
+    );
   });
 
   /** Exemplare je Kartenname im Cube - für die Kennzeichnung in der Kartenauswahl. */

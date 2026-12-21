@@ -2,6 +2,7 @@ import { Component, computed, effect, inject, signal, untracked } from '@angular
 import { NavigationService } from '../navigation.service';
 import { FormsModule } from '@angular/forms';
 import { DatePipe, DecimalPipe } from '@angular/common';
+import { ArtRotator } from '../ui/art-rotator/art-rotator';
 import { I18nService } from '../i18n.service';
 import {
   CollectionService,
@@ -81,6 +82,7 @@ const FLAG_EFFECTS: Record<string, keyof SpellbookCardFlags> = {
     FormsModule,
     DecimalPipe,
     DatePipe,
+    ArtRotator,
     Icon,
     InfoToggle,
     CmcFilter,
@@ -519,6 +521,31 @@ export class CollectionView {
         .map((e) => e.collectorNumber),
     ).size;
     return this.i18n.t('collection.setProgress', { owned, total });
+  }
+
+  /**
+   * Artworks für den Kopf, der alle paar Sekunden eine zufällige Karte der Sammlung zeigt
+   * (Wunsch des Users, 21.12.2026). Standardländer bleiben draußen - die sähen alle gleich aus.
+   */
+  readonly heroArts = computed(() => {
+    const ids = new Set<string>();
+    for (const item of this.items())
+      if (!item.typeLine?.startsWith('Basic')) ids.add(item.entry.scryfallId);
+    if (!ids.size) for (const e of this.entries()) ids.add(e.scryfallId);
+    return [...ids].map((id) => printImageUrl(id).replace('/normal/', '/art_crop/'));
+  });
+
+  /** Anteil eines Sets in Prozent für den Balken unter der Überschrift (nur Gruppierung Set). */
+  setShare(section: CollectionSection): number | null {
+    if (this.group() !== 'set') return null;
+    const total = this.sets().get(section.key)?.card_count;
+    if (!total) return null;
+    const owned = new Set(
+      this.entries()
+        .filter((e) => e.setCode === section.key)
+        .map((e) => e.collectorNumber),
+    ).size;
+    return Math.min(100, Math.round((owned / total) * 100));
   }
 
   sectionValue(section: CollectionSection): number {

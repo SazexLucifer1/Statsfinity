@@ -60,7 +60,9 @@ wegen des harten Style-Budgets von 12 kB: `deck-detail-view` hat fünf weitere S
 
 ### Wiederverwendbare UI-Bausteine — hier zuerst nachsehen
 
-`src/app/ui/` enthält: `bar-chart`, `life-chart`, `radar-chart`, `meter`, `split-bar`, `pager`, `podium`, `overflow-menu`, `multi-select`, `filter-panel`, `effect-filter`, `color-filter`, `cmc-filter`, `rarity-filter`, `type-filter`, `stat-filter`, `print-search`, `mana-symbol`, `bracket-badge`, `icon`, `info-toggle`, `performance-summary`, `card-thumb`, `group-select`, `stats-filter-bar`, `result-strip` sowie `chart-scale.ts`.
+`src/app/ui/` enthält: `art-rotator`, `bar-chart`, `life-chart`, `radar-chart`, `meter`, `split-bar`, `pager`, `podium`, `overflow-menu`, `multi-select`, `filter-panel`, `effect-filter`, `color-filter`, `cmc-filter`, `rarity-filter`, `type-filter`, `stat-filter`, `print-search`, `mana-symbol`, `bracket-badge`, `icon`, `info-toggle`, `performance-summary`, `card-thumb`, `group-select`, `stats-filter-bar`, `result-strip` sowie `chart-scale.ts`.
+
+`art-rotator` ist das wechselnde Artwork im Kopf von Sammlung und Cube (Wahl des Users im Design-Labor, 21.12.2026): alle paar Sekunden ein zufälliges Bild aus `[images]` (Scryfall-`art_crop`), Überblendung erst nach dem Laden, steht still bei „Bewegung reduzieren“. Die feste Gestaltung beider Seiten (Kopf auf dem Artwork mit goldenen Kennzahlen, Kästen mit Kante, Reiter, Werkzeugleiste, Gruppen-Kästen, Listen mit großen Kartenbildern, Cube-Tabelle, Bilder-Ansicht als Farbkästen oder Stapel und Analyse) steht global in `src/styles/_collection-cube.scss`.
 
 `result-strip` ist der Ergebnis-Streifen gegen einen Gegner, ein Deck oder einen Commander (Wunsch des Users, 17.12.2026): links blau = ich gewann, Mitte grau = jemand anderes, rechts rot = der Gegner gewann (`<app-result-strip [wins] [losses] [games] />`). Die Legende dazu steht global als `.result-strip-legend` in `src/styles/_stats-boxes.scss`.
 
