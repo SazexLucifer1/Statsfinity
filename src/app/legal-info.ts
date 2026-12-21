@@ -35,3 +35,12 @@ export const LEGAL_INFO: LegalInfo = {
 
 /** Stand der Rechtstexte, steht unter jeder Seite. */
 export const LEGAL_STAND = '21.12.2026';
+
+/**
+ * Stand der Rechtstexte, den bestehende Konten einmal bestätigt bekommen. Bei einer wesentlichen
+ * Änderung (neue Datenart, neuer Empfänger, neue Regeln) auf das Datum der Änderung setzen: Jedes
+ * Konto, das VOR diesem Tag angelegt wurde, sieht dann beim nächsten Anmelden einmal je Gerät den
+ * Hinweis aus app.ts (legalUpdateNotice). Neuere Konten haben die Texte schon beim Registrieren
+ * bestätigt.
+ */
+export const LEGAL_NOTICE_VERSION = '2026-12-21';
