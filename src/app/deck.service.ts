@@ -2841,7 +2841,9 @@ export class DeckService {
   /**
    * Verlinkt die Matches eines Commanders (eigene Spieler-Einträge) manuell mit einem Deck.
    * Übernimmt auch Partien an FREMDEN Decks (Leihe), sonst käme man aus einer Leih-Zuordnung nie
-   * heraus. Partien an einem anderen EIGENEN Deck bleiben unangetastet.
+   * heraus. Partien an einem anderen EIGENEN Deck bleiben unangetastet, Cube-/Draft-Partien auch:
+   * Wer nach einem Commander-Draft ein Deck um den gedrafteten Commander baut, bekam sonst die
+   * Draft-Partien ans neue Deck gehängt (gleiche Regel wie eligibleMatchIdsExcludingCubeDraft).
    */
   async linkCommanderToDeck(owner: DeckOwner, commander: string, deckId: string): Promise<boolean> {
     const playerIds = await this.resolvePlayerIds(owner);
@@ -2851,7 +2853,7 @@ export class DeckService {
 
     const { data: rows, error: readError } = await supabase
       .from('match_players')
-      .select('id, deck_id')
+      .select('id, deck_id, match_id')
       .in('player_id', playerIds)
       .eq('commander_name', commander);
 
@@ -2860,7 +2862,11 @@ export class DeckService {
       return false;
     }
 
+    const eligibleMatchIds = new Set(
+      await this.eligibleMatchIdsExcludingCubeDraft([...new Set((rows ?? []).map((row) => row.match_id as string))])
+    );
     const rowIds = (rows ?? [])
+      .filter((row) => eligibleMatchIds.has(row.match_id as string))
       .filter((row) => !row.deck_id || !ownDeckIds.has(row.deck_id as string))
       .map((row) => row.id as string);
     if (rowIds.length === 0) return true;
