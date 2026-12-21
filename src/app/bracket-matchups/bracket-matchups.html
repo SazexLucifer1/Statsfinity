@@ -29,6 +29,28 @@
     }
   </app-info-toggle>
 
+  @if (mode() !== 'deck') {
+    <div
+      class="segmented compact metric-toggle"
+      role="group"
+      [attr.aria-label]="i18n.t('stats.bracketVs.metricAria')"
+    >
+      <button type="button" [class.active]="metric() === 'table'" (click)="metric.set('table')">
+        {{ i18n.t('stats.bracketVs.metricTable') }}
+      </button>
+      <button type="button" [class.active]="metric() === 'direct'" (click)="metric.set('direct')">
+        {{ i18n.t('stats.bracketVs.metricDirect') }}
+      </button>
+    </div>
+    <p class="metric-explain">
+      {{
+        i18n.t(
+          metric() === 'table' ? 'stats.bracketVs.explainTable' : 'stats.bracketVs.explainDirect'
+        )
+      }}
+    </p>
+  }
+
   @if (mode() === 'deck') {
     <!-- Deck: ein festes Bracket, deshalb nur die Gegnerstufen als Ergebnis-Streifen. -->
     <div class="result-strip-legend">
@@ -54,12 +76,34 @@
     </ul>
   } @else if (mode() === 'person') {
     <!-- Person (Wunsch des Users, 21.12.2026): nur die Tabelle, unten Gesamt und andere Spieler. -->
+    <h3 class="vs-sub">
+      {{ i18n.t('stats.bracketVs.personTitle') }} ·
+      {{
+        i18n.t(
+          metric() === 'table' ? 'stats.bracketVs.metricTable' : 'stats.bracketVs.metricDirect'
+        )
+      }}
+    </h3>
     <ng-container [ngTemplateOutlet]="matrixTable" />
   } @else {
-    <h3 class="vs-sub">{{ i18n.t('stats.bracketVs.matrixTitle') }}</h3>
+    <h3 class="vs-sub">
+      {{ i18n.t('stats.bracketVs.matrixTitle') }} ·
+      {{
+        i18n.t(
+          metric() === 'table' ? 'stats.bracketVs.metricTable' : 'stats.bracketVs.metricDirect'
+        )
+      }}
+    </h3>
     <ng-container [ngTemplateOutlet]="matrixTable" />
 
-    <h3 class="vs-sub">{{ i18n.t('stats.bracketVs.playersTitle') }}</h3>
+    <h3 class="vs-sub">
+      {{ i18n.t('stats.bracketVs.playersTitle') }} ·
+      {{
+        i18n.t(
+          metric() === 'table' ? 'stats.bracketVs.metricTable' : 'stats.bracketVs.metricDirect'
+        )
+      }}
+    </h3>
     <div class="vs-table-wrap">
       <table class="vs-table">
         <thead>
@@ -76,10 +120,10 @@
               <th scope="row" class="player-name">{{ row.name }}</th>
               @for (level of levels(); track level) {
                 @let c = row.cells[level - 1];
-                <td [style.--rate]="c.winRate ?? 0" [class.empty]="c.games === 0">
+                <td [style.--rate]="value(c) ?? 0" [class.empty]="c.games === 0">
                   <span class="cell-rate">{{ rate(c) }}</span>
                   @if (c.games > 0) {
-                    <small>{{ c.wins }}/{{ c.games }}</small>
+                    <small>{{ detail(c) }}</small>
                   }
                 </td>
               }
@@ -93,7 +137,7 @@
               @let c = total()[level - 1];
               <td>
                 <span class="cell-rate">{{ rate(c) }}</span>
-                <small>{{ c.wins }}/{{ c.games }}</small>
+                <small>{{ detail(c) }}</small>
               </td>
             }
           </tr>
@@ -120,10 +164,10 @@
             <th scope="row">B{{ row.bracket }}</th>
             @for (level of levels(); track level) {
               @let c = row.cells[level - 1];
-              <td [style.--rate]="c.winRate ?? 0" [class.empty]="c.games === 0">
+              <td [style.--rate]="value(c) ?? 0" [class.empty]="c.games === 0">
                 <span class="cell-rate">{{ rate(c) }}</span>
                 @if (c.games > 0) {
-                  <small>{{ c.wins }}/{{ c.games }}</small>
+                  <small>{{ detail(c) }}</small>
                 }
               </td>
             }
@@ -138,22 +182,10 @@
               @let c = total()[level - 1];
               <td>
                 <span class="cell-rate">{{ rate(c) }}</span>
-                <small>{{ c.wins }}/{{ c.games }}</small>
+                <small>{{ detail(c) }}</small>
               </td>
             }
           </tr>
-          @if (others(); as o) {
-            <tr class="others-row">
-              <th scope="row">{{ i18n.t('stats.bracketVs.othersRow') }}</th>
-              @for (level of levels(); track level) {
-                @let c = o[level - 1];
-                <td>
-                  <span class="cell-rate">{{ rate(c) }}</span>
-                  <small>{{ c.wins }}/{{ c.games }}</small>
-                </td>
-              }
-            </tr>
-          }
         </tfoot>
       }
     </table>
