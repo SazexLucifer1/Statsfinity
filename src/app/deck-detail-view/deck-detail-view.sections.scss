@@ -210,3 +210,39 @@
     }
   }
 }
+
+// Druckliste im Verlauf (print-basket.service.ts): neue Karten mehrerer Decks in einem PDF.
+.print-basket {
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--glass-border);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.print-basket-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 6px;
+  font-weight: 600;
+}
+
+.print-basket-list {
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 0.85rem;
+    opacity: 0.85;
+  }
+
+  .icon-button {
+    color: inherit;
+  }
+}
