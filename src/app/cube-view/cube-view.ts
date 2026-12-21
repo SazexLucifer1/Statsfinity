@@ -42,6 +42,7 @@ interface CubeItem extends CubeCardData {
 }
 
 const PACK_SIZE = 15;
+const SPOILER_STACK_KEY = 'statsfinity.cubeSpoilerStack';
 
 /**
  * Cube-Builder als eigene Seite wie die Sammlung (Wunsch des Users, 17.10.2026, Vorbild
@@ -99,6 +100,8 @@ export class CubeView {
 
   readonly tab = signal<'cards' | 'add' | 'analysis' | 'pack'>('cards');
   readonly display = signal<'table' | 'spoiler' | 'list'>('table');
+  /** Bilder-Ansicht als Farbkästen oder als Stapel je Farbe, auf dem Gerät gemerkt. */
+  readonly spoilerStack = signal(localStorage.getItem(SPOILER_STACK_KEY) === '1');
   readonly search = signal('');
   readonly columns = CUBE_COLUMNS;
 
@@ -153,6 +156,15 @@ export class CubeView {
       };
     });
   });
+
+  setSpoilerStack(stack: boolean): void {
+    this.spoilerStack.set(stack);
+    try {
+      localStorage.setItem(SPOILER_STACK_KEY, stack ? '1' : '0');
+    } catch {
+      // Privater Modus: gilt dann nur bis zum Neuladen.
+    }
+  }
 
   /**
    * Artworks für den Kopf, der alle paar Sekunden eine zufällige Karte zeigt (Wunsch des Users,

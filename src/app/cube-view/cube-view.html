@@ -240,6 +240,16 @@
             {{ i18n.t('cube.displayList') }}
           </button>
         </div>
+        @if (display() === 'spoiler') {
+          <div class="segmented spoiler-mode">
+            <button [class.active]="!spoilerStack()" (click)="setSpoilerStack(false)">
+              {{ i18n.t('cube.spoilerBoxes') }}
+            </button>
+            <button [class.active]="spoilerStack()" (click)="setSpoilerStack(true)">
+              {{ i18n.t('cube.spoilerStack') }}
+            </button>
+          </div>
+        }
       </section>
 
       @if (display() === 'table') {
@@ -274,9 +284,9 @@
           </div>
         </div>
       } @else if (display() === 'spoiler') {
-        <!-- Labor (vorübergehend, 21.12.2026): Hüllen für die Varianten der Bilder-Ansicht,
-             ohne Variante unsichtbar (display: contents in src/styles/_collection-lab.scss). -->
-        <div class="spoiler">
+        <!-- Farben als Kästen oder als Stapel je Farbe (Wahl des Users, 21.12.2026), Stile in
+             src/styles/_collection-cube.scss. -->
+        <div class="spoiler" [class.stacked]="spoilerStack()">
           @for (column of table(); track column.key) {
             <section class="spoiler-section" [style.--column-color]="columnColor(column.key)">
               <h3 class="section-title">
@@ -299,12 +309,6 @@
                       @if (item.quantity > 1) {
                         <span class="badge">{{ item.quantity }}×</span>
                       }
-                      <span class="tile-bar">
-                        <span class="tile-name">{{ item.name }}</span>
-                        @if (item.quantity > 1) {
-                          <span class="tile-qty">{{ item.quantity }}×</span>
-                        }
-                      </span>
                     </button>
                   }
                 }
