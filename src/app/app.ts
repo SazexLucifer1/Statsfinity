@@ -158,16 +158,21 @@ export class App {
     } catch {
       return;
     }
-    void this.dialog
-      .choose(this.i18n.t('legal.updateNotice'), [
+    void this.showLegalUpdateNotice();
+  }
+
+  /** Nach dem Lesen einer Seite kommt der Hinweis wieder, bis „Verstanden“ getippt ist. */
+  private async showLegalUpdateNotice(): Promise<void> {
+    for (;;) {
+      const choice = await this.dialog.choose(this.i18n.t('legal.updateNotice'), [
         { key: 'terms', label: this.i18n.t('legal.nutzungsbedingungen') },
         { key: 'privacy', label: this.i18n.t('legal.datenschutz') },
         { key: 'ok', label: this.i18n.t('legal.updateNoticeOk'), variant: 'primary' },
-      ])
-      .then((choice) => {
-        if (choice === 'terms') this.legalPage.open('nutzungsbedingungen');
-        if (choice === 'privacy') this.legalPage.open('datenschutz');
-      });
+      ]);
+      if (choice === 'terms') await this.legalPage.openAndWait('nutzungsbedingungen');
+      else if (choice === 'privacy') await this.legalPage.openAndWait('datenschutz');
+      else return;
+    }
   }
 
   /**

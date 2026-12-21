@@ -174,9 +174,15 @@
           <p>
             Über „Feedback“ gesendete Nachrichten speichern wir mit deinem Profilnamen, um sie zu
             bearbeiten und dir in der App zu antworten. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f
-            DSGVO (Verbesserung der App). Meldungen über rechtswidrige Inhalte, die du per E-Mail
-            schickst, verarbeiten wir zur Prüfung des Inhalts (Art. 6 Abs. 1 lit. c DSGVO i. V. m.
-            Art. 16 DSA).
+            DSGVO (Verbesserung der App).
+          </p>
+          <p>
+            Meldungen über rechtswidrige Inhalte (Formular „Inhalt melden“) speichern wir bei
+            Supabase mit den Angaben aus dem Formular, also Art und Ort des Inhalts, Begründung und
+            – falls du sie angibst – deinem Namen und deiner E-Mail-Adresse. Lesen kann sie nur der
+            Betreiber. Wir verarbeiten sie, um den gemeldeten Inhalt zu prüfen und dir zu antworten
+            (Art. 6 Abs. 1 lit. c DSGVO i. V. m. Art. 16 DSA), und löschen sie, sobald die Sache
+            erledigt ist.
           </p>
           <p>
             E-Mails an uns (auch Meldungen) landen in einem Postfach bei Gmail (Google Ireland
@@ -361,8 +367,9 @@
               Inhalt melden
             </button>
             (unten auf jeder Seite) oder per E-Mail an
-            <ng-container [ngTemplateOutlet]="email" /> melden. Du erhältst eine Eingangsbestätigung
-            und eine Nachricht über unsere Entscheidung, wenn du eine E-Mail-Adresse angibst.
+            <ng-container [ngTemplateOutlet]="email" /> melden. Den Eingang bestätigt das Formular
+            direkt; über unsere Entscheidung informieren wir dich, wenn du eine E-Mail-Adresse
+            angibst.
           </p>
 
           <h3>8. Haftung</h3>
@@ -395,91 +402,109 @@
             <button type="button" class="legal-link" (click)="legal.open('nutzungsbedingungen')">
               Nutzungsbedingungen
             </button>
-            verstoßen – auch ohne Konto. Das Formular öffnet eine fertige E-Mail in deinem
-            E-Mail-Programm, die du nur noch absenden musst.
+            verstoßen – auch ohne Konto.
           </p>
 
-          <label class="legal-field">
-            Was möchtest du melden?
-            <select
-              class="glass-input"
-              [value]="reportKind()"
-              (change)="reportKind.set(inputValue($event))"
+          @if (reportState() === 'sent') {
+            <p class="legal-report-result">
+              Danke, deine Meldung ist bei uns angekommen. Wir prüfen sie von Hand{{
+                reportSentWithEmail() ? ' und melden uns per E-Mail bei dir.' : '.'
+              }}
+            </p>
+            <button type="button" class="glass-button" (click)="resetReport()">
+              Weitere Meldung
+            </button>
+          } @else {
+            <label class="legal-field">
+              Was möchtest du melden?
+              <select
+                class="glass-input"
+                [value]="reportKind()"
+                (change)="reportKind.set(inputValue($event))"
+              >
+                @for (kind of reportKinds; track kind) {
+                  <option [value]="kind">{{ kind }}</option>
+                }
+              </select>
+            </label>
+
+            <label class="legal-field">
+              Wo genau steht der Inhalt? *
+              <textarea
+                class="glass-input"
+                rows="2"
+                placeholder="z. B. Deckname und Besitzer, Link zum Deck, Text des Kommentars"
+                [value]="reportWhere()"
+                (input)="reportWhere.set(inputValue($event))"
+              ></textarea>
+            </label>
+
+            <label class="legal-field">
+              Warum ist der Inhalt rechtswidrig bzw. nicht erlaubt? *
+              <textarea
+                class="glass-input"
+                rows="4"
+                [value]="reportWhy()"
+                (input)="reportWhy.set(inputValue($event))"
+              ></textarea>
+            </label>
+
+            <label class="legal-field">
+              Dein Name
+              <input
+                class="glass-input"
+                type="text"
+                [value]="reportName()"
+                (input)="reportName.set(inputValue($event))"
+              />
+            </label>
+
+            <label class="legal-field">
+              Deine E-Mail-Adresse (für unsere Rückmeldung)
+              <input
+                class="glass-input"
+                type="email"
+                [value]="reportEmail()"
+                (input)="reportEmail.set(inputValue($event))"
+              />
+            </label>
+
+            <label class="legal-check">
+              <input
+                type="checkbox"
+                [checked]="reportGoodFaith()"
+                (change)="reportGoodFaith.set(!reportGoodFaith())"
+              />
+              Ich bin in gutem Glauben davon überzeugt, dass meine Angaben richtig und vollständig
+              sind. *
+            </label>
+
+            @if (reportState() === 'error') {
+              <p class="legal-report-error">
+                Die Meldung konnte nicht gesendet werden. Versuch es bitte noch einmal oder schick
+                dieselben Angaben per E-Mail an <ng-container [ngTemplateOutlet]="email" />.
+              </p>
+            }
+
+            <button
+              type="button"
+              class="glass-button primary"
+              [disabled]="!reportReady() || reportState() === 'sending'"
+              (click)="sendReport()"
             >
-              @for (kind of reportKinds; track kind) {
-                <option [value]="kind">{{ kind }}</option>
-              }
-            </select>
-          </label>
+              {{ reportState() === 'sending' ? 'Wird gesendet …' : 'Meldung senden' }}
+            </button>
 
-          <label class="legal-field">
-            Wo genau steht der Inhalt? *
-            <textarea
-              class="glass-input"
-              rows="2"
-              placeholder="z. B. Deckname und Besitzer, Link zum Deck, Text des Kommentars"
-              [value]="reportWhere()"
-              (input)="reportWhere.set(inputValue($event))"
-            ></textarea>
-          </label>
-
-          <label class="legal-field">
-            Warum ist der Inhalt rechtswidrig bzw. nicht erlaubt? *
-            <textarea
-              class="glass-input"
-              rows="4"
-              [value]="reportWhy()"
-              (input)="reportWhy.set(inputValue($event))"
-            ></textarea>
-          </label>
-
-          <label class="legal-field">
-            Dein Name
-            <input
-              class="glass-input"
-              type="text"
-              [value]="reportName()"
-              (input)="reportName.set(inputValue($event))"
-            />
-          </label>
-
-          <label class="legal-field">
-            Deine E-Mail-Adresse (für unsere Rückmeldung)
-            <input
-              class="glass-input"
-              type="email"
-              [value]="reportEmail()"
-              (input)="reportEmail.set(inputValue($event))"
-            />
-          </label>
-
-          <label class="legal-check">
-            <input
-              type="checkbox"
-              [checked]="reportGoodFaith()"
-              (change)="reportGoodFaith.set(!reportGoodFaith())"
-            />
-            Ich bin in gutem Glauben davon überzeugt, dass meine Angaben richtig und vollständig
-            sind. *
-          </label>
-
-          <button
-            type="button"
-            class="glass-button primary"
-            [disabled]="!reportReady()"
-            (click)="sendReport()"
-          >
-            Meldung per E-Mail senden
-          </button>
-
-          <p class="legal-small">
-            Öffnet sich kein E-Mail-Programm, schick dieselben Angaben bitte an
-            <ng-container [ngTemplateOutlet]="email" />. Wir prüfen jede Meldung von Hand und melden
-            uns, wenn du eine E-Mail-Adresse angibst. Wie wir mit den Angaben umgehen, steht in der
-            <button type="button" class="legal-link" (click)="legal.open('datenschutz')">
-              Datenschutzerklärung</button
-            >.
-          </p>
+            <p class="legal-small">
+              Du kannst uns dieselben Angaben auch per E-Mail an
+              <ng-container [ngTemplateOutlet]="email" /> schicken. Wir prüfen jede Meldung von Hand
+              und melden uns, wenn du eine E-Mail-Adresse angibst. Wie wir mit den Angaben umgehen,
+              steht in der
+              <button type="button" class="legal-link" (click)="legal.open('datenschutz')">
+                Datenschutzerklärung</button
+              >.
+            </p>
+          }
         }
       }
 

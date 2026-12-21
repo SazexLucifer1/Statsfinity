@@ -13,12 +13,23 @@ export type LegalPage = 'impressum' | 'datenschutz' | 'nutzungsbedingungen' | 'm
 @Injectable({ providedIn: 'root' })
 export class LegalPageService {
   readonly activePage = signal<LegalPage | null>(null);
+  private closed: (() => void) | null = null;
 
   open(page: LegalPage): void {
     this.activePage.set(page);
   }
 
+  /** Öffnet eine Seite und meldet sich, sobald sie wieder geschlossen ist. */
+  openAndWait(page: LegalPage): Promise<void> {
+    this.closed?.();
+    this.open(page);
+    return new Promise((resolve) => (this.closed = resolve));
+  }
+
   close(): void {
     this.activePage.set(null);
+    const closed = this.closed;
+    this.closed = null;
+    closed?.();
   }
 }

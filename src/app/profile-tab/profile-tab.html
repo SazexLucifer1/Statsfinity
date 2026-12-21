@@ -507,6 +507,46 @@
       </ul>
     }
   </section>
+  @if (reports.available()) {
+  <section class="glass-card span-full">
+    <div class="section-header-row">
+      <h2>{{ i18n.t('legal.reports.title') }}</h2>
+      <button class="glass-chip small" [class.active]="reports.showDone()" (click)="reports.showDone.set(!reports.showDone())">
+        {{ i18n.t('feedback.showDone') }}
+      </button>
+    </div>
+    @if (reports.loading()) {
+      <p class="hint">{{ i18n.t('feedback.loading') }}</p>
+    } @else if (reports.visibleEntries().length === 0) {
+      <p class="hint">{{ i18n.t('legal.reports.none') }}</p>
+    } @else {
+      <ul class="player-list compact-list feedback-list">
+        @for (report of reports.visibleEntries(); track report.id) {
+          <li class="feedback-entry" [class.done]="report.status === 'done'">
+            <div class="feedback-entry-header">
+              <span class="feedback-category">{{ report.kind }}</span>
+              <span class="hint">{{ report.createdAt | date: 'dd.MM.yyyy HH:mm' }}</span>
+            </div>
+            <p class="feedback-message"><strong>{{ i18n.t('legal.reports.where') }}:</strong> {{ report.location }}</p>
+            <p class="feedback-message"><strong>{{ i18n.t('legal.reports.why') }}:</strong> {{ report.reason }}</p>
+            <p class="hint">
+              {{ i18n.t('legal.reports.from') }}: {{ report.reporterName || '–' }}
+              @if (report.reporterEmail) {
+                · <a [href]="'mailto:' + report.reporterEmail">{{ report.reporterEmail }}</a>
+              }
+            </p>
+            <button class="glass-chip small" (click)="reports.setStatus(report.id, report.status === 'open' ? 'done' : 'open')">
+              {{ report.status === 'open' ? i18n.t('feedback.markDone') : i18n.t('feedback.markOpen') }}
+            </button>
+            @if (report.status === 'done') {
+              <button class="glass-chip small" (click)="reports.remove(report.id)">{{ i18n.t('legal.reports.delete') }}</button>
+            }
+          </li>
+        }
+      </ul>
+    }
+  </section>
+  }
   @if (feedback.resolving(); as entry) {
     <div class="options-menu-overlay" (click)="feedback.cancelResolve()">
       <div class="options-menu-sheet" (click)="$event.stopPropagation()">
