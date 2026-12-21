@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "scripts": {
     "ng": "ng",
-    "version:generate": "node scripts/generate-version.js && node scripts/generate-i18n.js",
+    "version:generate": "node scripts/generate-version.js && node scripts/generate-i18n.js && node scripts/generate-mana-font.js",
     "start": "npm run version:generate && ng serve",
     "build": "npm run version:generate && ng build",
     "watch": "npm run version:generate && ng build --watch --configuration development",
@@ -40,6 +40,7 @@
     "jpeg-js": "^0.4.4",
     "jsdom": "^30.0.1",
     "prettier": "^3.8.1",
+    "subset-font": "^2.10.0",
     "typescript": "~5.9.2",
     "vitest": "^4.1.11"
   }
