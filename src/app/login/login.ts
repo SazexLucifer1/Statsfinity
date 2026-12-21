@@ -1,6 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { AuthService } from '../auth.service';
 import { I18nService } from '../i18n.service';
+import { LegalPageService } from '../legal-page.service';
 import { LoginOverlayService } from '../login-overlay.service';
 import { APP_VERSION, APP_COMMIT } from '../version';
 
@@ -14,6 +15,7 @@ export class Login {
   private readonly auth = inject(AuthService);
   readonly i18n = inject(I18nService);
   readonly overlay = inject(LoginOverlayService);
+  readonly legal = inject(LegalPageService);
 
   readonly appVersion = APP_VERSION;
   readonly appCommit = APP_COMMIT;

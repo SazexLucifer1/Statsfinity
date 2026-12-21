@@ -1,6 +1,6 @@
 import { Injectable, signal } from '@angular/core';
 
-export type LegalPage = 'impressum' | 'datenschutz' | 'nutzungsbedingungen';
+export type LegalPage = 'impressum' | 'datenschutz' | 'nutzungsbedingungen' | 'melden';
 
 /**
  * Steuert das Rechtsseiten-Overlay (Impressum/Datenschutz/Nutzungsbedingungen). Bewusst kein

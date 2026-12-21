@@ -1,5 +1,5 @@
 import { AppearanceService } from './appearance.service';
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, effect, inject } from '@angular/core';
 import { MatchTab } from './match-tab/match-tab';
 import { StatsTab } from './stats-tab/stats-tab';
 import { GlobalStats } from './global-stats/global-stats';
@@ -45,6 +45,8 @@ import { DeckViewerService } from './deck-viewer.service';
 import { DeckImportService } from './deck-import.service';
 import { DeckPdfService } from './deck-pdf.service';
 import { LegalPageService } from './legal-page.service';
+import { LEGAL_NOTICE_VERSION } from './legal-info';
+import { DialogService } from './dialog.service';
 import { DeckCommentInboxService } from './deck-comment-inbox.service';
 import { FriendsService } from './friends.service';
 import { I18nService } from './i18n.service';
@@ -134,8 +136,38 @@ export class App {
   readonly appVersion = APP_VERSION;
   readonly appCommit = APP_COMMIT;
 
+  private readonly dialog = inject(DialogService);
+
   constructor() {
     this.prefetchTabs();
+    effect(() => this.legalUpdateNotice(this.auth.currentUser()));
+  }
+
+  /**
+   * Hinweis auf überarbeitete Rechtstexte (Wunsch des Users, 21.12.2026): Konten, die vor
+   * LEGAL_NOTICE_VERSION angelegt wurden, haben Nutzungsbedingungen und Datenschutzerklärung in
+   * dieser Fassung nie gesehen. Sie bekommen beim Anmelden einmal je Gerät und Konto einen Dialog
+   * mit beiden Links. Neuere Konten haben sie beim Registrieren bestätigt (login.html).
+   */
+  private legalUpdateNotice(user: { id: string; created_at?: string } | null): void {
+    if (!user?.created_at || user.created_at.slice(0, 10) >= LEGAL_NOTICE_VERSION) return;
+    const key = `statsfinity.legalNotice.${LEGAL_NOTICE_VERSION}.${user.id}`;
+    try {
+      if (localStorage.getItem(key)) return;
+      localStorage.setItem(key, '1');
+    } catch {
+      return;
+    }
+    void this.dialog
+      .choose(this.i18n.t('legal.updateNotice'), [
+        { key: 'terms', label: this.i18n.t('legal.nutzungsbedingungen') },
+        { key: 'privacy', label: this.i18n.t('legal.datenschutz') },
+        { key: 'ok', label: this.i18n.t('legal.updateNoticeOk'), variant: 'primary' },
+      ])
+      .then((choice) => {
+        if (choice === 'terms') this.legalPage.open('nutzungsbedingungen');
+        if (choice === 'privacy') this.legalPage.open('datenschutz');
+      });
   }
 
   /**

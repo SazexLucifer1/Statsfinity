@@ -13,7 +13,6 @@ import { watchLoneBoxes } from '../stats-lone-boxes';
 import { ColorWinRates } from '../color-win-rates/color-win-rates';
 import { isYearReleased, statYearOf, statYearsOf } from '../stat-years';
 import { StatsYearCompare } from '../stats-year-compare/stats-year-compare';
-import { EventFlyerDialog } from '../event-flyer-dialog/event-flyer-dialog';
 import { FormsModule } from '@angular/forms';
 import { MtgService } from '../mtg.service';
 import { GroupService } from '../group.service';
@@ -115,7 +114,6 @@ interface CombinedRankEntry {
 @Component({
   selector: 'app-stats-tab',
   imports: [
-    EventFlyerDialog,
     InfoToggle,
     PersonalStats,
     MatchInsights,
@@ -158,9 +156,6 @@ export class StatsTab implements OnDestroy {
   private readonly profileService = inject(ProfileService);
   readonly cardPreview = inject(CardPreviewService);
   readonly i18n = inject(I18nService);
-  /** Flyer zum Draft-Abend (event-flyer-dialog/) - nur für Developer. */
-  readonly isDeveloper = computed(() => this.profileService.profile()?.isDeveloper === true);
-  readonly flyerOpen = signal(false);
 
   /** Umschalter oben im Stats-Tab zwischen normaler Statistik und der Turnier-Historie. */
   readonly viewMode = signal<StatsViewMode>(

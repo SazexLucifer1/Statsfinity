@@ -39,6 +39,11 @@ export const common = {
     'legal.datenschutz': 'Datenschutz',
     'legal.nutzungsbedingungen': 'Nutzungsbedingungen',
     'legal.close': 'Schließen',
+    'legal.report': 'Inhalt melden',
+    'legal.germanOnly': 'Diese Seite gibt es nur auf Deutsch.',
+    'legal.updateNotice':
+      'Wir haben unsere Nutzungsbedingungen und die Datenschutzerklärung überarbeitet. Neu sind unter anderem ein Mindestalter von 16 Jahren, Regeln für Kommentare und Bilder und die Möglichkeit, Inhalte zu melden. Mit der weiteren Nutzung erklärst du dich damit einverstanden.',
+    'legal.updateNoticeOk': 'Verstanden',
   },
   en: {
     // --- Global confirm dialog (replacement for confirm()/alert()) ---
@@ -79,5 +84,11 @@ export const common = {
     'legal.datenschutz': 'Privacy Policy',
     'legal.nutzungsbedingungen': 'Terms of Use',
     'legal.close': 'Close',
+    'legal.report': 'Report content',
+    'legal.germanOnly':
+      'This page is only available in German. Questions? Write to us in German or English.',
+    'legal.updateNotice':
+      'We have updated our Terms of Use and Privacy Policy. Among other things, there is now a minimum age of 16, rules for comments and images, and a way to report content. By continuing to use Statsfinity you agree to them.',
+    'legal.updateNoticeOk': 'Got it',
   },
 };

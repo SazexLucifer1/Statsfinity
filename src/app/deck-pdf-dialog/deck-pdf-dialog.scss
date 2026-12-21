@@ -163,3 +163,10 @@
   max-height: 44dvh;
   overflow-y: auto;
 }
+
+// Hinweis auf Testkarten (Wizards: Testkarten nur für persönlichen, nicht kommerziellen Gebrauch).
+// Abgesetzt mit einer Kante, damit er nicht in der Bedienungsanleitung darüber untergeht.
+.playtest-note {
+  border-left: 3px solid #ffcf6e;
+  padding-left: var(--sp-2);
+}

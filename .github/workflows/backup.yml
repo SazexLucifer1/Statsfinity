@@ -12,7 +12,14 @@ name: Daily database backup
 # Ohne dieses Secret schlägt der Lauf mit einer klaren Fehlermeldung fehl, statt still
 # nichts zu tun.
 #
-# Wiederherstellen: gunzip -c supabase-backup-*.sql.gz | psql "<Ziel-URI>"
+# VERSCHLÜSSELT (21.12.2026): Das Repo ist öffentlich, und Artefakte öffentlicher Repos kann jeder
+# angemeldete GitHub-Nutzer herunterladen. Der Dump enthält E-Mail-Adressen und Passwort-Hashes
+# (Schema auth) - er wird deshalb vor dem Hochladen mit GPG (AES-256) verschlüsselt. Braucht dafür
+# das zweite Repo-Secret BACKUP_PASSPHRASE (eine lange Passphrase, die du an einem sicheren Ort
+# aufbewahrst - ohne sie ist das Backup wertlos). Fehlt es, wird NICHTS hochgeladen.
+#
+# Wiederherstellen:
+#   gpg -d supabase-backup-*.sql.gz.gpg | gunzip -c | psql "<Ziel-URI>"
 # Enthalten sind alle Schemas der Datenbank (auch auth und die Metadaten von storage),
 # NICHT die Dateien in den Storage-Buckets selbst (deck-art, primer-images).
 
@@ -29,6 +36,10 @@ jobs:
         run: |
           if [ -z "${{ secrets.SUPABASE_DB_URL }}" ]; then
             echo "::error::Secret SUPABASE_DB_URL ist nicht gesetzt - siehe Kommentar oben in dieser Datei. Backup wird übersprungen."
+            exit 1
+          fi
+          if [ -z "${{ secrets.BACKUP_PASSPHRASE }}" ]; then
+            echo "::error::Secret BACKUP_PASSPHRASE ist nicht gesetzt - ohne Verschlüsselung wird kein Backup hochgeladen (Repo ist öffentlich)."
             exit 1
           fi
 
@@ -56,6 +67,17 @@ jobs:
           fi
           ls -lh "$FILENAME"
           echo "FILENAME=$FILENAME" >> "$GITHUB_ENV"
+
+      - name: Encrypt backup
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -o pipefail
+          printf '%s' "$BACKUP_PASSPHRASE" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 \
+            --symmetric --cipher-algo AES256 -o "$FILENAME.gpg" "$FILENAME"
+          rm -f "$FILENAME"
+          ls -lh "$FILENAME.gpg"
+          echo "FILENAME=$FILENAME.gpg" >> "$GITHUB_ENV"
 
       - name: Upload backup artifact
         uses: actions/upload-artifact@v4

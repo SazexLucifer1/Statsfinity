@@ -1,152 +1,489 @@
+<!-- Angaben des Betreibers kommen aus legal-info.ts. Fehlt ein Wert, steht ein gelb markierter Platzhalter da. -->
+<ng-template #address>
+  @if (info.name) {
+    {{ info.name }}
+  } @else {
+    <span class="legal-missing">[Vor- und Nachname]</span>
+  }
+  <br />
+  @if (info.street) {
+    {{ info.street }}
+  } @else {
+    <span class="legal-missing">[Straße und Hausnummer]</span>
+  }
+  <br />
+  @if (info.city) {
+    {{ info.city }}
+  } @else {
+    <span class="legal-missing">[PLZ und Ort]</span>
+  }
+</ng-template>
+<ng-template #email>
+  @if (info.email) {
+    <a [href]="'mailto:' + info.email">{{ info.email }}</a>
+  } @else {
+    <span class="legal-missing">[E-Mail-Adresse]</span>
+  }
+</ng-template>
+
 @if (legal.activePage(); as page) {
-<div class="options-menu-overlay" (click)="legal.close()">
-  <div class="options-menu-sheet legal-page-sheet" (click)="$event.stopPropagation()">
-    <button type="button" class="glass-button small legal-page-close" (click)="legal.close()">
-      {{ i18n.t('legal.close') }}
-    </button>
+  <div class="options-menu-overlay" (click)="legal.close()">
+    <div class="options-menu-sheet legal-page-sheet" (click)="$event.stopPropagation()">
+      <button type="button" class="glass-button small legal-page-close" (click)="legal.close()">
+        {{ i18n.t('legal.close') }}
+      </button>
 
-    @switch (page) {
-      @case ('impressum') {
-        <h2>Impressum</h2>
-        <p class="legal-todo-hint">TODO vor Live-Gang: alle [PLATZHALTER] unten durch echte Daten ersetzen.</p>
-
-        <h3>Angaben gemäß § 5 DDG</h3>
-        <p>
-          [DEIN VOR- UND NACHNAME]<br />
-          [DEINE STRASSE UND HAUSNUMMER]<br />
-          [DEINE PLZ UND ORT]
-        </p>
-
-        <h3>Kontakt</h3>
-        <p>E-Mail: [DEINE E-MAIL-ADRESSE]</p>
-
-        <h3>Umsatzsteuer-ID</h3>
-        <p>[FALLS VORHANDEN: Umsatzsteuer-Identifikationsnummer gemäß § 27a UStG - sonst diesen Abschnitt entfernen]</p>
-
-        <h3>Verantwortlich für den Inhalt nach § 18 Abs. 2 MStV</h3>
-        <p>
-          [DEIN VOR- UND NACHNAME]<br />
-          [DEINE STRASSE UND HAUSNUMMER]<br />
-          [DEINE PLZ UND ORT]
-        </p>
-
-        <h3>Streitschlichtung</h3>
-        <p>
-          Die Europäische Kommission stellt eine Plattform zur Online-Streitbeilegung (OS) bereit:
-          <a href="https://ec.europa.eu/consumers/odr/" target="_blank" rel="noopener">https://ec.europa.eu/consumers/odr/</a>.
-          Wir sind nicht verpflichtet und nicht bereit, an Streitbeilegungsverfahren vor einer
-          Verbraucherschlichtungsstelle teilzunehmen.
-        </p>
+      @if (i18n.lang() !== 'de') {
+        <p class="legal-language-note">{{ i18n.t('legal.germanOnly') }}</p>
       }
-      @case ('datenschutz') {
-        <h2>Datenschutzerklärung</h2>
 
-        <h3>1. Verantwortlicher</h3>
-        <p>
-          [DEIN VOR- UND NACHNAME]<br />
-          [DEINE STRASSE UND HAUSNUMMER]<br />
-          [DEINE PLZ UND ORT]<br />
-          E-Mail: [DEINE E-MAIL-ADRESSE]
-        </p>
+      @switch (page) {
+        @case ('impressum') {
+          <h2>Impressum</h2>
 
-        <h3>2. Hosting</h3>
-        <p>
-          Diese Anwendung wird über Cloudflare Pages ausgeliefert (Cloudflare, Inc.). Cloudflare
-          verarbeitet dabei technisch notwendige Verbindungsdaten (u.a. IP-Adresse, Zeitpunkt der
-          Anfrage) in Server-Logfiles, um die Auslieferung der Seite und deren Sicherheit (z.B.
-          DDoS-Schutz) zu gewährleisten. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO
-          (berechtigtes Interesse an einem sicheren, funktionsfähigen Betrieb).
-        </p>
+          <h3>Anbieter</h3>
+          <p>
+            Angaben gemäß § 5 DDG und § 18 Abs. 1 MStV:<br />
+            <ng-container [ngTemplateOutlet]="address" />
+          </p>
 
-        <h3>3. Datenbank, Authentifizierung &amp; Speicherung (Supabase)</h3>
-        <p>
-          Nutzerkonten, Deck- und Spieldaten werden bei Supabase gespeichert, und zwar auf
-          Servern in der EU (Region <code>eu-central-1</code>, Frankfurt am Main) - es findet
-          keine Übermittlung in Drittländer außerhalb der EU statt. Rechtsgrundlage für Konto/Login ist Art. 6 Abs. 1
-          lit. b DSGVO (Vertragserfüllung), für Spielstatistiken/Decks ebenfalls Art. 6 Abs. 1 lit.
-          b bzw. lit. f DSGVO (Bereitstellung der Kernfunktion der Anwendung).
-        </p>
+          <h3>Kontakt</h3>
+          <p>
+            E-Mail: <ng-container [ngTemplateOutlet]="email" />
+            @if (info.phone) {
+              <br />Telefon: {{ info.phone }}
+            }
+          </p>
 
-        <h3>4. Externe Kartendaten-Dienste</h3>
-        <p>
-          Beim Anzeigen von Karteninformationen und Empfehlungen ruft dein Browser direkt Daten von
-          folgenden externen Diensten ab, wodurch deine IP-Adresse an diese Anbieter übermittelt
-          wird: <a href="https://scryfall.com" target="_blank" rel="noopener">Scryfall</a>
-          (Kartendaten/-bilder), <a href="https://edhrec.com" target="_blank" rel="noopener">EDHREC</a>
-          (Deck-Empfehlungen), <a href="https://mtgjson.com" target="_blank" rel="noopener">MTGJSON</a>
-          (Precon-Decklisten) und
-          <a href="https://commanderspellbook.com" target="_blank" rel="noopener">Commander Spellbook</a>
-          (Combo-/Bracket-Auswertung, läuft über einen serverseitigen Proxy). Rechtsgrundlage ist
-          Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an der Kernfunktion der App).
-        </p>
+          <h3>Hinweis</h3>
+          <p>
+            Statsfinity ist ein privates, nicht-kommerzielles Projekt. Es gibt keine Werbung, keine
+            Bezahlfunktionen und keine Spenden; mit der App werden keine Einnahmen erzielt.
+          </p>
 
-        <h3>5. Cookies</h3>
-        <p>
-          Es werden ausschließlich technisch notwendige Cookies/Speicherobjekte für die Anmeldung
-          (Session) verwendet (§ 25 Abs. 2 TDDDG) - kein Tracking, keine Werbe-Cookies, keine
-          Einwilligung erforderlich.
-        </p>
+          <h3>Kontaktstelle nach dem Digital Services Act</h3>
+          <p>
+            Zentrale Kontaktstelle für Behörden und für Nutzerinnen und Nutzer (Art. 11 und 12 der
+            Verordnung (EU) 2022/2065) ist die oben genannte E-Mail-Adresse. Wir sind auf Deutsch
+            und Englisch erreichbar. Rechtswidrige Inhalte kannst du über
+            <button type="button" class="legal-link" (click)="legal.open('melden')">
+              Inhalt melden
+            </button>
+            melden.
+          </p>
 
-        <h3>6. Deine Rechte</h3>
-        <p>
-          Du hast das Recht auf Auskunft (Art. 15 DSGVO), Berichtigung (Art. 16), Löschung (Art.
-          17), Einschränkung der Verarbeitung (Art. 18) und Datenübertragbarkeit (Art. 20). Deinen
-          Account inkl. aller zugehörigen Daten kannst du jederzeit selbst in den
-          Profil-Einstellungen löschen; einen Export deiner eigenen Daten (Profil,
-          Spieler-Zuordnungen, eigene Decks, Match- und Turnier-Teilnahmen) kannst du dort
-          ebenfalls jederzeit als JSON-Datei herunterladen. Du hast außerdem ein Beschwerderecht
-          bei einer Datenschutz-Aufsichtsbehörde, z.B. dem Landesbeauftragten für den Datenschutz
-          und die Informationsfreiheit Baden-Württemberg (LfDI BW).
-        </p>
+          <h3>Verbraucherstreitbeilegung</h3>
+          <p>
+            Wir sind nicht bereit und nicht verpflichtet, an Streitbeilegungsverfahren vor einer
+            Verbraucherschlichtungsstelle teilzunehmen.
+          </p>
+        }
+
+        @case ('datenschutz') {
+          <h2>Datenschutzerklärung</h2>
+
+          <h3>1. Verantwortlicher</h3>
+          <p>
+            <ng-container [ngTemplateOutlet]="address" /><br />
+            E-Mail: <ng-container [ngTemplateOutlet]="email" />
+          </p>
+          <p>
+            Statsfinity ist ein privates, kostenloses Projekt ohne Werbung. Wir setzen
+            <strong>keine</strong> Analyse- oder Tracking-Werkzeuge ein, verkaufen keine Daten und
+            geben sie nicht zu Werbezwecken weiter.
+          </p>
+
+          <h3>2. Aufruf der Seite und Hosting (Cloudflare)</h3>
+          <p>
+            Die App wird über Cloudflare Pages ausgeliefert (Cloudflare, Inc., 101 Townsend St., San
+            Francisco, CA 94107, USA). Beim Aufruf verarbeitet Cloudflare technisch notwendige
+            Verbindungsdaten (u. a. IP-Adresse, Zeitpunkt, aufgerufene Datei, Browser-Kennung), um
+            die Seite auszuliefern und vor Angriffen zu schützen. Über Cloudflare laufen außerdem
+            zwei kleine Server-Funktionen: das Laden von Kartenbildern für den PDF-Export bzw. den
+            Steckbrief und die Bracket-Abfrage bei Commander Spellbook (siehe Nr. 9).
+            Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an einem
+            sicheren, funktionsfähigen Betrieb). Mit Cloudflare besteht ein Vertrag zur
+            Auftragsverarbeitung; Cloudflare ist unter dem EU-US Data Privacy Framework
+            zertifiziert.
+          </p>
+
+          <h3>3. Konto und Datenbank (Supabase)</h3>
+          <p>
+            Konten und alle Inhalte der App werden bei Supabase gespeichert (Supabase, Inc., USA),
+            auf Servern in der EU (Frankfurt am Main). Für das Konto verarbeiten wir deine
+            E-Mail-Adresse, dein Passwort (nur verschlüsselt als Hash, wir können es nicht lesen),
+            deinen Profilnamen, optional ein Profilbild sowie deine Einstellungen (Sprache der App
+            und der Kartenbilder, Darstellung, Lieblingsfarben). Supabase protokolliert beim
+            Anmelden technische Daten wie die IP-Adresse, um Missbrauch zu erkennen. Rechtsgrundlage
+            ist Art. 6 Abs. 1 lit. b DSGVO (Bereitstellung der App, die du mit der Registrierung
+            nutzen willst). Mit Supabase besteht ein Vertrag zur Auftragsverarbeitung; für einen
+            etwaigen Zugriff aus den USA gelten die Standardvertragsklauseln der EU-Kommission.
+          </p>
+          <p>
+            E-Mails zur Bestätigung der Adresse und zum Zurücksetzen des Passworts werden über
+            Supabase verschickt. Weitere E-Mails (Newsletter o. Ä.) senden wir nicht.
+          </p>
+
+          <h3>4. Inhalte, die du in der App anlegst</h3>
+          <p>
+            Gespeichert wird, was du selbst einträgst: Gruppen und Mitgliedschaften, Partien
+            (Spieler, Decks, Ergebnis und – falls erfasst – Siegart, Spieldauer, Lebenspunkte und
+            Züge), Turniere, Decks samt Beschreibung, Sammlung, Cubes, Commander-Ideen,
+            Freundschaften, Kommentare, Likes und Jahresquiz-Antworten. Rechtsgrundlage ist Art. 6
+            Abs. 1 lit. b DSGVO.
+          </p>
+          <p><strong>Wer was sieht:</strong></p>
+          <ul>
+            <li>
+              Decks und Cubes sind öffentlich, solange du sie nicht auf „privat“ stellst – dann
+              sieht sie jeder, auch ohne Konto, zusammen mit deinem Profilnamen und Profilbild. Über
+              den Namen ist dein öffentliches Profil (Name, Bild, öffentliche Decks und Cubes)
+              erreichbar.
+            </li>
+            <li>
+              Kommentare unter einem öffentlichen Deck sind öffentlich, mit Profilname und
+              Profilbild.
+            </li>
+            <li>
+              Partien, Turniere und Statistiken einer Gruppe sehen nur Mitglieder dieser Gruppe.
+              Partien ohne Gruppe (Freundesspiele) sehen nur die Beteiligten.
+            </li>
+            <li>Deine Sammlung sehen nur du und deine bestätigten Freunde.</li>
+            <li>Commander-Ideen, Feedback und Einstellungen sieht nur du.</li>
+            <li>
+              Aufrufe eines Decks werden nur als Zahl gezählt, ohne zu speichern, wer es angesehen
+              hat.
+            </li>
+          </ul>
+          <p>
+            <strong>Mitspieler ohne Konto:</strong> In Gruppen können Spielernamen eingetragen
+            werden, auch für Personen ohne eigenes Konto. Das geschieht im berechtigten Interesse
+            der Gruppe, ihre Partien auszuwerten (Art. 6 Abs. 1 lit. f DSGVO). Wer nicht eingetragen
+            sein möchte, kann sich an die Verwaltung der Gruppe oder an uns wenden.
+          </p>
+
+          <h3>5. Hochgeladene Bilder</h3>
+          <p>
+            Bilder, die du hochlädst (Profilbild, Hintergrund, Deck-Artwork, Bilder im Primer, Bild
+            eines eigenen Commanders), werden bei Supabase gespeichert und sind über ihre Adresse
+            öffentlich abrufbar, damit sie angezeigt werden können. Lade deshalb keine Bilder mit
+            persönlichen Informationen hoch.
+          </p>
+
+          <h3>6. Feedback</h3>
+          <p>
+            Über „Feedback“ gesendete Nachrichten speichern wir mit deinem Profilnamen, um sie zu
+            bearbeiten und dir in der App zu antworten. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f
+            DSGVO (Verbesserung der App). Meldungen über rechtswidrige Inhalte, die du per E-Mail
+            schickst, verarbeiten wir zur Prüfung des Inhalts (Art. 6 Abs. 1 lit. c DSGVO i. V. m.
+            Art. 16 DSA).
+          </p>
+          <p>
+            E-Mails an uns (auch Meldungen) landen in einem Postfach bei Gmail (Google Ireland
+            Limited, Gordon House, Barrow Street, Dublin 4, Irland). Dabei kann es zu einer
+            Übermittlung in die USA kommen; Google ist unter dem EU-US Data Privacy Framework
+            zertifiziert. Wir löschen die E-Mails, sobald die Sache erledigt ist.
+          </p>
+
+          <h3>7. Kamera und Kartenscanner</h3>
+          <p>
+            Der Kartenscanner der Sammlung nutzt die Kamera erst, nachdem du es in deinem Browser
+            erlaubt hast. Das Kamerabild wird <strong>nur auf deinem Gerät</strong> ausgewertet und
+            nicht hochgeladen. Übertragen wird lediglich, welche Karte erkannt wurde (z. B. Set und
+            Nummer), um sie bei Scryfall nachzuschlagen. Nur für Entwickler-Konten gibt es einen
+            Schalter, mit dem Scans zum Verbessern der Erkennung gespeichert werden.
+          </p>
+
+          <h3>8. Speicher im Browser</h3>
+          <p>
+            Wir setzen keine Cookies für Tracking oder Werbung. Im Speicher deines Browsers (Local
+            Storage und IndexedDB) legen wir ab, was für die Funktion nötig ist: die Anmeldung
+            (Sitzung), deine Einstellungen (z. B. Sprache, zuletzt gewählte Gruppe) und
+            zwischengespeicherte Kartendaten und Preise, damit die App schneller lädt. Das ist nach
+            § 25 Abs. 2 Nr. 2 TDDDG ohne Einwilligung zulässig, weil es für den von dir gewünschten
+            Dienst unbedingt erforderlich ist. Du kannst diesen Speicher jederzeit in deinem Browser
+            löschen; danach bist du abgemeldet.
+          </p>
+
+          <h3>9. Kartendaten von anderen Diensten</h3>
+          <p>
+            Für Kartennamen, Kartenbilder und Decklisten lädt dein Browser Daten direkt von
+            folgenden Diensten. Dabei erfährt der jeweilige Anbieter deine IP-Adresse und, bei
+            Suchen, den Suchbegriff, aber nicht, wer du in der App bist:
+          </p>
+          <ul>
+            <li>
+              <a href="https://scryfall.com" target="_blank" rel="noopener">Scryfall</a> (Scryfall,
+              LLC, USA) – Kartendaten und Kartenbilder
+            </li>
+            <li>
+              <a href="https://mtgjson.com" target="_blank" rel="noopener">MTGJSON</a> – Decklisten
+              der vorkonstruierten Decks
+            </li>
+            <li>
+              <a href="https://edhrec.com" target="_blank" rel="noopener">EDHREC</a> (USA) –
+              Deck-Empfehlungen, nur für einzelne Testkonten freigeschaltet
+            </li>
+          </ul>
+          <p>
+            Bei der Bracket-Einschätzung eines Decks wird nur die Kartenliste über unseren
+            Cloudflare-Server an
+            <a href="https://commanderspellbook.com" target="_blank" rel="noopener"
+              >Commander Spellbook</a
+            >
+            gesendet. Commander Spellbook erfährt dabei weder deine IP-Adresse noch deinen Namen.
+            Rechtsgrundlage ist jeweils Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse, die
+            Kartendaten anzeigen zu können, ohne die es die App nicht gäbe). Bei Anbietern in den
+            USA kann es dabei zu einer Übermittlung in ein Drittland kommen.
+          </p>
+
+          <h3>10. Datensicherung</h3>
+          <p>
+            Einmal täglich wird eine Sicherungskopie der Datenbank erstellt, verschlüsselt und bei
+            GitHub (GitHub, Inc., USA, eine Tochter von Microsoft; zertifiziert unter dem EU-US Data
+            Privacy Framework) abgelegt. Jede Sicherung wird nach 30 Tagen automatisch gelöscht.
+            Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO (Schutz vor Datenverlust).
+          </p>
+
+          <h3>11. Speicherdauer</h3>
+          <p>
+            Wir speichern deine Daten, solange dein Konto besteht. Löschst du dein Konto, werden
+            dein Profil, deine Decks, Gruppenmitgliedschaften und eigenen Bilder gelöscht; in den
+            Sicherungskopien verschwinden sie spätestens nach 30 Tagen. Partien, an denen auch
+            andere teilgenommen haben, können als Teil der Statistik der Gruppe erhalten bleiben.
+            Server-Logs bei Cloudflare und Supabase werden von den Anbietern nach kurzer Zeit
+            automatisch gelöscht.
+          </p>
+
+          <h3>12. Deine Rechte</h3>
+          <p>
+            Du hast das Recht auf Auskunft (Art. 15 DSGVO), Berichtigung (Art. 16), Löschung (Art.
+            17), Einschränkung der Verarbeitung (Art. 18) und Datenübertragbarkeit (Art. 20). Dein
+            Konto samt Daten kannst du jederzeit selbst im Profil löschen, und dort kannst du deine
+            Daten auch als Datei herunterladen. Für alles andere genügt eine E-Mail an die oben
+            genannte Adresse.
+          </p>
+          <p>
+            <strong>Widerspruchsrecht (Art. 21 DSGVO):</strong> Soweit wir Daten auf Grundlage von
+            Art. 6 Abs. 1 lit. f DSGVO verarbeiten, kannst du dieser Verarbeitung aus Gründen, die
+            sich aus deiner besonderen Situation ergeben, jederzeit widersprechen.
+          </p>
+          <p>
+            Du hast außerdem das Recht, dich bei einer Datenschutz-Aufsichtsbehörde zu beschweren,
+            zum Beispiel bei der Behörde deines Wohnorts oder bei der für uns zuständigen Behörde:
+            @if (info.authorityName) {
+              @if (info.authorityUrl) {
+                <a [href]="info.authorityUrl" target="_blank" rel="noopener">{{
+                  info.authorityName
+                }}</a
+                >.
+              } @else {
+                {{ info.authorityName }}.
+              }
+            } @else {
+              <span class="legal-missing">[zuständige Aufsichtsbehörde]</span>.
+            }
+          </p>
+          <p>
+            Du bist nicht verpflichtet, uns Daten zu geben. Ohne E-Mail-Adresse und Passwort kannst
+            du aber kein Konto anlegen; viele Bereiche (Karten- und Decksuche, globale Statistik)
+            gehen auch ohne Konto. Eine automatisierte Entscheidungsfindung oder Profilbildung im
+            Sinne von Art. 22 DSGVO findet nicht statt.
+          </p>
+        }
+
+        @case ('nutzungsbedingungen') {
+          <h2>Nutzungsbedingungen</h2>
+
+          <h3>1. Anbieter und Geltungsbereich</h3>
+          <p>
+            Statsfinity wird betrieben von der im
+            <button type="button" class="legal-link" (click)="legal.open('impressum')">
+              Impressum
+            </button>
+            genannten Person. Diese Bedingungen gelten für die Nutzung der App. Mit der
+            Registrierung erklärst du dich mit ihnen einverstanden.
+          </p>
+
+          <h3>2. Was Statsfinity ist</h3>
+          <p>
+            Statsfinity ist ein privates, nicht-kommerzielles Projekt und vollständig kostenlos. Es
+            gibt keine Werbung und keine Bezahlfunktionen. Wir bemühen uns um einen zuverlässigen
+            Betrieb, ein Anspruch auf ständige Verfügbarkeit oder auf bestimmte Funktionen besteht
+            aber nicht. Funktionen können geändert oder eingestellt werden. Kartendaten, Preise und
+            Auswertungen kommen zum Teil von anderen Diensten (z. B. Scryfall, Cardmarket, Commander
+            Spellbook); für ihre Richtigkeit übernehmen wir keine Gewähr.
+          </p>
+
+          <h3>3. Dein Konto</h3>
+          <p>
+            Für ein Konto musst du mindestens 16 Jahre alt sein; jüngere Personen brauchen die
+            Zustimmung ihrer Eltern. Halte dein Passwort geheim. Du kannst dein Konto jederzeit im
+            Profil löschen.
+          </p>
+
+          <h3>4. Deine Inhalte</h3>
+          <p>
+            Für Inhalte, die du einstellst (Namen, Decks, Primer, Kommentare, Bilder usw.), bist du
+            selbst verantwortlich. Lade nur Bilder hoch, an denen du die nötigen Rechte hast. Du
+            räumst uns das einfache, unentgeltliche Recht ein, deine Inhalte zu speichern und so
+            anzuzeigen, wie du es eingestellt hast (z. B. öffentlich oder nur für deine Gruppe). Das
+            Recht endet, wenn du den Inhalt oder dein Konto löschst.
+          </p>
+
+          <h3>5. Was nicht erlaubt ist</h3>
+          <ul>
+            <li>
+              rechtswidrige Inhalte, z. B. Beleidigungen, Bedrohungen, Hetze oder Inhalte, die
+              Rechte anderer verletzen (Urheber-, Marken- oder Persönlichkeitsrechte)
+            </li>
+            <li>diskriminierende, pornografische oder gewaltverherrlichende Inhalte</li>
+            <li>Spam, Werbung und das Ausgeben als eine andere Person</li>
+            <li>automatisierte Massenabfragen und Versuche, Sicherheitsvorkehrungen zu umgehen</li>
+          </ul>
+
+          <h3>6. Moderation</h3>
+          <p>
+            Wir prüfen Inhalte nicht vorab, sondern wenn sie uns gemeldet werden oder uns ein
+            Verstoß auffällt. Die Prüfung erfolgt von Hand, nicht automatisiert. Verstößt ein Inhalt
+            gegen Gesetze oder diese Bedingungen, können wir ihn entfernen oder unsichtbar machen
+            und bei schweren oder wiederholten Verstößen das Konto einschränken oder sperren.
+            Betroffene informieren wir per E-Mail und mit Begründung (Art. 17 DSA). Gegen eine
+            Entscheidung kannst du per E-Mail widersprechen; wir prüfen sie dann erneut. Daneben
+            stehen dir die Wege zu einer zertifizierten außergerichtlichen Streitbeilegungsstelle
+            (Art. 21 DSA) und zu den Gerichten offen.
+          </p>
+
+          <h3>7. Inhalte melden</h3>
+          <p>
+            Rechtswidrige Inhalte kann jeder, auch ohne Konto, über
+            <button type="button" class="legal-link" (click)="legal.open('melden')">
+              Inhalt melden
+            </button>
+            (unten auf jeder Seite) oder per E-Mail an
+            <ng-container [ngTemplateOutlet]="email" /> melden. Du erhältst eine Eingangsbestätigung
+            und eine Nachricht über unsere Entscheidung, wenn du eine E-Mail-Adresse angibst.
+          </p>
+
+          <h3>8. Haftung</h3>
+          <p>
+            Da die App unentgeltlich ist, haften wir nur für Vorsatz und grobe Fahrlässigkeit.
+            Unberührt bleibt die Haftung für Schäden aus der Verletzung von Leben, Körper oder
+            Gesundheit, nach dem Produkthaftungsgesetz und bei arglistig verschwiegenen Mängeln.
+            Sichere wichtige Daten (z. B. Decklisten) bei Bedarf selbst über den Datenexport im
+            Profil.
+          </p>
+
+          <h3>9. Ende der Nutzung und Änderungen</h3>
+          <p>
+            Du kannst die Nutzung jederzeit beenden, indem du dein Konto löschst. Wir können den
+            Dienst mit angemessener Vorankündigung einstellen. Wesentliche Änderungen dieser
+            Bedingungen kündigen wir rechtzeitig in der App an.
+          </p>
+
+          <h3>10. Anwendbares Recht</h3>
+          <p>
+            Es gilt deutsches Recht. Bist du Verbraucher mit Wohnsitz in einem anderen EU-Staat,
+            bleiben die zwingenden Verbraucherschutzvorschriften deines Wohnsitzstaats unberührt.
+          </p>
+        }
+
+        @case ('melden') {
+          <h2>Inhalt melden</h2>
+          <p>
+            Hier kannst du Inhalte melden, die du für rechtswidrig hältst oder die gegen die
+            <button type="button" class="legal-link" (click)="legal.open('nutzungsbedingungen')">
+              Nutzungsbedingungen
+            </button>
+            verstoßen – auch ohne Konto. Das Formular öffnet eine fertige E-Mail in deinem
+            E-Mail-Programm, die du nur noch absenden musst.
+          </p>
+
+          <label class="legal-field">
+            Was möchtest du melden?
+            <select
+              class="glass-input"
+              [value]="reportKind()"
+              (change)="reportKind.set(inputValue($event))"
+            >
+              @for (kind of reportKinds; track kind) {
+                <option [value]="kind">{{ kind }}</option>
+              }
+            </select>
+          </label>
+
+          <label class="legal-field">
+            Wo genau steht der Inhalt? *
+            <textarea
+              class="glass-input"
+              rows="2"
+              placeholder="z. B. Deckname und Besitzer, Link zum Deck, Text des Kommentars"
+              [value]="reportWhere()"
+              (input)="reportWhere.set(inputValue($event))"
+            ></textarea>
+          </label>
+
+          <label class="legal-field">
+            Warum ist der Inhalt rechtswidrig bzw. nicht erlaubt? *
+            <textarea
+              class="glass-input"
+              rows="4"
+              [value]="reportWhy()"
+              (input)="reportWhy.set(inputValue($event))"
+            ></textarea>
+          </label>
+
+          <label class="legal-field">
+            Dein Name
+            <input
+              class="glass-input"
+              type="text"
+              [value]="reportName()"
+              (input)="reportName.set(inputValue($event))"
+            />
+          </label>
+
+          <label class="legal-field">
+            Deine E-Mail-Adresse (für unsere Rückmeldung)
+            <input
+              class="glass-input"
+              type="email"
+              [value]="reportEmail()"
+              (input)="reportEmail.set(inputValue($event))"
+            />
+          </label>
+
+          <label class="legal-check">
+            <input
+              type="checkbox"
+              [checked]="reportGoodFaith()"
+              (change)="reportGoodFaith.set(!reportGoodFaith())"
+            />
+            Ich bin in gutem Glauben davon überzeugt, dass meine Angaben richtig und vollständig
+            sind. *
+          </label>
+
+          <button
+            type="button"
+            class="glass-button primary"
+            [disabled]="!reportReady()"
+            (click)="sendReport()"
+          >
+            Meldung per E-Mail senden
+          </button>
+
+          <p class="legal-small">
+            Öffnet sich kein E-Mail-Programm, schick dieselben Angaben bitte an
+            <ng-container [ngTemplateOutlet]="email" />. Wir prüfen jede Meldung von Hand und melden
+            uns, wenn du eine E-Mail-Adresse angibst. Wie wir mit den Angaben umgehen, steht in der
+            <button type="button" class="legal-link" (click)="legal.open('datenschutz')">
+              Datenschutzerklärung</button
+            >.
+          </p>
+        }
       }
-      @case ('nutzungsbedingungen') {
-        <h2>Nutzungsbedingungen</h2>
 
-        <h3>1. Geltungsbereich</h3>
-        <p>
-          Diese Nutzungsbedingungen gelten für die Nutzung von Statsfinity. Mit der Registrierung
-          erklärst du dich mit ihnen einverstanden.
-        </p>
-
-        <h3>2. Kostenlose Nutzung</h3>
-        <p>
-          Statsfinity ist vollständig kostenlos nutzbar. Es gibt keine kostenpflichtigen
-          Zusatzfunktionen. Freiwillige Unterstützungsbeiträge (falls angeboten) sind rein
-          freiwillig, begründen keinen Anspruch auf eine Gegenleistung und sind keine steuerlich
-          absetzbare Spende.
-        </p>
-
-        <h3>3. Nutzung auf eigene Gefahr</h3>
-        <p>
-          Die Nutzung erfolgt auf eigene Gefahr. Es besteht kein Anspruch auf ständige
-          Verfügbarkeit, Fehlerfreiheit oder Richtigkeit der angezeigten Daten (insbesondere von
-          über externe Dienste wie Scryfall/EDHREC/Commander Spellbook bezogenen Inhalten).
-        </p>
-
-        <h3>4. Sperrung bei Missbrauch</h3>
-        <p>
-          Bei missbräuchlicher Nutzung (z.B. automatisierte Massenanfragen, Beleidigungen
-          gegenüber anderen Nutzern, Versuche die technische Sicherheit zu umgehen) kann der
-          Zugang zum Account ohne Vorankündigung eingeschränkt oder gesperrt werden.
-        </p>
-
-        <h3>5. Haftungsausschluss</h3>
-        <p>
-          Eine Haftung für mittelbare Schäden sowie für leicht fahrlässig verursachte Schäden ist
-          ausgeschlossen, soweit gesetzlich zulässig. Dies gilt nicht für Schäden aus der
-          Verletzung des Lebens, des Körpers oder der Gesundheit.
-        </p>
-
-        <h3>6. Kein Widerrufsrecht</h3>
-        <p>
-          Da die Nutzung vollständig kostenlos ist, besteht kein Widerrufsrecht im Sinne des
-          Fernabsatzrechts.
-        </p>
-
-        <h3>7. Anwendbares Recht</h3>
-        <p>Es gilt deutsches Recht.</p>
-      }
-    }
+      <p class="legal-small">Stand: {{ stand }}</p>
+    </div>
   </div>
-</div>
 }
