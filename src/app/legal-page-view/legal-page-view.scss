@@ -84,3 +84,14 @@
   font-size: 0.85rem;
   margin-bottom: var(--sp-4);
 }
+
+.legal-report-result {
+  padding: var(--sp-3);
+  border-left: 3px solid #4ade80;
+  background: rgba(74, 222, 128, 0.08);
+  border-radius: var(--r-sm, 6px);
+}
+
+.legal-report-error {
+  color: #f87171;
+}

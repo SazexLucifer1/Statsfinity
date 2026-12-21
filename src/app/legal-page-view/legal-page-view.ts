@@ -1,5 +1,6 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
+import { ContentReportService } from '../content-report.service';
 import { I18nService } from '../i18n.service';
 import { LEGAL_INFO, LEGAL_STAND } from '../legal-info';
 import { LegalPageService } from '../legal-page.service';
@@ -24,25 +25,27 @@ const REPORT_KINDS = [
 export class LegalPageView {
   readonly i18n = inject(I18nService);
   readonly legal = inject(LegalPageService);
+  private readonly reports = inject(ContentReportService);
 
   readonly info = LEGAL_INFO;
   readonly stand = LEGAL_STAND;
   readonly reportKinds = REPORT_KINDS;
 
   // --- Meldeformular (Art. 16 DSA) ---
-  // Bewusst ohne eigene Tabelle: Das Formular baut eine E-Mail an die Kontaktadresse. So geht es
-  // auch ohne Konto und ohne Datenbank-Migration, und die Meldung liegt dort, wo auch die
-  // Antwort an den Meldenden herausgeht.
+  // Die Meldung landet in `content_reports` (auch ohne Konto, ContentReportService); der
+  // Developer sieht sie im Profil. Fehlt die Tabelle noch, öffnet das Formular wie früher eine
+  // fertige E-Mail im Mailprogramm.
   readonly reportKind = signal<string>(REPORT_KINDS[0]);
   readonly reportWhere = signal('');
   readonly reportWhy = signal('');
   readonly reportName = signal('');
   readonly reportEmail = signal('');
   readonly reportGoodFaith = signal(false);
+  readonly reportState = signal<'idle' | 'sending' | 'sent' | 'error'>('idle');
+  readonly reportSentWithEmail = signal(false);
 
   readonly reportReady = computed(
     () =>
-      !!this.info.email &&
       this.reportWhere().trim().length > 0 &&
       this.reportWhy().trim().length > 0 &&
       this.reportGoodFaith(),
@@ -70,9 +73,34 @@ export class LegalPageView {
     );
   });
 
-  sendReport(): void {
-    if (!this.reportReady()) return;
-    window.location.href = this.reportMailto();
+  async sendReport(): Promise<void> {
+    if (!this.reportReady() || this.reportState() === 'sending') return;
+    this.reportState.set('sending');
+    const result = await this.reports.send({
+      kind: this.reportKind(),
+      location: this.reportWhere(),
+      reason: this.reportWhy(),
+      reporterName: this.reportName(),
+      reporterEmail: this.reportEmail(),
+    });
+    if (result === 'missing') {
+      this.reportState.set('idle');
+      window.location.href = this.reportMailto();
+      return;
+    }
+    if (result === 'error') {
+      this.reportState.set('error');
+      return;
+    }
+    this.reportSentWithEmail.set(this.reportEmail().trim().length > 0);
+    this.reportState.set('sent');
+    this.reportWhere.set('');
+    this.reportWhy.set('');
+    this.reportGoodFaith.set(false);
+  }
+
+  resetReport(): void {
+    this.reportState.set('idle');
   }
 
   inputValue(event: Event): string {

@@ -44,6 +44,12 @@ export const common = {
     'legal.updateNotice':
       'Wir haben unsere Nutzungsbedingungen und die Datenschutzerklärung überarbeitet. Neu sind unter anderem ein Mindestalter von 16 Jahren, Regeln für Kommentare und Bilder und die Möglichkeit, Inhalte zu melden. Mit der weiteren Nutzung erklärst du dich damit einverstanden.',
     'legal.updateNoticeOk': 'Verstanden',
+    'legal.reports.title': 'Gemeldete Inhalte',
+    'legal.reports.none': 'Keine offenen Meldungen.',
+    'legal.reports.where': 'Wo',
+    'legal.reports.why': 'Warum',
+    'legal.reports.from': 'Von',
+    'legal.reports.delete': 'Löschen',
   },
   en: {
     // --- Global confirm dialog (replacement for confirm()/alert()) ---
@@ -90,5 +96,11 @@ export const common = {
     'legal.updateNotice':
       'We have updated our Terms of Use and Privacy Policy. Among other things, there is now a minimum age of 16, rules for comments and images, and a way to report content. By continuing to use Statsfinity you agree to them.',
     'legal.updateNoticeOk': 'Got it',
+    'legal.reports.title': 'Reported content',
+    'legal.reports.none': 'No open reports.',
+    'legal.reports.where': 'Where',
+    'legal.reports.why': 'Why',
+    'legal.reports.from': 'From',
+    'legal.reports.delete': 'Delete',
   },
 };

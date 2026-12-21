@@ -34,6 +34,7 @@ import { ScryfallCard } from '../scryfall.service';
 import { CardDataService } from '../card-data.service';
 import { I18nService } from '../i18n.service';
 import { ScanSampleService } from '../scan-sample.service';
+import { ContentReportService } from '../content-report.service';
 import { FeedbackService } from '../feedback.service';
 import { DialogService } from '../dialog.service';
 import { CardImage } from '../card-image/card-image';
@@ -109,6 +110,7 @@ export class ProfileTab {
   private readonly cardData = inject(CardDataService);
   readonly i18n = inject(I18nService);
   readonly feedback = inject(FeedbackService);
+  readonly reports = inject(ContentReportService);
   readonly scanSamples = inject(ScanSampleService);
   private readonly dialog = inject(DialogService);
 
@@ -608,6 +610,7 @@ export class ProfileTab {
       if (!this.profileService.profile()?.isDeveloper || feedbackLoadTriggered) return;
       feedbackLoadTriggered = true;
       this.feedback.loadEntries();
+      void this.reports.load();
     });
     // Developer: wie viele alte Scan-Proben sich löschen lassen.
     effect(() => {
