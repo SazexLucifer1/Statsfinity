@@ -146,19 +146,16 @@ export class App {
   /**
    * Hinweis auf überarbeitete Rechtstexte (Wunsch des Users, 21.12.2026): Konten, die vor
    * LEGAL_NOTICE_VERSION angelegt wurden, haben Nutzungsbedingungen und Datenschutzerklärung in
-   * dieser Fassung nie gesehen. Sie bekommen beim Anmelden einmal je Gerät und Konto einen Dialog
-   * mit beiden Links. Neuere Konten haben sie beim Registrieren bestätigt (login.html).
+   * dieser Fassung nie gesehen. Sie bekommen beim Anmelden einmal je Konto (auf allen Geräten
+   * zusammen, ProfileService.claimNotice()) einen Dialog mit beiden Links. Neuere Konten haben sie
+   * beim Registrieren bestätigt (login.html).
    */
   private legalUpdateNotice(user: { id: string; created_at?: string } | null): void {
     if (!user?.created_at || user.created_at.slice(0, 10) >= LEGAL_NOTICE_VERSION) return;
     const key = `statsfinity.legalNotice.${LEGAL_NOTICE_VERSION}.${user.id}`;
-    try {
-      if (localStorage.getItem(key)) return;
-      localStorage.setItem(key, '1');
-    } catch {
-      return;
-    }
-    void this.showLegalUpdateNotice();
+    void this.profiles.claimNotice(`legal-${LEGAL_NOTICE_VERSION}`, key).then((show) => {
+      if (show) void this.showLegalUpdateNotice();
+    });
   }
 
   /** Nach dem Lesen einer Seite kommt der Hinweis wieder, bis „Verstanden“ getippt ist. */

@@ -470,6 +470,38 @@ export class ProfileService {
     return true;
   }
 
+  /** false, sobald notice_mark_seen() fehlt (sql/hinweise-gesehen-2026-12-22.sql nicht gelaufen). */
+  private noticesAvailable = true;
+
+  /**
+   * Einmalige Hinweise (neue Rechtstexte, Bracket-Update) je KONTO statt je Gerät (Wunsch des
+   * Users, 22.12.2026): true = der Hinweis ist für dieses Konto neu und soll jetzt gezeigt werden.
+   * Markiert ihn dabei als gesehen (profiles.seen_notices). Der Merker im localStorage bleibt als
+   * schneller Weg und als Rückfall ohne Migration; wer ihn auf einem Gerät schon hat, trägt den
+   * Hinweis nur noch am Konto nach, damit er auf den anderen Geräten nicht mehr kommt.
+   */
+  async claimNotice(noticeId: string, localKey: string): Promise<boolean> {
+    let seenHere = false;
+    try {
+      seenHere = !!localStorage.getItem(localKey);
+      localStorage.setItem(localKey, '1');
+    } catch {
+      return false;
+    }
+    if (!this.noticesAvailable) return !seenHere;
+    const { data, error } = await supabase.rpc('notice_mark_seen', { p_notice: noticeId });
+    if (error) {
+      if (error.code === 'PGRST202' || error.code === '42883' || error.code === '42703') {
+        console.warn('Funktion notice_mark_seen fehlt noch - sql/hinweise-gesehen-2026-12-22.sql im Supabase-SQL-Editor ausführen.');
+        this.noticesAvailable = false;
+      } else {
+        console.error('Konnte Hinweis nicht als gesehen speichern:', error);
+      }
+      return !seenHere;
+    }
+    return !seenHere && data === true;
+  }
+
   async updateDisplayName(newName: string): Promise<boolean> {
     const trimmed = newName.trim();
     if (!trimmed) return false;
