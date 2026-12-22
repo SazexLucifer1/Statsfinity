@@ -165,13 +165,14 @@
               <app-player-avatar [url]="avatarOf(o.name)" />
               <div class="opp-title">
                 @if (isLinked(o.name)) {
-                  <button type="button" class="row-name profile-link" (click)="openProfile(o.name)">
-                    {{ o.name }}
+                  <button type="button" class="profile-link opp-link" (click)="openProfile(o.name)">
+                    <span class="row-name">{{ o.name }}</span>
+                    <span class="row-detail">{{ i18n.t('stats.insights.gamesTogether', { games: o.games }) }}</span>
                   </button>
                 } @else {
                   <span class="row-name">{{ o.name }}</span>
+                  <span class="row-detail">{{ i18n.t('stats.insights.gamesTogether', { games: o.games }) }}</span>
                 }
-                <span class="row-detail">{{ i18n.t('stats.insights.gamesTogether', { games: o.games }) }}</span>
               </div>
               @if (decksOf().get(o.name); as decks) {
                 <button

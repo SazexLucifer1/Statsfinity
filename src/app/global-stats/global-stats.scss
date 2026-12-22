@@ -108,6 +108,15 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   column-gap: var(--sp-6);
+  // Handy: Rund 30 Farbkombinationen scrollen in ihrem Kasten, wie die langen Deck-Listen.
+  max-height: 420px;
+  overflow-y: auto;
+  padding-right: var(--sp-2);
+
+  @include bp.up(md) {
+    max-height: none;
+    padding-right: 0;
+  }
 
   li {
     display: grid;

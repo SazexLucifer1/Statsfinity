@@ -10,8 +10,6 @@
   min-height: 100dvh;
 }
 
-// .app-version-badge siehe styles.scss (global - wird auch auf dem Login-Screen verwendet, siehe login.scss/login.html).
-
 // max-width + auto-margin auf Kopfbereich/Inhalt: wirkt sich auf einem schmalen Hochformat-Handy
 // gar nicht aus (dort ist der Viewport ohnehin schmaler als das Limit), begrenzt den Inhalt aber
 // im Querformat/Desktop auf eine großzügige, aber nicht endlose Breite - einzelne Bereiche wie die
@@ -229,8 +227,9 @@
 // --- Kopf auf dem Handy in EINER Zeile (Aufräumen 09.12.2026) ---
 // Vorher standen Titel und Versionsnummer oben und die vier Knöpfe als große Kästen in einer
 // zweiten Zeile - rund 100 px auf jedem Bildschirm, bevor überhaupt Inhalt kam. Jetzt: Titel links,
-// kompakte Knöpfe rechts, die Versionsnummer klein unter dem Titel (sie bleibt sichtbar, damit man
-// auf dem iPhone sieht, ob ein Deploy angekommen ist). Ab md wieder wie vorher.
+// kompakte Knöpfe rechts. Die Versionsnummer steht seit 22.12.2026 im Footer (legal-footer/). Das
+// Piktogramm vor dem Titel entfällt hier: Mit Zurück-Pfeil klebte „Statistik“ sonst am
+// Fragezeichen, und die Leiste unten zeigt es ohnehin.
 .app-header {
   flex-wrap: nowrap;
   gap: var(--sp-2);
@@ -243,13 +242,8 @@
     font-size: 1.35rem;
   }
 
-  .app-version-badge {
-    flex-basis: 100%;
-    width: fit-content;
-    margin: 2px 0 0;
-    padding: 0;
-    background: none;
-    font-size: 0.58rem;
+  .page-title app-icon {
+    display: none;
   }
 }
 
@@ -285,12 +279,8 @@
       font-size: 1.5rem;
     }
 
-    .app-version-badge {
-      flex-basis: auto;
-      margin: 0 0 0 4px;
-      padding: 1px 7px;
-      background: rgba(255, 255, 255, 0.08);
-      font-size: 0.62rem;
+    .page-title app-icon {
+      display: block;
     }
   }
 

@@ -41,6 +41,11 @@
     margin: 0.15rem 0;
   }
 
+  .app-version {
+    font-size: 0.65rem;
+    opacity: 0.7;
+  }
+
   // Datenquellen und Rechtstexte sind auf dem Handy als reiner Inline-Text nur ~14px hoch und
   // damit kaum zu treffen. 36px statt der sonst üblichen 44: es sind selten benutzte Links am
   // Seitenende, und 44px würden den Footer sichtbar auseinanderziehen.

@@ -56,7 +56,6 @@ import { LoginOverlayService } from './login-overlay.service';
 import { AppRecoveryService } from './app-recovery.service';
 import { TutorialService } from './tutorial.service';
 import { Icon, IconName } from './ui/icon/icon';
-import { APP_VERSION, APP_COMMIT } from './version';
 
 @Component({
   selector: 'app-root',
@@ -131,10 +130,6 @@ export class App {
   /** Nur injiziert, damit der Dienst überhaupt existiert: er hängt sich an den Tab-Wechsel und holt
    * die Ansicht zurück, falls nach dem Zurückkommen nichts mehr gerendert wird (weißer Bildschirm). */
   private readonly recovery = inject(AppRecoveryService);
-
-  /** Bei jedem Build automatisch erzeugt (siehe scripts/generate-version.js) - Anzahl Commits als Versionsnummer + kurzer Commit-Hash, damit im Browser sofort sichtbar ist, ob ein Merge/Deploy schon angekommen ist. */
-  readonly appVersion = APP_VERSION;
-  readonly appCommit = APP_COMMIT;
 
   private readonly dialog = inject(DialogService);
 

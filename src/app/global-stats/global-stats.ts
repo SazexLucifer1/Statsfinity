@@ -9,7 +9,7 @@ import {
   ColorComboStat,
   GlobalGameStats,
 } from '../deck.service';
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { DatePipe, DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { WIN_CONDITIONS } from '../models';
 import { COLOR_AXES } from '../color-filter-match';
 import { BarChart, BarChartDatum } from '../ui/bar-chart/bar-chart';
@@ -144,6 +144,7 @@ class QualifiedRanking<T extends { name: string; games: number; wins: number; wi
   selector: 'app-global-stats',
   imports: [
     FormsModule,
+    NgTemplateOutlet,
     CardImage,
     LoginRequired,
     Meter,
@@ -176,6 +177,19 @@ export class GlobalStats {
   readonly qualificationThreshold = QUALIFICATION_THRESHOLD;
 
   readonly loading = signal(true);
+
+  /** Unterreiter, immer nur einer sichtbar (Wunsch des Users, 22.12.2026). */
+  readonly chapters = ['overview', 'decks', 'commanders', 'colors'] as const;
+  readonly chapter = signal<(typeof this.chapters)[number]>('overview');
+
+  openChapter(c: (typeof this.chapters)[number], event: Event): void {
+    this.chapter.set(c);
+    (event.currentTarget as HTMLElement | null)?.scrollIntoView({
+      inline: 'center',
+      block: 'nearest',
+      behavior: 'smooth',
+    });
+  }
 
   /** null = Übersichtszahlen nicht verfügbar (SQL-Migration noch nicht gelaufen) -> Kacheln aus. */
   private readonly overviewRaw = signal<GlobalOverviewStats | null>(null);
