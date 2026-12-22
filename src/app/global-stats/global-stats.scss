@@ -159,6 +159,20 @@
   }
 }
 
+// Desktop: Ranglisten zweispaltig, sonst liefe eine Zeile über die ganze Breite auseinander.
+@include bp.up(lg) {
+  .ranking,
+  .qualification {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--sp-6);
+
+    li {
+      align-content: start;
+    }
+  }
+}
+
 // Allgemeine Spiel-Statistik und Farben: ab lg zwei Kästen je Reihe, gleich hoch (17.12.2026).
 .game-grid {
   display: grid;
@@ -174,6 +188,12 @@
   @include bp.up(lg) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: stretch;
+
+    // Im Statistik-Tab haben die Kästen ab lg weniger Rand (styles.scss) - gleiche Kante halten.
+    :host-context(app-stats-tab) & {
+      gap: calc(2 * var(--sp-3));
+      margin: var(--sp-3);
+    }
 
     // Ein Kasten allein in der letzten Reihe geht über die ganze Breite.
     > section:last-child:nth-child(odd) {
@@ -229,6 +249,8 @@
 // direkt in app.html, soll also nicht breiter wirken.
 :host {
   display: block;
+  // Im Raster des Statistik-Tabs schrumpft ein Element mit "margin: auto" sonst auf seinen Inhalt.
+  width: 100%;
   max-width: var(--content-measure);
   margin: 0 auto;
 }
