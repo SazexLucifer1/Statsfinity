@@ -32,14 +32,9 @@ export interface PodiumEntry {
   icon?: IconName;
   /** Vorlesetext zum Piktogramm. */
   iconLabel?: string;
+  /** Platz, wenn er von der Reihenfolge abweicht (Gleichstand, sharedPlaces() in rank-sort.ts). */
+  place?: number;
 }
-
-/**
- * Die Platznummer über jedem Treppchen-Platz. Waren früher Medaillen-Emojis - die zeichnet jedes
- * Betriebssystem anders und in einer Oberfläche ohne sonstige Emojis stachen sie heraus, ohne mehr
- * zu sagen als die Zahl.
- */
-const MEDALS = ['1', '2', '3'];
 
 /**
  * Siegertreppchen für die ersten drei Plätze einer Rangliste - Zweiter links, Erster erhöht in der
@@ -83,6 +78,6 @@ export class Podium {
   readonly places = computed(() => {
     const top = this.entries().slice(0, PODIUM_SIZE);
     const order = top.length === PODIUM_SIZE ? [1, 0, 2] : top.map((_, i) => i);
-    return order.map((i) => ({ place: i + 1, medal: MEDALS[i], entry: top[i] }));
+    return order.map((i) => ({ place: top[i].place ?? i + 1, entry: top[i] }));
   });
 }

@@ -39,6 +39,8 @@ import {
 import { I18nService } from '../i18n.service';
 import { TournamentHistory } from '../tournament-history/tournament-history';
 import { TournamentService } from '../tournament.service';
+import { expectedWinRate } from '../match-insights';
+import { formatRate } from '../ui/performance-summary/performance-summary';
 import { isImportLossDuplicate, isPlayerWinner as isMatchWinner } from '../match-utils';
 import { InfoToggle } from '../ui/info-toggle/info-toggle';
 import { Meter } from '../ui/meter/meter';
@@ -52,13 +54,12 @@ import { COLORLESS, COLOR_AXES, FILTER_COLORS } from '../color-filter-match';
 import {
   RankSortMode,
   compareBySortMode,
-  medal as medalFor,
+  sharedPlaces,
   barValue as barValueFor,
   barMax as barMaxFor,
   rankValueText,
   rankDetailText,
   splitPodium,
-  podiumRestOffset,
 } from '../rank-sort';
 import { Podium, PodiumEntry } from '../ui/podium/podium';
 import { CardThumb } from '../ui/card-thumb/card-thumb';
@@ -610,6 +611,12 @@ export class StatsTab implements OnDestroy {
       .sort(compareBySortMode(this.playerSortMode()))
   );
 
+  /** Was am Tisch rechnerisch auf jeden entfällt - Vergleichswert zur Winrate (match-insights.ts). */
+  readonly expectedRate = computed(() => {
+    const rate = expectedWinRate(this.viewedFilteredMatches());
+    return rate === null ? null : formatRate(rate, this.i18n.lang());
+  });
+
   /** Seitenweise Anzeige der Spieler-Rangliste (10 pro Seite). */
   readonly playerPage = signal(0);
   readonly playerTotalPages = computed(() =>
@@ -628,12 +635,14 @@ export class StatsTab implements OnDestroy {
     splitPodium(this.pagedPlayerStats(), this.playerEffectivePage())
   );
   readonly pagedPlayerStatsRest = computed(() => this.playerSplit().rest);
-  readonly playerRestOffset = computed(() =>
-    podiumRestOffset(this.playerEffectivePage(), PAGE_SIZE)
+  /** Platz je Spieler - bei Gleichstand derselbe. */
+  readonly playerPlaces = computed(() =>
+    sharedPlaces(this.rankedPlayerStats(), this.playerSortMode())
   );
   readonly playerPodium = computed<PodiumEntry[]>(() =>
     this.playerSplit().podium.map((p) => ({
       key: p.name,
+      place: this.playerPlaces().get(p),
       name: p.name,
       detail: this.rankDetail(p, this.playerSortMode()),
       value: this.rankValue(p, this.playerSortMode()),
@@ -884,12 +893,14 @@ export class StatsTab implements OnDestroy {
     splitPodium(this.pagedCombinedStats(), this.combinedEffectivePage())
   );
   readonly pagedCombinedStatsRest = computed(() => this.combinedSplit().rest);
-  readonly combinedRestOffset = computed(() =>
-    podiumRestOffset(this.combinedEffectivePage(), PAGE_SIZE)
+  /** Platz je Deck/Commander - bei Gleichstand derselbe. */
+  readonly combinedPlaces = computed(() =>
+    sharedPlaces(this.rankedCombinedStats(), this.deckSortMode())
   );
   readonly combinedPodium = computed<PodiumEntry[]>(() =>
     this.combinedSplit().podium.map((e) => ({
       key: e.key,
+      place: this.combinedPlaces().get(e),
       icon: e.isPrecon ? 'package' : undefined,
       iconLabel: e.isPrecon ? this.i18n.t('deck.preconBadge') : undefined,
       name: e.name,
@@ -1161,5 +1172,4 @@ export class StatsTab implements OnDestroy {
     return isMatchWinner(match.mode, match.winner, playerName, player?.team, player?.isArchenemy);
   }
 
-  readonly medal = medalFor;
 }

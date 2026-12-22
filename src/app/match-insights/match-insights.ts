@@ -218,8 +218,9 @@ export class MatchInsights {
   readonly monthly = computed<BarChartDatum[]>(() => {
     const player = this.player();
     if (!player) return [];
-    return monthlyWinRate(this.matches(), player).map((m) => ({
+    return monthlyWinRate(this.matches(), player).map((m, i, all) => ({
       label: this.monthLabel(m.month),
+      shortLabel: this.monthShort(m.month, all[i - 1]?.month),
       value: Math.round(m.winRate),
       detail: this.i18n.t('stats.insights.winsOfGames', { wins: m.wins, games: m.games }),
     }));
@@ -229,12 +230,23 @@ export class MatchInsights {
     const player = this.player();
     if (!player) return [];
     const withTotals = this.groupTotals();
-    return monthlyGames(this.matches(), player).map((m) => ({
+    return monthlyGames(this.matches(), player).map((m, i, all) => ({
       label: this.monthLabel(m.month),
+      shortLabel: this.monthShort(m.month, all[i - 1]?.month),
       value: m.games,
       ...(withTotals ? { total: m.total } : {}),
     }));
   });
+
+  /** "Jan" und darunter das Jahr - das nur bei der ersten Säule und bei jedem Jahreswechsel. */
+  private monthShort(month: string, previous?: string): [string, string] {
+    const [year, m] = month.split('-').map(Number);
+    const name = new Date(year, m - 1, 1).toLocaleDateString(
+      this.i18n.lang() === 'de' ? 'de-DE' : 'en-US',
+      { month: 'short' },
+    );
+    return [name.slice(0, 3), previous?.startsWith(`${year}-`) ? '' : `${year}`.slice(-2)];
+  }
 
   private monthLabel(month: string): string {
     const [year, m] = month.split('-').map(Number);

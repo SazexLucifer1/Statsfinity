@@ -70,14 +70,14 @@ export const tutorial = {
     // --- Statistik-Tab ---
     'tutorial.stats.intro.title': 'Statistik-Tab',
     'tutorial.stats.intro.text':
-      'Ranglisten und Auswertungen. „Persönlich“ zeigt deine eigene Statistik (alle Gruppen, nur die aktive oder deine Partien mit Freunden), „Gruppe“ deine Gruppe mit den Unterreitern Übersicht und Turniere - ein Tipp auf einen Spieler öffnet seine Statistik samt Vergleich mit dir. „Global“ zeigt alle Gruppen.',
+      'Ranglisten und Auswertungen. „Persönlich“ zeigt deine eigene Statistik (alle Gruppen, nur die aktive oder deine Partien mit Freunden), „Gruppe“ deine Gruppe mit den Unterreitern Allgemein und Turniere - ein Tipp auf einen Spieler öffnet seine Statistik samt Vergleich mit dir. „Global“ zeigt alle Gruppen.',
     'tutorial.stats.filters.title': 'Zeitraum, Format & Modus',
     'tutorial.stats.filters.text':
       'Jahr (Statistik-Jahr, endet mit dem Jahresabschluss), Format und Spielmodus. Die Auswahl gilt für die ganze Statistik und bleibt beim Wechsel zwischen Persönlich, Gruppe und Global stehen. Darunter steht, was gerade gezeigt wird. Gesperrte Modi sind ausgegraut.',
     'tutorial.stats.playerDetails.title': 'Spieler ansehen',
     'tutorial.stats.playerDetails.text':
       'Such einen Spieler und tippe ihn an: Seine Statistik-Seite zeigt Siege nach Modus und Format, Decks, Commander, Spiel-Analysen und deine Bilanz gegen ihn.',
-    'tutorial.stats.overview.title': 'Übersicht',
+    'tutorial.stats.overview.title': 'Überblick',
     'tutorial.stats.overview.text':
       'Gesamtzahlen für den gewählten Zeitraum: Spiele, aktive Spieler und unterschiedliche Commander.',
     'tutorial.stats.ranking.title': 'Rangliste',
@@ -367,7 +367,7 @@ export const tutorial = {
     // --- Stats tab ---
     'tutorial.stats.intro.title': 'Stats tab',
     'tutorial.stats.intro.text':
-      "Rankings and analyses. “Personal” shows your own stats (all groups, just the active one or your games with friends), “Group” your group with the sub-tabs Overview and Tournaments - tap a player to see their stats and how you compare. “Global” shows all groups.",
+      "Rankings and analyses. “Personal” shows your own stats (all groups, just the active one or your games with friends), “Group” your group with the sub-tabs General and Tournaments - tap a player to see their stats and how you compare. “Global” shows all groups.",
     'tutorial.stats.filters.title': 'Period, format & mode',
     'tutorial.stats.filters.text':
       'Year (stats year, ends with the year-end event), format and game mode. Your choice applies to all statistics and stays when you switch between Personal, Group and Global. Below it says what is shown. Locked modes are greyed out.',

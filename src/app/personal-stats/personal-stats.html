@@ -159,6 +159,13 @@
 />
 
 @if (cardAndColorStats(); as stats) {
+  @if (stats.mostUsedCards.length === 0 && stats.colorComboRanking.length === 0) {
+    <section data-kind="chart" data-chapter="cards" class="glass-card">
+      <h2>{{ i18n.t('stats.chapter.cards') }}</h2>
+      <p class="hint">{{ i18n.t('stats.cardsEmpty') }}</p>
+    </section>
+  }
+
   @if (stats.mostUsedCards.length > 0 || stats.colorComboRanking.length > 0) {
     <div class="segmented weight-toggle" data-chapter="cards">
       <button [class.active]="weightMode() === 'games'" (click)="weightMode.set('games')">

@@ -11,6 +11,7 @@ import { I18nService } from '../i18n.service';
 import {
   commanderMatchups,
   deckPerformance,
+  expectedWinRate,
   overallSummary,
   performanceSummary,
   pickPlayer,
@@ -177,6 +178,9 @@ export class PerformanceStats {
     const deck = await this.deckService.getDeckById(deckId);
     if (deck) await this.deckViewer.open(deck);
   }
+
+  /** Rechnerischer Schnitt am Tisch - Vergleichswert zur Winrate der Person. */
+  readonly expected = computed(() => expectedWinRate(this.matches(), this.player()));
 
   /** Eigene Winrate über alle Partien - Vergleichswert für „Gegen Commander“. */
   readonly myRate = computed(() => this.playerSummary()?.winRate ?? null);

@@ -20,6 +20,7 @@ import {
   commanderMatchups,
   compareLatestVersions,
   deckPerformance,
+  expectedWinRate,
   deckVersionStats,
   overallSummary,
   performanceSummary,
@@ -566,5 +567,30 @@ describe('match-insights: Performance', () => {
       expect([all.turns, all.avgSeconds, all.longest.name]).toEqual([2, 90, 'C & D']);
       expect(all.players.map((x) => x.name)).toEqual(['C', 'D', 'A', 'B']);
     });
+  });
+});
+
+describe('expectedWinRate', () => {
+  const four = ['A', 'B', 'C', 'D'].map((name) => ({ name }));
+
+  it('rechnet je Partie eins durch die Zahl der Spieler und mittelt', () => {
+    const list = [match('A', four), match('B', four.slice(0, 2))];
+    expect(expectedWinRate(list, 'A')).toBe(37.5);
+    expect(expectedWinRate(list, 'C')).toBe(25);
+  });
+
+  it('zählt Teams und Archenemy als Seiten', () => {
+    const teams: MatchPlayer[] = four.map((p, i) => ({
+      ...p,
+      team: i < 2 ? 'Team 1' : 'Team 2',
+    }));
+    expect(expectedWinRate([match('Team 1', teams, {}, 'Two-Headed Giant')], 'A')).toBe(50);
+    expect(expectedWinRate([match('A', four, {}, 'Archenemy')], 'B')).toBe(50);
+  });
+
+  it('lässt Importe mit nur einem Spieler weg', () => {
+    const imports = [match('A', [{ name: 'A' }]), match(IMPORT_LOSS_PLACEHOLDER, [{ name: 'A' }])];
+    expect(expectedWinRate(imports, 'A')).toBeNull();
+    expect(expectedWinRate([...imports, match('A', four)], 'A')).toBe(25);
   });
 });

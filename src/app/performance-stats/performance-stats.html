@@ -28,6 +28,7 @@
         @if (playerSummary(); as s) {
           <app-performance-summary
             [summary]="s"
+            [expected]="expected()"
             [winConditions]="winConditions()"
             [showDuration]="false"
           />

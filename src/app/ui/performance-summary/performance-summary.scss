@@ -25,11 +25,14 @@
     min-width: 0;
   }
 
-  .part-counts:empty {
-    display: none;
+  // Der Schnitt am Tisch steht hier unter der ganzen Reihe statt zwischen den Kacheln.
+  .part-expected {
+    order: 1;
+    flex: 1 1 100%;
   }
 
   .part-conditions {
+    order: 2;
     flex: 1 1 100%;
     margin-top: var(--sp-5);
   }
@@ -96,10 +99,20 @@
   opacity: 0.65;
 }
 
+.part-expected {
+  display: block;
+  margin-top: var(--sp-2);
+}
+
 // --- 2. Schnitte ---
 .facts-info {
   display: block;
   margin-top: var(--sp-6);
+}
+
+// Gruppe und Deck-Ansicht: keine Kennzahlen darüber, also auch kein Abstand zu ihnen.
+.part-facts:first-child .facts-info {
+  margin-top: 0;
 }
 
 .since-list {
