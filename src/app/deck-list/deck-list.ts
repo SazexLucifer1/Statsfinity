@@ -98,6 +98,8 @@ export class DeckList {
   /** Fallback-Commander direkt aus dem Deck (deck_cards), falls noch keine Partie mit Commander-Angabe existiert. */
   private readonly storedCommanders = signal<Map<string, StoredCommander>>(new Map());
   readonly loading = signal(true);
+  /** Spielzahlen geladen? Bis dahin steht „…“ statt „noch nicht gespielt“. */
+  readonly statsLoaded = signal(false);
   /** Variantengruppe je Deck-ID (decks.variant_group) - verknüpfte Varianten stehen als eine Kachel da. */
   private readonly variantGroups = signal<ReadonlyMap<string, string>>(new Map());
   /** Gewählte Variante je Gruppe (Gruppe -> Deck-ID); ohne Eintrag die erste in der Sortierung. */
@@ -152,22 +154,8 @@ export class DeckList {
       const owner = this.owner();
       this.loading.set(true);
       this.page.set(0);
-      this.deckService.loadDecksForOwner(owner).then(async (decks) => {
-        this.decks.set(decks);
-        await this.statsAccess.ready();
-        const deckIds = decks.map((d) => d.id);
-        const [stats, storedCommanders, groups, colors] = await Promise.all([
-          this.loadDeckStats(owner, deckIds),
-          this.deckService.getStoredCommanders(deckIds),
-          this.variantService.groupsFor(deckIds),
-          this.deckService.getColorIdentities(deckIds),
-        ]);
-        this.deckColors.set(colors);
-        this.deckStats.set(stats);
-        this.storedCommanders.set(storedCommanders);
-        this.variantGroups.set(groups);
-        this.loading.set(false);
-      });
+      this.statsLoaded.set(false);
+      untracked(() => void this.loadDecks(owner));
     });
 
     effect(() => {
@@ -472,6 +460,8 @@ export class DeckList {
    */
   private async loadDeckStats(owner: DeckOwner, deckIds: string[]): Promise<Map<string, DeckGameStats>> {
     const filter = this.statsFilter(owner);
+    // Nur der Filter braucht die Freigaben der Gruppen, eigene Decks müssen nicht darauf warten.
+    if (filter) await this.statsAccess.ready();
     const [stats, foreign] = await Promise.all([
       this.deckService.getDeckStatsForDecks(deckIds, filter),
       filter ? this.deckService.getForeignDeckStats(deckIds) : Promise.resolve(new Map<string, DeckGameStats>()),
@@ -481,20 +471,39 @@ export class DeckList {
   }
 
   async refreshDecks(): Promise<void> {
-    const decks = await this.deckService.loadDecksForOwner(this.owner());
-    this.decks.set(decks);
-    await this.statsAccess.ready();
+    await this.loadDecks(this.owner());
+  }
+
+  /** Zähler der Ladevorgänge: Die Antwort eines überholten (anderes Profil) wird verworfen. */
+  private loadRun = 0;
+
+  /**
+   * Zeigt die Liste, sobald Decks, Commander, Varianten und Farben da sind. Die Spielzahlen kommen
+   * nach (statsLoaded): Sie sind die langsamste Abfrage und warten bei fremden Decks zusätzlich
+   * auf die Freigaben aller Gruppen.
+   */
+  private async loadDecks(owner: DeckOwner): Promise<void> {
+    const run = ++this.loadRun;
+    const decks = await this.deckService.loadDecksForOwner(owner);
+    if (run !== this.loadRun) return;
     const deckIds = decks.map((d) => d.id);
-    const [stats, storedCommanders, groups, colors] = await Promise.all([
-      this.loadDeckStats(this.owner(), deckIds),
+    const statsPromise = this.loadDeckStats(owner, deckIds);
+    const [storedCommanders, groups, colors] = await Promise.all([
       this.deckService.getStoredCommanders(deckIds),
       this.variantService.groupsFor(deckIds),
       this.deckService.getColorIdentities(deckIds),
     ]);
+    if (run !== this.loadRun) return;
+    this.decks.set(decks);
     this.deckColors.set(colors);
-    this.deckStats.set(stats);
     this.storedCommanders.set(storedCommanders);
     this.variantGroups.set(groups);
+    this.loading.set(false);
+
+    const stats = await statsPromise;
+    if (run !== this.loadRun) return;
+    this.deckStats.set(stats);
+    this.statsLoaded.set(true);
   }
 
   openNewDeckDialog(): void {

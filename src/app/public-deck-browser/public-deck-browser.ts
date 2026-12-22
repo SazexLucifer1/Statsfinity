@@ -175,7 +175,11 @@ export class PublicDeckBrowser {
   readonly deckTab = signal<'cards' | 'steckbrief' | 'primer'>('cards');
 
   readonly selectedDeck = signal<PublicDeck | null>(null);
-  readonly selectedDeckCommanderCards = signal<ScryfallCard[]>([]);
+  /** Hängt an der Zuordnung, damit nachgeladene Rückseiten auch im geöffneten Deck ankommen. */
+  readonly selectedDeckCommanderCards = computed<ScryfallCard[]>(() => {
+    const deck = this.selectedDeck();
+    return deck ? this.commanderCardsFor(deck.id) : [];
+  });
   readonly allCards = signal<ReadonlyDeckEntry[]>([]);
 
   /** Bannliste und Bauregeln für das geöffnete Deck: rot markierte Karten und Hinweiszeilen. */
@@ -265,13 +269,6 @@ export class PublicDeckBrowser {
       untracked(() => void this.social.load(ids));
     });
 
-    // Verbotene Karten ebenfalls seitenweise in einer Anfrage: Wer ein fremdes Deck nachbaut,
-    // soll vorher sehen, dass es in seinem Format so gar nicht erlaubt ist.
-    effect(() => {
-      const ids = this.pagedResults().map((d) => d.id);
-      untracked(() => void this.banlist.loadForDecks(ids));
-    });
-
     // Bannliste des Formats für die rote Umrandung in der geöffneten Deck-Ansicht.
     effect(() => void this.banlist.loadFormat(this.selectedDeck()?.format ?? null));
   }
@@ -294,7 +291,7 @@ export class PublicDeckBrowser {
     }
 
     const karten = await this.commanderKarten([deck]);
-    this.commanderCardsByDeck.update((alt) => new Map([...alt, ...karten]));
+    this.addCommanderCards(karten);
     await this.openDeck(deck);
   }
 
@@ -330,33 +327,66 @@ export class PublicDeckBrowser {
   async search(): Promise<void> {
     const run = ++this.searchRun;
     this.busy.set(true);
-    const { decks, stats } = await this.publicDecks.searchPublicDecks({
-      name: this.nameFilter(),
-      colors: [...this.browseColors().colors],
-      archetype: this.archetype(),
-      creatureType: this.creatureType(),
-      sort: this.sort(),
-    });
+    // Regelprüfung und Varianten starten, sobald die Treffer feststehen, gleichzeitig mit den
+    // Commandern - nacheinander dauerte es fast drei Sekunden bis zur ersten Kachel (22.12.2026).
+    let checked: Promise<unknown> = Promise.resolve();
+    let variantsLoaded: Promise<ReadonlyMap<string, VariantInfo>> = Promise.resolve(new Map());
+    const { decks, stats } = await this.publicDecks.searchPublicDecks(
+      {
+        name: this.nameFilter(),
+        colors: [...this.browseColors().colors],
+        archetype: this.archetype(),
+        creatureType: this.creatureType(),
+        sort: this.sort(),
+      },
+      (ids) => {
+        checked = this.banlist.loadForDecks(ids);
+        variantsLoaded = this.loadVariants(ids);
+      },
+    );
 
     // Nur regelkonforme Decks zeigen (Wunsch des Users, 21.10.2026): Viele Decks enthalten nur den
     // Commander - für die Statistik der Gruppe nötig, zum Stöbern nutzlos. Geprüft werden
     // Kartenzahl, Kopien und Bannliste (dieselbe Prüfung wie das rote Ausrufezeichen), alle Decks
     // der Trefferliste in einer Anfrage. Ohne die Migrationen ist nichts geprüft - dann bleibt alles.
-    await this.banlist.loadForDecks(decks.map((d) => d.id));
-    const legal = decks.filter((d) => this.banlist.problemsFor(d.id, d.format).length === 0);
-    const variants = await this.loadVariants(legal.map((d) => d.id));
+    const [variants] = await Promise.all([variantsLoaded, checked]);
     if (run !== this.searchRun) return;
+    const legal = decks.filter((d) => this.banlist.problemsFor(d.id, d.format).length === 0);
 
     this.variantInfo.set(variants);
     this.results.set(legal);
-    this.stats.set(stats);
+    this.stats.set(new Map());
     this.page.set(0);
-
-    const karten = await this.commanderKarten(legal);
-    if (run !== this.searchRun) return;
-    this.commanderCardsByDeck.set(karten);
-
+    this.addCommanderCards(this.storedCommanderCards(legal));
     this.busy.set(false);
+
+    // Winrates und Kartendetails (Rückseiten, Bilder ohne gespeichertes Artwork) kommen nach.
+    void stats.then((zahlen) => {
+      if (run === this.searchRun) this.stats.set(zahlen);
+    });
+    this.addCommanderCards(await this.commanderKarten(legal));
+  }
+
+  /**
+   * Commander-Bilder allein aus dem im Deck gespeicherten Artwork, damit die Kacheln sofort ein
+   * Bild haben. Fehlt es bei einem der Commander, bleibt das Deck bis zu den Kartendetails aus.
+   */
+  private storedCommanderCards(decks: PublicDeck[]): Map<string, ScryfallCard[]> {
+    const known = this.commanderCardsByDeck();
+    const map = new Map<string, ScryfallCard[]>();
+    for (const deck of decks) {
+      if (known.has(deck.id) || deck.commanders.some((c) => !c.imageUrl)) continue;
+      map.set(
+        deck.id,
+        deck.commanders.map((c) => ({ name: c.name, imageUrl: c.imageUrl ?? undefined })),
+      );
+    }
+    return map;
+  }
+
+  /** Ergänzt statt ersetzt: Ein über den Deck-Link geöffnetes Deck steht in keiner Trefferliste. */
+  private addCommanderCards(cards: ReadonlyMap<string, ScryfallCard[]>): void {
+    this.commanderCardsByDeck.update((alt) => new Map([...alt, ...cards]));
   }
 
   /**
@@ -435,7 +465,6 @@ export class PublicDeckBrowser {
     // trotzdem sofort: Ob es den Reiter gibt, hängt daran, ob dieses Deck einen Primer hat.
     this.primer.load(deck.id);
     this.steckbriefTexte.load(deck.id);
-    this.selectedDeckCommanderCards.set(this.commanderCardsFor(deck.id));
     this.allCards.set([]);
     this.totalDeckPrice.set(null);
     this.analyse.resetCardFilters();
@@ -574,7 +603,6 @@ export class PublicDeckBrowser {
     this.deckTab.set('cards');
     this.primer.zuruecksetzen();
     this.steckbriefTexte.zuruecksetzen();
-    this.selectedDeckCommanderCards.set([]);
     this.allCards.set([]);
   }
 

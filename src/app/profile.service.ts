@@ -641,19 +641,23 @@ export class ProfileService {
     favoriteCommanderArt: FavoriteCommanderArtMap;
     favoriteColors: string[];
   } | null> {
-    const { data, error } = await supabase
-      .from('profiles')
-      .select('display_name, avatar_url, favorite_commanders')
-      .eq('id', userId)
-      .maybeSingle();
+    const [{ data, error }, art, colors] = await Promise.all([
+      supabase
+        .from('profiles')
+        .select('display_name, avatar_url, favorite_commanders')
+        .eq('id', userId)
+        .maybeSingle(),
+      this.fetchFavoriteArt(userId),
+      this.fetchFavoriteColors(userId),
+    ]);
 
     if (!error && data) {
       return {
         displayName: data.display_name,
         avatarUrl: data.avatar_url,
         favoriteCommanders: data.favorite_commanders ?? [],
-        favoriteCommanderArt: (await this.fetchFavoriteArt(userId)) ?? {},
-        favoriteColors: (await this.fetchFavoriteColors(userId)) ?? [],
+        favoriteCommanderArt: art ?? {},
+        favoriteColors: colors ?? [],
       };
     }
 
