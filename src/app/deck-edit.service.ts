@@ -19,7 +19,6 @@ import {
   EMPTY_EFFECT_SELECTION,
   EffectSelection,
   effectSelectionActive,
-  effectSelectionQuery,
 } from './card-effect-filters';
 import type { GameChangerEntry } from './deck-viewer.service';
 
@@ -627,69 +626,32 @@ export class DeckEditService {
       this.addCardResults.set([]);
       this.addCardResultsPage.set(0);
       this.addCardBusy.set(true);
-      const identity = this.state.deckColorIdentitySubset();
-      const format = this.state.deckFormatDraft();
-
-      // Reine Namenssuche: erste Treffer aus dem Nacht-Cache, bis Scryfall antwortet. Sie bleiben
-      // danach vorne stehen, damit unter dem Finger nichts verrutscht.
-      let quick: ScryfallCard[] = [];
-      let fullArrived = false;
-      const merged = (cards: ScryfallCard[]) => {
-        if (quick.length === 0) return cards;
-        const byName = new Map(cards.map((card) => [card.name, card]));
-        const quickNames = new Set(quick.map((card) => card.name));
-        return [
-          ...quick.map((card) => byName.get(card.name) ?? card),
-          ...cards.filter((card) => !quickNames.has(card.name)),
-        ];
-      };
-      const nameOnly =
-        types.size + power.size + toughness.size + rarities.size + colors.colors.length === 0 &&
-        !creatureType.trim() &&
-        cmc === 'all' &&
-        !effectSelectionActive(effect) &&
-        keyword === 'all' &&
-        !printSearchActive(print);
-      // Der Cache kennt nur die Commander-Legalität, bei anderen Formaten gibt es keine Vorab-Treffer.
-      if (nameOnly && this.addCardSortMode() === 'name' && (!format || format === 'Commander')) {
-        void this.cardData
-          .quickNameHits(query, { commanderLegal: !!format, identity, signal })
-          .then((cards) => {
-            if (run !== this.addCardSearchRun || signal.aborted || fullArrived) return;
-            quick = cards;
-            this.addCardResults.set(cards);
-          })
-          .catch(() => undefined);
-      }
-
-      const results = await this.scryfall.searchCards(query, {
+      const results = await this.cardData.searchCards(query, {
         types,
         power,
         toughness,
         creatureType: creatureType.trim() || undefined,
         colors,
         cmc: cmc === 'all' ? null : cmc,
-        effectQuery: effectSelectionQuery(effect),
+        effects: effect,
         keyword: keyword === 'all' ? undefined : keyword,
         rarities,
         print,
-        colorIdentitySubset: identity,
+        colorIdentitySubset: this.state.deckColorIdentitySubset(),
         order: this.addCardSortMode(),
         // Das Format aus dem Bearbeiten-Feld, nicht das gespeicherte: wer es gerade umstellt,
         // sucht schon für das neue.
-        format,
+        format: this.state.deckFormatDraft(),
       }, {
         signal,
         onPartial: (cards) => {
           if (run !== this.addCardSearchRun || signal.aborted) return;
-          fullArrived = true;
-          this.addCardResults.set(merged(cards));
+          this.addCardResults.set(cards);
           this.addCardBusy.set(false);
         },
       });
       if (run !== this.addCardSearchRun || signal.aborted) return;
-      fullArrived = true;
-      this.addCardResults.set(merged(results));
+      this.addCardResults.set(results);
       this.addCardBusy.set(false);
     }, 300);
   }

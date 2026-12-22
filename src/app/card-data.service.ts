@@ -2,7 +2,18 @@ import { CustomCommanderService } from './custom-commander.service';
 import { Injectable, inject } from '@angular/core';
 import { supabase } from './supabase.client';
 import { chunk, normalizeCardName } from './array-utils';
-import { ScryfallService, ScryfallCard } from './scryfall.service';
+import {
+  CardSearchFilters,
+  printSearchActive,
+  ScryfallCard,
+  ScryfallService,
+  SearchProgress,
+} from './scryfall.service';
+import { ArtLanguageService } from './art-language.service';
+import { colorMask, foldCardText, LEGALITY_FORMATS, rarityMask } from './card-search-text';
+import { COLORLESS } from './color-filter-match';
+import { printImageUrl } from './collection-coverage';
+import { SCRYFALL_FORMAT } from './models';
 import type { SpellbookBracketTag } from './commander-spellbook.service';
 
 /**
@@ -76,6 +87,7 @@ export interface ComboSuggestionRow {
 export class CardDataService {
   private readonly scryfall = inject(ScryfallService);
   private readonly customCommanders = inject(CustomCommanderService);
+  private readonly artLang = inject(ArtLanguageService);
 
   /** Spalten, aus denen sich ein vollständiges ScryfallCard zusammensetzen lässt (siehe toCard()). */
   private static readonly KARTEN_SPALTEN =
@@ -305,34 +317,110 @@ export class CardDataService {
     return live;
   }
 
+  /** false, sobald die Funktion card_search() fehlt (sql/eigene-kartensuche-2026-12-22.sql). */
+  private suchindexVerfuegbar = true;
+  /** Treffer je Seite - wie bei Scryfall. */
+  private static readonly TREFFER_PRO_SEITE = 175;
+
   /**
-   * Schnelle erste Treffer zu einem Namensteil (nur englische Namen, höchstens 20, alphabetisch):
-   * Namen aus Scryfalls Vorschlägen, Kartendaten aus dem Nacht-Cache - rund 1 s statt der 3 s der
-   * vollen Scryfall-Suche. `identity` = erlaubte Farbidentität (null = egal). Leer bei jedem Fehler,
-   * die volle Suche läuft ohnehin.
+   * Kartensuche (Suche-Tab, Deck-Editor): zuerst im eigenen Suchindex, Scryfall nur, wenn der
+   * nichts findet (frische Spoiler), nicht verfügbar ist oder nach Künstler, Artwork, Flavortext
+   * oder Lore gesucht wird - die kennt nur Scryfall. Höchstens 175 Treffer.
    */
-  async quickNameHits(
+  async searchCards(
     query: string,
-    options: { commanderLegal: boolean; identity: readonly string[] | null; signal?: AbortSignal },
+    filters: CardSearchFilters,
+    progress: SearchProgress<ScryfallCard> = {},
   ): Promise<ScryfallCard[]> {
-    const names =
-      query.trim().length < 2 ? [] : await this.scryfall.scryfallNamen(query, options.signal);
-    if (names.length === 0 || options.signal?.aborted) return [];
-    let request = supabase
-      .from('scryfall_cards')
-      .select(CardDataService.KARTEN_SPALTEN)
-      .in('front_name_normalized', [...new Set(names.map((name) => this.lookupKey(name)))]);
-    if (options.commanderLegal) request = request.eq('commander_legal', true);
-    if (options.signal) request = request.abortSignal(options.signal);
+    const own = await this.searchIndex(query, filters, 1, false, progress);
+    if (progress.signal?.aborted) return [];
+    return own?.cards ?? this.scryfall.searchCards(query, filters, progress);
+  }
+
+  /** Wie searchCards(), aber zum Blättern durch alle Karten, auch ohne Filter (Cube-Builder). */
+  async browseCards(
+    query: string,
+    filters: CardSearchFilters,
+    page = 1,
+    progress: SearchProgress<ScryfallCard> = {},
+  ): Promise<{ cards: ScryfallCard[]; total: number; hasMore: boolean }> {
+    const own = await this.searchIndex(query, filters, page, true, progress);
+    if (progress.signal?.aborted) return { cards: [], total: 0, hasMore: false };
+    return own ?? this.scryfall.browseCards(query, filters, page, progress);
+  }
+
+  /** Eine Seite aus dem Suchindex; null = Scryfall fragen. */
+  private async searchIndex(
+    query: string,
+    filters: CardSearchFilters,
+    page: number,
+    paperOnly: boolean,
+    progress: SearchProgress<ScryfallCard>,
+  ): Promise<{ cards: ScryfallCard[]; total: number; hasMore: boolean } | null> {
+    if (!this.suchindexVerfuegbar || (filters.print && printSearchActive(filters.print)))
+      return null;
+    const words = foldCardText(query).split(' ').filter(Boolean);
+    // Nur Satzzeichen getippt ("+2") - im Index stehen keine.
+    if (query.trim() && words.length === 0) return null;
+
+    const { colors, effects } = filters;
+    const format =
+      filters.format === undefined
+        ? filters.commanderOnly === false
+          ? null
+          : 'Commander'
+        : filters.format;
+    const params = {
+      words,
+      types: [
+        ...(filters.types ?? []),
+        ...(filters.creatureType?.trim() ? [filters.creatureType.trim()] : []),
+      ],
+      power: [...(filters.power ?? [])],
+      toughness: [...(filters.toughness ?? [])],
+      cmc: filters.cmc ?? undefined,
+      keyword: filters.keyword || undefined,
+      colors: colors?.colors.length
+        ? colorMask(colors.colors.filter((c) => c !== COLORLESS))
+        : undefined,
+      colorsExact: colors?.mode !== 'atLeast' || colors.colors.includes(COLORLESS),
+      within: filters.colorIdentitySubset ? colorMask(filters.colorIdentitySubset) : undefined,
+      rarities: filters.rarities?.size ? rarityMask(filters.rarities) : undefined,
+      legal: format ? 1 << LEGALITY_FORMATS.indexOf(SCRYFALL_FORMAT[format]) : undefined,
+      effects: effects ? [...effects.keys] : [],
+      effectsAll: effects?.mode !== 'any',
+      paper: paperOnly,
+      order: filters.order ?? 'name',
+      page,
+      size: CardDataService.TREFFER_PRO_SEITE,
+    };
+    let request = supabase.rpc('card_search', { p: params });
+    if (progress.signal) request = request.abortSignal(progress.signal);
     const { data, error } = await request;
-    if (error) return [];
-    const { identity } = options;
-    const cards = ((data ?? []) as unknown as Record<string, unknown>[])
-      .map((row) => this.toCard(row))
-      .filter((card) => !identity || (card.colorIdentity ?? []).every((c) => identity.includes(c)))
-      .sort((a, b) => a.name.localeCompare(b.name));
+    if (error) {
+      if (['PGRST202', '42883', '42P01'].includes(error.code)) this.suchindexVerfuegbar = false;
+      return null;
+    }
+    const { total, cards: rows } = data as { total: number; cards: Record<string, unknown>[] };
+    // Auch ein noch leerer Index (Migration gelaufen, Nachtlauf noch nicht) landet hier.
+    if (total === 0) return null;
+
+    const german = this.artLang.lang() === 'de';
+    let cards = rows.map((row) => {
+      const card = this.toCard(row);
+      const print = row['de_print'] as string | null;
+      if (!german || !print) return card;
+      // Deutsches Bild und deutscher Name stehen im Index - keine Anfrage an Scryfall nötig.
+      return {
+        ...card,
+        imageUrl: printImageUrl(print),
+        backImageUrl: card.backImageUrl && printImageUrl(print).replace('/front/', '/back/'),
+        printedName: (row['printed_de'] as string | null) ?? undefined,
+      };
+    });
     await this.applyGameChangerList(cards);
-    return cards;
+    if (!german) cards = await this.scryfall.trefferInKartensprache(cards, [], progress);
+    return { cards, total, hasMore: page * CardDataService.TREFFER_PRO_SEITE < total };
   }
 
   /** Einmal je Sitzung geladen (59 Zeilen, ändert sich nur bei einem Bracket-Update). */

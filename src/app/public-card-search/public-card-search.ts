@@ -19,7 +19,6 @@ import {
   EMPTY_EFFECT_SELECTION,
   EffectSelection,
   effectSelectionActive,
-  effectSelectionQuery,
 } from '../card-effect-filters';
 import { ColorFilter } from '../ui/color-filter/color-filter';
 import { ColorSelection, EMPTY_COLOR_SELECTION } from '../color-filter-match';
@@ -265,14 +264,14 @@ export class PublicCardSearch {
     this.gridBusy.set(true);
     this.result.set(null);
     this.searched.set(false);
-    const results = await this.scryfall.searchCards(this.query(), {
+    const results = await this.cardData.searchCards(this.query(), {
       types: this.typeFilter(),
       power: this.powerFilter(),
       toughness: this.toughnessFilter(),
       creatureType: this.creatureTypeFilter().trim() || undefined,
       colors: this.colorFilter(),
       cmc: this.cmcFilter() === 'all' ? null : (this.cmcFilter() as number),
-      effectQuery: effectSelectionQuery(this.effectFilter()),
+      effects: this.effectFilter(),
       keyword: this.keywordFilter() === 'all' ? undefined : this.keywordFilter(),
       rarities: this.rarityFilter(),
       print: this.printSearch(),
