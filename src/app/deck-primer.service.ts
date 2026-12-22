@@ -1,3 +1,4 @@
+import { UPLOAD_MAX_EDGE, shrinkImage } from './image-shrink';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { supabase } from './supabase.client';
 import { AuthService } from './auth.service';
@@ -136,11 +137,12 @@ export class DeckPrimerService {
 
     this.bildUpload.set(true);
     this.errorKey.set(null);
-    const endung = (file.name.split('.').pop() ?? 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const bild = await shrinkImage(file, UPLOAD_MAX_EDGE.primer);
+    const endung = (bild.name.split('.').pop() ?? 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '');
     const pfad = `${uid}/${crypto.randomUUID()}.${endung || 'jpg'}`;
     const { error } = await supabase.storage
       .from('primer-images')
-      .upload(pfad, file, { contentType: file.type });
+      .upload(pfad, bild, { contentType: bild.type });
     this.bildUpload.set(false);
 
     if (error) {

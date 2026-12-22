@@ -1,3 +1,4 @@
+import { UPLOAD_MAX_EDGE, shrinkImage } from './image-shrink';
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { supabase } from './supabase.client';
 import { AuthService } from './auth.service';
@@ -532,12 +533,13 @@ export class ProfileService {
     // von woanders aufgerufen wird.
     if (!file.type.startsWith('image/') || file.size > 10 * 1024 * 1024) return false;
 
-    const ext = file.name.split('.').pop() ?? 'jpg';
+    const image = await shrinkImage(file, UPLOAD_MAX_EDGE.avatar);
+    const ext = image.name.split('.').pop() ?? 'jpg';
     const path = `${current.id}/avatar.${ext}`;
 
     const { error: uploadError } = await supabase.storage
       .from('avatars')
-      .upload(path, file, { upsert: true, contentType: file.type });
+      .upload(path, image, { upsert: true, contentType: image.type });
 
     if (uploadError) {
       console.error('Konnte Profilbild nicht hochladen:', uploadError);
