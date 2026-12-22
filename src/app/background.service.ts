@@ -37,6 +37,14 @@ export class BackgroundService {
     });
   }
 
+  /**
+   * Kleine Vorschau eines mitgelieferten Hintergrunds für die Auswahl (330×450 WebP, ~15 kB statt
+   * bis zu 200 kB). Wer ein Bild in public/backgrounds/ ergänzt, legt seine Vorschau in thumbs/ dazu.
+   */
+  thumbUrl(url: string): string {
+    return url.replace(/^\/backgrounds\/(.+)\.\w+$/, '/backgrounds/thumbs/$1.webp');
+  }
+
   /** Lädt das Manifest einmalig (lazy) und baut die vollen Pfade zu den Bildern. */
   async ensureLoaded(): Promise<void> {
     if (this.loaded) return;
