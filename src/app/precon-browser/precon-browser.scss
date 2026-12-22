@@ -8,7 +8,7 @@
 
 @include bp.up(lg) {
   .precon-browser-content {
-    max-width: 1100px;
+    max-width: none;
   }
 }
 
@@ -134,6 +134,18 @@
 @include bp.up(lg) {
   .card-pick-grid {
     grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+@include bp.up(xl) {
+  .card-pick-grid {
+    grid-template-columns: repeat(9, minmax(0, 1fr));
+  }
+}
+
+@include bp.up(xxl) {
+  .card-pick-grid {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
   }
 }
 

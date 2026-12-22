@@ -21,7 +21,7 @@
   <!-- Ein Bereich zur Zeit statt aller Kästen untereinander (Rückmeldung des Users, 16.12.2026:
        „sieht overloaded aus“). Nur Reiter, für die man das Recht hat. -->
   @if (tabs().length > 1) {
-    <div class="segmented top-tabs admin-tabs" role="tablist">
+    <div class="segmented top-tabs admin-tabs" role="tablist" appScrollFade>
       @for (t of tabs(); track t.id) {
         <button type="button" role="tab" [class.active]="tab() === t.id" (click)="setTab(t.id)">
           {{ i18n.t(t.label) }}

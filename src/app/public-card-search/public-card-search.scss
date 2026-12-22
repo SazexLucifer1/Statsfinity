@@ -68,6 +68,18 @@
   }
 }
 
+@include bp.up(xl) {
+  .card-pick-grid {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+}
+
+@include bp.up(xxl) {
+  .card-pick-grid {
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+  }
+}
+
 .card-pick-tile {
   cursor: pointer;
 }
