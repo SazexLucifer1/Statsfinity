@@ -35,8 +35,23 @@
   }
 }
 
-.admin-tabs button {
-  flex: 1 1 0;
+// Fünf Reiter passen am Handy nicht in gleich breite Spalten, die Beschriftungen liefen ineinander:
+// dort so breit wie ihr Text, kleinere Schrift, und auf schmalen Geräten seitlich wischbar.
+.admin-tabs {
+  overflow-x: auto;
+  scrollbar-width: none;
+
+  button {
+    flex: 1 0 auto;
+    margin-bottom: 0;
+    padding-inline: 6px;
+    font-size: 0.82rem;
+
+    @include bp.up(md) {
+      flex: 1 1 0;
+      font-size: 1rem;
+    }
+  }
 }
 
 section {

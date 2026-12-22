@@ -11,6 +11,7 @@ import { isYearReleased, statYearsOf } from '../stat-years';
 import { GROUP_PERMISSION_CATEGORIES, GroupPermission, GroupRole } from '../group-permissions';
 import { InfoToggle } from '../ui/info-toggle/info-toggle';
 import { GroupSelect } from '../ui/group-select/group-select';
+import { ScrollFade } from '../ui/scroll-fade/scroll-fade';
 import { Icon } from '../ui/icon/icon';
 import { FormsModule } from '@angular/forms';
 
@@ -26,7 +27,7 @@ type AdminTab = 'roles' | 'years' | 'modes' | 'ranking' | 'danger';
 
 @Component({
   selector: 'app-group-admin-view',
-  imports: [DatePipe, FormsModule, InfoToggle, GroupSelect, Icon],
+  imports: [DatePipe, FormsModule, InfoToggle, GroupSelect, Icon, ScrollFade],
   templateUrl: './group-admin-view.html',
   styleUrl: './group-admin-view.scss',
 })
