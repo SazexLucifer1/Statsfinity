@@ -1,6 +1,7 @@
 /**
- * Ab diesem Datum gelten Spiele als "live getrackt". Alles davor zählt nirgends mehr (Wunsch des
- * Users, 22.12.2026), siehe countsAsLive() in match-utils.ts.
+ * Ab diesem Datum gelten Spiele als "live getrackt" - alles davor stammt aus dem
+ * Excel-Bulk-Import (siehe ExcelImportService), auch wenn es kein explizites Import-Flag gibt
+ * (Import-Batches bekommen beim Anlegen immer den 31.12. des gewählten Jahres als Datum).
  */
 export const LIVE_TRACKING_START_DATE = new Date('2026-07-17');
 

@@ -1,36 +1,10 @@
--- Statistik ohne alte Excel-Importe (Wunsch des Users, 22.12.2026): Alles vor dem Start des
--- Live-Trackings (17.07.2026) und jeder Import-Datensatz zählt nirgends mehr. In der App erledigt
--- das countsAsLive() (match-utils.ts); hier dieselbe Regel für die Zahlen, die der Server rechnet:
--- weltweite Statistik, Deck-Zahlen fremder Decks und die Bilanz "Du gegen ...". Deck-Zahlen zählen
--- außerdem Freundesspiele mit (Partien ohne Gruppe, dort steht nur player_name).
+-- Gegenstück zu sql/statistik-importe-zaehlen-2026-12-22.sql (vom User am 22.12.2026 ausgeführt und
+-- gleich zurückgenommen, die Datei liegt nicht im Repo): Alte Excel-Importe und Partien von vor dem
+-- Live-Tracking zählen wieder in weltweiter Statistik, Deck-Zahlen fremder Decks und "Du gegen ...".
+-- Neu gegenüber den ursprünglichen Fassungen ist nur, dass Deck- und Commander-Zahlen auch
+-- Freundesspiele zählen (Partien ohne Gruppe, dort steht nur player_name).
 --
--- Es wird NICHTS gelöscht, die alten Partien bleiben in der Datenbank. Im Supabase-SQL-Editor
--- ausführen; kann gefahrlos mehrfach laufen. Bis dahin zeigen nur diese Zahlen noch die Importe.
---
--- Zurück zum alten Stand: sql/global-stats-format-filter-2026-09-03.sql (ohne die drop-Zeilen),
--- sql/global-overview-stats-2026-09-04.sql, sql/global-spiel-statistik-2026-12-17.sql,
--- Teil 3 von sql/statistik-server-2026-12-15.sql und head_to_head() aus sql/freunde-2026-10-04.sql.
-
--- Import-Datensätze tragen teils den 31.12. ihres Jahres, das Datum allein reicht nicht: Sie haben
--- immer genau einen Spieler, eine echte Partie immer mindestens zwei.
-create or replace function public.ist_live_partie(
-  p_id uuid,
-  p_played_at timestamptz,
-  p_winner text
-)
-returns boolean
-language sql
-stable
-security definer
-set search_path = public
-as $$
-  select p_played_at >= timestamptz '2026-07-17 00:00:00+00'
-    and coalesce(p_winner, '') not in ('Unbekannt (Import)', 'Archenemy (Import)')
-    and (select count(*) from public.match_players x where x.match_id = p_id) <> 1;
-$$;
-
--- Nur für die Funktionen unten, nicht als eigener Aufruf der App.
-revoke all on function public.ist_live_partie(uuid, timestamptz, text) from public, anon, authenticated;
+-- Ändert nur Funktionen, keine Daten. Im Supabase-SQL-Editor ausführen; kann mehrfach laufen.
 
 create or replace function public.global_deck_commander_stats(
   p_modes text[] default null,
@@ -77,7 +51,6 @@ as $$
     join matches m on m.id = mp.match_id
     left join players p on p.id = mp.player_id
     where not d.is_private and not d.is_precon
-      and public.ist_live_partie(m.id, m.played_at, m.winner_name)
       and (p_modes is null or m.game_mode = any(p_modes))
       and (p_formats is null or m.game_format = any(p_formats) or m.game_format is null)
     group by d.id, d.name
@@ -104,7 +77,6 @@ as $$
     left join players p on p.id = mp.player_id
     left join decks d on d.id = mp.deck_id
     where mp.commander_name is not null
-      and public.ist_live_partie(m.id, m.played_at, m.winner_name)
       and (mp.deck_id is null or (d.is_precon and not d.is_private))
       and (p_modes is null or m.game_mode = any(p_modes))
       and (p_formats is null or m.game_format = any(p_formats) or m.game_format is null)
@@ -150,7 +122,6 @@ as $$
     join match_players mp on mp.deck_id = d.id
     join matches m on m.id = mp.match_id
     where not d.is_private and not d.is_precon
-      and public.ist_live_partie(m.id, m.played_at, m.winner_name)
       and (p_modes is null or m.game_mode = any(p_modes))
       and (p_formats is null or m.game_format = any(p_formats) or m.game_format is null)
     group by d.color_identity
@@ -172,7 +143,7 @@ create or replace function public.global_overview_stats(
   p_formats text[] default null
 )
 returns table (
-  games bigint,     -- Partien seit dem Live-Tracking
+  games bigint,     -- echte Matches (Excel-Import-Platzhalter rausgerechnet, siehe unten)
   players bigint,   -- Spieler mit mindestens einem gewerteten Match
   decks bigint      -- angelegte, öffentliche Nicht-Precon-Decks
 )
@@ -182,10 +153,14 @@ set search_path = public
 stable
 as $$
   with counted_matches as (
+    -- 'Unbekannt (Import)'/'Archenemy (Import)' sind Platzhalter-Sieger aus dem Excel-Import: der
+    -- legt pro real gespieltem Match zusätzlich eine Verlierer-Zeile an. Ohne diesen Filter wäre
+    -- "Spiele gesamt" ein Vielfaches der echten Zahl - dieselbe Korrektur wie in
+    -- StatsTab.totalGames().
     select m.id
     from matches m
     where m.counts_in_general_stats is distinct from false
-      and public.ist_live_partie(m.id, m.played_at, m.winner_name)
+      and coalesce(m.winner_name, '') not in ('Unbekannt (Import)', 'Archenemy (Import)')
       and (p_modes is null or m.game_mode = any(p_modes))
       and (p_formats is null or m.game_format = any(p_formats) or m.game_format is null)
   )
@@ -225,7 +200,6 @@ as $$
            coalesce(m.winner_name, '') in ('Unbekannt (Import)', 'Archenemy (Import)') as import_loss
     from matches m
     where m.counts_in_general_stats is distinct from false
-      and public.ist_live_partie(m.id, m.played_at, m.winner_name)
       and (p_modes is null or m.game_mode = any(p_modes))
       and (p_formats is null or m.game_format = any(p_formats) or m.game_format is null)
   ),
@@ -397,7 +371,6 @@ as $$
     left join public.players p on p.id = mp.player_id
     where not d.in_my_group
       and m.counts_in_general_stats is distinct from false
-      and public.ist_live_partie(m.id, m.played_at, m.winner_name)
   )
   select
     d.id as deck_id,
@@ -422,7 +395,6 @@ as $$
     select m.id, m.game_mode::text as game_mode, m.winner_name
       from public.matches m
      where auth.uid() is not null
-       and public.ist_live_partie(m.id, m.played_at, m.winner_name)
        and auth.uid() in (select public.match_participant_users(m.id))
        and p_other in (select public.match_participant_users(m.id))
   ),
@@ -443,5 +415,8 @@ as $$
 $$;
 
 grant execute on function public.head_to_head(uuid) to authenticated;
+
+-- Hilfsfunktion des zurückgenommenen Skripts, wird nicht mehr gebraucht.
+drop function if exists public.ist_live_partie(uuid, timestamptz, text);
 
 notify pgrst, 'reload schema';

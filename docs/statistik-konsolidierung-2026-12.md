@@ -93,10 +93,11 @@ Statistik-Jahr freigegeben **und** Modus für mein Konto nicht gesperrt. **Verwa
   Jahressperre über das Stöbern). **Die weltweite Statistik zählt alles**, auch gesperrte Jahre.
 - **R7 Eine Frage, eine Antwort.** Jahr überall Statistik-Jahr; gleiche Frage, gleiche
   Partienmenge; bewusste Abweichungen stehen an der Zahl; ein Filter (Jahr, Format, Modus) für
-  alle Zahlen einer Ansicht. **Alles vor
-  `LIVE_TRACKING_START_DATE` (17.07.2026) und jeder Excel-Import-Datensatz zählt nirgends mehr**
-  (Entscheidung des Users, 22.12.2026, ersetzt die vom 15.12.2026, nach der Importe zählten):
-  `countsAsLive()` in `match-utils.ts`, `ist_live_partie()` in SQL.
+  alle Zahlen einer Ansicht. Die Grenze `LIVE_TRACKING_START_DATE` (17.07.2026) gilt im
+  Jahresquiz (Datums-/Reihenfolgefragen) und im Match-Verlauf. **Excel-Importe erscheinen nicht im
+  Match-Verlauf** und zählen in jeder Statistik mit (Entscheidung des Users, 15.12.2026, ersetzt den
+  zuerst geplanten zugeklappten Import-Block: Der Import war nur für 2026 nötig, wichtig ist, dass
+  die Partien gewertet werden). So ist es bereits gebaut (`match-tab.ts`, `player-match-history.ts`).
 
 ### Wer sieht was
 

@@ -3,7 +3,7 @@ import { ProfileService } from '../profile.service';
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { MtgService } from '../mtg.service';
 import { I18nService } from '../i18n.service';
-import { LifeLog, Match } from '../models';
+import { LIVE_TRACKING_START_DATE, LifeLog, Match } from '../models';
 import { statYearOf } from '../stat-years';
 import { DRAW, gameModeLabel, isPlayerWinner, teamMemberLabel } from '../match-utils';
 import { LifeChart } from '../ui/life-chart/life-chart';
@@ -92,7 +92,16 @@ export class PlayerMatchHistory {
   readonly page = signal(0);
   readonly pageSize = 10;
 
-  readonly rows = computed<PlayerMatchRow[]>(() => {
+  /**
+   * Dieselbe Grenze wie im Match-Tab: Partien von vor dem Live-Tracking (alte Excel-Importe) zählen
+   * in der Statistik, stehen aber nicht im Verlauf - olderHidden sagt das dazu.
+   */
+  readonly rows = computed(() =>
+    this.allRows().filter((r) => new Date(r.match.date) >= LIVE_TRACKING_START_DATE),
+  );
+  readonly olderHidden = computed(() => this.rows().length < this.allRows().length);
+
+  private readonly allRows = computed<PlayerMatchRow[]>(() => {
     const name = this.playerName();
     const extern = this.externalMatches();
     if (!name && !extern) return [];

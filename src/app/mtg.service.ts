@@ -1,5 +1,5 @@
 import { Injectable, computed, effect, signal, inject, untracked } from '@angular/core';
-import { Match, MatchPlayer, Cube, GameMode, GAME_MODES, GroupCubeList, LEGACY_WIN_CONDITIONS, LIVE_TRACKING_START_DATE, LifeLog, WinCondition } from './models';
+import { Match, MatchPlayer, Cube, GameMode, GAME_MODES, GroupCubeList, LEGACY_WIN_CONDITIONS, LifeLog, WinCondition } from './models';
 import { supabase } from './supabase.client';
 import { GroupService } from './group.service';
 import { AuthService } from './auth.service';
@@ -7,7 +7,7 @@ import { DeckService } from './deck.service';
 import { ProfileService } from './profile.service';
 import { PageVisibilityService } from './page-visibility.service';
 import { chunk, fetchAllRows } from './array-utils';
-import { countsAsLive, mapMatchRow } from './match-utils';
+import { mapMatchRow } from './match-utils';
 import type { AccountMatch } from './match-insights';
 import { StatYear, championYear, yearChampion } from './stat-years';
 
@@ -58,7 +58,7 @@ const MATCH_HISTORY_SELECT = `
 const MATCH_HISTORY_SELECT_WITHOUT_FORMAT = MATCH_HISTORY_SELECT.replace('  game_format,\n', '');
 
 /** matches-Abfrage vor Sortierung und Seitengrenze - beides ergänzt fetchMatchRows(). */
-type MatchQuery = { gte(column: string, value: string): any };
+type MatchQuery = { order(column: string, options?: { ascending?: boolean }): any };
 
 /** Fehlt die game_format-Spalte noch? Postgres meldet 42703 ("column ... does not exist"). */
 function isMissingGameFormatError(error: { code?: string; message?: string } | null): boolean {
@@ -1075,8 +1075,7 @@ export class MtgService {
 
   /**
    * matches-Abfrage mit einem Wiederholungsversuch ohne game_format, falls die Spalte fehlt. null,
-   * wenn beides scheitert. Lädt seitenweise (sonst fehlten ab 1000 Partien die ältesten) und lässt
-   * alles vor dem Live-Tracking weg (countsAsLive()).
+   * wenn beides scheitert. Lädt seitenweise (sonst fehlten ab 1000 Partien die ältesten).
    */
   private async fetchMatchRows(
     run: (select: string) => MatchQuery,
@@ -1085,7 +1084,6 @@ export class MtgService {
     const load = (select: string) =>
       fetchAllRows((from, to) =>
         run(select)
-          .gte('played_at', LIVE_TRACKING_START_DATE.toISOString())
           .order('played_at', { ascending: false })
           .order('id')
           .range(from, to),
@@ -1105,12 +1103,12 @@ export class MtgService {
     ) {
       first = await load(ohneFehlendeSpalten(MATCH_HISTORY_SELECT));
     }
-    if (!first.error) return (first.data ?? []).filter(countsAsLive);
+    if (!first.error) return first.data ?? [];
 
     if (isMissingGameFormatError(first.error)) {
       console.warn(`${label}: Spalte game_format fehlt noch (SQL-Migration ausstehend), lade ohne sie.`);
       const retry = await load(ohneFehlendeSpalten(MATCH_HISTORY_SELECT_WITHOUT_FORMAT));
-      if (!retry.error) return (retry.data ?? []).filter(countsAsLive);
+      if (!retry.error) return retry.data ?? [];
       console.error(label, retry.error);
       return null;
     }
@@ -1238,7 +1236,7 @@ export class MtgService {
       }
       return null;
     }
-    return ((data as any[] | null) ?? []).filter(countsAsLive).map((row) => {
+    return ((data as any[] | null) ?? []).map((row) => {
       const accounts: Record<string, string> = {};
       for (const mp of (row.match_players ?? []) as any[]) {
         if (mp.account_id && mp.player_name) accounts[mp.account_id] = mp.player_name;
@@ -1259,7 +1257,7 @@ export class MtgService {
       return null;
     }
     return ((data as any[] | null) ?? [])
-      .filter((row) => !!row.self_name && countsAsLive(row))
+      .filter((row) => !!row.self_name)
       .map((row) => ({ match: mapMatchRow(row), selfName: row.self_name as string }));
   }
 

@@ -1,3 +1,6 @@
+@if (olderHidden()) {
+  <p class="hint">{{ i18n.t('profile.matchHistoryOlderHint') }}</p>
+}
 @if (rows().length === 0) {
   <p class="hint">{{ i18n.t('profile.matchHistoryEmpty') }}</p>
 } @else {

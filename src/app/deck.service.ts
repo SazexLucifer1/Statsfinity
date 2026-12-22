@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { supabase } from './supabase.client';
 import { ScryfallService, ScryfallCard } from './scryfall.service';
 import { CardDataService } from './card-data.service';
-import { countsAsLive, isPlayerWinner } from './match-utils';
+import { isPlayerWinner } from './match-utils';
 import { chunk, fetchAllRows, sleep } from './array-utils';
 import { parseSubtypes } from './deck-analyse';
 import { GroupService } from './group.service';
@@ -2003,7 +2003,7 @@ export class DeckService {
       let query = supabase
         .from('match_players')
         .select(
-          'player_name, team, is_archenemy, players ( display_name ), matches ( played_at, group_id, game_mode, winner_name, counts_in_general_stats, match_players ( id ) )',
+          'player_name, team, is_archenemy, players ( display_name ), matches ( played_at, group_id, game_mode, winner_name, counts_in_general_stats )',
         )
         .eq('deck_id', deckId);
       if (pilots) {
@@ -2027,7 +2027,7 @@ export class DeckService {
       const match = row.matches;
       // Freundesspiele haben keinen Spieler-Eintrag, nur den Namen.
       const playerName = row.player_name ?? row.players?.display_name;
-      if (!match || !playerName || match.counts_in_general_stats === false || !countsAsLive(match)) continue;
+      if (!match || !playerName || match.counts_in_general_stats === false) continue;
       if (include && !include(deckStatsMatchRef(match))) continue;
       games++;
       if (isPlayerWinner(match.game_mode, match.winner_name, playerName, row.team, row.is_archenemy)) {
@@ -2053,7 +2053,7 @@ export class DeckService {
           supabase
             .from('match_players')
             .select(
-              'deck_id, commander_name, player_name, team, is_archenemy, players ( display_name ), matches ( played_at, group_id, game_mode, winner_name, counts_in_general_stats, match_players ( id ) )',
+              'deck_id, commander_name, player_name, team, is_archenemy, players ( display_name ), matches ( played_at, group_id, game_mode, winner_name, counts_in_general_stats )',
             )
             .in('deck_id', batch)
             .order('id')
@@ -2073,7 +2073,7 @@ export class DeckService {
       const deckId = row.deck_id as string | null;
       const match = row.matches;
       const playerName = row.player_name ?? row.players?.display_name;
-      if (!deckId || !match || !playerName || match.counts_in_general_stats === false || !countsAsLive(match)) continue;
+      if (!deckId || !match || !playerName || match.counts_in_general_stats === false) continue;
       if (include && !include(deckStatsMatchRef(match))) continue;
 
       const entry = raw.get(deckId) ?? { games: 0, wins: 0 };
@@ -2534,7 +2534,7 @@ export class DeckService {
       supabase
         .from('match_players')
         .select(
-          'commander_name, team, is_archenemy, deck_id, players ( display_name ), matches ( played_at, game_mode, winner_name, counts_in_general_stats, match_players ( id ) )',
+          'commander_name, team, is_archenemy, deck_id, players ( display_name ), matches ( game_mode, winner_name, counts_in_general_stats )',
         )
         .in('player_id', playerIds)
         .not('commander_name', 'is', null)
@@ -2556,7 +2556,7 @@ export class DeckService {
       const match = row.matches;
       const playerName = row.players?.display_name;
       const commander = row.commander_name as string | null;
-      if (!match || !playerName || !commander || match.counts_in_general_stats === false || !countsAsLive(match)) continue;
+      if (!match || !playerName || !commander || match.counts_in_general_stats === false) continue;
 
       const deckId = (row.deck_id as string | null) ?? null;
       if (deckId && ownDeckIds.has(deckId)) continue;
@@ -2679,7 +2679,7 @@ export class DeckService {
       supabase
         .from('match_players')
         .select(
-          'commander_name, team, is_archenemy, players ( display_name ), matches ( game_mode, winner_name, counts_in_general_stats, played_at, group_id, match_players ( id ) )',
+          'commander_name, team, is_archenemy, players ( display_name ), matches ( game_mode, winner_name, counts_in_general_stats, played_at, group_id )',
         )
         .in('player_id', playerIds)
         .order('id')
@@ -2698,7 +2698,7 @@ export class DeckService {
     for (const row of data as any[]) {
       const match = row.matches;
       const playerName = row.players?.display_name;
-      if (!match || !playerName || match.counts_in_general_stats === false || !countsAsLive(match)) continue;
+      if (!match || !playerName || match.counts_in_general_stats === false) continue;
       // Jahresfilter im Client (Statistik-Jahr der Gruppe der Partie, siehe YearTest): Filter auf
       // eingebettete Tabellen bräuchte einen Inner-Join, die Zeilenzahl ist klein.
       if (inYear && !inYear(match.played_at, match.group_id ?? null)) continue;
@@ -2749,7 +2749,7 @@ export class DeckService {
     const { data: matchData, error: matchError } = await fetchAllRows((from, to) =>
       supabase
         .from('match_players')
-        .select('deck_id, matches ( counts_in_general_stats, played_at, group_id, winner_name, match_players ( id ) )')
+        .select('deck_id, matches ( counts_in_general_stats, played_at, group_id )')
         .in('player_id', playerIds)
         .not('deck_id', 'is', null)
         .order('id')
@@ -2764,7 +2764,7 @@ export class DeckService {
     const gamesPerDeck = new Map<string, number>();
     for (const row of matchData as any[]) {
       const deckId = row.deck_id as string | null;
-      if (!deckId || !row.matches || row.matches.counts_in_general_stats === false || !countsAsLive(row.matches)) continue;
+      if (!deckId || row.matches?.counts_in_general_stats === false) continue;
       // Siehe getCrossGroupPersonalStats(): Jahresfilter clientseitig. Ein Deck, das im gewählten
       // Jahr nicht gespielt wurde, fällt damit ganz aus der Karten-/Farbstatistik heraus.
       if (inYear && !inYear(row.matches?.played_at, row.matches?.group_id ?? null)) continue;
