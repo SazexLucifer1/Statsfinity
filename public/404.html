@@ -1,0 +1,38 @@
+<!doctype html>
+<!--
+  Diese Datei hat vor allem einen technischen Zweck: Ohne sie beantwortet Cloudflare Pages jede
+  fehlende Datei mit der Startseite und Status 200. Fragt ein Browser während eines Deploys eine
+  neue chunk-*.js an, die noch nicht verteilt ist, landete so HTML unter dem Namen der Datei im
+  Cache, wegen der Cache-Regel in _headers für ein Jahr, und die App startete dort nicht mehr
+  (passiert am 22.12.2026). Mit dieser Datei kommt stattdessen ein echter 404.
+-->
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Seite nicht gefunden – Statsfinity</title>
+    <style>
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-content: center;
+        gap: 16px;
+        padding: 24px;
+        text-align: center;
+        font-family: system-ui, sans-serif;
+        background: #0d0a1a;
+        color: #fff;
+      }
+      a {
+        color: #8ab4ff;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Seite nicht gefunden</h1>
+    <p>Page not found</p>
+    <a href="/">Statsfinity</a>
+  </body>
+</html>
