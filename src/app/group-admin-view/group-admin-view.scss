@@ -1,14 +1,12 @@
 @use '../../styles/breakpoints' as bp;
 
 // Aufräumen 16.12.2026 (Rückmeldung des Users: „sieht overloaded aus“): Kopf mit Gruppenwahl in
-// einer Zeile, darunter Reiter, immer nur ein Bereich. Am Desktop nicht über die volle Breite
-// gezogen - eine Einstellungsseite liest sich in einer ruhigen Spalte besser.
+// einer Zeile, darunter Reiter, immer nur ein Bereich. Am Desktop
+// über die volle Breite wie alle Seiten (Wunsch des Users, 22.12.2026).
 .group-admin {
   display: flex;
   flex-direction: column;
   gap: var(--sp-3);
-  max-width: 960px;
-  margin-inline: auto;
 }
 
 .view-header {

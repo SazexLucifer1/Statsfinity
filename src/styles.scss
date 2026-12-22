@@ -18,16 +18,12 @@
   --glass-bg: rgba(16, 11, 30, 0.62);
   --glass-border: rgba(255, 255, 255, 0.22);
   --glass-highlight: rgba(255, 255, 255, 0.35);
-  // Obergrenze für die Breite des Hauptinhalts (app.scss, deck-detail-view.scss) - eine einzige
-  // Stelle statt mehrfach desselben Zahlenwerts, damit alle Container im Gleichschritt breiter
-  // werden, wenn dieser Wert sich mal ändert.
-  --content-max-width: 1600px;
-  // Engere Obergrenze für textlastige Tabs (Statistik, Match, Gruppe, Profil, Turnier). Bei den
-  // vollen 1600px reißt es dort Listenzeilen auseinander - Name links, Prozentwert 1400px weiter
-  // rechts. Karten-Raster dürfen weiterhin die volle Breite nutzen.
-  // 1280 statt 1100, seit Match, Suche, Statistik und Gruppe ab Desktop-Breite mehrspaltig sind
-  // (Wunsch des Users, 21.10.2026) - Kopf und Tab-Leiste haben dieselbe Breite (app.scss).
-  --content-measure: 1280px;
+  // Breite des Inhalts: am Desktop die ganze Fensterbreite, app.scss lässt über min(96vw, …) nur
+  // einen schmalen Rand (Wunsch des Users, 22.12.2026: leere Streifen links und rechts sahen aus
+  // wie Werbeflächen). Vorher 1600px bzw. 1280px. Gegen auseinandergerissene Zeilen helfen mehr
+  // Spalten auf breiten Bildschirmen (Breakpoints xl/xxl), kein Deckel.
+  --content-max-width: 100vw;
+  --content-measure: 100vw;
 
   // --- Abstände ---
   // Die App benutzte bisher die Literale 4/6/8/10/12/14/16/18/20/24px kreuz und quer. Diese Skala
@@ -920,7 +916,8 @@ html.light-cards {
   container-type: inline-size;
 }
 
-@container (min-width: 620px) {
+// Erst ab 760px: darunter brachen Namen in Viererreihen mitten im Wort um.
+@container (min-width: 760px) {
   .match-log-players {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
@@ -1417,6 +1414,15 @@ html.light-cards {
   app-stats-tab section[data-tutorial='stats-performance'],
   app-personal-stats section[data-tutorial='stats-performance'] {
     grid-column: 1 / -1;
+  }
+}
+
+// Gespielte Matches: auf breiten Bildschirmen zwei Partien nebeneinander.
+@include bp.up(xl) {
+  app-player-match-history .match-log:not(.nested) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
   }
 }
 

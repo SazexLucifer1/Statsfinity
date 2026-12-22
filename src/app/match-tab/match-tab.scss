@@ -362,12 +362,7 @@
   }
 }
 
-// Obergrenze für die Inhaltsbreite dieses Tabs.
-//
-// .content deckelt zwar bei 1600px, das ist für Listen und Fließtext aber zu breit: auf einem
-// 1920px-Schirm lief eine Ranglisten-Zeile auf ~1570px auseinander, Name ganz links, Prozentwert
-// ganz rechts, dazwischen Leere. Karten-Raster (Deck-Suche, Precons) behalten bewusst die volle
-// Breite, die profitieren von mehr Spalten.
+// Breite des Tabs: ganze Fensterbreite, siehe --content-measure in styles.scss.
 :host {
   display: block;
   max-width: var(--content-measure);
@@ -391,6 +386,13 @@
     contain: size;
     overflow-y: auto;
     overscroll-behavior: contain;
+  }
+}
+
+// Breite Bildschirme: beide Spalten gleich breit, sonst wären die Kacheln im Verlauf zu eng.
+@include bp.up(xl) {
+  :host {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 

@@ -10,9 +10,8 @@
   min-height: 100dvh;
 }
 
-// max-width + auto-margin auf Kopfbereich/Inhalt: wirkt sich auf einem schmalen Hochformat-Handy
-// gar nicht aus (dort ist der Viewport ohnehin schmaler als das Limit), begrenzt den Inhalt aber
-// im Querformat/Desktop auf eine großzügige, aber nicht endlose Breite - einzelne Bereiche wie die
+// max-width + auto-margin auf Kopfbereich/Inhalt: der Inhalt nutzt die ganze
+// Fensterbreite bis auf einen schmalen Rand (--content-max-width in styles.scss) - einzelne Bereiche wie die
 // Deckliste nutzen die zusätzliche Breite dann selbst für ein echtes Mehrspalten-Layout (siehe
 // deck-list.scss), statt dass hier nur leerer Rand entsteht.
 .app-header {
@@ -48,7 +47,7 @@
   position: fixed;
   left: 50%;
   transform: translateX(-50%);
-  width: min(calc(100% - 28px), calc(var(--content-max-width) * 0.63));
+  width: calc(100% - 28px);
   bottom: calc(env(safe-area-inset-bottom, 0px) + 14px);
   z-index: 100;
   display: flex;

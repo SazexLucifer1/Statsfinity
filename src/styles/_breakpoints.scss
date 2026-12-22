@@ -18,11 +18,15 @@
 $sm: 480px; // große Handys quer, kleine Tablets hochkant
 $md: 700px; // Tablets hochkant
 $lg: 1000px; // Tablets quer und Desktop
+$xl: 1500px; // breite Desktop-Fenster (Full HD)
+$xxl: 2100px; // sehr breite Bildschirme (WQHD, Ultrawide)
 
 $-map: (
   sm: $sm,
   md: $md,
   lg: $lg,
+  xl: $xl,
+  xxl: $xxl,
 );
 
 @mixin up($name) {
