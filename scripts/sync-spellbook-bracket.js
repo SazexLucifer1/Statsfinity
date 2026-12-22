@@ -207,13 +207,16 @@ async function ladeAlleSeiten(startUrl, aufZeile) {
 //
 // Die Tücke: supabase-js WIRFT bei einem Netzfehler nicht, sondern gibt ihn wie einen
 // Datenbankfehler in error zurück. Unterschieden wird am Code: PostgREST und Postgres liefern
-// immer einen (57014 für eine Zeitüberschreitung, 42703 für eine fehlende Spalte). Das sind
+// immer einen (z. B. 42703 für eine fehlende Spalte). Das sind
 // ANTWORTEN, keine Störungen - sie gehören unverändert an den Aufrufer zurück, der sie kennt und
 // behandelt. Ein Netzfehler kommt ohne Code an und ist der Fall, der eine Wiederholung verdient.
 // =====================================================================================
 
 /** 6 Versuche mit 2, 4, 8, 16, 32 s Pause - überbrückt gut eine Minute Aussetzer. */
 const DB_VERSUCHE = 6;
+
+/** Postgres' Code für "canceling statement due to statement timeout". */
+const ZEITUEBERSCHREITUNG = '57014';
 
 async function mitWiederholung(was, aufruf) {
   let letzterFehler = null;
@@ -227,8 +230,13 @@ async function mitWiederholung(was, aufruf) {
       ergebnis = { error: { message: String(err?.message ?? err) } };
     }
 
-    // Erfolg, oder ein Fehler MIT Code: beides ist eine Antwort, keine Störung.
-    if (!ergebnis.error || ergebnis.error.code) return ergebnis;
+    // Erfolg, oder ein Fehler MIT Code: beides ist eine Antwort, keine Störung. Ausnahme ist die
+    // Zeitüberschreitung: Schreibt Postgres mitten im Lauf gerade die Warteliste des GIN-Index auf
+    // card_ids weg, trifft es einen einzelnen Block (21.12.2026, nach 100.000 Combos) - beim
+    // nächsten Versuch geht derselbe Block durch. Alle Aufrufe hier sind wiederholbar.
+    if (!ergebnis.error || (ergebnis.error.code && ergebnis.error.code !== ZEITUEBERSCHREITUNG)) {
+      return ergebnis;
+    }
 
     letzterFehler = ergebnis.error;
     if (versuch === DB_VERSUCHE - 1) break;
@@ -246,16 +254,6 @@ async function mitWiederholung(was, aufruf) {
 // =====================================================================================
 // Aufräumen: was in der Quelle nicht mehr vorkommt
 // =====================================================================================
-
-/**
- * Wie viele veraltete Zeilen ein Löschblock höchstens umfasst.
- *
- * Nicht alles in EINEM delete: Ein einziges Statement über zehntausende Zeilen - bei
- * spellbook_combos samt der Kaskade auf spellbook_combo_cardlists - reißt das statement_timeout von
- * PostgREST, und dann ist nicht ein Block verloren, sondern das ganze Aufräumen. In Blöcken
- * kostet ein Fehlschlag höchstens den laufenden Block.
- */
-const LOESCH_BLOCK = 500;
 
 /**
  * Höchstlänge der Schlüsselwerte eines einzelnen delete.
@@ -287,81 +285,68 @@ function inBloecke(werte) {
   return bloecke;
 }
 
-/** 57014 ist Postgres' Code für "canceling statement due to statement timeout". */
-function aufraeumFehler(tabelle, fehler) {
-  const zeitueberschreitung =
-    fehler.code === '57014' || /statement timeout/i.test(fehler.message ?? '');
-  const hinweis = zeitueberschreitung
-    ? ' - fehlt der Index auf synced_at? Dann liest Postgres für diesen Schritt die ganze ' +
-      'Tabelle. sql/spellbook-sync-cleanup-2026-09-16.sql im Supabase-SQL-Editor ausführen.'
-    : '';
-  return new Error(`Aufräumen in ${tabelle} fehlgeschlagen: ${fehler.message}${hinweis}`);
-}
-
 /**
- * Entfernt, was in der Quelle nicht mehr vorkommt: alle Zeilen mit einem Zeitstempel VOR diesem
- * Lauf. Blockweise über blockSpalte - das ist die (erste) Schlüsselspalte der Tabelle; bei
- * spellbook_combo_cardlists ist combo_id ohnehin der ganze Schlüssel - eine Zeile je Combo. Bei
- * spellbook_combos reicht id, weil der Zeitstempelfilter im delete stehen bleibt und
- * frische Zeilen derselben Combo deshalb unangetastet bleiben.
+ * Entfernt, was in der Quelle nicht mehr vorkommt: alle Zeilen, deren Schlüssel dieser Lauf nicht
+ * geschrieben hat.
+ *
+ * Bewusst über den Schlüssel und NICHT über "synced_at < Laufbeginn" (so lief es bis 22.12.2026):
+ * Der Lauf schreibt vorher jede Zeile neu, damit stehen im Index auf synced_at über 120.000 alte
+ * Einträge, die Postgres alle durchsehen muss, um die paar wirklich veralteten zu finden. Ob das
+ * ins Zeitlimit passte, hing davon ab, ob autovacuum schon durch war - vom 13. bis 21.12.2026
+ * scheiterten 8 von 9 Läufen. Hier liest jede Abfrage nur eine Seite über den Primärschlüssel.
  */
-async function raeumeAuf(tabelle, blockSpalte, laufBegonnen) {
-  let entfernt = 0;
+async function raeumeAuf(tabelle, schluessel, geschrieben) {
+  const SEITE = 1000;
+  const veraltet = [];
+  let letzter = null;
 
   for (;;) {
-    const { data, error: leseFehler } = await mitWiederholung(
-      `Veraltete Zeilen in ${tabelle} suchen`,
-      () =>
-        supabase
-          .from(tabelle)
-          .select(blockSpalte)
-          .lt('synced_at', laufBegonnen)
-          .limit(LOESCH_BLOCK),
-    );
-    if (leseFehler) throw aufraeumFehler(tabelle, leseFehler);
+    const { data, error } = await mitWiederholung(`Schlüssel in ${tabelle} lesen`, () => {
+      const abfrage = supabase
+        .from(tabelle)
+        .select(schluessel)
+        .order(schluessel, { ascending: true })
+        .limit(SEITE);
+      return letzter === null ? abfrage : abfrage.gt(schluessel, letzter);
+    });
+    if (error) throw new Error(`Aufräumen in ${tabelle} fehlgeschlagen: ${error.message}`);
+    // Bis zur leeren Seite, nicht bis zur ersten kurzen: Deckelt Supabase die Antwort unter SEITE,
+    // bliebe sonst der Rest der Tabelle ungeprüft.
     if (!data || data.length === 0) break;
 
-    const werte = [...new Set(data.map((zeile) => zeile[blockSpalte]))];
-    let dieseRunde = 0;
-
-    for (const block of inBloecke(werte)) {
-      const { error, count } = await mitWiederholung(`Aufräumen in ${tabelle}`, () =>
-        supabase
-          .from(tabelle)
-          .delete({ count: 'exact' })
-          .lt('synced_at', laufBegonnen)
-          .in(blockSpalte, block),
-      );
-      if (error) throw aufraeumFehler(tabelle, error);
-      dieseRunde += count ?? 0;
+    for (const zeile of data) {
+      if (!geschrieben.has(zeile[schluessel])) veraltet.push(zeile[schluessel]);
     }
-
-    if (dieseRunde === 0) {
-      // Kann nur eintreten, wenn der Filter im delete die eben gefundenen Zeilen nicht trifft -
-      // dann lieber laut abbrechen als endlos im Kreis laufen.
-      throw new Error(
-        `Aufräumen in ${tabelle}: ${data.length} veraltete Zeilen gefunden, aber keine gelöscht.`,
-      );
-    }
-
-    entfernt += dieseRunde;
-    if (data.length < LOESCH_BLOCK) break;
+    letzter = data[data.length - 1][schluessel];
   }
 
-  if (entfernt) console.log(`  ${entfernt} veraltete Zeilen aus ${tabelle} entfernt.`);
+  let entfernt = 0;
+  for (const block of inBloecke(veraltet)) {
+    // Selbst in Anführungszeichen statt .in(): das maskiert ein " im Kartennamen nicht
+    // (Kongming, "Sleeping Dragon"), und die Zeile bliebe still stehen.
+    const liste = `(${block.map((wert) => JSON.stringify(wert)).join(',')})`;
+    const { error, count } = await mitWiederholung(`Aufräumen in ${tabelle}`, () =>
+      supabase.from(tabelle).delete({ count: 'exact' }).filter(schluessel, 'in', liste),
+    );
+    if (error) throw new Error(`Aufräumen in ${tabelle} fehlgeschlagen: ${error.message}`);
+    entfernt += count ?? 0;
+  }
+
+  if (veraltet.length) {
+    console.log(`  ${entfernt} von ${veraltet.length} veralteten Zeilen aus ${tabelle} entfernt.`);
+  }
 }
 
 /**
- * Schreibt eine Tabelle neu: alles hochladen (mit dem Zeitstempel dieses Laufs), danach alles
- * löschen, was einen älteren Zeitstempel trägt - das sind genau die Zeilen, die es in der Quelle
- * nicht mehr gibt.
+ * Schreibt eine Tabelle neu: alles hochladen, danach alles löschen, was nicht dabei war - das sind
+ * genau die Zeilen, die es in der Quelle nicht mehr gibt.
  *
  * Bewusst so herum und nicht "erst leeren, dann füllen": supabase-js kennt keine Transaktion über
  * mehrere Aufrufe. Bräche der Lauf zwischen Leeren und Füllen ab, stünde die Tabelle bis zur
  * nächsten Nacht leer da und die App zeigte kommentarlos "keine Tutoren, keine Combos". So ist
  * der schlimmste Fall dagegen ein Bestand aus zwei Läufen - nie ein leerer.
  */
-async function schreibeTabelle(tabelle, konflikt, zeilen, laufBegonnen) {
+async function schreibeTabelle(tabelle, konflikt, zeilen) {
   for (let i = 0; i < zeilen.length; i += 500) {
     const { error } = await mitWiederholung(`Upsert in ${tabelle}`, () =>
       supabase.from(tabelle).upsert(zeilen.slice(i, i + 500), { onConflict: konflikt }),
@@ -369,7 +354,7 @@ async function schreibeTabelle(tabelle, konflikt, zeilen, laufBegonnen) {
     if (error) throw new Error(`Upsert in ${tabelle} fehlgeschlagen: ${error.message}`);
   }
 
-  await raeumeAuf(tabelle, konflikt, laufBegonnen);
+  await raeumeAuf(tabelle, konflikt, new Set(zeilen.map((zeile) => zeile[konflikt])));
 }
 
 async function writeSyncState(id, rowCount) {
@@ -415,7 +400,7 @@ async function syncKartenFlags(laufBegonnen) {
     );
   }
 
-  await schreibeTabelle('spellbook_card_flags', 'name_normalized', zeilen, laufBegonnen);
+  await schreibeTabelle('spellbook_card_flags', 'name_normalized', zeilen);
   await writeSyncState('card_flags', zeilen.length);
 
   const zaehle = (feld) => zeilen.filter((z) => z[feld]).length;
@@ -566,6 +551,10 @@ async function syncCombos(laufBegonnen) {
   let listenPuffer = [];
   let zweierPuffer = [];
 
+  // Was dieser Lauf geschrieben hat - alles andere räumt raeumeAuf() am Ende weg.
+  const comboIds = new Set();
+  const zweierIds = new Set();
+
   const kartennamen = new Kartennamen();
   await kartennamen.laden();
   console.log(`  ${kartennamen.idZuName.size} Kartennamen bereits bekannt.`);
@@ -659,6 +648,7 @@ async function syncCombos(laufBegonnen) {
         commanderNamen: [...karten.entries()].filter(([, cmd]) => cmd).map(([name]) => name),
         synced_at: laufBegonnen,
       });
+      comboIds.add(variant.id);
       combos++;
       kartenzeilen += karten.size;
 
@@ -678,6 +668,7 @@ async function syncCombos(laufBegonnen) {
             popularity: variant.popularity ?? null,
             synced_at: laufBegonnen,
           });
+          zweierIds.add(variant.id);
           zweier++;
         }
       }
@@ -717,9 +708,9 @@ async function syncCombos(laufBegonnen) {
   // spellbook_card_names wird bewusst NICHT aufgeräumt: Ein Name, den gerade keine Combo mehr
   // benutzt, kostet rund 30 Byte und ist morgen womöglich wieder dabei. Ihn zu löschen hiesse,
   // bei jedem Lauf gegen alle Kartenlisten zu prüfen - viel Aufwand für nichts.
-  await raeumeAuf('spellbook_combo_cardlists', 'combo_id', laufBegonnen);
-  await raeumeAuf('spellbook_combos', 'id', laufBegonnen);
-  await raeumeAuf('spellbook_two_card_combos', 'id', laufBegonnen);
+  await raeumeAuf('spellbook_combo_cardlists', 'combo_id', comboIds);
+  await raeumeAuf('spellbook_combos', 'id', comboIds);
+  await raeumeAuf('spellbook_two_card_combos', 'id', zweierIds);
 
   await writeSyncState('combos', combos);
   await writeSyncState('combo_cards', kartenzeilen);
@@ -732,8 +723,7 @@ async function syncCombos(laufBegonnen) {
 }
 
 async function main() {
-  // EIN Zeitstempel für den ganzen Lauf, gegen den am Ende jeder Tabelle aufgeräumt wird. Würde
-  // je Zeile new Date() genommen, wäre die Grenze zum Aufräumen unscharf.
+  // EIN Zeitstempel für den ganzen Lauf, damit zusammengehörige Zeilen denselben tragen.
   const laufBegonnen = new Date().toISOString();
   await syncKartenFlags(laufBegonnen);
   await syncCombos(laufBegonnen);
