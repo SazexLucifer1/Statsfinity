@@ -179,27 +179,40 @@ export interface TurnTimeStats {
 
 /**
  * Wer braucht im Schnitt am längsten, wer hatte den längsten Zug - nur über Partien mit Zug-Uhr.
- * Mit player nur dessen Züge. Der letzte Zug einer Partie zählt mit (in ihm endete sie). Namen sind
- * die Panel-Keys des Trackers: Spielernamen, bei Two-Headed Giant das Team.
+ * Mit player nur dessen Züge. Der letzte Zug einer Partie zählt mit (in ihm endete sie). Bei
+ * Two-Headed Giant steht im Protokoll das Team - der gemeinsame Zug zählt für beide Spieler (Wunsch
+ * des Users, 22.12.2026), im Gesamtschnitt aber nur einmal.
  */
 export function turnTimeStats(matches: readonly Match[], player?: string | null): TurnTimeStats | null {
   const per = new Map<string, { turns: number; total: number; longest: number }>();
   let longest: TurnTimeStats['longest'] | null = null;
   let games = 0;
+  let turns = 0;
+  let total = 0;
   for (const m of countable(matches)) {
     const log = m.turnLog;
     if (!log?.turns?.length) continue;
     let counted = false;
     for (const [unit, seconds] of log.turns) {
-      const name = log.units[unit];
-      if (!name || !(seconds > 0) || (player && name !== player)) continue;
+      const key = log.units[unit];
+      if (!key || !(seconds > 0)) continue;
+      const team =
+        m.mode === 'Two-Headed Giant' ? m.players.filter((p) => p.team === key).map((p) => p.name) : [];
+      const names = team.length > 0 ? team : [key];
+      if (player && !names.includes(player)) continue;
       counted = true;
-      const e = per.get(name) ?? { turns: 0, total: 0, longest: 0 };
-      e.turns++;
-      e.total += seconds;
-      e.longest = Math.max(e.longest, seconds);
-      per.set(name, e);
-      if (!longest || seconds > longest.seconds) longest = { name, seconds, date: m.date };
+      turns++;
+      total += seconds;
+      for (const name of player ? [player] : names) {
+        const e = per.get(name) ?? { turns: 0, total: 0, longest: 0 };
+        e.turns++;
+        e.total += seconds;
+        e.longest = Math.max(e.longest, seconds);
+        per.set(name, e);
+      }
+      if (!longest || seconds > longest.seconds) {
+        longest = { name: names.join(' & '), seconds, date: m.date };
+      }
     }
     if (counted) games++;
   }
@@ -212,8 +225,6 @@ export function turnTimeStats(matches: readonly Match[], player?: string | null)
       longestSeconds: e.longest,
     }))
     .sort((a, b) => b.avgSeconds - a.avgSeconds || a.name.localeCompare(b.name));
-  const turns = players.reduce((sum, p) => sum + p.turns, 0);
-  const total = [...per.values()].reduce((sum, e) => sum + e.total, 0);
   return { games, turns, avgSeconds: Math.round(total / turns), longest, players };
 }
 
@@ -261,32 +272,29 @@ function isAlly(match: Match, a: MatchPlayer, b: MatchPlayer): boolean {
 /** Ab so vielen gemeinsamen Partien ist eine Bilanz mehr als Zufall. */
 export const OPPONENT_MIN_GAMES = 3;
 
-/** Wer den Spieler am häufigsten besiegt (anteilig), oder null. */
+/**
+ * Angstgegner: wer öfter gegen den Spieler gewinnt als umgekehrt, mit dem größten Unterschied je
+ * gemeinsamer Partie. null, wenn es niemanden gibt. Über den Unterschied statt über die bloße Zahl
+ * der Siege, damit nie dieselbe Person auch Lieblingsgegner ist (Wunsch des Users, 22.12.2026).
+ */
 export function nemesis(stats: readonly OpponentStat[]): OpponentStat | null {
-  return pickBy(
-    stats,
-    (s) => s.lostTo / s.games,
-    (s) => s.lostTo,
-  );
+  return pickByLead(stats, (s) => s.lostTo - s.beat);
 }
 
-/** Wen der Spieler am häufigsten besiegt (anteilig), oder null. */
+/** Lieblingsgegner: gegen wen der Spieler öfter gewinnt als umgekehrt, sonst wie nemesis(). */
 export function favoriteVictim(stats: readonly OpponentStat[]): OpponentStat | null {
-  return pickBy(
-    stats,
-    (s) => s.beat / s.games,
-    (s) => s.beat,
-  );
+  return pickByLead(stats, (s) => s.beat - s.lostTo);
 }
 
-function pickBy(
+function pickByLead(
   stats: readonly OpponentStat[],
-  rate: (s: OpponentStat) => number,
-  count: (s: OpponentStat) => number,
+  lead: (s: OpponentStat) => number,
 ): OpponentStat | null {
-  const candidates = stats.filter((s) => s.games >= OPPONENT_MIN_GAMES && count(s) > 0);
-  if (candidates.length === 0) return null;
-  return [...candidates].sort((a, b) => rate(b) - rate(a) || count(b) - count(a))[0];
+  return (
+    stats
+      .filter((s) => s.games >= OPPONENT_MIN_GAMES && lead(s) > 0)
+      .sort((a, b) => lead(b) / b.games - lead(a) / a.games || lead(b) - lead(a))[0] ?? null
+  );
 }
 
 // --- Form ---
@@ -317,6 +325,12 @@ export interface MonthStat {
   winRate: number;
 }
 
+/** Monat einer Partie in Ortszeit ("2026-09") - das gespeicherte Datum ist UTC. */
+function monthOf(date: string): string {
+  const d = new Date(date);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+
 /** Winrate je Monat, die letzten `months` Monate mit Partien, älteste zuerst. */
 export function monthlyWinRate(
   matches: readonly Match[],
@@ -326,7 +340,7 @@ export function monthlyWinRate(
   const byMonth = new Map<string, { games: number; wins: number }>();
   for (const match of personal(matches)) {
     if (!match.players.some((p) => p.name === player)) continue;
-    const month = match.date.slice(0, 7);
+    const month = monthOf(match.date);
     const entry = byMonth.get(month) ?? { games: 0, wins: 0 };
     entry.games++;
     if (didWin(match, player)) entry.wins++;
@@ -355,7 +369,7 @@ export interface MonthGames {
 export function monthlyGames(matches: readonly Match[], player: string, months = 12): MonthGames[] {
   const byMonth = new Map<string, { games: number; total: number }>();
   for (const match of personal(matches)) {
-    const month = match.date.slice(0, 7);
+    const month = monthOf(match.date);
     const entry = byMonth.get(month) ?? { games: 0, total: 0 };
     // Partien der Gruppe ohne Import-Verlierer-Datensätze, die Partien des Spielers mit.
     if (!isImportLossDuplicate(match)) entry.total++;
@@ -388,16 +402,18 @@ export interface YearReview {
   firstSeatWinRate: number | null;
 }
 
-/** Kennzahlen eines Spielers für ein Jahr, oder null ohne Partien in diesem Jahr. */
+/**
+ * Kennzahlen eines Spielers für ein Jahr, oder null ohne Partien in diesem Jahr. yearOf ordnet eine
+ * Partie ihrem Jahr zu - in der App das Statistik-Jahr ihrer Gruppe (statYearOf()).
+ */
 export function yearReview(
   matches: readonly Match[],
   player: string,
   year: number,
+  yearOf: (match: Match) => number = (m) => new Date(m.date).getFullYear(),
 ): YearReview | null {
   const own = personal(matches)
-    .filter(
-      (m) => new Date(m.date).getFullYear() === year && m.players.some((p) => p.name === player),
-    )
+    .filter((m) => yearOf(m) === year && m.players.some((p) => p.name === player))
     .sort((a, b) => a.date.localeCompare(b.date));
   if (own.length === 0) return null;
 

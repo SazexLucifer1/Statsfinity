@@ -99,8 +99,9 @@ describe('match-insights', () => {
     expect(stats.find((s) => s.name === 'B')).toEqual({ name: 'B', games: 3, lostTo: 2, beat: 1 });
     expect(stats.find((s) => s.name === 'C')).toEqual({ name: 'C', games: 3, lostTo: 0, beat: 1 });
     expect(nemesis(stats)?.name).toBe('B');
-    // D wurde öfter (anteilig) besiegt, hat aber nur eine Partie - zählt nicht.
-    expect(favoriteVictim(stats)?.name).toBe('B');
+    // B gewann öfter gegen A als umgekehrt - nie beides zugleich. D hat nur eine Partie.
+    expect(favoriteVictim(stats)?.name).toBe('C');
+    expect(nemesis(stats.filter((s) => s.name !== 'B'))).toBeNull();
   });
 
   it('zählt Teamkollegen und Verbündete gegen den Archenemy nicht als Gegner', () => {
@@ -197,6 +198,9 @@ describe('match-insights', () => {
     expect(review.topDeck?.label).toBe('Alpha');
     expect(review.bestDeck?.label).toBe('Alpha');
     expect(yearReview(matches, 'A', 2024)).toBeNull();
+    // Mit eigenem Jahr (Statistik-Jahr der Gruppe): alles nach dem Januar zählt zu 2027.
+    const yearOf = (m: Match) => (m.date > '2026-01-15' ? 2027 : 2026);
+    expect(yearReview(matches, 'A', 2027, yearOf)!.games).toBe(2);
   });
 
   it('führt Partien mehrerer Freunde zusammen: jede Partie einmal, jede Person unter ihrem Profilnamen', () => {
@@ -551,6 +555,16 @@ describe('match-insights: Performance', () => {
       ]);
       expect(turnTimeStats(matches, 'A')!.avgSeconds).toBe(45);
       expect(turnTimeStats([match('A', [p('A'), p('B')])])).toBeNull();
+    });
+
+    it('zählt den Teamzug bei Two-Headed Giant für beide Spieler, gesamt nur einmal', () => {
+      const log = { v: 1 as const, units: ['Team 1', 'Team 2'], turns: [[0, 60], [1, 120]] as [number, number][], paused: 0 };
+      const players = [p('A', { team: 'Team 1' }), p('B', { team: 'Team 1' }), p('C', { team: 'Team 2' }), p('D', { team: 'Team 2' })];
+      const matches = [match('Team 1', players, { turnLog: log }, 'Two-Headed Giant')];
+      expect(turnTimeStats(matches, 'B')).toMatchObject({ turns: 1, avgSeconds: 60, players: [{ name: 'B' }] });
+      const all = turnTimeStats(matches)!;
+      expect([all.turns, all.avgSeconds, all.longest.name]).toEqual([2, 90, 'C & D']);
+      expect(all.players.map((x) => x.name)).toEqual(['C', 'D', 'A', 'B']);
     });
   });
 });

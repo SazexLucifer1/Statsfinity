@@ -26,6 +26,7 @@ export const match = {
     'match.backfillSave': 'Partie speichern',
     'match.backfillSaved': 'Partie nachgetragen.',
     'match.backfillFuture': 'Das Datum liegt in der Zukunft.',
+    'match.backfillTooOld': 'Partien vor dem {{date}} zählen in der Statistik nicht und lassen sich nicht nachtragen.',
     // --- Match-Tab: Neues Match ---
     'match.newMatch': 'Neues Match',
     'match.gameMode': 'Spielmodus',
@@ -212,6 +213,7 @@ export const match = {
     'match.backfillSave': 'Save game',
     'match.backfillSaved': 'Game logged.',
     'match.backfillFuture': 'That date is in the future.',
+    'match.backfillTooOld': "Games before {{date}} don't count in the stats and can't be logged.",
     // --- Match tab: New match ---
     'match.newMatch': 'New Match',
     'match.gameMode': 'Game Mode',

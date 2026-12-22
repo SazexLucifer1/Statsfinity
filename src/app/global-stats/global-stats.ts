@@ -17,6 +17,7 @@ import { InfoToggle } from '../ui/info-toggle/info-toggle';
 import { GameMode } from '../models';
 import { DeckViewerService } from '../deck-viewer.service';
 import { AuthService } from '../auth.service';
+import { CardImageLookupService } from '../card-image-lookup.service';
 import { CardPreviewService } from '../card-preview.service';
 import { I18nService } from '../i18n.service';
 import { CardImage } from '../card-image/card-image';
@@ -163,6 +164,7 @@ class QualifiedRanking<T extends { name: string; games: number; wins: number; wi
 export class GlobalStats {
   private readonly deckService = inject(DeckService);
   private readonly viewer = inject(DeckViewerService);
+  private readonly cardImages = inject(CardImageLookupService);
   readonly auth = inject(AuthService);
   readonly cardPreview = inject(CardPreviewService);
   readonly i18n = inject(I18nService);
@@ -189,7 +191,19 @@ export class GlobalStats {
   }>({ colorRanking: [], colorComboRanking: [] });
 
   readonly decks = new QualifiedRanking<GlobalDeckStat>(() => this.deckStatsRaw());
-  readonly commanders = new QualifiedRanking<GlobalCommanderStat>(() => this.commanderStatsRaw());
+  /** Ohne Bild vom Server (kein öffentliches Deck mit diesem Commander) das Bild zum Namen. */
+  private readonly commanderStats = computed(() => {
+    const images = this.cardImages.entries();
+    return this.commanderStatsRaw().map((e) =>
+      e.commanderImageUrl
+        ? e
+        : {
+            ...e,
+            commanderImageUrl: images.get(CardImageLookupService.key(e.name))?.imageUrl ?? null,
+          },
+    );
+  });
+  readonly commanders = new QualifiedRanking<GlobalCommanderStat>(() => this.commanderStats());
 
   /**
    * Verschiedene Commander weltweit - bewusst NUR hier, direkt an der Commander-Rangliste, und
@@ -257,6 +271,15 @@ export class GlobalStats {
   readonly deckComparisonAvailable = computed(() => this.selectedFormat() !== 'Alle');
 
   constructor() {
+    // Nur für die gerade sichtbaren Zeilen nachladen.
+    effect(() => {
+      const visible = [
+        ...this.commanders.paged(),
+        ...(this.commanders.showQualification() ? this.commanders.pagedQualification() : []),
+      ];
+      for (const e of visible) if (!e.commanderImageUrl) this.cardImages.request(e.name);
+    });
+
     effect(() => {
       const ids = this.decks.podium().map((e) => e.deckId).filter((id) => !this.podiumPartnerImages().has(id));
       if (ids.length === 0) return;

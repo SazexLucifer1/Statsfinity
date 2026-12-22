@@ -1,4 +1,4 @@
-import { DeckFormat, GameMode, Match } from './models';
+import { DeckFormat, GameMode, LIVE_TRACKING_START_DATE, Match } from './models';
 
 /** Platzhalter-Gewinner bei Archenemy: "die anderen Spieler" (alle außer dem Archenemy) haben gewonnen. */
 export const ARCHENEMY_OTHERS = '__OTHERS__';
@@ -32,6 +32,27 @@ export function isImportLossDuplicate(match: Pick<Match, 'winner'>): boolean {
  */
 export function countsForPlayers(match: Pick<Match, 'winner' | 'players'>): boolean {
   return !isImportLossDuplicate(match) || match.players.length === 1;
+}
+
+/**
+ * Zählt eine Partie überhaupt? Alles vor dem Start des Live-Trackings und jeder Datensatz des alten
+ * Excel-Imports wird überall ignoriert (Wunsch des Users, 22.12.2026) - die Zeilen bleiben in der
+ * Datenbank. Import-Datensätze tragen teils den 31.12. ihres Jahres, das Datum allein reicht also
+ * nicht: Sie haben immer genau einen Spieler, eine echte Partie immer mindestens zwei.
+ * Erwartet die rohe matches-Zeile mit eingebetteten match_players. Dieselbe Regel steht in SQL
+ * (ist_live_partie(), sql/statistik-ohne-importe-2026-12-22.sql) - wer sie ändert, ändert beide.
+ */
+export function countsAsLive(row: {
+  played_at: string;
+  winner_name: string | null;
+  match_players?: readonly unknown[] | null;
+}): boolean {
+  return (
+    new Date(row.played_at) >= LIVE_TRACKING_START_DATE &&
+    row.winner_name !== IMPORT_LOSS_PLACEHOLDER &&
+    row.winner_name !== IMPORT_ARCHENEMY_LOSS_PLACEHOLDER &&
+    row.match_players?.length !== 1
+  );
 }
 
 /**

@@ -165,7 +165,7 @@ export const tutorial = {
       '„Ansehen“ öffnet ein Deck. Das ⋮-Menü bietet Goldfish (Probehand ziehen), Duplizieren, Privat stellen und Löschen. Suche, Formatfilter und Sortierung helfen bei vielen Decks. Ein rotes Ausrufezeichen warnt vor gebannten Karten oder einer falschen Kartenzahl.',
     'tutorial.profile.unassigned.title': 'Commander ohne Deck',
     'tutorial.profile.unassigned.text':
-      'Partien mit einem Commander, der keinem deiner Decks zugeordnet ist - etwa geliehene Decks, Cubes oder alte Importe. Der Schraubenschlüssel sucht automatisch passende Decks, das Ketten-Symbol verknüpft von Hand.',
+      'Partien mit einem Commander, der keinem deiner Decks zugeordnet ist - etwa geliehene Decks oder Cubes. Der Schraubenschlüssel sucht automatisch passende Decks, das Ketten-Symbol verknüpft von Hand.',
     'tutorial.profile.friends.title': 'Freunde',
     'tutorial.profile.friends.text':
       'Spieler suchen und als Freund hinzufügen, Anfragen annehmen, Neuigkeiten deiner Freunde und eure Rangliste. Mit Freunden spielst du auch ohne gemeinsame Gruppe - im Match-Tab unter „Freunde“.',
@@ -460,7 +460,7 @@ export const tutorial = {
       '“View” opens a deck. The ⋮ menu offers goldfish (draw test hands), duplicate, make private and delete. Search, format filter and sorting help with many decks. A red exclamation mark warns about banned cards or a wrong card count.',
     'tutorial.profile.unassigned.title': 'Commanders without a deck',
     'tutorial.profile.unassigned.text':
-      "Games with a commander that isn't assigned to any of your decks - e.g. borrowed decks, cubes or old imports. The wrench looks for matching decks automatically, the chain icon links them by hand.",
+      "Games with a commander that isn't assigned to any of your decks - e.g. borrowed decks or cubes. The wrench looks for matching decks automatically, the chain icon links them by hand.",
     'tutorial.profile.friends.title': 'Friends',
     'tutorial.profile.friends.text':
       'Search for players and add them as friends, accept requests, see your friends\' news and your leaderboard. You can play with friends even without a shared group - under “Friends” in the Match tab.',

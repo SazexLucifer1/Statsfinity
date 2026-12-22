@@ -2,8 +2,8 @@ import { Injectable, inject } from '@angular/core';
 import { supabase } from './supabase.client';
 import { ScryfallService, ScryfallCard } from './scryfall.service';
 import { CardDataService } from './card-data.service';
-import { isPlayerWinner } from './match-utils';
-import { sleep } from './array-utils';
+import { countsAsLive, isPlayerWinner } from './match-utils';
+import { chunk, fetchAllRows, sleep } from './array-utils';
 import { parseSubtypes } from './deck-analyse';
 import { GroupService } from './group.service';
 import { PreconService } from './precon.service';
@@ -1990,24 +1990,31 @@ export class DeckService {
   }
 
   /**
-   * Deck-Statistik über ALLE Gruppen. Mit pilotPlayerIds nur Partien dieser Spieler ("Meine/Alle
-   * Spiele").
+   * Deck-Statistik über ALLE Gruppen samt Freundesspielen (Wunsch des Users, 22.12.2026). Mit pilots
+   * nur Partien dieser Spieler ("Meine/Alle Spiele"); in Freundesspielen steht statt des Spielers
+   * das Konto (userId).
    */
   async getDeckStats(
     deckId: string,
-    pilotPlayerIds?: string[],
+    pilots?: { playerIds: string[]; userId: string | null },
     include?: (m: DeckStatsMatchRef) => boolean,
   ): Promise<DeckGameStats> {
-    let query = supabase
-      .from('match_players')
-      .select(
-        'team, is_archenemy, players ( display_name ), matches ( played_at, group_id, game_mode, winner_name, counts_in_general_stats )',
-      )
-      .eq('deck_id', deckId);
-    if (pilotPlayerIds && pilotPlayerIds.length > 0) {
-      query = query.in('player_id', pilotPlayerIds);
-    }
-    const { data, error } = await query;
+    const { data, error } = await fetchAllRows((from, to) => {
+      let query = supabase
+        .from('match_players')
+        .select(
+          'player_name, team, is_archenemy, players ( display_name ), matches ( played_at, group_id, game_mode, winner_name, counts_in_general_stats, match_players ( id ) )',
+        )
+        .eq('deck_id', deckId);
+      if (pilots) {
+        const conditions = [
+          ...(pilots.playerIds.length > 0 ? [`player_id.in.(${pilots.playerIds.join(',')})`] : []),
+          ...(pilots.userId ? [`user_id.eq.${pilots.userId}`] : []),
+        ];
+        query = query.or(conditions.join(','));
+      }
+      return query.order('id').range(from, to);
+    });
 
     if (error || !data) {
       console.error('Konnte Deck-Statistik nicht laden:', error);
@@ -2018,8 +2025,9 @@ export class DeckService {
     let wins = 0;
     for (const row of data as any[]) {
       const match = row.matches;
-      const playerName = row.players?.display_name;
-      if (!match || !playerName || match.counts_in_general_stats === false) continue;
+      // Freundesspiele haben keinen Spieler-Eintrag, nur den Namen.
+      const playerName = row.player_name ?? row.players?.display_name;
+      if (!match || !playerName || match.counts_in_general_stats === false || !countsAsLive(match)) continue;
       if (include && !include(deckStatsMatchRef(match))) continue;
       games++;
       if (isPlayerWinner(match.game_mode, match.winner_name, playerName, row.team, row.is_archenemy)) {
@@ -2038,24 +2046,34 @@ export class DeckService {
     const result = new Map<string, DeckGameStats>();
     if (deckIds.length === 0) return result;
 
-    const { data, error } = await supabase
-      .from('match_players')
-      .select(
-        'deck_id, commander_name, team, is_archenemy, players ( display_name ), matches ( played_at, group_id, game_mode, winner_name, counts_in_general_stats )'
-      )
-      .in('deck_id', deckIds);
-
-    if (error || !data) {
-      console.error('Konnte Deck-Statistiken nicht laden:', error);
+    // In Päckchen, die ID-Liste steht in der Adresse.
+    const parts = await Promise.all(
+      chunk(deckIds, 100).map((batch) =>
+        fetchAllRows((from, to) =>
+          supabase
+            .from('match_players')
+            .select(
+              'deck_id, commander_name, player_name, team, is_archenemy, players ( display_name ), matches ( played_at, group_id, game_mode, winner_name, counts_in_general_stats, match_players ( id ) )',
+            )
+            .in('deck_id', batch)
+            .order('id')
+            .range(from, to),
+        ),
+      ),
+    );
+    const failed = parts.find((p) => p.error || !p.data);
+    if (failed) {
+      console.error('Konnte Deck-Statistiken nicht laden:', failed.error);
       return result;
     }
+    const data = parts.flatMap((p) => p.data ?? []);
 
     const raw = new Map<string, { games: number; wins: number; commander?: string }>();
     for (const row of data as any[]) {
       const deckId = row.deck_id as string | null;
       const match = row.matches;
-      const playerName = row.players?.display_name;
-      if (!deckId || !match || !playerName || match.counts_in_general_stats === false) continue;
+      const playerName = row.player_name ?? row.players?.display_name;
+      if (!deckId || !match || !playerName || match.counts_in_general_stats === false || !countsAsLive(match)) continue;
       if (include && !include(deckStatsMatchRef(match))) continue;
 
       const entry = raw.get(deckId) ?? { games: 0, wins: 0 };
@@ -2512,13 +2530,17 @@ export class DeckService {
     const playerIds = await this.resolvePlayerIds(owner);
     if (playerIds.length === 0) return [];
 
-    const { data, error } = await supabase
-      .from('match_players')
-      .select(
-        'commander_name, team, is_archenemy, deck_id, players ( display_name ), matches ( game_mode, winner_name, counts_in_general_stats )'
-      )
-      .in('player_id', playerIds)
-      .not('commander_name', 'is', null);
+    const { data, error } = await fetchAllRows((from, to) =>
+      supabase
+        .from('match_players')
+        .select(
+          'commander_name, team, is_archenemy, deck_id, players ( display_name ), matches ( played_at, game_mode, winner_name, counts_in_general_stats, match_players ( id ) )',
+        )
+        .in('player_id', playerIds)
+        .not('commander_name', 'is', null)
+        .order('id')
+        .range(from, to),
+    );
 
     if (error || !data) {
       console.error('Konnte Commander-Statistik nicht laden:', error);
@@ -2534,7 +2556,7 @@ export class DeckService {
       const match = row.matches;
       const playerName = row.players?.display_name;
       const commander = row.commander_name as string | null;
-      if (!match || !playerName || !commander || match.counts_in_general_stats === false) continue;
+      if (!match || !playerName || !commander || match.counts_in_general_stats === false || !countsAsLive(match)) continue;
 
       const deckId = (row.deck_id as string | null) ?? null;
       if (deckId && ownDeckIds.has(deckId)) continue;
@@ -2653,12 +2675,16 @@ export class DeckService {
     const playerIds = playerRows.map((p) => p.id);
     const groupCount = new Set(playerRows.map((p) => p.group_id)).size;
 
-    const { data, error } = await supabase
-      .from('match_players')
-      .select(
-        'commander_name, team, is_archenemy, players ( display_name ), matches ( game_mode, winner_name, counts_in_general_stats, played_at, group_id )'
-      )
-      .in('player_id', playerIds);
+    const { data, error } = await fetchAllRows((from, to) =>
+      supabase
+        .from('match_players')
+        .select(
+          'commander_name, team, is_archenemy, players ( display_name ), matches ( game_mode, winner_name, counts_in_general_stats, played_at, group_id, match_players ( id ) )',
+        )
+        .in('player_id', playerIds)
+        .order('id')
+        .range(from, to),
+    );
 
     if (error || !data) {
       console.error('Konnte gruppenübergreifende Statistik nicht laden:', error);
@@ -2672,7 +2698,7 @@ export class DeckService {
     for (const row of data as any[]) {
       const match = row.matches;
       const playerName = row.players?.display_name;
-      if (!match || !playerName || match.counts_in_general_stats === false) continue;
+      if (!match || !playerName || match.counts_in_general_stats === false || !countsAsLive(match)) continue;
       // Jahresfilter im Client (Statistik-Jahr der Gruppe der Partie, siehe YearTest): Filter auf
       // eingebettete Tabellen bräuchte einen Inner-Join, die Zeilenzahl ist klein.
       if (inYear && !inYear(match.played_at, match.group_id ?? null)) continue;
@@ -2720,11 +2746,15 @@ export class DeckService {
     const playerIds = await this.resolvePlayerIds(owner);
     if (playerIds.length === 0) return empty;
 
-    const { data: matchData, error: matchError } = await supabase
-      .from('match_players')
-      .select('deck_id, matches ( counts_in_general_stats, played_at, group_id )')
-      .in('player_id', playerIds)
-      .not('deck_id', 'is', null);
+    const { data: matchData, error: matchError } = await fetchAllRows((from, to) =>
+      supabase
+        .from('match_players')
+        .select('deck_id, matches ( counts_in_general_stats, played_at, group_id, winner_name, match_players ( id ) )')
+        .in('player_id', playerIds)
+        .not('deck_id', 'is', null)
+        .order('id')
+        .range(from, to),
+    );
 
     if (matchError || !matchData) {
       console.error('Konnte Deck-Partienanzahl für Karten-/Farbstatistik nicht laden:', matchError);
@@ -2734,7 +2764,7 @@ export class DeckService {
     const gamesPerDeck = new Map<string, number>();
     for (const row of matchData as any[]) {
       const deckId = row.deck_id as string | null;
-      if (!deckId || row.matches?.counts_in_general_stats === false) continue;
+      if (!deckId || !row.matches || row.matches.counts_in_general_stats === false || !countsAsLive(row.matches)) continue;
       // Siehe getCrossGroupPersonalStats(): Jahresfilter clientseitig. Ein Deck, das im gewählten
       // Jahr nicht gespielt wurde, fällt damit ganz aus der Karten-/Farbstatistik heraus.
       if (inYear && !inYear(row.matches?.played_at, row.matches?.group_id ?? null)) continue;

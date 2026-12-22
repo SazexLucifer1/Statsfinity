@@ -1,10 +1,6 @@
 /* Das Aussehen der Spielkacheln selbst (.match-log*) steht global in styles.scss, weil der
    Match-Tab dieselbe Liste zeigt. Hier nur, was es allein in der Profil-Historie gibt. */
 
-.history-summary {
-  margin-bottom: var(--sp-5);
-}
-
 // Siegart · Zug · Dauer · Notiz unter dem Kopf einer Partie (alles optional).
 .history-details {
   display: flex;

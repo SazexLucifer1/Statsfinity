@@ -79,6 +79,10 @@ export class I18nService {
   constructor() {
     // Deutsch gespeichert, aber das Vorladen in main.ts ist gescheitert: hier noch einmal.
     if (storedLang() === 'de') void this.use('de');
+    // Dem Browser sagen, welche Sprache da steht (Übersetzungsangebot, Vorlesen, Trennung).
+    effect(() => {
+      document.documentElement.lang = this.lang();
+    });
     effect(() => {
       const profileLang = this.profileService.profile()?.language;
       if (!profileLang) return;

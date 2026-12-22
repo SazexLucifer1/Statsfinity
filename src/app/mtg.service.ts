@@ -1,13 +1,13 @@
 import { Injectable, computed, effect, signal, inject, untracked } from '@angular/core';
-import { Match, MatchPlayer, Cube, GameMode, GAME_MODES, GroupCubeList, LEGACY_WIN_CONDITIONS, LifeLog, WinCondition } from './models';
+import { Match, MatchPlayer, Cube, GameMode, GAME_MODES, GroupCubeList, LEGACY_WIN_CONDITIONS, LIVE_TRACKING_START_DATE, LifeLog, WinCondition } from './models';
 import { supabase } from './supabase.client';
 import { GroupService } from './group.service';
 import { AuthService } from './auth.service';
 import { DeckService } from './deck.service';
 import { ProfileService } from './profile.service';
 import { PageVisibilityService } from './page-visibility.service';
-import { chunk } from './array-utils';
-import { mapMatchRow } from './match-utils';
+import { chunk, fetchAllRows } from './array-utils';
+import { countsAsLive, mapMatchRow } from './match-utils';
 import type { AccountMatch } from './match-insights';
 import { StatYear, championYear, yearChampion } from './stat-years';
 
@@ -56,6 +56,9 @@ const MATCH_HISTORY_SELECT = `
  * fehlt. Sonst scheitert die Abfrage und die App steht ohne Matches da (siehe fetchMatchRows()).
  */
 const MATCH_HISTORY_SELECT_WITHOUT_FORMAT = MATCH_HISTORY_SELECT.replace('  game_format,\n', '');
+
+/** matches-Abfrage vor Sortierung und Seitengrenze - beides ergänzt fetchMatchRows(). */
+type MatchQuery = { gte(column: string, value: string): any };
 
 /** Fehlt die game_format-Spalte noch? Postgres meldet 42703 ("column ... does not exist"). */
 function isMissingGameFormatError(error: { code?: string; message?: string } | null): boolean {
@@ -1072,13 +1075,22 @@ export class MtgService {
 
   /**
    * matches-Abfrage mit einem Wiederholungsversuch ohne game_format, falls die Spalte fehlt. null,
-   * wenn beides scheitert.
+   * wenn beides scheitert. Lädt seitenweise (sonst fehlten ab 1000 Partien die ältesten) und lässt
+   * alles vor dem Live-Tracking weg (countsAsLive()).
    */
   private async fetchMatchRows(
-    run: (select: string) => PromiseLike<{ data: any[] | null; error: any }>,
+    run: (select: string) => MatchQuery,
     label: string
   ): Promise<any[] | null> {
-    let first = await run(ohneFehlendeSpalten(MATCH_HISTORY_SELECT));
+    const load = (select: string) =>
+      fetchAllRows((from, to) =>
+        run(select)
+          .gte('played_at', LIVE_TRACKING_START_DATE.toISOString())
+          .order('played_at', { ascending: false })
+          .order('id')
+          .range(from, to),
+      );
+    let first = await load(ohneFehlendeSpalten(MATCH_HISTORY_SELECT));
     // Mehrere neuere Spalten können fehlen - jede schaltet sich beim ersten Fehler einmal selbst ab.
     for (
       let i = 0;
@@ -1091,14 +1103,14 @@ export class MtgService {
         isMissingPerformanceError(first.error));
       i++
     ) {
-      first = await run(ohneFehlendeSpalten(MATCH_HISTORY_SELECT));
+      first = await load(ohneFehlendeSpalten(MATCH_HISTORY_SELECT));
     }
-    if (!first.error) return first.data ?? [];
+    if (!first.error) return (first.data ?? []).filter(countsAsLive);
 
     if (isMissingGameFormatError(first.error)) {
       console.warn(`${label}: Spalte game_format fehlt noch (SQL-Migration ausstehend), lade ohne sie.`);
-      const retry = await run(ohneFehlendeSpalten(MATCH_HISTORY_SELECT_WITHOUT_FORMAT));
-      if (!retry.error) return retry.data ?? [];
+      const retry = await load(ohneFehlendeSpalten(MATCH_HISTORY_SELECT_WITHOUT_FORMAT));
+      if (!retry.error) return (retry.data ?? []).filter(countsAsLive);
       console.error(label, retry.error);
       return null;
     }
@@ -1113,8 +1125,7 @@ export class MtgService {
         supabase
           .from('matches')
           .select(select)
-          .eq('group_id', groupId)
-          .order('played_at', { ascending: false }),
+          .eq('group_id', groupId),
       'Konnte Matches nicht laden:'
     );
     if (!rows) return;
@@ -1155,8 +1166,7 @@ export class MtgService {
         supabase
           .from('matches')
           .select(select)
-          .is('group_id', null)
-          .order('played_at', { ascending: false }),
+          .is('group_id', null),
       'Konnte Freundesspiele nicht laden:',
     );
     const matches = (rows ?? []).map((row: any) => mapMatchRow(row));
@@ -1176,8 +1186,7 @@ export class MtgService {
         supabase
           .from('matches')
           .select(select)
-          .in('group_id', groupIds)
-          .order('played_at', { ascending: false }),
+          .in('group_id', groupIds),
       'Konnte gruppenübergreifende Matches nicht laden:'
     );
 
@@ -1189,18 +1198,30 @@ export class MtgService {
    * Freundesspiele) - für "Gegen welche Decks" in der Deck-Ansicht.
    */
   async loadMatchesForDeck(deckId: string): Promise<Match[]> {
-    const { data, error } = await supabase.from('match_players').select('match_id').eq('deck_id', deckId);
+    const { data, error } = await fetchAllRows((from, to) =>
+      supabase
+        .from('match_players')
+        .select('match_id')
+        .eq('deck_id', deckId)
+        .order('id')
+        .range(from, to),
+    );
     if (error) {
       console.error('Konnte Partien des Decks nicht laden:', error);
       return [];
     }
     const ids = [...new Set(((data as { match_id: string }[] | null) ?? []).map((r) => r.match_id))];
     if (ids.length === 0) return [];
-    const rows = await this.fetchMatchRows(
-      (select) => supabase.from('matches').select(select).in('id', ids.slice(0, 300)),
-      'Konnte Partien des Decks nicht laden:',
+    // In Päckchen, die ID-Liste steht in der Adresse.
+    const parts = await Promise.all(
+      chunk(ids, 150).map((batch) =>
+        this.fetchMatchRows(
+          (select) => supabase.from('matches').select(select).in('id', batch),
+          'Konnte Partien des Decks nicht laden:',
+        ),
+      ),
     );
-    return (rows ?? []).map((row: any) => mapMatchRow(row));
+    return parts.flatMap((rows) => rows ?? []).map((row: any) => mapMatchRow(row));
   }
 
   /**
@@ -1217,7 +1238,7 @@ export class MtgService {
       }
       return null;
     }
-    return ((data as any[] | null) ?? []).map((row) => {
+    return ((data as any[] | null) ?? []).filter(countsAsLive).map((row) => {
       const accounts: Record<string, string> = {};
       for (const mp of (row.match_players ?? []) as any[]) {
         if (mp.account_id && mp.player_name) accounts[mp.account_id] = mp.player_name;
@@ -1238,7 +1259,7 @@ export class MtgService {
       return null;
     }
     return ((data as any[] | null) ?? [])
-      .filter((row) => !!row.self_name)
+      .filter((row) => !!row.self_name && countsAsLive(row))
       .map((row) => ({ match: mapMatchRow(row), selfName: row.self_name as string }));
   }
 

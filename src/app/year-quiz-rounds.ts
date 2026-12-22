@@ -1,13 +1,7 @@
 import { Match } from './models';
 import { countsForPlayers, isImportLossDuplicate } from './match-utils';
 import { sortColors } from './color-combo-names';
-import {
-  OPPONENT_MIN_GAMES,
-  didWin,
-  eliminationStats,
-  nemesis,
-  opponentStats,
-} from './match-insights';
+import { OPPONENT_MIN_GAMES, didWin, eliminationStats, opponentStats } from './match-insights';
 import {
   QUIZ_MIN_PLAYER_GAMES,
   QUIZ_MIN_RECORDED,
@@ -357,8 +351,11 @@ export function whoamiHints(
       });
     }
   }
-  const nem = nemesis(opponentStats(personal, name).filter((o) => o.games >= OPPONENT_MIN_GAMES));
-  if (nem && nem.lostTo > 0) hints.push({ key: 'quiz.hint.nemesis', vars: { name: nem.name } });
+  // "Verliert am häufigsten gegen": die Zahl der Niederlagen zählt, nicht der Unterschied (nemesis()).
+  const nem = opponentStats(personal, name)
+    .filter((o) => o.games >= OPPONENT_MIN_GAMES && o.lostTo > 0)
+    .sort((a, b) => b.lostTo / b.games - a.lostTo / a.games || b.lostTo - a.lostTo)[0];
+  if (nem) hints.push({ key: 'quiz.hint.nemesis', vars: { name: nem.name } });
   const commander = uniqueTop(ranked(s.commanders));
   const head = hints.slice(0, commander ? 4 : 5);
   if (commander) head.push({ key: 'quiz.hint.topCommander', vars: { commander: commander[0] } });

@@ -874,18 +874,14 @@ export class MatchTab {
   readonly historyPage = signal(0);
   readonly historyPageSize = 10;
 
-  /**
-   * Alte Excel-Import-Spiele (vor dem 17.07.2026) werden hier nur ausgeblendet, nicht gelöscht -
-   * sie zählen weiterhin ganz normal in der Statistik mit (die liest direkt aus mtg.history()),
-   * nur die Anzeige im Verlauf lässt sie weg.
-   */
+  /** Partien im Verlauf; was vor dem Live-Tracking lag, lädt MtgService gar nicht erst. */
   readonly visibleHistory = computed(() => {
     if (this.session.friendMode()) {
-      return this.mtg.friendHistory().filter((m) => new Date(m.date) >= LIVE_TRACKING_START_DATE);
+      return this.mtg.friendHistory();
     }
     // R2 (stats-access.ts): eigene Partien immer, fremde aus gesperrten Jahren/Modi nur, wenn der
     // Admin den Verlauf geöffnet hat bzw. man gesperrte Jahre sehen darf.
-    return this.statsAccess.forHistory(this.mtg.history()).filter((m) => new Date(m.date) >= LIVE_TRACKING_START_DATE);
+    return this.statsAccess.forHistory(this.mtg.history());
   });
 
   /**
@@ -1323,6 +1319,15 @@ export class MatchTab {
     if (Number.isNaN(date.getTime())) return;
     if (date.getTime() > Date.now() + 60_000) {
       await this.dialog.alert(this.i18n.t('match.backfillFuture'));
+      return;
+    }
+    // Ältere Partien zählen nirgends (countsAsLive()) - sie verschwänden nach dem Speichern.
+    if (date < LIVE_TRACKING_START_DATE) {
+      await this.dialog.alert(
+        this.i18n.t('match.backfillTooOld', {
+          date: LIVE_TRACKING_START_DATE.toLocaleDateString(this.i18n.lang()),
+        }),
+      );
       return;
     }
     const ok = await this.session.saveBackfill(date, this.backfillStarter());
