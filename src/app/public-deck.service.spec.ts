@@ -85,7 +85,8 @@ describe('PublicDeckService', () => {
       },
     });
 
-    const { decks, stats } = await service.searchPublicDecks({ sort: 'recent' });
+    const { decks, stats: pendingStats } = await service.searchPublicDecks({ sort: 'recent' });
+    const stats = await pendingStats;
 
     expect(decks).toHaveLength(1);
     expect(decks[0]).toMatchObject({

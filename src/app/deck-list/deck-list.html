@@ -117,7 +117,7 @@
             @if (deck.games > 0) {
               <span class="hint">{{ deck.wins }} / {{ deck.games }} {{ i18n.t('stats.wins') }} · {{ deck.winRate | number: '1.0-0' }}%</span>
             } @else {
-              <span class="hint">{{ i18n.t('deck.notPlayedYet') }}</span>
+              <span class="hint">{{ statsLoaded() ? i18n.t('deck.notPlayedYet') : '…' }}</span>
             }
           }
           <!-- Verknüpfte Varianten: eine Kachel, umgeschaltet wird, welche Variante sie zeigt. -->

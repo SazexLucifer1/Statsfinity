@@ -1,3 +1,4 @@
+import { UPLOAD_MAX_EDGE, shrinkImage } from './image-shrink';
 import { Injectable, inject } from '@angular/core';
 import { supabase } from './supabase.client';
 import { ScryfallService, ScryfallCard } from './scryfall.service';
@@ -1973,12 +1974,13 @@ export class DeckService {
     if (!file.type.startsWith('image/')) return null;
     if (file.size > 10 * 1024 * 1024) return null;
 
-    const ext = file.name.split('.').pop() ?? 'jpg';
+    const image = await shrinkImage(file, UPLOAD_MAX_EDGE.card);
+    const ext = image.name.split('.').pop() ?? 'jpg';
     const path = `${userId}/${crypto.randomUUID()}.${ext}`;
 
     const { error } = await supabase.storage
       .from('deck-art')
-      .upload(path, file, { contentType: file.type });
+      .upload(path, image, { contentType: image.type });
 
     if (error) {
       console.error('Konnte eigenes Kartenbild nicht hochladen:', error);

@@ -33,6 +33,7 @@ import { BackgroundService } from '../background.service';
 import { ScryfallCard } from '../scryfall.service';
 import { CardDataService } from '../card-data.service';
 import { I18nService } from '../i18n.service';
+import { ImageCleanupService } from '../image-cleanup.service';
 import { ScanSampleService } from '../scan-sample.service';
 import { ContentReportService } from '../content-report.service';
 import { FeedbackService } from '../feedback.service';
@@ -112,6 +113,7 @@ export class ProfileTab {
   readonly feedback = inject(FeedbackService);
   readonly reports = inject(ContentReportService);
   readonly scanSamples = inject(ScanSampleService);
+  readonly imageCleanup = inject(ImageCleanupService);
   private readonly dialog = inject(DialogService);
 
   readonly deckListRef = viewChild<DeckList>('deckListRef');
@@ -618,6 +620,17 @@ export class ProfileTab {
       if (this.scanSamples.canUse() && this.scanSamples.sampleCount() === null)
         void this.scanSamples.countAll();
     });
+    effect(() => {
+      if (this.imageCleanup.canUse() && this.imageCleanup.oldImages() === null)
+        void this.imageCleanup.load();
+    });
+  }
+
+  async shrinkOldImages(): Promise<void> {
+    const { shrunk, failed, savedMb } = await this.imageCleanup.run();
+    const texts = [this.i18n.t('profile.shrinkImagesDone', { count: shrunk, mb: savedMb })];
+    if (failed) texts.push(this.i18n.t('profile.shrinkImagesFailed', { count: failed }));
+    await this.dialog.alert(texts.join(' '));
   }
 
   async deleteAllScanSamples(): Promise<void> {

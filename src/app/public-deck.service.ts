@@ -56,8 +56,15 @@ export class PublicDeckService {
    * wirklich JEDES öffentliche Deck aller Zeiten bräuchte eine serverseitige Sortier-/
    * Aggregations-Lösung; dieselbe bewusste Grenze (Grundmenge laden, Winrate clientseitig
    * nachsortieren) nutzt bereits deck-list.ts für die eigene Deck-Liste.
+   *
+   * Die Zahlen kommen als eigenes Promise: Nur die Sortierung nach Winrate braucht sie sofort,
+   * sonst stünde die Liste erst nach der langsamsten Abfrage da. `onIds` meldet die Treffer,
+   * sobald sie feststehen, damit der Aufrufer Weiteres gleichzeitig laden kann.
    */
-  async searchPublicDecks(filters: PublicDeckFilters): Promise<{ decks: PublicDeck[]; stats: Map<string, PublicDeckStats> }> {
+  async searchPublicDecks(
+    filters: PublicDeckFilters,
+    onIds?: (deckIds: string[]) => void,
+  ): Promise<{ decks: PublicDeck[]; stats: Promise<Map<string, PublicDeckStats>> }> {
     // Gelöschte Decks (Grabsteine, siehe DeckService.deleteDeck()) gehören nicht ins Stöbern: Sie
     // zählen zwar in den Ranglisten weiter, haben aber keine Kartenliste mehr zum Ansehen.
     const abfrage = () => {
@@ -95,14 +102,16 @@ export class PublicDeckService {
 
     if (error || !data) {
       console.error('Konnte öffentliche Decks nicht laden:', error);
-      return { decks: [], stats: new Map() };
+      return { decks: [], stats: Promise.resolve(new Map()) };
     }
 
-    const deckIds = (data as any[]).map((row) => row.id);
-    const [commanders, stats] = await Promise.all([
-      this.getCommanders(deckIds),
-      this.getStats(deckIds, (data as any[]).map((row) => ({ id: row.id as string, userId: row.user_id as string | null }))),
-    ]);
+    const deckIds = (data as any[]).map((row) => row.id as string);
+    onIds?.(deckIds);
+    const stats = this.getStats(
+      deckIds,
+      (data as any[]).map((row) => ({ id: row.id as string, userId: row.user_id as string | null })),
+    );
+    const commanders = await this.getCommanders(deckIds);
 
     const decks: PublicDeck[] = (data as any[]).map((row) => ({
       id: row.id,
@@ -117,9 +126,10 @@ export class PublicDeckService {
     }));
 
     if (filters.sort === 'winRate') {
+      const zahlen = await stats;
       decks.sort((a, b) => {
-        const sa = stats.get(a.id) ?? { games: 0, wins: 0, winRate: 0 };
-        const sb = stats.get(b.id) ?? { games: 0, wins: 0, winRate: 0 };
+        const sa = zahlen.get(a.id) ?? { games: 0, wins: 0, winRate: 0 };
+        const sb = zahlen.get(b.id) ?? { games: 0, wins: 0, winRate: 0 };
         return sb.winRate - sa.winRate || sb.games - sa.games;
       });
     }

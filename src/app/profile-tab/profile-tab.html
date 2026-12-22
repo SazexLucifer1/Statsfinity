@@ -586,6 +586,28 @@
   </section>
   }
 
+  <!-- Nur Developer: vor dem 22.12.2026 hochgeladene eigene Bilder nachträglich verkleinern. -->
+  @if (imageCleanup.canUse() && (imageCleanup.running() || imageCleanup.oldImages()?.length)) {
+  <section class="glass-card">
+    <h2>{{ i18n.t('profile.shrinkImagesTitle') }}</h2>
+    <p class="hint">
+      {{
+        i18n.t('profile.shrinkImagesHint', {
+          count: imageCleanup.oldImages()?.length ?? 0,
+          mb: imageCleanup.totalMb(),
+        })
+      }}
+    </p>
+    <button class="glass-button" [disabled]="imageCleanup.running()" (click)="shrinkOldImages()">
+      {{
+        imageCleanup.running()
+          ? i18n.t('profile.shrinkImagesRunning', { done: imageCleanup.done() })
+          : i18n.t('profile.shrinkImagesButton')
+      }}
+    </button>
+  </section>
+  }
+
   <section class="glass-card">
     <h2>{{ i18n.t('profile.dataExportTitle') }}</h2>
     <p class="hint">{{ i18n.t('profile.dataExportHint') }}</p>

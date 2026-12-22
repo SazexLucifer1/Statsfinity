@@ -1,3 +1,4 @@
+import { UPLOAD_MAX_EDGE, shrinkImage } from './image-shrink';
 import { Injectable, effect, inject, signal } from '@angular/core';
 import { supabase } from './supabase.client';
 import { AuthService } from './auth.service';
@@ -115,12 +116,13 @@ export class BackgroundService {
     this.uploading.set(true);
     this.uploadError.set('');
 
-    const ext = file.name.split('.').pop() ?? 'jpg';
+    const image = await shrinkImage(file, UPLOAD_MAX_EDGE.background);
+    const ext = image.name.split('.').pop() ?? 'jpg';
     const path = `${userId}/${crypto.randomUUID()}.${ext}`;
 
     const { error: uploadError } = await supabase.storage
       .from('backgrounds')
-      .upload(path, file, { contentType: file.type });
+      .upload(path, image, { contentType: image.type });
 
     if (uploadError) {
       console.error('Konnte Hintergrund nicht hochladen:', uploadError);

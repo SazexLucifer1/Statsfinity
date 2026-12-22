@@ -1,3 +1,4 @@
+import { UPLOAD_MAX_EDGE, shrinkImage } from './image-shrink';
 import { Injectable, inject, signal } from '@angular/core';
 import { AuthService } from './auth.service';
 import { ProfileService } from './profile.service';
@@ -228,12 +229,13 @@ export class CustomCommanderService {
   private async uploadDraftFile(uid: string): Promise<string | null | undefined> {
     const file = this.draftFile();
     if (!file) return undefined;
+    const image = await shrinkImage(file, UPLOAD_MAX_EDGE.card);
     const ext =
-      (file.name.split('.').pop() ?? 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+      (image.name.split('.').pop() ?? 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
     const path = `${uid}/${crypto.randomUUID()}.${ext}`;
     const { error } = await supabase.storage
       .from(CustomCommanderService.BUCKET)
-      .upload(path, file, { contentType: file.type });
+      .upload(path, image, { contentType: image.type });
     if (error) {
       console.error('Konnte Commander-Bild nicht hochladen:', error);
       this.errorKey.set('match.customCommander.uploadFailed');
