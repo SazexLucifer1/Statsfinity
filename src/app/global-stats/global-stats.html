@@ -147,9 +147,9 @@
   </div>
   <app-podium [entries]="deckPodium()" (entrySelect)="openPodiumEntry($event)" />
   <ul class="ranking">
-    @for (e of decks.pagedRest(); track e.deckId; let i = $index) {
+    @for (e of decks.pagedRest(); track e.deckId) {
     <li>
-      <span class="rank">{{ medal(decks.restOffset() + i) }}</span>
+      <span class="rank">{{ decks.places().get(e) }}.</span>
       <span class="name card-name-cell">
         @if (e.commanderImageUrl; as img) {
         <button type="button" class="card-thumb" (click)="cardPreview.open(img, null, e.name)">
@@ -210,9 +210,9 @@
   </div>
   <app-podium [entries]="commanderPodium()" (entrySelect)="openPodiumEntry($event)" />
   <ul class="ranking">
-    @for (e of commanders.pagedRest(); track e.name; let i = $index) {
+    @for (e of commanders.pagedRest(); track e.name) {
     <li>
-      <span class="rank">{{ medal(commanders.restOffset() + i) }}</span>
+      <span class="rank">{{ commanders.places().get(e) }}.</span>
       <span class="name card-name-cell">
         @if (e.commanderImageUrl; as img) {
         <button type="button" class="card-thumb" (click)="cardPreview.open(img, null, e.name)">

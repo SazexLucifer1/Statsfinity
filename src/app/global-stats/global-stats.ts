@@ -32,13 +32,12 @@ import { colorComboLabel, colorLabel, colorRadarData, colorVar, sortColors } fro
 import {
   RankSortMode,
   compareBySortMode,
-  medal,
   barValue,
   rankValueText,
   rankDetailText,
   barMax,
   splitPodium,
-  podiumRestOffset,
+  sharedPlaces,
 } from '../rank-sort';
 import { Podium, PodiumEntry } from '../ui/podium/podium';
 
@@ -75,8 +74,8 @@ class QualifiedRanking<T extends { name: string; games: number; wins: number; wi
   readonly podium: Signal<T[]>;
   /** Die Zeilen der aktuellen Seite ohne die, die schon auf dem Treppchen stehen. */
   readonly pagedRest: Signal<T[]>;
-  /** Rang-Index der ersten Zeile unter dem Treppchen, für medal(). */
-  readonly restOffset: Signal<number>;
+  /** Platz je Eintrag - bei Gleichstand derselbe. */
+  readonly places: Signal<Map<T, number>>;
   readonly qualTotalPages: Signal<number>;
   readonly qualEffectivePage: Signal<number>;
   readonly pagedQualification: Signal<(T & { gamesNeeded: number })[]>;
@@ -107,7 +106,7 @@ class QualifiedRanking<T extends { name: string; games: number; wins: number; wi
     const split = computed(() => splitPodium(this.paged(), this.effectivePage()));
     this.podium = computed(() => split().podium);
     this.pagedRest = computed(() => split().rest);
-    this.restOffset = computed(() => podiumRestOffset(this.effectivePage(), PAGE_SIZE));
+    this.places = computed(() => sharedPlaces(this.ranked(), this.sortMode()));
 
     this.qualTotalPages = computed(() =>
       Math.max(1, Math.ceil(this.inQualification().length / PAGE_SIZE)),
@@ -169,7 +168,6 @@ export class GlobalStats {
   readonly cardPreview = inject(CardPreviewService);
   readonly i18n = inject(I18nService);
 
-  readonly medal = medal;
   readonly barValue = barValue;
   readonly rankValue = rankValueText;
   readonly rankDetail = (e: { wins: number; games: number; winRate: number }, mode: RankSortMode) =>
@@ -213,7 +211,7 @@ export class GlobalStats {
   readonly distinctCommanderCount = computed(() => this.commanderStatsRaw().length);
 
   // --- Siegertreppchen (ui/podium) für die ersten drei Plätze der beiden Ranglisten. Die Liste
-  // darunter läuft ab Platz 4 weiter, siehe splitPodium()/podiumRestOffset() in rank-sort.ts. ---
+  // darunter läuft ab Platz 4 weiter, siehe splitPodium()/sharedPlaces() in rank-sort.ts. ---
 
   private podiumFields(e: {
     name: string;
@@ -237,13 +235,18 @@ export class GlobalStats {
   readonly deckPodium = computed<PodiumEntry[]>(() =>
     this.decks.podium().map((e) => ({
       key: e.deckId,
+      place: this.decks.places().get(e),
       ...this.podiumFields(e, this.decks.sortMode()),
       secondImageUrl: this.podiumPartnerImages().get(e.deckId) ?? null,
     })),
   );
 
   readonly commanderPodium = computed<PodiumEntry[]>(() =>
-    this.commanders.podium().map((e) => ({ key: e.name, ...this.podiumFields(e, this.commanders.sortMode()) })),
+    this.commanders.podium().map((e) => ({
+      key: e.name,
+      place: this.commanders.places().get(e),
+      ...this.podiumFields(e, this.commanders.sortMode()),
+    })),
   );
 
   /** Klick auf einen Treppchen-Platz zeigt die Karte groß - dasselbe wie ein Klick auf das

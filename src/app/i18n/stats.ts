@@ -23,7 +23,7 @@ export const stats = {
     'stats.admin.viewAsPick': 'Mitglied wählen …',
     'stats.admin.viewAsBar': 'Ansicht als {{name}}',
     'stats.admin.viewAsEnd': 'Beenden',
-    'stats.viewOverview': 'Übersicht',
+    'stats.viewOverview': 'Allgemein',
     'stats.viewTournaments': 'Turniere',
     'stats.noMatchesYet':
       'Noch keine Matches gespeichert. Trage im Tab „Match" dein erstes Ergebnis ein!',
@@ -52,7 +52,6 @@ export const stats = {
     'stats.compare.infoAria': 'Was der Jahresvergleich zeigt',
     'stats.compare.info':
       'Zwei Statistik-Jahre nebeneinander, mit dem Modus- und Formatfilter oben. Ein Jahr endet mit dem Jahresabschluss-Turnier, Partien danach zählen zum nächsten Jahr. Meister ist, wer ab {{min}} Partien die beste Winrate hatte.',
-    'stats.compare.needTwo': 'Zum Vergleichen braucht es mindestens zwei Jahre.',
     'stats.compare.yearA': 'Erstes Jahr',
     'stats.compare.yearB': 'Zweites Jahr',
     'stats.compare.games': 'Partien',
@@ -96,6 +95,11 @@ export const stats = {
     'stats.performance.titlePlayer': 'Performance von {{name}}',
     'stats.performance.infoAria': 'Erklärung zur Performance',
     'stats.performance.games': 'Spiele',
+    'stats.performance.expected': 'Durchschnitt bei diesen Runden: {{rate}}',
+    'stats.performance.expectedInfo':
+      'Zu viert gewinnt im Schnitt jeder jedes vierte Spiel, also 25 %. Der Durchschnitt rechnet das für jede Partie aus, je nachdem, wie viele Spieler oder Teams dabei waren. Importierte Partien fehlen darin, weil dort nicht steht, wie viele mitgespielt haben.',
+    'stats.cardsEmpty':
+      'Noch nichts zu sehen: Hier zählen nur Partien, bei denen ein Deck ausgewählt war.',
     'stats.performance.wins': 'Siege',
     'stats.performance.winRate': 'Winrate',
     'stats.performance.avgPlacement': 'Ø Platzierung',
@@ -132,7 +136,7 @@ export const stats = {
     'stats.insights.formWin': 'Sieg',
     'stats.insights.formLoss': 'Niederlage',
     'stats.insights.formDraw': 'Unentschieden',
-    'stats.insights.monthlyHint': 'Winrate je Monat',
+    'stats.insights.monthlyHint': 'Winrate je Monat in %',
     'stats.insights.monthlyTitle': 'Je Monat',
     'stats.insights.monthlyGamesHint': 'Spiele je Monat (gespielt / alle Spiele der Gruppe)',
     'stats.insights.monthlyGamesHintPlain': 'Spiele je Monat',
@@ -311,7 +315,7 @@ export const stats = {
 
     // --- Stats-Tab: Gesamt/Rangliste ---
     'stats.noMatchesInMode': 'Für diesen Modus wurden noch keine Matches gespeichert.',
-    'stats.overview': 'Übersicht',
+    'stats.overview': 'Überblick',
     'stats.totalGames': 'Spiele gesamt',
     'stats.activePlayers': 'Aktive Spieler',
     'stats.commanders': 'Commander',
@@ -446,7 +450,7 @@ export const stats = {
     'stats.admin.viewAsPick': 'Choose member …',
     'stats.admin.viewAsBar': 'Viewing as {{name}}',
     'stats.admin.viewAsEnd': 'End',
-    'stats.viewOverview': 'Overview',
+    'stats.viewOverview': 'General',
     'stats.viewTournaments': 'Tournaments',
     'stats.noMatchesYet': 'No matches saved yet. Enter your first result in the "Match" tab!',
     'stats.lockedHint':
@@ -474,7 +478,6 @@ export const stats = {
     'stats.compare.infoAria': 'What the year comparison shows',
     'stats.compare.info':
       'Two stat years side by side, using the mode and format filter above. A year ends with the year-end tournament; games after it count for the next year. The champion is whoever had the best winrate with at least {{min}} games.',
-    'stats.compare.needTwo': 'You need at least two years to compare.',
     'stats.compare.yearA': 'First year',
     'stats.compare.yearB': 'Second year',
     'stats.compare.games': 'Games',
@@ -518,6 +521,10 @@ export const stats = {
     'stats.performance.titlePlayer': 'Performance of {{name}}',
     'stats.performance.infoAria': 'About performance',
     'stats.performance.games': 'Games',
+    'stats.performance.expected': 'Average for these games: {{rate}}',
+    'stats.performance.expectedInfo':
+      'With four players, everyone wins one game in four on average, so 25%. The average works this out for every game from the number of players or teams. Imported games are left out because they do not record how many people played.',
+    'stats.cardsEmpty': 'Nothing here yet: only games with a selected deck count.',
     'stats.performance.wins': 'Wins',
     'stats.performance.winRate': 'Win rate',
     'stats.performance.avgPlacement': 'Avg. placement',
@@ -554,7 +561,7 @@ export const stats = {
     'stats.insights.formWin': 'Win',
     'stats.insights.formLoss': 'Loss',
     'stats.insights.formDraw': 'Draw',
-    'stats.insights.monthlyHint': 'Win rate per month',
+    'stats.insights.monthlyHint': 'Win rate per month in %',
     'stats.insights.monthlyTitle': 'Per month',
     'stats.insights.monthlyGamesHint': 'Games per month (played / all group games)',
     'stats.insights.monthlyGamesHintPlain': 'Games per month',

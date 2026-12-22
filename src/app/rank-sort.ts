@@ -76,14 +76,22 @@ export function barMax(
 }
 
 /**
- * Nummerierte Platzierung einer Ranglisten-Zeile ("1.", "2.", …).
- *
- * Stand früher für die ersten drei Ränge auf Medaillen-Emojis um. Die sahen auf jedem System
- * anders aus und waren neben einer sonst rein typografischen Liste der einzige bunte Fleck; die
- * Zahl sagt dasselbe und passt sich der Textfarbe an.
+ * Platz je Zeile einer schon sortierten Rangliste (1, 2, 2, 4 …): Wer in Winrate, Siegen und
+ * Spielen bzw. nach der gewählten Sortierung gleichauf liegt, teilt sich den Platz (Wunsch des
+ * Users, 22.12.2026) - vorher stand dort eine Rangfolge, die es nicht gibt.
  */
-export function medal(index: number): string {
-  return `${index + 1}.`;
+export function sharedPlaces<T extends { wins: number; winRate: number; games: number }>(
+  sorted: readonly T[],
+  mode: RankSortMode,
+): Map<T, number> {
+  const compare = compareBySortMode<T>(mode);
+  const places = new Map<T, number>();
+  let place = 1;
+  sorted.forEach((entry, i) => {
+    if (i > 0 && compare(sorted[i - 1], entry) !== 0) place = i + 1;
+    places.set(entry, place);
+  });
+  return places;
 }
 
 /**
@@ -97,7 +105,7 @@ export function splitPodium<T>(pageRows: readonly T[], page: number): { podium: 
 }
 
 /**
- * Rang-Index der ersten Zeile UNTER dem Treppchen - Grundlage für medal() in der Liste, damit dort
+ * Rang-Index der ersten Zeile UNTER dem Treppchen, damit in der Liste (meistgespielte Karten) dort
  * auf der ersten Seite "4." statt "1." steht.
  */
 export function podiumRestOffset(page: number, pageSize: number): number {

@@ -857,6 +857,29 @@ export function performanceSummary(
   };
 }
 
+/**
+ * Was rechnerisch auf jeden entfällt, in Prozent: je Partie eine Chance durch die Zahl der Seiten
+ * (vier Spieler = 25 %, zwei Teams oder Archenemy gegen den Rest = 50 %), gemittelt über die
+ * Partien des Spielers - ohne Spieler über alle Plätze der Runden. Vergleichswert zur Winrate
+ * (Wunsch des Users, 22.12.2026). Datensätze mit nur einem Spieler (Excel-Importe) sagen nicht,
+ * wie viele am Tisch saßen, und fehlen hier. null ohne solche Partien.
+ */
+export function expectedWinRate(matches: readonly Match[], player?: string | null): number | null {
+  const chances: number[] = [];
+  for (const m of countable(matches)) {
+    if (m.players.length < 2) continue;
+    const sides =
+      m.mode === 'Archenemy'
+        ? 2
+        : m.mode === 'Two-Headed Giant'
+          ? new Set(m.players.map((p) => p.team ?? p.name)).size
+          : m.players.length;
+    const seats = player ? m.players.filter((p) => p.name === player).length : m.players.length;
+    for (let i = 0; i < seats; i++) chances.push(100 / sides);
+  }
+  return average(chances);
+}
+
 export interface OverallSummary {
   games: number;
   /** Partien mit Sieger (ohne Unentschieden). */

@@ -143,3 +143,39 @@
   opacity: 0.75;
   white-space: nowrap;
 }
+
+// Viele schmale Säulen (zwölf Monate am Handy): kleinere Schrift, "/ alle" unter dem Wert.
+.bar-chart.compact {
+  height: 180px;
+  padding: 36px var(--sp-2) var(--sp-3);
+
+  .bc-col {
+    padding: 0 2px;
+  }
+
+  .bc-track {
+    width: calc(100% + 4px);
+    margin: 0 -2px;
+  }
+
+  .bc-cap {
+    top: auto;
+    bottom: calc(100% + 2px);
+    font-size: 0.68rem;
+    line-height: 1.1;
+    text-align: center;
+  }
+
+  .bc-total {
+    display: block;
+    font-weight: 400;
+    opacity: 0.75;
+  }
+
+  .bc-col-label {
+    overflow: visible;
+    font-size: 0.68rem;
+    line-height: 1.2;
+    text-align: center;
+  }
+}

@@ -228,6 +228,7 @@
   <app-info-toggle [label]="i18n.t('stats.qualificationInfoAria')">
     <h2 info-title>{{ i18n.t('stats.ranking') }}</h2>
     <p class="hint">{{ i18n.t('stats.qualificationHint', { threshold: qualificationThreshold() }) }}</p>
+    <p class="hint">{{ i18n.t('stats.performance.expectedInfo') }}</p>
   </app-info-toggle>
   <div class="segmented sort-toggle">
     <button [class.active]="playerSortMode() === 'winRate'" (click)="playerSortMode.set('winRate')">{{ i18n.t('sort.winRate') }}</button>
@@ -237,13 +238,16 @@
   @if (rankedPlayerStats().length === 0) {
   <p class="hint">{{ i18n.t('stats.notEnoughGamesForRanking') }}</p>
   }
+  @if (expectedRate(); as rate) {
+  <p class="hint">{{ i18n.t('stats.performance.expected', { rate }) }}</p>
+  }
   <app-podium [entries]="playerPodium()" shape="avatar" (entrySelect)="openPlayerProfile($event.name)" />
   </div>
   <div>
   <ul class="ranking">
-    @for (p of pagedPlayerStatsRest(); track p.name; let i = $index) {
+    @for (p of pagedPlayerStatsRest(); track p.name) {
     <li>
-      <span class="rank">{{ medal(playerRestOffset() + i) }}</span>
+      <span class="rank">{{ playerPlaces().get(p) }}.</span>
       <span class="name player-name-cell clickable" (click)="openPlayerProfile(p.name)">
         <app-player-avatar [url]="mtg.playerAvatars()[p.name] ?? null" />
         @if (mtg.champion()?.name === p.name) {
@@ -340,9 +344,9 @@
   </div>
   <div>
   <ul class="ranking">
-    @for (e of pagedCombinedStatsRest(); track e.key; let i = $index) {
+    @for (e of pagedCombinedStatsRest(); track e.key) {
     <li>
-      <span class="rank">{{ medal(combinedRestOffset() + i) }}</span>
+      <span class="rank">{{ combinedPlaces().get(e) }}.</span>
       <span class="name card-name-cell">
         @if (commanderImage(e.cardName, e.cardImageUrl); as img) {
         <button type="button" class="card-thumb" (click)="cardPreview.open(img, commanderBackImage(e.cardName), e.cardName)">
@@ -396,7 +400,12 @@
   [tiles]="true"
 />
 
-@if (rankedGroupColorCombos().length > 0 || groupCardsPodium().length > 0) {
+@if (rankedGroupColorCombos().length === 0 && groupCardsPodium().length === 0) {
+<section data-kind="chart" data-chapter="cards" class="glass-card">
+  <h2>{{ i18n.t('stats.chapter.cards') }}</h2>
+  <p class="hint">{{ i18n.t('stats.cardsEmpty') }}</p>
+</section>
+} @else {
 <div class="segmented sort-toggle" data-chapter="cards">
   <button [class.active]="colorStatsWeightMode() === 'games'" (click)="setColorStatsWeightMode('games')">
     {{ i18n.t('stats.colorStatsWeightByGames') }}
@@ -470,6 +479,7 @@
 }
 }
 
+@if (availableYears().length > 1) {
 <!-- Zwei Statistik-Jahre nebeneinander, ganz unten (Wunsch des Users, 17.12.2026), nachgeladen: das Startpaket steht an seiner Grenze -->
 @defer (on viewport) {
 <app-stats-year-compare
@@ -480,6 +490,7 @@
 />
 } @placeholder {
 <section class="glass-card stats-pre year-compare-slot"></section>
+}
 }
 }
 }

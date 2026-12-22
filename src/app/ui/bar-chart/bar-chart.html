@@ -1,20 +1,24 @@
 @if (orientation() === 'vertical') {
-  <div class="bar-chart vertical">
+  <div class="bar-chart vertical" [class.compact]="compact()">
     @for (d of data(); track d.label) {
       <div class="bc-col">
         <div class="bc-track">
           @if (d.total != null) {
             <div class="bc-bar bc-ghost" [style.height.%]="percentOf(d.total)">
               <div class="bc-fill" [style.height.%]="d.total ? (d.value / d.total) * 100 : 0" [style.background]="d.color ?? null"></div>
-              <span class="bc-cap">{{ d.value }}/{{ d.total }}</span>
+              <span class="bc-cap">{{ d.value }}<span class="bc-total">/{{ d.total }}</span></span>
             </div>
           } @else {
             <div class="bc-bar" [style.height.%]="percentOf(d.value)" [style.background]="d.color ?? null">
-              <span class="bc-cap">{{ d.value }}{{ valueSuffix() }}</span>
+              <span class="bc-cap">{{ d.value }}{{ compact() ? '' : valueSuffix() }}</span>
             </div>
           }
         </div>
-        <span class="bc-col-label" [title]="d.label">{{ d.label }}</span>
+        @if (d.shortLabel; as short) {
+          <span class="bc-col-label" [title]="d.label">{{ short[0] }}<br />{{ short[1] }}&nbsp;</span>
+        } @else {
+          <span class="bc-col-label" [title]="d.label">{{ d.label }}</span>
+        }
       </div>
     }
   </div>

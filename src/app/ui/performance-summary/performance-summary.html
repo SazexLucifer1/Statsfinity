@@ -1,9 +1,9 @@
 <!-- Ab genügend Breite stehen die drei Teile nebeneinander (Container-Abfrage in der .scss). -->
 <div class="ps">
-  <div class="part part-counts" [style.--tiles]="countTiles()">
-    <!-- 1. Wichtigste Zahlen: eine Zeile, keine Kästen. -->
-    @if (summary(); as s) {
-      @if (showCounts()) {
+  <!-- 1. Wichtigste Zahlen: eine Zeile, keine Kästen. -->
+  @if (summary(); as s) {
+    @if (showCounts()) {
+      <div class="part part-counts" [style.--tiles]="3">
         <div class="headline">
           <div class="headline-item primary">
             <span class="headline-value">{{ rate() }}</span>
@@ -18,16 +18,18 @@
             <span class="headline-label">{{ i18n.t('stats.performance.wins') }}</span>
           </div>
         </div>
-      }
-    } @else if (overall(); as o) {
-      <div class="headline">
-        <div class="headline-item primary">
-          <span class="headline-value">{{ o.games }}</span>
-          <span class="headline-label">{{ i18n.t('stats.performance.games') }}</span>
-        </div>
       </div>
     }
-  </div>
+  }
+
+  @if (expected() !== null) {
+    <app-info-toggle class="part-expected" [label]="i18n.t('stats.performance.infoAria')">
+      <span info-title class="hint">{{
+        i18n.t('stats.performance.expected', { rate: expectedText() })
+      }}</span>
+      <p class="hint">{{ i18n.t('stats.performance.expectedInfo') }}</p>
+    </app-info-toggle>
+  }
 
   <!-- 2. Schnitte: Liste mit Grundlage, fehlende Werte als "—" / "Keine Daten". -->
   @if (facts().length > 0) {

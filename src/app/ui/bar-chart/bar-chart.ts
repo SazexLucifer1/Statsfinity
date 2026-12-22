@@ -7,6 +7,11 @@ export interface BarChartDatum {
   /** Beschriftung der Kategorie, z.B. ein Spielmodus, eine Platzierung oder ein Kartentyp. */
   label: string;
   value: number;
+  /**
+   * Nur senkrecht: kurze Beschriftung in zwei Zeilen (z.B. "Jan" / "26") für viele schmale Säulen.
+   * Die Werte stehen dann kleiner und ohne valueSuffix, sonst überlappen sie am Handy.
+   */
+  shortLabel?: readonly [string, string];
   /** Optionaler Zusatztext rechts vom Wert, z.B. "7 / 12 Siege". */
   detail?: string;
   /** Eigene Balkenfarbe, z.B. eine Pip-Farbe. Ohne Angabe der Akzentton. */
@@ -60,6 +65,8 @@ export class BarChart {
       ? 100
       : maxValue(this.data().map((d) => Math.max(d.value, d.total ?? 0))),
   );
+
+  readonly compact = computed(() => this.data().some((d) => d.shortLabel));
 
   percentOf(value: number): number {
     return barPercent(value, this.reference());

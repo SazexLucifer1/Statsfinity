@@ -78,15 +78,15 @@ export class PerformanceSummaryView {
 
   /** Auswertung eines Spielers oder Decks. */
   readonly summary = input<Summary | null>(null);
-  /** Überblick ohne Spieler (Gruppe) - dort gibt es keine sinnvolle Winrate. */
+  /** Überblick ohne Spieler (Gruppe) - ohne Winrate; die Spielezahl steht schon im Überblick. */
   readonly overall = input<OverallSummary | null>(null);
+  /** Rechnerischer Schnitt am Tisch (expectedWinRate()) als Zeile unter der Winrate. */
+  readonly expected = input<number | null>(null);
+  readonly expectedText = computed(() => formatRate(this.expected(), this.i18n.lang()));
+
   /** Winrate/Spiele/Siege zeigen - aus, wo diese Zahlen schon direkt darüber stehen. */
   readonly showCounts = input(true);
 
-  /** Kacheln der Kennzahlen-Gruppe - für gleich breite Kacheln neben den Schnitten. */
-  readonly countTiles = computed(() =>
-    this.summary() ? (this.showCounts() ? 3 : 0) : this.overall() ? 1 : 0,
-  );
   /** Ø Spieldauer zeigen - aus, wo die Spiel-Analysen darunter ohnehin einen Kasten "Spieldauer"
    *  haben (Rückmeldung des Users, 21.10.2026: stand sonst zweimal da). */
   readonly showDuration = input(true);
