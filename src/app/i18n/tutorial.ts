@@ -73,7 +73,7 @@ export const tutorial = {
       'Ranglisten und Auswertungen. „Persönlich“ zeigt deine eigene Statistik (alle Gruppen, nur die aktive oder deine Partien mit Freunden), „Gruppe“ deine Gruppe mit den Unterreitern Allgemein und Turniere - ein Tipp auf einen Spieler öffnet seine Statistik samt Vergleich mit dir. „Global“ zeigt alle Gruppen.',
     'tutorial.stats.filters.title': 'Zeitraum, Format & Modus',
     'tutorial.stats.filters.text':
-      'Jahr (Statistik-Jahr, endet mit dem Jahresabschluss), Format und Spielmodus. Die Auswahl gilt für die ganze Statistik und bleibt beim Wechsel zwischen Persönlich, Gruppe und Global stehen. Darunter steht, was gerade gezeigt wird. Gesperrte Modi sind ausgegraut.',
+      'Jahr (Statistik-Jahr, endet mit dem Jahresabschluss), Format und Spielmodus. Die Auswahl gilt für die ganze Statistik und bleibt beim Wechsel zwischen Persönlich, Gruppe und Global stehen. Am Handy steht hier nur, was gerade gezeigt wird - tippe darauf, um es zu ändern. Gesperrte Modi sind ausgegraut.',
     'tutorial.stats.playerDetails.title': 'Spieler ansehen',
     'tutorial.stats.playerDetails.text':
       'Such einen Spieler und tippe ihn an: Seine Statistik-Seite zeigt Siege nach Modus und Format, Decks, Commander, Spiel-Analysen und deine Bilanz gegen ihn.',
@@ -108,15 +108,15 @@ export const tutorial = {
       'Ohne Anmeldung siehst du hier die Auswertung über alle Gruppen hinweg. Angemeldet zeigt dieser Tab die Statistik deiner eigenen Gruppe.',
     'tutorial.globalStats.filters.title': 'Format & Modus',
     'tutorial.globalStats.filters.text':
-      'Format und Spielmodus - dieselbe Auswahl wie in Persönlich und Gruppe. Ein Jahr gibt es weltweit nicht.',
-    'tutorial.globalStats.overview.title': 'Übersicht',
+      'Format und Spielmodus - dieselbe Auswahl wie in Persönlich und Gruppe. Ein Jahr gibt es weltweit nicht. Am Handy tippst du auf die Zeile, um sie zu ändern.',
+    'tutorial.globalStats.overview.title': 'Überblick',
     'tutorial.globalStats.overview.text':
-      'Gesamtzahlen über alle Gruppen: Partien, Spieler und Commander.',
+      'Gesamtzahlen über alle Gruppen, dazu Spieldauer, Siegzug, Siegarten und Zugreihenfolge. Über die Reiter wechselst du zu Decks, Commander und Farben.',
     'tutorial.globalStats.decks.title': 'Beste Decks',
-    'tutorial.globalStats.decks.text': 'Die erfolgreichsten öffentlichen Decks aller Gruppen.',
+    'tutorial.globalStats.decks.text': 'Im Reiter „Decks“: die erfolgreichsten öffentlichen Decks aller Gruppen.',
     'tutorial.globalStats.commanders.title': 'Beste Commander',
     'tutorial.globalStats.commanders.text':
-      'Die Commander mit den meisten Siegen bzw. der besten Winrate - darunter folgen die Farben.',
+      'Im Reiter „Commander“: die Commander mit der besten Winrate bzw. den meisten Siegen. Der Reiter „Farben“ zeigt, welche Farben gespielt werden.',
 
     // --- Gruppen-Tab ---
     'tutorial.group.intro.title': 'Gruppen-Tab',
@@ -370,7 +370,7 @@ export const tutorial = {
       "Rankings and analyses. “Personal” shows your own stats (all groups, just the active one or your games with friends), “Group” your group with the sub-tabs General and Tournaments - tap a player to see their stats and how you compare. “Global” shows all groups.",
     'tutorial.stats.filters.title': 'Period, format & mode',
     'tutorial.stats.filters.text':
-      'Year (stats year, ends with the year-end event), format and game mode. Your choice applies to all statistics and stays when you switch between Personal, Group and Global. Below it says what is shown. Locked modes are greyed out.',
+      'Year (stats year, ends with the year-end event), format and game mode. Your choice applies to all statistics and stays when you switch between Personal, Group and Global. On a phone you only see what is shown - tap it to change it. Locked modes are greyed out.',
     'tutorial.stats.playerDetails.title': 'View a player',
     'tutorial.stats.playerDetails.text':
       'Search for a player and tap them: their statistics page shows wins by mode and format, decks, commanders, game analyses and your record against them.',
@@ -404,15 +404,15 @@ export const tutorial = {
     'tutorial.globalStats.intro.text':
       'Without an account you see the analysis across all groups here. Signed in, this tab shows the stats of your own group.',
     'tutorial.globalStats.filters.title': 'Format & mode',
-    'tutorial.globalStats.filters.text': 'Format and game mode - the same choice as in Personal and Group. Global statistics have no year.',
+    'tutorial.globalStats.filters.text': 'Format and game mode - the same choice as in Personal and Group. Global statistics have no year. On a phone, tap the line to change it.',
     'tutorial.globalStats.overview.title': 'Overview',
     'tutorial.globalStats.overview.text':
-      'Totals across all groups: games, players and commanders.',
+      'Totals across all groups, plus game length, winning turn, win types and turn order. Use the tabs to switch to decks, commanders and colors.',
     'tutorial.globalStats.decks.title': 'Top decks',
-    'tutorial.globalStats.decks.text': 'The most successful public decks across all groups.',
+    'tutorial.globalStats.decks.text': 'In the “Decks” tab: the most successful public decks across all groups.',
     'tutorial.globalStats.commanders.title': 'Top commanders',
     'tutorial.globalStats.commanders.text':
-      'The commanders with the most wins or the best win rate - followed by the colours.',
+      'In the “Commanders” tab: the commanders with the best win rate or the most wins. The “Colors” tab shows which colors are played.',
 
     // --- Group tab ---
     'tutorial.group.intro.title': 'Group tab',

@@ -530,6 +530,13 @@
   }
 }
 
+// Ganz unten, auch hinter dem Jahresvergleich (order: 2 in _stats-boxes.scss).
+@include bp.up(lg) {
+  .quiz-entry.at-end {
+    order: 3;
+  }
+}
+
 .quiz-archive {
   flex-basis: 100%;
   display: flex;

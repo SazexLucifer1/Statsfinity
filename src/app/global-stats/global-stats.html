@@ -3,8 +3,10 @@
 }
 
 <section class="glass-card">
-  <h2>{{ i18n.t('stats.viewScopeGlobal') }}</h2>
-  <p class="hint">{{ i18n.t('stats.globalDecksAndCommandersHint') }}</p>
+  <app-info-toggle [label]="i18n.t('stats.insights.infoAria')">
+    <h2 info-title>{{ i18n.t('stats.viewScopeGlobal') }}</h2>
+    <p class="hint">{{ i18n.t('stats.globalDecksAndCommandersHint') }}</p>
+  </app-info-toggle>
 </section>
 
 <section data-kind="filter" class="glass-card" data-tutorial="stats-global-filters">
@@ -17,6 +19,17 @@
 </section>
 } @else {
 
+<!-- Unterreiter wie in Persönlich und Gruppe (Wunsch des Users, 22.12.2026: die Seite war rund
+     8000 px lang) - hier per @if, weil alle Kästen aus dieser einen Vorlage kommen. -->
+<nav class="chapter-bar" [attr.aria-label]="i18n.t('stats.chapter.nav')">
+  @for (c of chapters; track c) {
+    <button type="button" class="glass-chip" [class.active]="chapter() === c" (click)="openChapter(c, $event)">
+      {{ i18n.t('stats.chapter.' + c) }}
+    </button>
+  }
+</nav>
+
+@if (chapter() === 'overview') {
 @if (overview(); as o) {
 <section data-kind="kpi" class="glass-card" data-tutorial="stats-global-overview">
   <h2>{{ i18n.t('stats.overview') }}</h2>
@@ -132,12 +145,16 @@
 </div>
 }
 
+}
+
+@if (chapter() === 'decks' || chapter() === 'commanders') {
 @if (!deckComparisonAvailable()) {
-<section class="glass-card" data-tutorial="stats-global-decks">
-  <h2>{{ i18n.t('stats.globalDecksTitle') }}</h2>
+<section class="glass-card">
+  <h2>{{ i18n.t(chapter() === 'decks' ? 'stats.globalDecksTitle' : 'stats.globalCommandersTitle') }}</h2>
   <p class="hint">{{ i18n.t('stats.chooseFormatForDecksHint') }}</p>
 </section>
-} @else if (decks.ranked().length > 0 || decks.inQualification().length > 0) {
+} @else if (chapter() === 'decks') {
+@if (decks.ranked().length > 0 || decks.inQualification().length > 0) {
 <section data-kind="rank" class="glass-card" data-tutorial="stats-global-decks">
   <h2>{{ i18n.t('stats.globalDecksTitle') }}</h2>
   <div class="segmented sort-toggle">
@@ -197,9 +214,10 @@
   />
   }
 </section>
+} @else {
+<ng-container [ngTemplateOutlet]="empty" />
 }
-
-@if (deckComparisonAvailable() && (commanders.ranked().length > 0 || commanders.inQualification().length > 0)) {
+} @else if (commanders.ranked().length > 0 || commanders.inQualification().length > 0) {
 <section data-kind="rank" class="glass-card" data-tutorial="stats-global-commanders">
   <h2>{{ i18n.t('stats.globalCommandersTitle') }}</h2>
   <p class="hint">{{ i18n.t('stats.distinctCommandersCount', { count: distinctCommanderCount() }) }}</p>
@@ -257,8 +275,12 @@
   />
   }
 </section>
+} @else {
+<ng-container [ngTemplateOutlet]="empty" />
+}
 }
 
+@if (chapter() === 'colors') {
 @if (rankedColorCombos().length > 0) {
 <div class="segmented sort-toggle">
   <button [class.active]="colorStatsWeightMode() === 'games'" (click)="setColorStatsWeightMode('games')">
@@ -346,6 +368,15 @@
   </ul>
 </section>
 }
+} @else {
+<ng-container [ngTemplateOutlet]="empty" />
+}
 }
 
 }
+
+<ng-template #empty>
+<section class="glass-card">
+  <p class="hint">{{ i18n.t('stats.global.empty') }}</p>
+</section>
+</ng-template>

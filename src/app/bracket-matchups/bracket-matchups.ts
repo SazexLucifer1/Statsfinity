@@ -11,6 +11,7 @@ import {
   recordsByOpponentBracket,
 } from '../bracket-matchups';
 import { InfoToggle } from '../ui/info-toggle/info-toggle';
+import { ScrollFade } from '../ui/scroll-fade/scroll-fade';
 import { ResultStrip } from '../ui/result-strip/result-strip';
 
 /**
@@ -23,7 +24,7 @@ import { ResultStrip } from '../ui/result-strip/result-strip';
  */
 @Component({
   selector: 'app-bracket-matchups',
-  imports: [NgTemplateOutlet, InfoToggle, ResultStrip],
+  imports: [NgTemplateOutlet, InfoToggle, ResultStrip, ScrollFade],
   templateUrl: './bracket-matchups.html',
   styleUrl: './bracket-matchups.scss',
 })

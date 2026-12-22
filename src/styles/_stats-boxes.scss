@@ -242,6 +242,13 @@ app-stats-tab .deck-rank-link {
   }
 }
 
+// Seitlich wischbare Tabellen (ui/scroll-fade): Der rechte Rand läuft aus, solange dort noch
+// Spalten kommen (Wunsch des Users, 22.12.2026).
+.scroll-fade.more-right {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 44px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 44px), transparent);
+}
+
 // Gruppenauswahl als erste Aufklappliste im Filter (projiziert in ui/stats-filter-bar).
 app-stats-filter-bar .group-filter-select {
   min-width: 0;

@@ -58,35 +58,10 @@
   <app-tournament-history />
 } @else {
 
-<!-- Jahresquiz (year-quiz-view/): auch für Spieler, deren Statistik gesperrt ist - mitspielen darf jeder. -->
-@if (groupService.groupId() && yearQuiz.available()) {
-<section class="glass-card quiz-entry">
-  <div>
-    <h3>
-      {{ i18n.t('quiz.open') }}
-      @if (yearQuiz.running()) {
-      <small class="quiz-running">{{ i18n.t('quiz.runningBadge') }}</small>
-      }
-    </h3>
-    <p class="hint">{{ i18n.t('quiz.openHint') }}</p>
-  </div>
-  <div class="quiz-entry-actions">
-    <button type="button" class="glass-button" [class.primary]="yearQuiz.running()" (click)="yearQuiz.openView()">
-      <app-icon name="trophy" /> {{ i18n.t('quiz.open') }}
-    </button>
-  </div>
-  <!-- Archiv (year-quiz-archive/): frühere Quizze nur zum Nachschauen -->
-  @if (yearQuiz.archived().length) {
-  <div class="quiz-archive">
-    <span class="hint">{{ i18n.t('quiz.archive.title') }}</span>
-    @for (q of yearQuiz.archived(); track q.id) {
-    <button type="button" class="glass-chip" (click)="yearQuiz.openArchive(q.id)">
-      <app-icon name="archive" /> {{ q.title }}
-    </button>
-    }
-  </div>
-  }
-</section>
+<!-- Läuft gerade ein Quiz, steht der Einstieg oben (alle suchen ihn), sonst ganz unten - er schob
+     vorher die Zahlen aus dem Bild (Wunsch des Users, 22.12.2026). -->
+@if (quizEntryVisible() && yearQuiz.running()) {
+<ng-container [ngTemplateOutlet]="quizEntry" />
 }
 
 @if (mtg.allModesHiddenForMe() && (!groupService.isOwner() || mtg.viewAs())) {
@@ -117,6 +92,7 @@
     [years]="availableYears()"
     [lockedYears]="lockedYears()"
     [blockedModes]="blockedModes()"
+    [leadLabel]="viewedGroupName()"
   >
     <!-- Gruppenauswahl im Filter statt eines eigenen großen Kastens (Wunsch des Users, 17.12.2026). -->
     @if (groupService.myGroups().length > 1 && !mtg.viewAs()) {
@@ -495,5 +471,39 @@
 }
 }
 
+@if (quizEntryVisible() && !yearQuiz.running()) {
+<ng-container [ngTemplateOutlet]="quizEntry" />
 }
 }
+}
+
+<!-- Jahresquiz (year-quiz-view/): auch für Spieler, deren Statistik gesperrt ist - mitspielen darf jeder. -->
+<ng-template #quizEntry>
+<section class="glass-card quiz-entry" [class.at-end]="!yearQuiz.running()">
+  <div>
+    <h3>
+      {{ i18n.t('quiz.open') }}
+      @if (yearQuiz.running()) {
+      <small class="quiz-running">{{ i18n.t('quiz.runningBadge') }}</small>
+      }
+    </h3>
+    <p class="hint">{{ i18n.t('quiz.openHint') }}</p>
+  </div>
+  <div class="quiz-entry-actions">
+    <button type="button" class="glass-button" [class.primary]="yearQuiz.running()" (click)="yearQuiz.openView()">
+      <app-icon name="trophy" /> {{ i18n.t('quiz.open') }}
+    </button>
+  </div>
+  <!-- Archiv (year-quiz-archive/): frühere Quizze nur zum Nachschauen -->
+  @if (yearQuiz.archived().length) {
+  <div class="quiz-archive">
+    <span class="hint">{{ i18n.t('quiz.archive.title') }}</span>
+    @for (q of yearQuiz.archived(); track q.id) {
+    <button type="button" class="glass-chip" (click)="yearQuiz.openArchive(q.id)">
+      <app-icon name="archive" /> {{ q.title }}
+    </button>
+    }
+  </div>
+  }
+</section>
+</ng-template>

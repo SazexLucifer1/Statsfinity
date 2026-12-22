@@ -1,3 +1,5 @@
+@use '../../../styles/breakpoints' as bp;
+
 :host {
   display: block;
 }
@@ -23,4 +25,53 @@
   margin: var(--sp-3) 0 0;
   font-size: 0.85rem;
   opacity: 0.85;
+}
+
+.filter-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  // Vom Start abweichend: auffallen, sonst wundert man sich über die Zahlen.
+  &.changed > :first-child {
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  @include bp.up(md) {
+    display: none;
+  }
+}
+
+.filter-body {
+  display: none;
+  padding-top: var(--sp-4);
+
+  &.open {
+    display: block;
+  }
+
+  // Steht am Handy schon in der Zeile darüber.
+  .filter-summary > span {
+    display: none;
+  }
+
+  @include bp.up(md) {
+    display: block;
+    padding-top: 0;
+
+    .filter-summary > span {
+      display: inline;
+    }
+  }
 }

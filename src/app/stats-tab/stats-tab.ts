@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   Component,
   DestroyRef,
@@ -116,6 +117,7 @@ interface CombinedRankEntry {
 @Component({
   selector: 'app-stats-tab',
   imports: [
+    NgTemplateOutlet,
     InfoToggle,
     PersonalStats,
     MatchInsights,
@@ -552,6 +554,17 @@ export class StatsTab implements OnDestroy {
   // Statistik einer anderen Gruppe sehen wollte, musste doch in den Gruppen-Tab (Wunsch des
   // Users, 06.10.2026: umstellbar direkt hier).
   readonly effectiveViewedGroupId = computed(() => this.groupService.groupId());
+
+  /** Gruppenname in der eingeklappten Filterzeile am Handy - nur bei mehreren Gruppen. */
+  readonly viewedGroupName = computed(() => {
+    const groups = this.groupService.myGroups();
+    if (groups.length < 2 || this.mtg.viewAs()) return null;
+    return groups.find((g) => g.id === this.effectiveViewedGroupId())?.name ?? null;
+  });
+
+  readonly quizEntryVisible = computed(
+    () => !!this.groupService.groupId() && this.yearQuiz.available(),
+  );
 
   setViewedGroup(groupId: string): void {
     this.groupService.switchGroup(groupId);

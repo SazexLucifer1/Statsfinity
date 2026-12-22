@@ -3,7 +3,6 @@ import { AuthService } from '../auth.service';
 import { I18nService } from '../i18n.service';
 import { LegalPageService } from '../legal-page.service';
 import { LoginOverlayService } from '../login-overlay.service';
-import { APP_VERSION, APP_COMMIT } from '../version';
 
 @Component({
   selector: 'app-login',
@@ -16,9 +15,6 @@ export class Login {
   readonly i18n = inject(I18nService);
   readonly overlay = inject(LoginOverlayService);
   readonly legal = inject(LegalPageService);
-
-  readonly appVersion = APP_VERSION;
-  readonly appCommit = APP_COMMIT;
 
   readonly mode = signal<'signin' | 'signup'>('signin');
   readonly email = signal('');

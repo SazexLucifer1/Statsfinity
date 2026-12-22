@@ -1,3 +1,5 @@
+@use '../../styles/breakpoints' as bp;
+
 :host {
   // Der Kasten ist direkt Teil des umgebenden Statistik-Rasters.
   display: contents;
@@ -84,9 +86,24 @@
   }
 
   .player-name {
-    max-width: 9rem;
+    // Schmal am Handy: Die Spalte bleibt beim Wischen stehen und soll wenig Platz nehmen.
+    max-width: 6.5rem;
     overflow: hidden;
     text-overflow: ellipsis;
+
+    @include bp.up(md) {
+      max-width: 9rem;
+    }
+  }
+
+  // Erste Spalte (Name bzw. Stufe) bleibt beim Wischen stehen (Wunsch des Users, 22.12.2026). Die
+  // Fläche ist deckend, sonst schienen die Zahlen darunter durch.
+  tr > :first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    border-radius: var(--r-sm, 6px);
+    background: #1b1430;
   }
 
   td {

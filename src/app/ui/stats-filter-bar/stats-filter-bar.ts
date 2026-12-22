@@ -1,4 +1,4 @@
-import { Component, computed, inject, input } from '@angular/core';
+import { Component, computed, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { I18nService } from '../../i18n.service';
 import { DECK_FORMATS, GAME_MODES, GameMode } from '../../models';
@@ -28,12 +28,18 @@ export class StatsFilterBar {
   /** Für mein Konto gesperrte Modi: ausgegraut. */
   readonly blockedModes = input<readonly GameMode[]>([]);
 
+  /** Name der Gruppe, wenn die Ansicht eine Gruppenauswahl mitbringt - für die Zeile am Handy. */
+  readonly leadLabel = input<string | null>(null);
+
+  /** Nur am Handy: Sind die Felder aufgeklappt? */
+  readonly open = signal(false);
+
   readonly deckFormats = DECK_FORMATS;
   readonly gameModes = GAME_MODES;
 
   readonly year = computed<StatsYear>(() => this.filter.yearIn(this.years() ?? []));
 
-  readonly summary = computed(() => {
+  private readonly parts = computed(() => {
     const parts: string[] = [];
     if (this.years()) {
       const year = this.year();
@@ -43,9 +49,19 @@ export class StatsFilterBar {
     parts.push(format === 'Alle' ? this.i18n.t('stats.allFormats') : format);
     const mode = this.filter.mode();
     parts.push(mode === 'Alle' ? this.i18n.t('stats.allModes') : mode);
-    if (!this.years()) parts.push(this.i18n.t('stats.filter.noYearShort'));
-    return parts.join(' · ');
+    return parts;
   });
+
+  readonly summary = computed(() =>
+    [...this.parts(), ...(this.years() ? [] : [this.i18n.t('stats.filter.noYearShort')])].join(
+      ' · ',
+    ),
+  );
+
+  /** Die eingeklappte Zeile am Handy. */
+  readonly line = computed(() =>
+    [...(this.leadLabel() ? [this.leadLabel()] : []), ...this.parts()].join(' · '),
+  );
 
   yearLabel(year: number): string {
     return this.lockedYears().includes(year)

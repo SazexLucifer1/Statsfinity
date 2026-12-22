@@ -28,7 +28,6 @@
       @if (currentTab(); as tab) {
         <span class="page-title"><app-icon [name]="tab.icon" /> {{ i18n.t(tab.labelKey) }}</span>
       }
-      <span class="app-version-badge" [title]="appCommit">{{ appVersion }}</span>
     </h1>
     <div class="header-actions" data-tutorial="header-actions">
       <!-- Erklärt den gerade sichtbaren Bildschirm (TutorialService.currentScreenTutorial) - statt

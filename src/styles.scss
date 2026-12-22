@@ -1252,21 +1252,6 @@ html.light-cards {
   }
 }
 
-// neben dem "Statsfinity"-Titel (Header und Login-Screen), damit sich auf einen Blick
-// prüfen lässt, ob ein Merge/Deploy schon angekommen ist (siehe scripts/generate-version.js).
-.app-version-badge {
-  display: inline-block;
-  vertical-align: middle;
-  margin-left: 4px;
-  padding: 1px 7px;
-  border-radius: 10px;
-  font-size: 0.62rem;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  color: rgba(255, 255, 255, 0.55);
-  background: rgba(255, 255, 255, 0.08);
-}
-
 // Zusatz hinter einem Combo-Partner im Combo-Finder ("Einstufung dieser Combo: …", "Zusätzlich
 // nötiges Mana: …"). Eigene Zeile statt Fortsetzung derselben: auf dem iPhone bricht die Zeile
 // sonst mitten im Kartennamen um, und Name und Zusatz sind nicht mehr auseinanderzuhalten.
