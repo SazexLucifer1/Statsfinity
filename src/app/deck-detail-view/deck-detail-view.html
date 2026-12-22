@@ -1004,7 +1004,8 @@
         @if (viewer.edhrecPanel.addCardMode() === 'search') {
           @if (viewer.edit.addCardBusy()) {
             <p class="hint">{{ viewer.i18n.t('deckView.searching') }}</p>
-          } @else if (viewer.edit.addCardResults().length > 0) {
+          }
+          @if (viewer.edit.addCardResults().length > 0) {
             <div class="card-pick-grid">
               @for (card of viewer.edit.pagedAddCardResults(); track card.imageUrl ?? card.name) {
                 <div class="card-pick-tile">

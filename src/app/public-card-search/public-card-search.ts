@@ -78,6 +78,14 @@ export class PublicCardSearch {
    * Antwort auf "ch" die Treffer für "chameleon".
    */
   private searchRun = 0;
+  /** Bricht die vorige Suche ab, sobald weitergetippt wird - sonst drosselt Scryfall die neue. */
+  private searchAbort: AbortController | null = null;
+
+  private startSearch(): { run: number; signal: AbortSignal } {
+    this.searchAbort?.abort();
+    this.searchAbort = new AbortController();
+    return { run: ++this.searchRun, signal: this.searchAbort.signal };
+  }
 
   // --- Filter (wirken auf ALLE Karten, keine Commander-Legalitätsprüfung) ---
 
@@ -247,7 +255,7 @@ export class PublicCardSearch {
   }
 
   private async runFilterSearch(): Promise<void> {
-    const run = ++this.searchRun;
+    const { run, signal } = this.startSearch();
     this.loading.set(false);
     if (!this.hasActiveFilters() && !this.query().trim()) {
       this.gridBusy.set(false);
@@ -270,10 +278,18 @@ export class PublicCardSearch {
       print: this.printSearch(),
       order: this.sortMode(),
       commanderOnly: false,
+    }, {
+      signal,
+      onPartial: (cards) => {
+        if (run !== this.searchRun) return;
+        if (this.gridBusy()) this.gridPage.set(0);
+        this.gridResults.set(cards);
+        this.gridBusy.set(false);
+      },
     });
     if (run !== this.searchRun) return;
+    if (this.gridBusy()) this.gridPage.set(0);
     this.gridResults.set(results);
-    this.gridPage.set(0);
     this.gridBusy.set(false);
   }
 
@@ -293,11 +309,16 @@ export class PublicCardSearch {
       this.searchTimer = setTimeout(() => this.runFilterSearch(), 300);
       return;
     }
-    const run = ++this.searchRun;
+    const { run, signal } = this.startSearch();
     this.gridBusy.set(false);
     this.loading.set(false);
     this.searchTimer = setTimeout(async () => {
-      const vorschlaege = await this.scryfall.autocompleteAnyCard(value);
+      const vorschlaege = await this.scryfall.autocompleteAnyCard(value, {
+        signal,
+        onPartial: (teil) => {
+          if (run === this.searchRun) this.suggestions.set(teil);
+        },
+      });
       if (run === this.searchRun) this.suggestions.set(vorschlaege);
     }, 250);
   }
@@ -307,7 +328,8 @@ export class PublicCardSearch {
    * gesucht wird aber mit dem englischen, mit dem die App überall arbeitet.
    */
   async selectCard(vorschlag: CardSuggestion): Promise<void> {
-    const run = ++this.searchRun;
+    if (this.searchTimer) clearTimeout(this.searchTimer);
+    const { run } = this.startSearch();
     this.gridBusy.set(false);
     this.suggestions.set([]);
     this.gridResults.set([]);

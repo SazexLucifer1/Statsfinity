@@ -122,6 +122,7 @@ export class CubeCardPicker {
   readonly busy = signal(false);
   private searchTimer: ReturnType<typeof setTimeout> | null = null;
   private searchRun = 0;
+  private searchAbort: AbortController | null = null;
 
   // --- Sammlung ---
   private readonly details = signal<ReadonlyMap<string, ScryfallCard>>(new Map());
@@ -288,7 +289,22 @@ export class CubeCardPicker {
     page: number,
   ): Promise<void> {
     const run = ++this.searchRun;
+    this.searchAbort?.abort();
+    const { signal } = (this.searchAbort = new AbortController());
     this.busy.set(true);
+    let before: PickerCard[] | null = null;
+    const show = (found: ScryfallCard[]) => {
+      if (run !== this.searchRun) return;
+      before ??= page === 1 ? [] : this.remote();
+      const cards: PickerCard[] = found.map((c) => ({
+        name: c.name,
+        scryfallId: null,
+        image: c.imageUrl ?? null,
+        backImage: c.backImageUrl ?? null,
+        owned: null,
+      }));
+      this.remote.set([...before, ...cards]);
+    };
     const result = await this.scryfall.browseCards(
       args.query,
       {
@@ -304,16 +320,10 @@ export class CubeCardPicker {
         format: args.format,
       },
       page,
+      { signal, onPartial: show },
     );
     if (run !== this.searchRun) return;
-    const cards: PickerCard[] = result.cards.map((c) => ({
-      name: c.name,
-      scryfallId: null,
-      image: c.imageUrl ?? null,
-      backImage: c.backImageUrl ?? null,
-      owned: null,
-    }));
-    this.remote.update((list) => (page === 1 ? cards : [...list, ...cards]));
+    show(result.cards);
     this.remoteTotal.set(result.total);
     this.remoteHasMore.set(result.hasMore);
     this.remotePage = page;

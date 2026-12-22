@@ -305,6 +305,36 @@ export class CardDataService {
     return live;
   }
 
+  /**
+   * Schnelle erste Treffer zu einem Namensteil (nur englische Namen, höchstens 20, alphabetisch):
+   * Namen aus Scryfalls Vorschlägen, Kartendaten aus dem Nacht-Cache - rund 1 s statt der 3 s der
+   * vollen Scryfall-Suche. `identity` = erlaubte Farbidentität (null = egal). Leer bei jedem Fehler,
+   * die volle Suche läuft ohnehin.
+   */
+  async quickNameHits(
+    query: string,
+    options: { commanderLegal: boolean; identity: readonly string[] | null; signal?: AbortSignal },
+  ): Promise<ScryfallCard[]> {
+    const names =
+      query.trim().length < 2 ? [] : await this.scryfall.scryfallNamen(query, options.signal);
+    if (names.length === 0 || options.signal?.aborted) return [];
+    let request = supabase
+      .from('scryfall_cards')
+      .select(CardDataService.KARTEN_SPALTEN)
+      .in('front_name_normalized', [...new Set(names.map((name) => this.lookupKey(name)))]);
+    if (options.commanderLegal) request = request.eq('commander_legal', true);
+    if (options.signal) request = request.abortSignal(options.signal);
+    const { data, error } = await request;
+    if (error) return [];
+    const { identity } = options;
+    const cards = ((data ?? []) as unknown as Record<string, unknown>[])
+      .map((row) => this.toCard(row))
+      .filter((card) => !identity || (card.colorIdentity ?? []).every((c) => identity.includes(c)))
+      .sort((a, b) => a.name.localeCompare(b.name));
+    await this.applyGameChangerList(cards);
+    return cards;
+  }
+
   /** Einmal je Sitzung geladen (59 Zeilen, ändert sich nur bei einem Bracket-Update). */
   private gameChangerPromise: Promise<Map<string, GameChangerCategory>> | null = null;
 
