@@ -92,7 +92,16 @@ export class PlayerMatchHistory {
   readonly page = signal(0);
   readonly pageSize = 10;
 
-  readonly rows = computed<PlayerMatchRow[]>(() => {
+  /**
+   * Dieselbe Grenze wie im Match-Tab: Partien von vor dem Live-Tracking (alte Excel-Importe) zählen
+   * in der Statistik, stehen aber nicht im Verlauf - olderHidden sagt das dazu.
+   */
+  readonly rows = computed(() =>
+    this.allRows().filter((r) => new Date(r.match.date) >= LIVE_TRACKING_START_DATE),
+  );
+  readonly olderHidden = computed(() => this.rows().length < this.allRows().length);
+
+  private readonly allRows = computed<PlayerMatchRow[]>(() => {
     const name = this.playerName();
     const extern = this.externalMatches();
     if (!name && !extern) return [];
@@ -110,9 +119,6 @@ export class PlayerMatchHistory {
       (freunde.length > 0 ? [...eigene, ...freunde].sort((a, b) => b.match.date.localeCompare(a.match.date)) : eigene);
     const rows: PlayerMatchRow[] = [];
     for (const { match, selfName: name } of quelle) {
-      // Dieselbe Grenze wie im Match-Tab: alte Excel-Importe bleiben in der Statistik, aber aus
-      // dem sichtbaren Verlauf raus (siehe LIVE_TRACKING_START_DATE in models.ts).
-      if (new Date(match.date) < LIVE_TRACKING_START_DATE) continue;
       // Jahr = Statistik-Jahr der Gruppe der Partie (R7), Freundesspiele nach Kalenderjahr.
       if (year !== 'Alle' && statYearOf(match.date, this.statsAccess.accessFor(match.groupId).statYears) !== year) continue;
 
@@ -146,24 +152,6 @@ export class PlayerMatchHistory {
       });
     }
     return rows;
-  });
-
-  /**
-   * Partien für die Bilanz über dem Verlauf. Bei anderen nur freigegebene (R2) - auch eine
-   * gemeinsame Partie aus einem gesperrten Jahr ergibt keine Winrate des anderen (R4).
-   */
-  private readonly summaryRows = computed(() =>
-    this.viewingOwn()
-      ? this.rows()
-      : this.rows().filter((r) => this.statsAccess.countsForOthers(r.match)),
-  );
-
-  readonly summaryCount = computed(() => this.summaryRows().length);
-  readonly wins = computed(() => this.summaryRows().filter((r) => r.result === 'win').length);
-
-  readonly winRate = computed(() => {
-    const total = this.summaryRows().length;
-    return total === 0 ? 0 : Math.round((this.wins() / total) * 100);
   });
 
   /** Gegen eine Seitenzahl, die nach einem Profil- oder Jahreswechsel hinter dem Ende liegt. */

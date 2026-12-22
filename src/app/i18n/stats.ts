@@ -228,7 +228,7 @@ export const stats = {
       'Winrate je Platz in der Zugreihenfolge. Die Reihenfolge speichert der Tracker aus dem Startspieler und der Sitzordnung im Uhrzeigersinn - Partien ohne Startspieler fehlen hier.',
     'stats.insights.infoAria': 'Wie wird das gerechnet?',
     'stats.insights.opponentsInfo':
-      'Angstgegner: wer dich anteilig am häufigsten geschlagen hat. Lieblingsgegner: wen du anteilig am häufigsten geschlagen hast. Beides erst ab {{min}} gemeinsamen Partien. Teamkollegen und Verbündete gegen den Archenemy zählen nicht als Gegner.',
+      'Angstgegner: wer öfter gegen dich gewinnt als du gegen ihn. Lieblingsgegner: gegen wen du öfter gewinnst als er gegen dich. Es zählt der größte Unterschied je gemeinsamer Partie; gibt es niemanden, bleibt das Feld leer. Beides erst ab {{min}} gemeinsamen Partien. Teamkollegen und Verbündete gegen den Archenemy zählen nicht als Gegner.',
     'stats.insights.durationInfo':
       'Vom Start des Trackers bis zum Speichern der Partie. Nachgetragene Partien haben keine Dauer; unter 3 Minuten oder über 8 Stunden gilt als Messfehler und zählt nicht.',
     'stats.insights.seatLabel': 'Startplatz {{seat}}',
@@ -254,7 +254,7 @@ export const stats = {
     'stats.insights.knockoutPair': '{{killer}} → {{victim}}',
     'stats.insights.turnTimeTitle': 'Zugdauer',
     'stats.insights.turnTimeInfo':
-      'Aus der Zug-Uhr im Live-Tracker („Zug beenden“). Nur Partien, in denen sie lief; Pausen zählen nicht. Der letzte Zug einer Partie zählt mit.',
+      'Aus der Zug-Uhr im Live-Tracker („Zug beenden“). Nur Partien, in denen sie lief; Pausen zählen nicht. Der letzte Zug einer Partie zählt mit. Bei Two-Headed Giant zählt der gemeinsame Zug für beide Spieler.',
     'stats.insights.avgTurn': 'Ø Zug',
     'stats.insights.longestTurn': 'Längster Zug',
     'stats.insights.turnsInGames': '{{turns}} Züge in {{games}} Partien',
@@ -650,7 +650,7 @@ export const stats = {
       'Win rate per position in turn order. The tracker stores the order from the starting player and the clockwise seating - games without a starting player are missing here.',
     'stats.insights.infoAria': 'How is this calculated?',
     'stats.insights.opponentsInfo':
-      'Nemesis: who beat you most often, proportionally. Favourite opponent: who you beat most often, proportionally. Both only from {{min}} shared games. Teammates and allies against the Archenemy do not count as opponents.',
+      'Nemesis: who wins against you more often than you against them. Favourite opponent: who you win against more often than they against you. The biggest difference per shared game counts; if there is nobody, the field stays empty. Both only from {{min}} shared games. Teammates and allies against the Archenemy do not count as opponents.',
     'stats.insights.durationInfo':
       'From starting the tracker until the game is saved. Added past games have no duration; under 3 minutes or over 8 hours counts as a measuring error and is left out.',
     'stats.insights.seatLabel': 'Seat {{seat}}',
@@ -676,7 +676,7 @@ export const stats = {
     'stats.insights.knockoutPair': '{{killer}} → {{victim}}',
     'stats.insights.turnTimeTitle': 'Turn time',
     'stats.insights.turnTimeInfo':
-      'From the turn clock in the live tracker ("End turn"). Only games where it ran; pauses do not count. The last turn of a game counts too.',
+      'From the turn clock in the live tracker ("End turn"). Only games where it ran; pauses do not count. The last turn of a game counts too. In Two-Headed Giant the shared turn counts for both players.',
     'stats.insights.avgTurn': 'Avg turn',
     'stats.insights.longestTurn': 'Longest turn',
     'stats.insights.turnsInGames': '{{turns}} turns in {{games}} games',

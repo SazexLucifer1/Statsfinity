@@ -1075,9 +1075,10 @@ export class DeckViewerService {
     if (!own) await this.statsAccess.ready();
     const include = own ? undefined : (m: DeckStatsMatchRef) => this.statsAccess.countsForOthers(m);
     if (scope === 'all') return this.deckService.getDeckStats(deck.id, undefined, include);
-    const pilots = await this.ownerPlayerIds(deck);
-    if (pilots.length === 0) return { games: 0, wins: 0, winRate: 0 };
-    return this.deckService.getDeckStats(deck.id, pilots, include);
+    const playerIds = await this.ownerPlayerIds(deck);
+    const userId = deck.userId ?? null;
+    if (playerIds.length === 0 && !userId) return { games: 0, wins: 0, winRate: 0 };
+    return this.deckService.getDeckStats(deck.id, { playerIds, userId }, include);
   }
 
   async open(deck: Deck): Promise<void> {

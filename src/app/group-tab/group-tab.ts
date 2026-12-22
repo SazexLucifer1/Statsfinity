@@ -56,6 +56,8 @@ export class GroupTab {
     this.message.set('');
 
     const success = await this.groupService.createGroup(name);
+    // Beim Umschalten auf die neue Gruppe gab es den eigenen Spieler-Eintrag noch nicht.
+    if (success) await this.mtg.reloadPlayers();
 
     this.creating.set(false);
     if (success) {

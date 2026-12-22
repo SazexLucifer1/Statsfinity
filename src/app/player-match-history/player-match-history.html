@@ -1,24 +1,9 @@
+@if (olderHidden()) {
+  <p class="hint">{{ i18n.t('profile.matchHistoryOlderHint') }}</p>
+}
 @if (rows().length === 0) {
   <p class="hint">{{ i18n.t('profile.matchHistoryEmpty') }}</p>
 } @else {
-  <div class="stat-tiles history-summary">
-    <div class="stat-tile">
-      <span class="stat-value">{{ summaryCount() }}</span>
-      <span class="stat-label">{{ i18n.t('profile.matchHistoryGames') }}</span>
-    </div>
-    <div class="stat-tile">
-      <span class="stat-value">{{ wins() }}</span>
-      <span class="stat-label">{{ i18n.t('profile.matchHistoryWins') }}</span>
-    </div>
-    <div class="stat-tile">
-      <span class="stat-value">{{ winRate() }} %</span>
-      <span class="stat-label">{{ i18n.t('profile.matchHistoryRate') }}</span>
-    </div>
-  </div>
-  @if (summaryCount() < rows().length) {
-    <p class="hint">{{ i18n.t('profile.matchHistoryLockedHint') }}</p>
-  }
-
   <ul class="match-log">
     @for (row of pagedRows(); track row.match.id) {
       <li

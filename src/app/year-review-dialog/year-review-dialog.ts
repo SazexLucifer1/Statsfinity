@@ -10,6 +10,8 @@ import {
   viewChild,
 } from '@angular/core';
 import { Match } from '../models';
+import { statYearOf } from '../stat-years';
+import { StatsAccessService } from '../stats-access.service';
 import { I18nService } from '../i18n.service';
 import { YearReview, yearReview } from '../match-insights';
 import { drawYearReview, yearReviewBlob, YearReviewLabels } from '../year-review-canvas';
@@ -25,6 +27,7 @@ import { drawYearReview, yearReviewBlob, YearReviewLabels } from '../year-review
 })
 export class YearReviewDialog {
   private readonly i18n = inject(I18nService);
+  private readonly statsAccess = inject(StatsAccessService);
   readonly t = (key: string, vars?: Record<string, string | number>) => this.i18n.t(key, vars);
 
   readonly matches = input.required<readonly Match[]>();
@@ -33,13 +36,17 @@ export class YearReviewDialog {
 
   private readonly canvasRef = viewChild<ElementRef<HTMLCanvasElement>>('canvas');
 
+  /** Statistik-Jahr der Gruppe der Partie, wie im übrigen Statistik-Tab (Wunsch des Users, 22.12.2026). */
+  private readonly yearOf = (m: Match) =>
+    statYearOf(m.date, this.statsAccess.accessFor(m.groupId).statYears);
+
   /** Jahre mit Partien dieses Spielers, neuestes zuerst. */
   readonly years = computed(() => {
     const player = this.player();
     const set = new Set(
       this.matches()
         .filter((m) => m.players.some((p) => p.name === player))
-        .map((m) => new Date(m.date).getFullYear()),
+        .map(this.yearOf),
     );
     return [...set].sort((a, b) => b - a);
   });
@@ -48,7 +55,9 @@ export class YearReviewDialog {
   readonly year = computed(
     () => this.selectedYear() ?? this.years()[0] ?? new Date().getFullYear(),
   );
-  readonly review = computed(() => yearReview(this.matches(), this.player(), this.year()));
+  readonly review = computed(() =>
+    yearReview(this.matches(), this.player(), this.year(), this.yearOf),
+  );
 
   constructor() {
     effect(() => {

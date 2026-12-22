@@ -11,6 +11,25 @@ export function chunk<T>(items: T[], size: number): T[][] {
   return result;
 }
 
+/** Höchstzahl Zeilen, die PostgREST je Anfrage liefert - mehr schneidet es ohne Fehlermeldung ab. */
+const DB_PAGE_SIZE = 1000;
+
+/**
+ * Lädt alle Zeilen einer Abfrage seitenweise. `page` baut die Abfrage mit .range(from, to) und
+ * einer eindeutigen Sortierung (sonst können Zeilen doppelt kommen oder fehlen).
+ */
+export async function fetchAllRows(
+  page: (from: number, to: number) => PromiseLike<{ data: any[] | null; error: any }>,
+): Promise<{ data: any[] | null; error: any }> {
+  const rows: any[] = [];
+  for (let from = 0; ; from += DB_PAGE_SIZE) {
+    const { data, error } = await page(from, from + DB_PAGE_SIZE - 1);
+    if (error || !data) return { data: null, error };
+    rows.push(...data);
+    if (data.length < DB_PAGE_SIZE) return { data: rows, error: null };
+  }
+}
+
 /** Kleine Pause - nötig zwischen vielen aufeinanderfolgenden Scryfall-Anfragen, sonst greift deren Rate-Limit (429). */
 export function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
