@@ -601,6 +601,9 @@ async function syncCombos(laufBegonnen) {
 
     for (const variant of treffer) {
       gesehen++;
+      // Verschiebt sich die Liste bei Spellbook während des Blätterns, kommt eine Combo zweimal.
+      // Zweimal im selben Block lehnt Postgres ab ("cannot affect row a second time", 17.12.2026).
+      if (comboIds.has(variant.id)) continue;
       const uses = variant.uses ?? [];
       if (uses.length < 2) continue;
 
@@ -728,69 +731,32 @@ async function main() {
   await syncKartenFlags(laufBegonnen);
   await syncCombos(laufBegonnen);
   await frischeGewinnCombosAuf();
-  await aktualisiereBracketBenchmark();
   console.log('Abgleich abgeschlossen.');
 }
 
 /**
  * Die materialisierte Ansicht der spielbeendenden Combos auffrischen.
  *
- * Sie speichert ihr Ergebnis (siehe sql/spellbook-winning-combos-matview-2026-09-16.sql) und weiss
- * von den Combos, die dieser Lauf gerade eingespielt hat, sonst nichts. Ohne diesen Aufruf wuerde
- * die Bracket-Einstufung (Urteil F) auf einem Stand von gestern rechnen, ohne dass es irgendwo auffiele.
+ * Sie speichert ihr Ergebnis (siehe sql/spellbook-winning-combos-matview-2026-09-16.sql) und weiß
+ * von den Combos, die dieser Lauf gerade eingespielt hat, sonst nichts. Der Deck-Check zählt damit
+ * die Win Cons eines Decks.
  *
- * Ein Fehlschlag beendet den Abgleich NICHT: Die Kartendaten sind zu diesem Zeitpunkt vollstaendig
- * geschrieben, und die ganze Nacht wegen einer Nebensache als gescheitert zu melden hiesse, den
- * naechsten Blick ins Protokoll an die falsche Stelle zu lenken. Fehlt die Ansicht noch (Migration
- * nicht ausgefuehrt), steht genau das im Protokoll.
+ * Ein Fehlschlag nimmt nichts zurück - die Kartendaten sind zu diesem Zeitpunkt vollständig
+ * geschrieben -, markiert den Lauf aber als gescheitert: Als bloße Warnung im Protokoll blieb er
+ * von September bis Dezember 2026 unbemerkt.
  */
 async function frischeGewinnCombosAuf() {
   console.log('--- Teil 3: Gewinn-Combos auffrischen ---');
   const { error } = await supabase.rpc('refresh_spellbook_winning_combos');
   if (error) {
-    console.warn(
-      `Auffrischen von spellbook_winning_combos fehlgeschlagen: ${error.message}. Migration sql/spellbook-winning-combos-matview-2026-09-16.sql schon ausgefuehrt?`,
+    console.error(
+      `::error::Combos sind aktuell, aber spellbook_winning_combos ließ sich nicht auffrischen: ${error.message}. ` +
+        'sql/spellbook-sieg-combos-auffrischen-2026-12-22.sql schon ausgeführt?',
     );
+    process.exitCode = 1;
     return;
   }
   console.log('spellbook_winning_combos ist auf dem neuesten Stand.');
-}
-
-/**
- * Den Bracket-Benchmark neu messen (sql/bracket-benchmark-2026-09-29.sql).
- *
- * Misst alle Commander-Decks, deren Besitzer das Bracket selbst gewählt hat, und überschreibt die
- * Schwellen eines Brackets erst ab 100 Decks dieses Brackets. Läuft NACH dem Auffrischen der
- * Gewinn-Combos, weil Urteil F deren Zahl je Deck braucht.
- *
- * Wie beim Auffrischen oben: Ein Fehlschlag beendet den Abgleich nicht - die Kartendaten sind
- * vollständig geschrieben, und ohne Migration gelten in der App einfach die Startwerte.
- */
-async function aktualisiereBracketBenchmark() {
-  console.log('--- Teil 4: Bracket-Benchmark messen ---');
-  const { data, error } = await supabase.rpc('bracket_benchmark_aktualisieren');
-  if (error) {
-    console.warn(
-      `Bracket-Benchmark nicht aktualisiert: ${error.message}. Migration sql/bracket-benchmark-2026-09-29.sql schon ausgefuehrt?`,
-    );
-    return;
-  }
-  for (const zeile of data ?? []) {
-    const stand = zeile.werte_aktualisiert
-      ? 'Werte aktualisiert'
-      : 'unter 100 Decks, Werte unverändert';
-    console.log(`Bracket ${zeile.stufe}: ${zeile.decks} Decks - ${stand}.`);
-  }
-
-  // Gewichte des Tuning-Grads (sql/bracket-gewichte-2026-09-29.sql), erst ab je 100 Decks in B2/B4.
-  const { data: gewichte, error: gewichteFehler } = await supabase.rpc('bracket_benchmark_gewichte');
-  if (gewichteFehler) {
-    console.warn(`Tuning-Gewichte nicht aktualisiert: ${gewichteFehler.message}.`);
-  } else if (!gewichte?.length) {
-    console.log('Tuning-Gewichte: noch unter 100 Decks je Bracket 2/4, Startwerte bleiben.');
-  } else {
-    console.log('Tuning-Gewichte:', gewichte.map((g) => `${g.merkmal} ${g.gewicht.toFixed(3)}`).join(', '));
-  }
 }
 
 main().catch((err) => {
