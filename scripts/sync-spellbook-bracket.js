@@ -749,7 +749,7 @@ async function frischeGewinnCombosAuf() {
   const { error } = await supabase.rpc('refresh_spellbook_winning_combos');
   if (error) {
     console.warn(
-      `Auffrischen von spellbook_winning_combos fehlgeschlagen: ${error.message}. Migration sql/spellbook-winning-combos-matview-2026-09-16.sql schon ausgefuehrt?`,
+      `Auffrischen von spellbook_winning_combos fehlgeschlagen: ${error.message}. Bei Zeitueberschreitung: sql/gewinn-combos-zeitgrenze-2026-12-22.sql schon ausgefuehrt?`,
     );
     return;
   }
