@@ -42,7 +42,7 @@ export const common = {
     'legal.report': 'Inhalt melden',
     'legal.germanOnly': 'Diese Seite gibt es nur auf Deutsch.',
     'legal.updateNotice':
-      'Wir haben unsere Nutzungsbedingungen und die Datenschutzerklärung überarbeitet. Neu sind unter anderem ein Mindestalter von 16 Jahren, Regeln für Kommentare und Bilder und die Möglichkeit, Inhalte zu melden. Mit der weiteren Nutzung erklärst du dich damit einverstanden.',
+      'Wir haben unsere Nutzungsbedingungen und die Datenschutzerklärung überarbeitet. Neu sind unter anderem ein Mindestalter von 16 Jahren, Regeln für Kommentare und Bilder, die Möglichkeit, Inhalte zu melden, und ein Besucherzähler ohne Cookies. Mit der weiteren Nutzung erklärst du dich damit einverstanden.',
     'legal.updateNoticeOk': 'Verstanden',
     'legal.reports.title': 'Gemeldete Inhalte',
     'legal.reports.none': 'Keine offenen Meldungen.',
@@ -94,7 +94,7 @@ export const common = {
     'legal.germanOnly':
       'This page is only available in German. Questions? Write to us in German or English.',
     'legal.updateNotice':
-      'We have updated our Terms of Use and Privacy Policy. Among other things, there is now a minimum age of 16, rules for comments and images, and a way to report content. By continuing to use Statsfinity you agree to them.',
+      'We have updated our Terms of Use and Privacy Policy. Among other things, there is now a minimum age of 16, rules for comments and images, a way to report content, and a visitor counter without cookies. By continuing to use Statsfinity you agree to them.',
     'legal.updateNoticeOk': 'Got it',
     'legal.reports.title': 'Reported content',
     'legal.reports.none': 'No open reports.',

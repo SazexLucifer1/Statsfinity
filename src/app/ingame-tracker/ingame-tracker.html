@@ -708,7 +708,7 @@
           (click)="selectBackground(pickerKey, bg)"
         >
           @if (!brokenBackgrounds().has(bg)) {
-          <img [src]="bg" loading="lazy" alt="" (error)="markBackgroundBroken(bg)" />
+          <img [src]="backgrounds.thumbUrl(bg)" loading="lazy" alt="" (error)="markBackgroundBroken(bg)" />
           } @else {
           <span class="bg-thumb-error"><app-icon name="warning" /><br />{{ i18n.t('ingame.fileMissing') }}<br /><small>{{ bg }}</small></span>
           }
