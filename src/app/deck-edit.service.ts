@@ -19,7 +19,6 @@ import {
   EMPTY_EFFECT_SELECTION,
   EffectSelection,
   effectSelectionActive,
-  effectSelectionQuery,
 } from './card-effect-filters';
 import type { GameChangerEntry } from './deck-viewer.service';
 
@@ -60,6 +59,8 @@ export class DeckEditService {
   private addCardSearchTimer: ReturnType<typeof setTimeout> | null = null;
   /** Nur die Antwort der zuletzt gestarteten Suche zählt - Antworten überholen sich. */
   private addCardSearchRun = 0;
+  /** Bricht die vorige Suche ab, sobald weitergetippt wird - sonst drosselt Scryfall die neue. */
+  private addCardAbort: AbortController | null = null;
 
   /** Suchergebnisse (bis 175) seitenweise statt hart abgeschnitten. */
   private static readonly ADD_CARD_PAGE_SIZE = 30;
@@ -586,6 +587,7 @@ export class DeckEditService {
 
   private triggerAddCardSearch(): void {
     if (this.addCardSearchTimer) clearTimeout(this.addCardSearchTimer);
+    this.addCardAbort?.abort();
     const query = this.addCardQuery();
     const types = this.addCardTypeFilter();
     const power = this.addCardPowerFilter();
@@ -620,15 +622,18 @@ export class DeckEditService {
 
     this.addCardSearchTimer = setTimeout(async () => {
       const run = ++this.addCardSearchRun;
+      const { signal } = (this.addCardAbort = new AbortController());
+      this.addCardResults.set([]);
+      this.addCardResultsPage.set(0);
       this.addCardBusy.set(true);
-      const results = await this.scryfall.searchCards(query, {
+      const results = await this.cardData.searchCards(query, {
         types,
         power,
         toughness,
         creatureType: creatureType.trim() || undefined,
         colors,
         cmc: cmc === 'all' ? null : cmc,
-        effectQuery: effectSelectionQuery(effect),
+        effects: effect,
         keyword: keyword === 'all' ? undefined : keyword,
         rarities,
         print,
@@ -637,10 +642,16 @@ export class DeckEditService {
         // Das Format aus dem Bearbeiten-Feld, nicht das gespeicherte: wer es gerade umstellt,
         // sucht schon für das neue.
         format: this.state.deckFormatDraft(),
+      }, {
+        signal,
+        onPartial: (cards) => {
+          if (run !== this.addCardSearchRun || signal.aborted) return;
+          this.addCardResults.set(cards);
+          this.addCardBusy.set(false);
+        },
       });
-      if (run !== this.addCardSearchRun) return;
+      if (run !== this.addCardSearchRun || signal.aborted) return;
       this.addCardResults.set(results);
-      this.addCardResultsPage.set(0);
       this.addCardBusy.set(false);
     }, 300);
   }

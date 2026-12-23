@@ -3,6 +3,7 @@ import { NavigationService } from './navigation.service';
 import { supabase } from './supabase.client';
 import { AuthService } from './auth.service';
 import { ScryfallService } from './scryfall.service';
+import { LEGALITY_FORMATS } from './card-search-text';
 import {
   CardCondition,
   CollectionEntry,
@@ -95,35 +96,6 @@ export function entryPrice(
   if (trend !== null) return { price: trend, fromEnglish: info.priceFromEnglish };
   return { price: pick(info.cmLow, info.cmLowFoil), fromEnglish: false };
 }
-
-/**
- * Reihenfolge der Bits in scryfall_prints.legal_mask (sql/druck-cache-alle-drucke-2026-11-06.sql).
- * GLEICH HALTEN mit LEGALITY_FORMATS in scripts/sync-scryfall-bulk.js.
- */
-const LEGALITY_FORMATS = [
-  'standard',
-  'future',
-  'historic',
-  'timeless',
-  'gladiator',
-  'pioneer',
-  'explorer',
-  'modern',
-  'legacy',
-  'pauper',
-  'vintage',
-  'penny',
-  'commander',
-  'oathbreaker',
-  'standardbrawl',
-  'brawl',
-  'alchemy',
-  'paupercommander',
-  'duel',
-  'oldschool',
-  'premodern',
-  'predh',
-];
 
 /** "legal" für jedes gesetzte Bit, sonst "not_legal" (restricted zählt beim Schreiben als legal). */
 function legalitiesFromMask(mask: number): Record<string, string> {

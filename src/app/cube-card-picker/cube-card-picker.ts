@@ -17,11 +17,10 @@ import { DeckEffectsService } from '../deck-effects.service';
 import {
   EMPTY_EFFECT_SELECTION,
   EffectSelection,
-  effectSelectionQuery,
   matchesEffectSelection,
 } from '../card-effect-filters';
 import { EffectFilter } from '../ui/effect-filter/effect-filter';
-import { ScryfallCard, ScryfallService } from '../scryfall.service';
+import { ScryfallCard } from '../scryfall.service';
 import { DeckFormat, SCRYFALL_FORMAT } from '../models';
 import { collectionKey, printImageUrl } from '../collection-coverage';
 import { EMPTY_COLOR_SELECTION, matchesColorSelection } from '../color-filter-match';
@@ -66,10 +65,10 @@ const FLAG_EFFECTS: Record<string, keyof SpellbookCardFlags> = {
  * wie beim Karten-Hinzufügen im Deck-Editor, das ohne Suchbegriff ALLE in Frage kommenden Karten
  * zeigt und sich über Filter verkleinert.
  *
- * - "Alle Karten": blättert seitenweise durch Scryfall (ScryfallService.browseCards()).
+ * - "Alle Karten": blättert seitenweise durch den eigenen Suchindex (CardDataService.browseCards()).
  * - "Nur meine Sammlung": die eigene Sammlung, eine Kachel je Kartenname, lokal gefiltert.
  *
- * Ist ein Format gesetzt, erscheinen nur dort legale Karten: bei Scryfall über legal:, in der
+ * Ist ein Format gesetzt, erscheinen nur dort legale Karten: über den Suchindex, in der
  * Sammlung über die Legalitäten aus CollectionService.printInfo(). Ohne Format (freier Modus) alles.
  */
 @Component({
@@ -83,7 +82,6 @@ export class CubeCardPicker {
   readonly effectsService = inject(DeckEffectsService);
   private readonly collection = inject(CollectionService);
   private readonly cardData = inject(CardDataService);
-  private readonly scryfall = inject(ScryfallService);
   private readonly preview = inject(CardPreviewService);
 
   readonly collectionOnly = input.required<boolean>();
@@ -122,6 +120,7 @@ export class CubeCardPicker {
   readonly busy = signal(false);
   private searchTimer: ReturnType<typeof setTimeout> | null = null;
   private searchRun = 0;
+  private searchAbort: AbortController | null = null;
 
   // --- Sammlung ---
   private readonly details = signal<ReadonlyMap<string, ScryfallCard>>(new Map());
@@ -288,8 +287,23 @@ export class CubeCardPicker {
     page: number,
   ): Promise<void> {
     const run = ++this.searchRun;
+    this.searchAbort?.abort();
+    const { signal } = (this.searchAbort = new AbortController());
     this.busy.set(true);
-    const result = await this.scryfall.browseCards(
+    let before: PickerCard[] | null = null;
+    const show = (found: ScryfallCard[]) => {
+      if (run !== this.searchRun) return;
+      before ??= page === 1 ? [] : this.remote();
+      const cards: PickerCard[] = found.map((c) => ({
+        name: c.name,
+        scryfallId: null,
+        image: c.imageUrl ?? null,
+        backImage: c.backImageUrl ?? null,
+        owned: null,
+      }));
+      this.remote.set([...before, ...cards]);
+    };
+    const result = await this.cardData.browseCards(
       args.query,
       {
         types: args.types,
@@ -298,22 +312,16 @@ export class CubeCardPicker {
         cmc: args.cmc === 'all' ? null : args.cmc,
         colors: args.colors,
         rarities: args.rarities,
-        effectQuery: effectSelectionQuery(args.effect),
+        effects: args.effect,
         keyword: args.keyword === 'all' ? undefined : args.keyword,
         order: args.order,
         format: args.format,
       },
       page,
+      { signal, onPartial: show },
     );
     if (run !== this.searchRun) return;
-    const cards: PickerCard[] = result.cards.map((c) => ({
-      name: c.name,
-      scryfallId: null,
-      image: c.imageUrl ?? null,
-      backImage: c.backImageUrl ?? null,
-      owned: null,
-    }));
-    this.remote.update((list) => (page === 1 ? cards : [...list, ...cards]));
+    show(result.cards);
     this.remoteTotal.set(result.total);
     this.remoteHasMore.set(result.hasMore);
     this.remotePage = page;

@@ -21,6 +21,13 @@ const zlib = require('zlib');
 const readline = require('readline');
 const { Readable } = require('stream');
 const { createClient } = require('@supabase/supabase-js');
+// Dieselben Funktionen wie in der App: was hier gefaltet gespeichert wird, faltet dort die Eingabe.
+const {
+  foldCardText,
+  colorMask,
+  rarityMask,
+  LEGALITY_FORMATS,
+} = require('../src/app/card-search-text.ts');
 
 const SUPABASE_URL = process.env.SUPABASE_URL ?? 'https://jkkelwpnrgzbvopszwrl.supabase.co';
 const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -718,36 +725,6 @@ async function syncPreise() {
 }
 
 /**
- * Reihenfolge der Bits in scryfall_prints.legal_mask. GLEICH HALTEN mit LEGALITY_FORMATS in
- * src/app/collection.service.ts - sonst gilt eine Karte in der App im falschen Format als legal.
- * Neue Formate nur hinten anhängen (höchstens 31).
- */
-const LEGALITY_FORMATS = [
-  'standard',
-  'future',
-  'historic',
-  'timeless',
-  'gladiator',
-  'pioneer',
-  'explorer',
-  'modern',
-  'legacy',
-  'pauper',
-  'vintage',
-  'penny',
-  'commander',
-  'oathbreaker',
-  'standardbrawl',
-  'brawl',
-  'alchemy',
-  'paupercommander',
-  'duel',
-  'oldschool',
-  'premodern',
-  'predh',
-];
-
-/**
  * Cardmarkets öffentliche Preisdatei (Magic, ~27 MB, einmal täglich neu): je Cardmarket-Produkt
  * Durchschnitte und günstigstes Angebot. Die App nimmt avg7 als Preis einer Sammlungskarte und low
  * für Karten im Zustand "Played" (Wunsch des Users, 08.11.2026; sql/cardmarket-preise-zustand-
@@ -908,6 +885,17 @@ const ART_TAG_MAX_KARTEN = 2000;
 
 /** Liest eine gepackte JSONL-Bulk-Datei Zeile für Zeile. */
 async function* jsonlZeilen(typ) {
+  for await (const zeile of bulkZeilen(typ)) {
+    try {
+      yield JSON.parse(zeile);
+    } catch {
+      // kaputte Zeile überspringen
+    }
+  }
+}
+
+/** Die rohen JSON-Zeilen einer gepackten Bulk-Datei. */
+async function* bulkZeilen(typ) {
   const eintrag = await fetchJson(`${API}/bulk-data/${typ}`);
   const res = await fetch(eintrag.jsonl_download_uri, {
     headers: { 'User-Agent': HEADERS['User-Agent'] },
@@ -920,11 +908,7 @@ async function* jsonlZeilen(typ) {
   for await (const zeile of zeilen) {
     const inhalt = zeile.trim().replace(/,$/, '');
     if (!inhalt || inhalt === '[' || inhalt === ']') continue;
-    try {
-      yield JSON.parse(inhalt);
-    } catch {
-      // kaputte Zeile überspringen
-    }
+    yield inhalt;
   }
 }
 
@@ -1028,13 +1012,167 @@ async function syncArtTags() {
   console.log(`Teil 6 fertig: ${rows.length} Karten mit Artwork-Tags.`);
 }
 
+// =====================================================================================
+// Teil 7: Suchindex der eigenen Kartensuche (sql/eigene-kartensuche-2026-12-22.sql)
+// =====================================================================================
+
+/**
+ * Was Scryfalls Suche ohne ausdrückliches include:extras weglässt (Marken, Ebenen, Sammlerstücke,
+ * Playtest-Karten, Einzelstücke "Heroes of the Realm", wegen ihres Inhalts gesperrte Karten) soll
+ * auch in der eigenen Suche fehlen. Un-Karten bleiben drin. Verglichen am 22.12.2026.
+ */
+const NICHT_SUCHBAR = new Set([...UEBERSPRUNGENE_LAYOUTS, 'planar', 'scheme', 'vanguard']);
+const suchbar = (data) =>
+  !NICHT_SUCHBAR.has(data.layout) &&
+  !(data.set_type === 'memorabilia' && data.layout !== 'dungeon') &&
+  !data.promo_types?.includes('playtest') &&
+  !data.content_warning &&
+  !/^ph\d\d$/.test(data.set);
+
+/**
+ * Schreibt je Karte eine schmale Zeile nach card_search_index. Kartendaten aus oracle_cards,
+ * Seltenheiten aller Drucke und die deutschen Namen aus all_cards (~220 MB gepackt, jede Sprache) -
+ * die deutschen Drucke einzeln über die Suche zu holen wären rund 350 Anfragen je Nacht. Die Datei
+ * wird gestreamt, vollständig geparst werden nur die deutschen Zeilen.
+ */
+async function syncSuchindex() {
+  console.log('--- Teil 7: Suchindex ---');
+  const { error: fehlt } = await supabase.from('card_search_index').select('oracle_id').limit(1);
+  if (fehlt) {
+    if (!['42P01', 'PGRST205'].includes(fehlt.code)) throw new Error(fehlt.message);
+    console.log('Tabelle card_search_index fehlt (Migration noch nicht gelaufen) - übersprungen.');
+    return;
+  }
+
+  const seltenheiten = new Map(); // oracle_id -> Set
+  const deutsch = new Map(); // oracle_id -> { suche: Set, name, druck, datum }
+  // Alternativnamen einzelner Drucke ("Godzilla, King of the Monsters" = Zilortha), je Sprache.
+  const zweitnamen = { en: new Map(), de: new Map() };
+  const papier = new Set();
+  let zeilenGelesen = 0;
+  for await (const zeile of bulkZeilen('all_cards')) {
+    zeilenGelesen++;
+    const oracle = /"oracle_id":"([^"]+)"/.exec(zeile)?.[1];
+    const rarity = /"rarity":"([^"]+)"/.exec(zeile)?.[1];
+    if (!oracle) continue;
+    if (/"games":\[[^\]]*"paper"/.test(zeile)) papier.add(oracle);
+    if (rarity) {
+      const menge = seltenheiten.get(oracle) ?? new Set();
+      menge.add(rarity);
+      seltenheiten.set(oracle, menge);
+    }
+    const istDeutsch = zeile.includes('"lang":"de"');
+    if (!istDeutsch && !zeile.includes('"flavor_name"')) continue;
+    let data;
+    try {
+      data = JSON.parse(zeile);
+    } catch {
+      continue;
+    }
+    for (const teil of [data, ...(data.card_faces ?? [])]) {
+      if (!teil.flavor_name || !zweitnamen[data.lang]) continue;
+      const menge = zweitnamen[data.lang].get(oracle) ?? new Set();
+      menge.add(foldCardText(teil.flavor_name));
+      zweitnamen[data.lang].set(oracle, menge);
+    }
+    if (data.lang !== 'de') continue;
+    const name =
+      data.printed_name ??
+      (data.card_faces ?? [])
+        .map((f) => f.printed_name)
+        .filter(Boolean)
+        .join(' // ');
+    if (!name) continue;
+    const eintrag = deutsch.get(oracle) ?? { suche: new Set(), name, druck: null, datum: '' };
+    eintrag.suche.add(foldCardText(name));
+    // Platzhalter (englischer Text statt echtem Scan) zählen nicht als deutsches Bild - wie
+    // ScryfallService.hatEchtesBild().
+    const echt = !['placeholder', 'missing'].includes(data.image_status);
+    const datum = data.released_at ?? '';
+    if (echt && datum >= eintrag.datum) Object.assign(eintrag, { name, druck: data.id, datum });
+    deutsch.set(oracle, eintrag);
+  }
+
+  const start = new Date().toISOString();
+  // Wie Scryfall: "*" zählt als 0, "1+*" als 1.
+  const zahl = (wert) => {
+    if (wert == null || !/[\d*]/.test(wert)) return null;
+    return Number(/^-?\d+(\.\d+)?/.exec(wert)?.[0] ?? 0);
+  };
+  const jeSeite = (data, feld) =>
+    [data[feld], ...(data.card_faces ?? []).map((f) => f[feld])]
+      .map(zahl)
+      .filter((wert) => wert !== null);
+  const rows = new Map();
+  for await (const data of jsonlZeilen('oracle_cards')) {
+    if (!data.oracle_id || !data.name || !suchbar(data)) continue;
+    let legal_mask = 0;
+    LEGALITY_FORMATS.forEach((format, bit) => {
+      if (['legal', 'restricted'].includes(data.legalities?.[format])) legal_mask |= 1 << bit;
+    });
+    const de = deutsch.get(data.oracle_id);
+    rows.set(data.oracle_id, {
+      oracle_id: data.oracle_id,
+      name: data.name,
+      front_name_normalized: normalizedFrontName(data.name),
+      search_en: [foldCardText(data.name), ...(zweitnamen.en.get(data.oracle_id) ?? [])].join(
+        ' | ',
+      ),
+      search_de: [...(de?.suche ?? []), ...(zweitnamen.de.get(data.oracle_id) ?? [])].join(' | '),
+      printed_de: de?.name ?? null,
+      de_print: de?.druck ?? null,
+      type_line: (data.type_line ?? '').toLowerCase(),
+      cmc: data.cmc ?? null,
+      power: jeSeite(data, 'power'),
+      toughness: jeSeite(data, 'toughness'),
+      keywords: (data.keywords ?? []).map((k) => k.toLowerCase()),
+      color_mask: colorMask(data.color_identity ?? []),
+      rarity_mask: rarityMask(seltenheiten.get(data.oracle_id) ?? [data.rarity]),
+      legal_mask,
+      paper: papier.has(data.oracle_id),
+      synced_at: start,
+    });
+  }
+  // Lieber den Index von gestern behalten als eine halb gelesene Datei schreiben.
+  if (rows.size < 30000 || deutsch.size < 20000) {
+    throw new Error(
+      `Nur ${rows.size} Karten / ${deutsch.size} deutsche Namen gelesen - Suchindex unverändert.`,
+    );
+  }
+
+  const liste = [...rows.values()];
+  for (let i = 0; i < liste.length; i += 1000) {
+    const { error } = await supabase
+      .from('card_search_index')
+      .upsert(liste.slice(i, i + 1000), { onConflict: 'oracle_id' });
+    if (error) throw new Error(`Upsert des Suchindex fehlgeschlagen: ${error.message}`);
+  }
+  const { error } = await supabase.from('card_search_index').delete().lt('synced_at', start);
+  if (error) console.warn('Alte Zeilen im Suchindex nicht gelöscht:', error.message);
+  await writeSyncState('search_index', null, liste.length);
+  console.log(
+    `Teil 7 fertig: ${liste.length} Karten, ${deutsch.size} mit deutschem Namen (${zeilenGelesen} Drucke gelesen).`,
+  );
+}
+
+/** --nur=1,7 führt nur diese Teile aus (zum Testen und Nachfüllen einzelner Tabellen). */
+const NUR = process.argv
+  .find((a) => a.startsWith('--nur='))
+  ?.slice(6)
+  .split(',')
+  .map(Number);
+
 async function main() {
-  await syncKarten();
-  await syncEffekte();
-  await syncBannlisten();
-  await syncCommanderNamen();
-  await syncPreise();
-  await syncArtTags();
+  const teile = [
+    syncKarten,
+    syncEffekte,
+    syncBannlisten,
+    syncCommanderNamen,
+    syncPreise,
+    syncArtTags,
+    syncSuchindex,
+  ];
+  for (const [i, teil] of teile.entries()) if (!NUR || NUR.includes(i + 1)) await teil();
   console.log('Abgleich abgeschlossen.');
 }
 

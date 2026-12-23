@@ -1,5 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { sleep, normalizeCardName } from './array-utils';
+import { EffectSelection, effectSelectionActive, effectSelectionQuery } from './card-effect-filters';
+import { foldCardText } from './card-search-text';
 import { ColorSelection } from './color-filter-match';
 import { ArtLanguageService } from './art-language.service';
 import { CustomCommanderService } from './custom-commander.service';
@@ -183,12 +185,15 @@ export class ScryfallService {
    */
   async fetchWithRetry(url: string, retries = 2, init?: RequestInit): Promise<Response | null> {
     for (let attempt = 0; attempt <= retries; attempt++) {
+      if (init?.signal?.aborted) return null;
       try {
         const res = await fetch(url, { ...init, headers: { ...this.buildHeaders(), ...init?.headers } });
         if (res.ok || res.status === 404) return res;
       } catch {
         // Von Scryfall geblockte 429-Antworten kommen als Promise-Rejection an - abfangen und unten erneut versuchen.
       }
+      // Abgebrochen (es wurde weitergetippt): nicht warten und nicht wiederholen.
+      if (init?.signal?.aborted) return null;
       if (attempt < retries) await sleep(3000 * (attempt + 1));
     }
     return null;
@@ -281,6 +286,8 @@ export class ScryfallService {
   private async autocompleteScryfall(query: string): Promise<string[]> {
     if (query.trim().length < 2) return [];
     try {
+      const eigene = await this.namenAusIndex(query, 'commander');
+      if (eigene) return eigene.map((treffer) => treffer.name);
       const english =
         (await this.namenAusCache(query, 'commander')) ?? (await this.searchCommanderNamesByName(query));
       if (english.length >= 5) return english;
@@ -308,6 +315,8 @@ export class ScryfallService {
   private async autocompleteSecondCommanderScryfall(query: string): Promise<string[]> {
     if (query.trim().length < 2) return [];
     try {
+      const eigene = await this.namenAusIndex(query, 'commanderOrBackground');
+      if (eigene) return eigene.map((treffer) => treffer.name);
       const english =
         (await this.namenAusCache(query, 'commanderOrBackground')) ??
         (await this.searchCommanderNamesByName(query, true));
@@ -322,19 +331,21 @@ export class ScryfallService {
 
   /**
    * Autovervollständigung für jede Karte über Scryfalls Endpoint (nur englisch), bei wenigen
-   * Treffern zusätzlich über gedruckte Namen. Liefert englischen und gedruckten Namen.
+   * Treffern zusätzlich über gedruckte Namen. Liefert englischen und gedruckten Namen. Die Suche
+   * nach gedruckten Namen dauert Sekunden - `onPartial` bekommt die englischen Treffer vorher.
    */
-  async autocompleteAnyCard(query: string): Promise<CardSuggestion[]> {
+  async autocompleteAnyCard(query: string, progress: SearchProgress<CardSuggestion> = {}): Promise<CardSuggestion[]> {
     if (query.trim().length < 2) return [];
-    let english = await this.namenAusCache(query, 'any');
-    if (!english) {
-      const res = await this.fetchWithRetry(`${API}/cards/autocomplete?q=${encodeURIComponent(query.trim())}`);
-      english = res?.ok ? (((await res.json()).data as string[]) ?? []) : [];
-    }
+    const eigene = await this.namenAusIndex(query, 'any', progress.signal);
+    if (progress.signal?.aborted) return [];
+    if (eigene) return eigene;
+    const english = await this.englischeNamen(query, progress.signal);
+    if (progress.signal?.aborted) return [];
     const vorschlaege: CardSuggestion[] = english.map((name) => ({ name }));
     if (english.length >= 5) return vorschlaege;
+    if (vorschlaege.length > 0) progress.onPartial?.([...vorschlaege]);
 
-    const gedruckt = await this.searchPrintedNames(query, 'any');
+    const gedruckt = await this.searchPrintedNames(query, 'any', progress.signal);
     const bekannt = new Set(english.map((name) => name.toLowerCase()));
     for (const vorschlag of gedruckt) {
       if (bekannt.has(vorschlag.name.toLowerCase())) continue;
@@ -342,6 +353,69 @@ export class ScryfallService {
       vorschlaege.push(vorschlag);
     }
     return vorschlaege.slice(0, 12);
+  }
+
+  /**
+   * Englische Namen zu einem Teilwort: zuerst der eigene Karten-Cache. Der liest die ganze Tabelle
+   * und braucht nach einer Pause mehrere Sekunden - antwortet er nicht in NAME_CACHE_HEAD_START_MS
+   * oder findet nichts, fragt die App zusätzlich Scryfall, und die erste Antwort mit Treffern gilt.
+   */
+  private async englischeNamen(query: string, signal?: AbortSignal): Promise<string[]> {
+    const cache = this.namenAusCache(query, 'any', signal).catch(() => null);
+    const vorsprung = await Promise.race([cache, sleep(NAME_CACHE_HEAD_START_MS).then(() => null)]);
+    if (vorsprung || signal?.aborted) return vorsprung ?? [];
+
+    const live = this.scryfallNamen(query, signal);
+    const treffer = async (quelle: Promise<string[] | null>) => {
+      const namen = await quelle;
+      if (!namen?.length) throw new Error('keine Treffer');
+      return namen;
+    };
+    return Promise.any([treffer(cache), treffer(live)]).catch(() => []);
+  }
+
+  /** Scryfalls Namensvorschläge (nur englisch, höchstens 20) - die schnellste Abfrage dort. */
+  private async scryfallNamen(query: string, signal?: AbortSignal): Promise<string[]> {
+    const res = await this.fetchWithRetry(
+      `${API}/cards/autocomplete?q=${encodeURIComponent(query.trim())}`,
+      2,
+      { signal }
+    );
+    if (!res?.ok) return [];
+    try {
+      return ((await res.json()).data as string[]) ?? [];
+    } catch {
+      return []; // während des Lesens abgebrochen
+    }
+  }
+
+  /** false, sobald die Funktion card_name_search() fehlt (sql/eigene-kartensuche-2026-12-22.sql). */
+  private namenIndexVerfuegbar = true;
+
+  /**
+   * Englische und deutsche Namen aus dem eigenen Suchindex, beides in einer schnellen Abfrage.
+   * null = nichts gefunden, nicht verfügbar oder (bei einer dritten Artwork-Sprache, deren Namen
+   * der Index nicht kennt) zu wenige Treffer - dann der Weg über Scryfall.
+   */
+  private async namenAusIndex(
+    query: string,
+    kind: 'any' | 'commander' | 'commanderOrBackground',
+    signal?: AbortSignal
+  ): Promise<CardSuggestion[] | null> {
+    const text = foldCardText(query);
+    if (!this.namenIndexVerfuegbar || text.length < 2) return null;
+    const anfrage = supabase.rpc('card_name_search', { p_text: text, p_kind: kind, p_limit: 12 });
+    const { data, error } = await (signal ? anfrage.abortSignal(signal) : anfrage);
+    if (error) {
+      if (['PGRST202', '42883', '42P01'].includes(error.code)) this.namenIndexVerfuegbar = false;
+      return null;
+    }
+    const treffer = ((data ?? []) as { name: string; printed_de: string | null }[]).map((zeile) => ({
+      name: zeile.name,
+      printedName: zeile.printed_de ?? undefined,
+    }));
+    const genug = ['de', 'en'].includes(this.artLang.lang()) ? 1 : 5;
+    return treffer.length >= genug ? treffer : null;
   }
 
   /** false, sobald die Funktion card_name_suggestions() fehlt - dann nur noch Scryfall. */
@@ -355,14 +429,16 @@ export class ScryfallService {
    */
   private async namenAusCache(
     query: string,
-    kind: 'any' | 'commander' | 'commanderOrBackground'
+    kind: 'any' | 'commander' | 'commanderOrBackground',
+    signal?: AbortSignal
   ): Promise<string[] | null> {
     if (!this.namenCacheVerfuegbar) return null;
-    const { data, error } = await supabase.rpc('card_name_suggestions', {
+    const anfrage = supabase.rpc('card_name_suggestions', {
       p_query: query.trim(),
       p_kind: kind,
       p_limit: 12,
     });
+    const { data, error } = await (signal ? anfrage.abortSignal(signal) : anfrage);
     if (error) {
       if (error.code === 'PGRST202' || error.code === '42883' || error.code === '42P01') {
         this.namenCacheVerfuegbar = false;
@@ -465,7 +541,8 @@ export class ScryfallService {
    */
   private async searchPrintedNames(
     query: string,
-    scope: 'commander' | 'commanderOrBackground' | 'any' = 'commander'
+    scope: 'commander' | 'commanderOrBackground' | 'any' = 'commander',
+    signal?: AbortSignal
   ): Promise<CardSuggestion[]> {
     const safeQuery = query.trim().replace(/"/g, '');
     if (!safeQuery) return [];
@@ -475,9 +552,9 @@ export class ScryfallService {
       .map((lang) => `lang:${lang} name:"${safeQuery}"`)
       .join(' or ');
     const q = encodeURIComponent(`${legality}(${sprachklausel})`);
-    const res = await this.fetchWithRetry(`${API}/cards/search?q=${q}&unique=cards&order=name`);
+    const res = await this.fetchWithRetry(`${API}/cards/search?q=${q}&unique=cards&order=name`, 2, { signal });
     if (!res?.ok) return [];
-    const data = await res.json();
+    const data = await res.json().catch(() => ({})); // während des Lesens abgebrochen
     return ((data.data as any[]) ?? [])
       .map((c) => ({ name: c.name as string, printedName: c.printed_name as string | undefined }))
       .slice(0, 12);
@@ -699,7 +776,8 @@ export class ScryfallService {
       const operator = mode === 'atLeast' ? '>=' : '=';
       parts.push(colors.includes('C') ? 'id:c' : `id${operator}${colors.join('')}`);
     }
-    if (filters.effectQuery) parts.push(filters.effectQuery);
+    const effekte = filters.effects && effectSelectionQuery(filters.effects);
+    if (effekte) parts.push(effekte);
     if (filters.keyword) parts.push(`keyword:"${filters.keyword.replace(/"/g, '')}"`);
     // Eine Karte zählt, wenn es irgendeinen Druck in dieser Seltenheit gibt (Scryfalls r:).
     if (filters.rarities?.size) parts.push(`(${[...filters.rarities].map((r) => `r:${r}`).join(' or ')})`);
@@ -749,7 +827,8 @@ export class ScryfallService {
   async browseCards(
     query: string,
     filters: CardSearchFilters,
-    page = 1
+    page = 1,
+    progress: SearchProgress<ScryfallCard> = {}
   ): Promise<{ cards: ScryfallCard[]; total: number; hasMore: boolean }> {
     const parts = this.searchParts(
       query.trim(),
@@ -760,14 +839,17 @@ export class ScryfallService {
     if (parts.every((p) => p.startsWith('legal:'))) parts.push('game:paper');
     const q = encodeURIComponent(parts.join(' '));
     const res = await this.fetchWithRetry(
-      `${API}/cards/search?q=${q}&unique=cards&order=${filters.order ?? 'name'}&page=${page}`
+      `${API}/cards/search?q=${q}&unique=cards&order=${filters.order ?? 'name'}&page=${page}`,
+      2,
+      { signal: progress.signal }
     );
     if (!res?.ok) return { cards: [], total: 0, hasMore: false };
-    const data = await res.json();
+    const data = await res.json().catch(() => ({})); // während des Lesens abgebrochen
     const rohdaten = (data.data as any[]) ?? [];
-    const cards = await this.inKartensprache(
+    const cards = await this.trefferInKartensprache(
       rohdaten.map((c) => this.toCard(c)),
-      rohdaten.map((c) => c.lang as string | undefined)
+      rohdaten.map((c) => c.lang as string | undefined),
+      progress
     );
     return { cards, total: data.total_cards ?? cards.length, hasMore: !!data.has_more };
   }
@@ -789,8 +871,8 @@ export class ScryfallService {
       /** Auswahl des Farbfilters samt Lesart (siehe color-filter-match.ts). */
       colors?: ColorSelection;
       colorIdentitySubset?: string[] | null;
-      /** Fertiges Scryfall-Query-Fragment für eine Effekt-Kategorie, z.B. "otag:removal" - siehe effectFilters in deck-effects.service.ts. */
-      effectQuery?: string;
+      /** Auswahl des Effekt-Filters, siehe card-effect-filters.ts. */
+      effects?: EffectSelection;
       /** Fähigkeits-Keyword wie "lifelink" oder "first strike" (native Scryfall-Abfrage, kein Tagger-Tag). */
       keyword?: string;
       /** Seltenheiten (Scryfall-Schlüssel wie "rare"); leer = alle. Siehe ui/rarity-filter. */
@@ -806,7 +888,8 @@ export class ScryfallService {
        * entscheidet commanderOnly.
        */
       format?: DeckFormat | null;
-    }
+    },
+    progress: SearchProgress<ScryfallCard> = {}
   ): Promise<ScryfallCard[]> {
     const trimmed = query.trim();
     const creatureType = filters.creatureType?.trim();
@@ -820,7 +903,7 @@ export class ScryfallService {
       !creatureType &&
       filters.cmc == null &&
       !filters.colors?.colors.length &&
-      !filters.effectQuery &&
+      !(filters.effects && effectSelectionActive(filters.effects)) &&
       !filters.keyword &&
       !filters.rarities?.size
     ) {
@@ -835,20 +918,48 @@ export class ScryfallService {
     const nachBild = druckTeile.length > 0;
     const q = encodeURIComponent(parts.join(' '));
     const res = await this.fetchWithRetry(
-      `${API}/cards/search?q=${q}&unique=${nachBild ? 'art' : 'cards'}&order=${filters.order ?? 'name'}`
+      `${API}/cards/search?q=${q}&unique=${nachBild ? 'art' : 'cards'}&order=${filters.order ?? 'name'}`,
+      2,
+      { signal: progress.signal }
     );
     if (!res?.ok) return [];
-    const data = await res.json();
+    const data = await res.json().catch(() => ({})); // während des Lesens abgebrochen
     // Scryfall liefert pro Seite ohnehin maximal 175 Treffer - keine zusätzliche Begrenzung nötig,
     // die Aufteilung in Seiten für die Anzeige übernimmt deck-edit.service.ts (pagedAddCardResults).
     const rohdaten = (data.data as any[]) ?? [];
     // Kein Tausch in die Artwork-Sprache: Der sucht zum Namen irgendeinen Druck in dieser Sprache
     // und ersetzte damit genau das Bild, nach dem gesucht wurde.
     if (nachBild) return rohdaten.map((c) => this.toCard(c));
-    return this.inKartensprache(
+    return this.trefferInKartensprache(
       rohdaten.map((c) => this.toCard(c)),
-      rohdaten.map((c) => c.lang as string | undefined)
+      rohdaten.map((c) => c.lang as string | undefined),
+      progress
     );
+  }
+
+  /**
+   * Treffer einer Suche in der Artwork-Sprache. Das Nachladen der Bilder läuft in 25er-Blöcken
+   * nacheinander (bis zu 7 je Seite) - `onPartial` bekommt die Treffer deshalb sofort, dann mit den
+   * fertigen Bildern der ersten Bildschirmseite; zurück kommt der vollständige Stand.
+   */
+  async trefferInKartensprache(
+    karten: ScryfallCard[],
+    sprachen: (string | undefined)[],
+    { signal, onPartial }: SearchProgress<ScryfallCard>
+  ): Promise<ScryfallCard[]> {
+    if (onPartial && !signal?.aborted) {
+      onPartial(karten);
+      if (karten.length > FIRST_PAGE_CARDS) {
+        const vorne = await this.inKartensprache(
+          karten.slice(0, FIRST_PAGE_CARDS),
+          sprachen.slice(0, FIRST_PAGE_CARDS),
+          signal
+        );
+        if (signal?.aborted) return karten;
+        onPartial([...vorne, ...karten.slice(FIRST_PAGE_CARDS)]);
+      }
+    }
+    return this.inKartensprache(karten, sprachen, signal);
   }
 
   /**
@@ -1115,7 +1226,8 @@ export class ScryfallService {
    */
   async inKartensprache(
     karten: ScryfallCard[],
-    sprachen?: (string | undefined)[]
+    sprachen?: (string | undefined)[],
+    signal?: AbortSignal
   ): Promise<ScryfallCard[]> {
     const ziel = this.artLang.lang();
     const passtSchon = (index: number) => (sprachen?.[index] ?? 'en') === ziel;
@@ -1124,7 +1236,8 @@ export class ScryfallService {
 
     const drucke = await this.druckeInSprache(
       offen.map((karte) => karte.name),
-      ziel
+      ziel,
+      signal
     );
     return karten.map((karte, index) => {
       if (!karte.name || passtSchon(index)) return karte;
@@ -1181,7 +1294,7 @@ export class ScryfallService {
    * Collection-Endpoint kennt keine Sprache. Ohne Druck: null gemerkt, der Aufrufer behält
    * Englisch.
    */
-  private async druckeInSprache(namen: string[], lang: ArtLang): Promise<Map<string, any>> {
+  private async druckeInSprache(namen: string[], lang: ArtLang, signal?: AbortSignal): Promise<Map<string, any>> {
     const ergebnis = new Map<string, any>();
     const offen: string[] = [];
     const gesehen = new Set<string>();
@@ -1205,17 +1318,19 @@ export class ScryfallService {
 
     // Nacheinander mit Pause: parallel beantwortet Scryfall die meisten Blöcke mit 429.
     for (const block of bloecke) {
+      if (signal?.aborted) break;
       const namensteil = block
         .map((name) => `!"${ScryfallService.vorderseite(name).replace(/"/g, '')}"`)
         .join(' or ');
       const q = encodeURIComponent(`lang:${lang} (${namensteil})`);
-      const res = await this.fetchWithRetry(`${API}/cards/search?q=${q}&unique=cards`);
+      const res = await this.fetchWithRetry(`${API}/cards/search?q=${q}&unique=cards`, 2, { signal });
 
       // Aufgegeben (null) heißt NICHT "gibt es in dieser Sprache nicht" - würde dieser Block
       // trotzdem als Fehlanzeige im Cache landen, bliebe er für den Rest der Sitzung englisch.
       if (!res) continue;
       if (res.ok) {
-        const data = await res.json();
+        const data = await res.json().catch(() => null);
+        if (!data) continue; // während des Lesens abgebrochen - ebenso wenig eine Fehlanzeige
         for (const karte of (data.data as any[]) ?? []) {
           // Schlüssel aus dem Namen des Treffers: !"Lightning Bolt" matcht auch Doppelkarten mit
           // dieser Rückseite.
@@ -1313,6 +1428,20 @@ export class ScryfallService {
       oracleId: data.oracle_id as string | undefined,
     };
   }
+}
+
+/** So lange hat der eigene Karten-Cache Zeit, bevor zusätzlich Scryfall nach Namen gefragt wird. */
+const NAME_CACHE_HEAD_START_MS = 500;
+/** Treffer auf der ersten Seite einer Kartensuche - ihre Bilder werden zuerst getauscht. */
+const FIRST_PAGE_CARDS = 30;
+
+/**
+ * Laufende Suche: `signal` bricht sie ab (es wurde weitergetippt), `onPartial` bekommt Treffer,
+ * sobald es welche gibt - vor dem vollständigen Ergebnis und womöglich mehrmals.
+ */
+export interface SearchProgress<T> {
+  signal?: AbortSignal;
+  onPartial?: (treffer: T[]) => void;
 }
 
 /** Filter der Kartensuche (searchCards(), browseCards()). */
