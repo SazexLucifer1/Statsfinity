@@ -23,7 +23,7 @@
     [singleColumn]="true"
     (reset)="resetFilters()"
   >
-    @if (hasActiveFilters()) {
+    @if (searchable()) {
       <div class="segmented compact" filter-side>
         <button type="button" [class.active]="sortMode() === 'name'" (click)="setSortMode('name')">
           {{ i18n.t('deckView.sortByName') }}
@@ -83,24 +83,9 @@
   </div>
 
   <div class="search-results">
-  @if (!hasActiveFilters() && !searched() && !loading()) {
+  <!-- Beim Weitertippen bleiben die bisherigen Bilder stehen, bis die neuen da sind. -->
+  @if (!searchable()) {
     <p class="hint search-empty">{{ i18n.t('publicSearch.emptyHint') }}</p>
-  }
-  @if (suggestions().length > 0) {
-    <ul class="public-search-suggestions">
-      @for (vorschlag of suggestions(); track vorschlag.name) {
-        <li (click)="selectCard(vorschlag)">
-          {{ vorschlag.printedName ?? vorschlag.name }}
-          @if (vorschlag.printedName && vorschlag.printedName !== vorschlag.name) {
-            <span class="suggestion-english">{{ vorschlag.name }}</span>
-          }
-        </li>
-      }
-    </ul>
-  }
-
-  @if (gridBusy()) {
-    <p class="hint">{{ i18n.t('deckView.searching') }}</p>
   } @else if (gridResults().length > 0) {
     <div class="card-pick-grid">
       @for (card of pagedGridResults(); track card.imageUrl ?? card.name) {
@@ -125,34 +110,10 @@
         <button class="icon-button" (click)="nextGridPage()" [disabled]="gridEffectivePage() >= gridTotalPages() - 1">▶</button>
       </div>
     }
-  } @else if (hasActiveFilters() && !loading()) {
+  } @else if (gridBusy()) {
+    <p class="hint">{{ i18n.t('deckView.searching') }}</p>
+  } @else {
     <p class="hint">{{ i18n.t('publicSearch.noResults') }}</p>
-  }
-
-  @if (!hasActiveFilters()) {
-    @if (loading()) {
-      <p class="hint">{{ i18n.t('login.pleaseWait') }}</p>
-    } @else if (searched() && result(); as card) {
-      <div class="public-search-result" (click)="openPreview(card)">
-        @if (card.imageUrl) {
-          <app-card-image [imageUrl]="card.imageUrl" [backImageUrl]="card.backImageUrl" [alt]="card.name" />
-        }
-        <div class="public-search-result-info">
-          <strong>{{ card.printedName ?? card.name }}</strong>
-          @if (card.printedName && card.printedName !== card.name) {
-            <span class="type-line">{{ card.name }}</span>
-          }
-          @if (card.typeLine) {
-            <span class="type-line">{{ card.typeLine }}</span>
-          }
-          @if (card.oracleText) {
-            <p class="oracle-text">{{ card.oracleText }}</p>
-          }
-        </div>
-      </div>
-    } @else if (searched()) {
-      <p class="hint">{{ i18n.t('publicSearch.noResults') }}</p>
-    }
   }
   </div>
   </section>

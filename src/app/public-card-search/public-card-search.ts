@@ -2,7 +2,6 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { FilterPanel } from '../ui/filter-panel/filter-panel';
 import { FormsModule } from '@angular/forms';
 import {
-  CardSuggestion,
   EMPTY_PRINT_SEARCH,
   PrintSearch as PrintSearchValue,
   printSearchActive,
@@ -10,6 +9,7 @@ import {
   ScryfallService,
 } from '../scryfall.service';
 import { CardDataService, GameChangerCategory } from '../card-data.service';
+import { foldCardText } from '../card-search-text';
 import { CardPreviewService } from '../card-preview.service';
 import { I18nService } from '../i18n.service';
 import { EffectFilter } from '../ui/effect-filter/effect-filter';
@@ -29,8 +29,9 @@ import { StatFilter } from '../ui/stat-filter/stat-filter';
 import { PrintSearch } from '../ui/print-search/print-search';
 
 /**
- * Öffentliche Kartensuche - ohne Account nutzbar (Fan-Content-Policy). Nutzt bewusst
- * autocompleteAnyCard() statt der Commander-only autocomplete()/searchCards(), da hier jede
+ * Öffentliche Kartensuche - ohne Account nutzbar (Fan-Content-Policy). Schon beim Tippen
+ * erscheinen die Kartenbilder, ohne Umweg über eine Namensliste (Wunsch des Users, 23.12.2026).
+ * Sucht ohne Commander-Legalität (commanderOnly: false), da hier jede
  * Karte gefunden werden soll, nicht nur Commander-legale. Filter-Optionen/Labels sind bewusst
  * unabhängig von DeckViewerService kopiert (nicht injiziert - viel zu groß, an Deck-Schreib-
  * Operationen gebunden, unpassend für diese anonyme Route), siehe deck-viewer.service.ts für die
@@ -43,8 +44,8 @@ import { PrintSearch } from '../ui/print-search/print-search';
   styleUrl: './public-card-search.scss',
 })
 export class PublicCardSearch {
-  private readonly scryfall = inject(ScryfallService);
   private readonly cardData = inject(CardDataService);
+  private readonly scryfall = inject(ScryfallService);
   private readonly cardPreview = inject(CardPreviewService);
   readonly i18n = inject(I18nService);
 
@@ -66,10 +67,8 @@ export class PublicCardSearch {
   }
 
   readonly query = signal('');
-  readonly suggestions = signal<CardSuggestion[]>([]);
-  readonly result = signal<ScryfallCard | null>(null);
-  readonly searched = signal(false);
-  readonly loading = signal(false);
+  /** Ab zwei Zeichen oder mit einem Filter wird gesucht. */
+  readonly searchable = computed(() => this.hasActiveFilters() || this.query().trim().length >= 2);
   private searchTimer: ReturnType<typeof setTimeout> | null = null;
   /**
    * Zählt jede Suche hoch; eine Antwort zählt nur, wenn danach keine neuere gestartet wurde. Die
@@ -107,6 +106,8 @@ export class PublicCardSearch {
   readonly gridPage = signal(0);
 
   private static readonly PAGE_SIZE = 30;
+  /** So viele Treffer liefert eine Suche höchstens. */
+  private static readonly RESULT_LIMIT = 175;
 
   readonly gridTotalPages = computed(() =>
     Math.max(1, Math.ceil(this.gridResults().length / PublicCardSearch.PAGE_SIZE))
@@ -193,7 +194,8 @@ export class PublicCardSearch {
     this.colorFilter.set(EMPTY_COLOR_SELECTION);
     this.effectFilter.set(EMPTY_EFFECT_SELECTION);
     this.keywordFilter.set('all');
-    this.gridResults.set([]);
+    // Der getippte Name gilt weiter, nur eben ohne Filter.
+    void this.runFilterSearch();
   }
 
   setTypeFilter(value: ReadonlySet<string>): void {
@@ -255,15 +257,13 @@ export class PublicCardSearch {
 
   private async runFilterSearch(): Promise<void> {
     const { run, signal } = this.startSearch();
-    this.loading.set(false);
-    if (!this.hasActiveFilters() && !this.query().trim()) {
+    if (this.searchTimer) clearTimeout(this.searchTimer);
+    if (!this.searchable()) {
       this.gridBusy.set(false);
       this.gridResults.set([]);
       return;
     }
     this.gridBusy.set(true);
-    this.result.set(null);
-    this.searched.set(false);
     const results = await this.cardData.searchCards(this.query(), {
       types: this.typeFilter(),
       power: this.powerFilter(),
@@ -282,14 +282,36 @@ export class PublicCardSearch {
       onPartial: (cards) => {
         if (run !== this.searchRun) return;
         if (this.gridBusy()) this.gridPage.set(0);
-        this.gridResults.set(cards);
+        this.gridResults.set(this.bestFirst(cards));
         this.gridBusy.set(false);
       },
     });
     if (run !== this.searchRun) return;
     if (this.gridBusy()) this.gridPage.set(0);
-    this.gridResults.set(results);
+    this.gridResults.set(this.bestFirst(results));
     this.gridBusy.set(false);
+    if (results.length >= PublicCardSearch.RESULT_LIMIT && !this.hasActiveFilters()) {
+      await this.addNameHits(results, run, signal);
+    }
+  }
+
+  /**
+   * Eine volle Trefferliste ist alphabetisch abgeschnitten - "sol" endete vor Sol Ring. Karten,
+   * deren Name mit dem Suchtext beginnt, kommen deshalb aus der Namenssuche dazu.
+   */
+  private async addNameHits(
+    results: ScryfallCard[],
+    run: number,
+    signal: AbortSignal,
+  ): Promise<void> {
+    const known = new Set(results.map((card) => card.name));
+    const names = (await this.scryfall.autocompleteAnyCard(this.query(), { signal }))
+      .map((hit) => hit.name)
+      .filter((name) => !known.has(name));
+    if (run !== this.searchRun || names.length === 0) return;
+    const cards = await this.cardData.findCardsBulk(names);
+    if (run !== this.searchRun) return;
+    this.gridResults.set(this.bestFirst([...cards.values(), ...results]));
   }
 
   prevGridPage(): void {
@@ -303,52 +325,47 @@ export class PublicCardSearch {
   onQueryInput(value: string): void {
     this.query.set(value);
     if (this.searchTimer) clearTimeout(this.searchTimer);
-    if (this.hasActiveFilters()) {
-      this.suggestions.set([]);
-      this.searchTimer = setTimeout(() => this.runFilterSearch(), 300);
+    // Zum Leeren nicht warten, sonst blitzen die alten Treffer noch kurz nach.
+    if (!this.searchable()) {
+      void this.runFilterSearch();
       return;
     }
-    const { run, signal } = this.startSearch();
-    this.gridBusy.set(false);
-    this.loading.set(false);
-    this.searchTimer = setTimeout(async () => {
-      const vorschlaege = await this.scryfall.autocompleteAnyCard(value, {
-        signal,
-        onPartial: (teil) => {
-          if (run === this.searchRun) this.suggestions.set(teil);
-        },
-      });
-      if (run === this.searchRun) this.suggestions.set(vorschlaege);
-    }, 250);
+    this.searchTimer = setTimeout(() => this.runFilterSearch(), 250);
   }
 
   /**
-   * Im Eingabefeld bleibt der GEDRUCKTE Name stehen, den der Nutzer angetippt hat ("Sonnenring") -
-   * gesucht wird aber mit dem englischen, mit dem die App überall arbeitet.
+   * Bei Sortierung nach Name: zuerst Karten, deren Name mit dem Suchtext beginnt (ganze Wörter
+   * vorneweg, "sol" zeigt Sol Ring vor Solarion), dann die mit einem passenden Wortanfang,
+   * zuletzt Treffer mitten im Wort ("ty lee" in "Starfleet Security").
    */
-  async selectCard(vorschlag: CardSuggestion): Promise<void> {
-    if (this.searchTimer) clearTimeout(this.searchTimer);
-    const { run } = this.startSearch();
-    this.gridBusy.set(false);
-    this.suggestions.set([]);
-    this.gridResults.set([]);
-    this.query.set(vorschlag.printedName ?? vorschlag.name);
-    this.loading.set(true);
-    this.searched.set(true);
-    const karte = await this.cardData.findCard(vorschlag.name);
-    if (run !== this.searchRun) return;
-    this.result.set(karte);
-    this.loading.set(false);
+  private bestFirst(cards: ScryfallCard[]): ScryfallCard[] {
+    const text = foldCardText(this.query());
+    if (!text || this.sortMode() !== 'name') return cards;
+    const words = text.split(' ');
+    const rank = (card: ScryfallCard) =>
+      Math.min(
+        ...[card.name, card.printedName ?? ''].map((name) => {
+          const folded = foldCardText(name);
+          if (folded === text) return 0;
+          if (folded.startsWith(`${text} `)) return 1;
+          if (folded.startsWith(text)) return 2;
+          return words.every((word) => ` ${folded}`.includes(` ${word}`)) ? 3 : 4;
+        }),
+      );
+    return cards
+      .map((card) => ({ card, rank: rank(card) }))
+      .sort((a, b) => a.rank - b.rank || a.card.name.localeCompare(b.card.name))
+      .map(({ card }) => card);
   }
 
+  /** Enter sucht sofort; ohne Treffer noch einmal tippfehlertolerant ("Lightnig Bolt"). */
   async submit(): Promise<void> {
-    if (this.hasActiveFilters()) {
-      if (this.searchTimer) clearTimeout(this.searchTimer);
-      await this.runFilterSearch();
-      return;
-    }
-    if (!this.query().trim()) return;
-    await this.selectCard({ name: this.query() });
+    await this.runFilterSearch();
+    const query = this.query().trim();
+    if (!query || this.hasActiveFilters() || this.gridBusy() || this.gridResults().length) return;
+    const run = this.searchRun;
+    const card = await this.cardData.findCard(query);
+    if (card && run === this.searchRun) this.gridResults.set([card]);
   }
 
   openPreview(card: ScryfallCard): void {
