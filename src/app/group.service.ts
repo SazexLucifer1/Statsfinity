@@ -410,34 +410,25 @@ export class GroupService {
     const trimmedCode = code.trim().toUpperCase();
     if (!trimmedCode) return { success: false, message: 'Bitte einen Code eingeben.' };
 
-    // Vorab-Prüfung nur für schnelle, spezifische Fehlermeldungen (UX) - die eigentliche,
-    // sicherheitsrelevante Prüfung (gültiger Code, nicht abgelaufen, role fest 'member') passiert
-    // unabhängig davon nochmal serverseitig in der join_group_by_code()-Funktion unten, ein reiner
-    // Client-Insert in group_members ist seit dem RLS-Fix nicht mehr möglich.
-    const { data: invite, error: inviteError } = await supabase
-      .from('group_invites')
-      .select('id, group_id, expires_at')
-      .eq('code', trimmedCode)
-      .single();
-
-    if (inviteError || !invite) {
-      return { success: false, message: 'Ungültiger Einladungscode.' };
-    }
-
-    if (invite.expires_at && new Date(invite.expires_at) < new Date()) {
-      return { success: false, message: 'Dieser Einladungscode ist abgelaufen.' };
-    }
-
-    const alreadyMember = this.myGroups().some((g) => g.id === invite.group_id);
-    if (alreadyMember) {
-      return { success: false, message: 'Du bist bereits Mitglied dieser Gruppe.' };
-    }
-
+    // Gültigkeit, Ablauf und doppelten Beitritt prüft allein join_group_by_code(). Die Tabelle
+    // group_invites ist für Nicht-Mitglieder nicht lesbar - sonst lägen die Codes offen
+    // (sql/einladungscodes-schuetzen-2027-01-01.sql).
     const { data: joinResult, error: joinError } = await supabase.rpc('join_group_by_code', {
       p_code: trimmedCode,
     });
 
-    if (joinError || !joinResult?.[0]?.group_id) {
+    if (joinError?.message === 'invalid code') {
+      return { success: false, message: 'Ungültiger Einladungscode.' };
+    }
+    if (joinError?.message === 'code expired') {
+      return { success: false, message: 'Dieser Einladungscode ist abgelaufen.' };
+    }
+    if (joinError?.message === 'already a member') {
+      return { success: false, message: 'Du bist bereits Mitglied dieser Gruppe.' };
+    }
+
+    const joinedGroupId: string | undefined = joinResult?.[0]?.group_id;
+    if (joinError || !joinedGroupId) {
       console.error('Konnte Gruppe nicht beitreten:', joinError);
       return { success: false, message: 'Beitritt fehlgeschlagen.' };
     }
@@ -455,11 +446,11 @@ export class GroupService {
     const { data: unlinkedPlayers } = await supabase
       .from('players')
       .select('id, display_name')
-      .eq('group_id', invite.group_id)
+      .eq('group_id', joinedGroupId)
       .is('user_id', null);
 
     await this.refresh();
-    this.groupId.set(invite.group_id);
+    this.groupId.set(joinedGroupId);
 
     if (profile?.display_name && unlinkedPlayers && unlinkedPlayers.length > 0) {
       const suggested = unlinkedPlayers.find(
@@ -469,7 +460,7 @@ export class GroupService {
         success: true,
         message: 'Erfolgreich beigetreten!',
         needsPlayerChoice: true,
-        groupId: invite.group_id,
+        groupId: joinedGroupId,
         candidates: unlinkedPlayers.map((p) => ({ id: p.id, displayName: p.display_name })),
         suggestedPlayerId: suggested?.id ?? null,
       };
@@ -478,7 +469,7 @@ export class GroupService {
     if (profile?.display_name) {
       const { error: playerError } = await supabase
         .from('players')
-        .insert({ group_id: invite.group_id, display_name: profile.display_name, user_id: user.id });
+        .insert({ group_id: joinedGroupId, display_name: profile.display_name, user_id: user.id });
 
       if (playerError) {
         console.error('Konnte Spieler-Eintrag nicht anlegen:', playerError);
